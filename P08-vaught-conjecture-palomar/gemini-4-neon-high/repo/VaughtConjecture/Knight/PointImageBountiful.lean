@@ -16,11 +16,10 @@ original cap and arbitrary target-local ambient transport literally.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight.PointImageSemantics
 
-open AmalgamationPlan Transform Value ExtOrd AmalgamatedBoundary
+open AmalgamationPlan Transform Value ExtOrd OrderedFaceBoundary
 
 variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
 variable {B : Finset ι} {C : Finset κ} (D : CellScheme B) (e : ι ↪ κ)

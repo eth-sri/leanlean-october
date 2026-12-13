@@ -21,7 +21,6 @@ the incomplete boundary, or of a future mixed completion, is assumed.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight.OrderedFaceRestriction
 
@@ -93,13 +92,14 @@ theorem row_eq (c : Cell D.scheme) (d : D.scheme.below (D.scheme.cell c)) :
   refine (congrArg (sem.E (F.map c)) (Subtype.ext ?_)).trans hr
   exact toCell_eq D K sem f hB F hmono hplan d.1
 
+theorem restrict_eq_of_face {a b : ℕ} (D : SemScheme a) (E : SemScheme b)
+    (f : Fin a ↪ Fin b) {T : Finset (Fin b)} (hf : Finset.univ.image f = T)
+    (G : ExactSemanticFace (PointImageSemantics.rows D.scheme f hf D.rows) E.rows)
+    (hm : StrictMono G.map)
+    (hp : Plan.restrictPlan E.scheme.plan T = D.scheme.plan.image (Finset.image f)) :
+    E.restrictFace f (visible D E.scheme f hf hp) = D :=
+  have he := scheme_eq D E.scheme E.rows f hf G hm hp
+  SemScheme.ext_of_components (congrArg CellScheme.plan he) (congrArg CellScheme.card he)
+    (CellScheme.cell_cast_of_eq he) (row_eq D E.scheme E.rows f hf G hm hp)
+
 end VaughtConjecture.Knight.OrderedFaceRestriction
-
-namespace VaughtConjecture.Knight.WholeDonorBoundary.Input
-
-open AmalgamationPlan
-
-variable {n m nL nR : ℕ} {B C : Finset (Fin n)}
-  {R : Finset (Finset (Fin n))} (I : Input Finset.univ B C R m nL nR)
-
-end VaughtConjecture.Knight.WholeDonorBoundary.Input

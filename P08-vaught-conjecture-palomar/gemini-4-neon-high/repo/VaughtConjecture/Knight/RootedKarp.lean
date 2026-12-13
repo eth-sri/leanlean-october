@@ -7,7 +7,9 @@ module
 
 public import VaughtConjecture.Knight.RootedPotentialIso
 public import VaughtConjecture.Knight.SelectedCommonCharts
-public import VaughtConjecture.Knight.CommonChartChain
+public import VaughtConjecture.Knight.PairedTrace
+public import VaughtConjecture.Knight.ChartKarp
+public import VaughtConjecture.Knight.CommonChartSupply
 
 /-! # Root-preserving classification: chain adapters and compatibility signatures
 

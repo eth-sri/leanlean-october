@@ -5,7 +5,20 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.GradeOneSourceCarrier
+public import Mathlib.Data.Finset.Sort
+public import VaughtConjecture.Knight.VisibleOrderInterpolation
+public import VaughtConjecture.Knight.SourceBlockLocalityTransport
+public import Mathlib.Data.Fintype.Lattice
+public import VaughtConjecture.Knight.FiniteProfileControllers
+public import VaughtConjecture.Knight.SlotControllerFamily
+public import VaughtConjecture.Knight.FreshSourceSlots
+public import VaughtConjecture.Knight.SourceBlockPadding
+public import VaughtConjecture.Knight.FreeDiagonal
+public import VaughtConjecture.Knight.SlackCutPasting
+public import VaughtConjecture.Knight.SourcePrefixRows
+public import VaughtConjecture.Knight.SourcePrefixLayer
+public import VaughtConjecture.Knight.OrderedFaceBoundary
+public import VaughtConjecture.Knight.FiniteOffset
 
 /-! # Appending a full-scope layer above an actual lower inventory
 
@@ -16,7 +29,6 @@ their lower domains. All inherited occurrences and their enumeration survive.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight.SourceLayerCarrier
 

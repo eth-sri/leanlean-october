@@ -9,7 +9,16 @@ public import VaughtConjecture.Knight.SourceBlockLocalityTransport
 public import VaughtConjecture.Knight.OrbitBlock
 public import VaughtConjecture.Knight.CoupledGradeOne
 public import VaughtConjecture.Knight.RelativeLiftData
-public import VaughtConjecture.Knight.GradeTwoCodedBountiful
+public import VaughtConjecture.Knight.CountedRecoding
+public import VaughtConjecture.Knight.CappedLocalityRecoding
+public import VaughtConjecture.Knight.Semantics
+public import VaughtConjecture.Knight.Reduction
+public import VaughtConjecture.Knight.VisibilityAlgebra
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import VaughtConjecture.Knight.FullScopeZeroExtension
+public import VaughtConjecture.Knight.RowCorrectness
+public import VaughtConjecture.Knight.RowReadback
+public import VaughtConjecture.Knight.PositiveNormalization
 
 /-! # The common visible positive floor, and bottom-reflecting transport on long rows
 

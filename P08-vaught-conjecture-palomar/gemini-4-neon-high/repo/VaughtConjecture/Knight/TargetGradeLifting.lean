@@ -8,7 +8,7 @@ module
 public import VaughtConjecture.Knight.CappedLiftComposition
 public import VaughtConjecture.Knight.SeparatedLayerFace
 public import VaughtConjecture.Knight.SingleFaceTailRestoration
-public import VaughtConjecture.Knight.GradeCutLifting
+public import VaughtConjecture.Knight.GradeCutBoundary
 
 /-! # Target-grade induction for original-cap lifting
 
@@ -21,7 +21,6 @@ separate construction obligations.
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight.TargetGradeLifting
 open Transform Value ExtOrd AmalgamationPlan CoatomBoundaryExtension
 noncomputable section
@@ -32,10 +31,6 @@ variable {ι : Type*} [DecidableEq ι] {A : Finset ι} {D : CellScheme A}
 def Through (r : ℕ) : Prop :=
   ∀ {I J : Finset ι × ℕ}, I ∈ Plan.gradedPlan D.plan →
     J ∈ Plan.gradedPlan D.plan → (h : GradedLe I J) → J.2 ≤ r → CappedLift sem h
-
-theorem zero : Through sem 0 := by
-  intro I J _ hJ _ hj
-  exact False.elim ((not_lt_of_ge hj) (Plan.mem_gradedPlan.mp hJ).2.1)
 
 /-- The successor ledger requires only the genuinely new same-grade clauses.
 All lower-source grade changes are constructed using the lawful upper ambient. -/

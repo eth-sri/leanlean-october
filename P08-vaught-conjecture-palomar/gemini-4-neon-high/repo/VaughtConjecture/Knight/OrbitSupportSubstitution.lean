@@ -18,7 +18,6 @@ replacing an endpoint again leaves that endpoint, not the new offset.
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight.OrbitPrefixSupport
 open Transform Value ExtOrd
 

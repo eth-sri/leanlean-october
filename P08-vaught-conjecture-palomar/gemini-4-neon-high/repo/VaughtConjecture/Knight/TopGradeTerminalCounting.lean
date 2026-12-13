@@ -32,7 +32,6 @@ as hypotheses here and supplied in `ConstructedTerminalCountability`.
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight.TopGradeTerminalCounting
 open TypeTower StageType KnightRealization Value ExtOrd TopSupport Cardinal
 noncomputable section

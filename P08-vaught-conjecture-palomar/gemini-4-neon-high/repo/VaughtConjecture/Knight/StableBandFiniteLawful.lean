@@ -23,7 +23,6 @@ receiving and successor modelhood remain separate. Face coherence is unchanged.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight
 

@@ -6,7 +6,7 @@ Authors: Cameron Freer
 module
 
 public import VaughtConjecture.Knight.HighLayerBountiful
-public import VaughtConjecture.Knight.CanonicalGradeCutSections
+public import VaughtConjecture.Knight.CanonicalFieldLayer
 
 /-! # A recursive full-layer inventory over one unchanged proper boundary
 
@@ -17,7 +17,6 @@ This module constructs geometry, not consistent source rows or bountifulness.
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight.RecursiveSourceCarrier
 open Transform Value ExtOrd
 open scoped BigOperators

@@ -27,7 +27,6 @@ inside the existing classification infrastructure.
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight.ConstructedSpectrumEndpoint
 open TypeTower KnightRealization
 universe w

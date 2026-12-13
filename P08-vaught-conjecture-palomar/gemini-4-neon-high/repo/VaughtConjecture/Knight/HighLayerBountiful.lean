@@ -18,7 +18,6 @@ proper owners of the new grade, nor force positive upper continuation.
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight.HighLayerBountiful
 open Transform Value ExtOrd CoatomBoundaryExtension AmalgamationPlan SourceLayerCarrier
 noncomputable section
@@ -188,6 +187,64 @@ theorem bountiful (hpos : 0 < K) (hb : sem.IsBountiful) : out.IsBountiful := by
   · exact transport_lift D Q l hl hlA K hK hKl sem out hrow
       (I := (C, n)) (J := (B, n)) ⟨hCB, le_rfl⟩ hnew
       (lift_of_bountiful hb hC hB ⟨hCB, le_rfl⟩)
+
+include hrow in
+theorem exists_zero_tail {p : Cell D → ExtOrd} (hp : RespectsSemantics sem p) :
+    ∃ r : Cell (scheme D Q l hl hlA) → ExtOrd,
+      RespectsSemantics out r ∧
+      (∀ d, r (old D Q l hl hlA d) = p d) ∧
+      ∀ q : Q, r (SourceLayerCarrier.controller D Q l hl hlA q).1 = ⊥ := by
+  let S := scheme D Q l hl hlA
+  let r : Cell S → ExtOrd := fun c => match toOcc D Q l hl hlA c with
+    | .inl d => p d | .inr _ => ⊥
+  have hr_old (d : Cell D) : r (old D Q l hl hlA d) = p d := by simp only [r, old, toOcc_toCell]
+  have hr_new (q : Q) : r (toCell D Q l hl hlA (.inr q)) = ⊥ := by simp only [r, toOcc_toCell]
+  have hsep : ¬ GradedLe (A, l) (A, K) := fun h => not_le_of_gt hKl h.2
+  have hlow : RespectsSemanticsBelow out (A, K)
+      (fun d => p ((equiv D Q l hl hlA (A, K) hsep).symm d).1) :=
+    (respects_iff D Q l hl hlA K hK hKl sem out hrow
+      (A, K) hsep (fun d => p d.1)).mp (hp.toBelow _)
+  have hread (y : S.below (A, K)) :
+      p ((equiv D Q l hl hlA (A, K) hsep).symm y).1 = r y.1 := by
+    obtain ⟨z, rfl⟩ := (equiv D Q l hl hlA (A, K) hsep).surjective y
+    rw [Equiv.symm_apply_apply]
+    exact (hr_old z.1).symm
+  refine ⟨r, ⟨?_, ?_, ?_⟩, hr_old, hr_new⟩
+  · intro c
+    obtain ⟨x, rfl⟩ : ∃ x, c = toCell D Q l hl hlA x := ⟨_, (toCell_toOcc _ _ _ _ _ c).symm⟩
+    cases x with
+    | inl d => simpa only [hr_old, old, CellScheme.grade, cell_toCell, index] using hp.orderly d
+    | inr q => simpa only [hr_new] using (extVisibilityReplace_bot _ _).symm
+  · intro c
+    obtain ⟨x, rfl⟩ : ∃ x, c = toCell D Q l hl hlA x := ⟨_, (toCell_toOcc _ _ _ _ _ c).symm⟩
+    cases x with
+    | inl c₀ =>
+      have hc₀ : GradedLe (S.cell (old D Q l hl hlA c₀)) (A, K) :=
+        ⟨S.isPlan.subset_of_mem (S.scope_mem_plan _), by
+          simpa only [S, CellScheme.grade, old, cell_toCell, index] using hK c₀⟩
+      have ht := hlow.locality ⟨old D Q l hl hlA c₀, hc₀⟩
+      convert ht using 1
+      funext d
+      rw [hread (CellScheme.below.incl ⟨old D Q l hl hlA c₀, hc₀⟩ d),
+        hread ⟨old D Q l hl hlA c₀, hc₀⟩]; rfl
+    | inr q =>
+      simpa only [hr_new, min_bot_right] using
+        (TransformsTo.to_bot (grade := fun d : S.below (S.cell _) => S.grade d.1) (out.E _))
+  · intro d e hs hg
+    obtain ⟨x, rfl⟩ : ∃ x, d = toCell D Q l hl hlA x := ⟨_, (toCell_toOcc _ _ _ _ _ d).symm⟩
+    cases x with
+    | inl d₀ =>
+      obtain ⟨y, rfl⟩ : ∃ y, e = toCell D Q l hl hlA y := ⟨_, (toCell_toOcc _ _ _ _ _ e).symm⟩
+      cases y with
+      | inl e₀ =>
+        simp only [CellScheme.scope, CellScheme.grade, cell_toCell, index] at hs hg
+        obtain ⟨f₀, hf₀, hle⟩ := hp.availability d₀ e₀ hs hg
+        exact ⟨old D Q l hl hlA f₀, by simp only [old, cell_toCell, index, hf₀], by
+          simpa only [old, hr_old] using hle⟩
+      | inr q =>
+        simp only [CellScheme.grade, cell_toCell, index] at hg
+        exact absurd (hg ▸ hK d₀) (not_le_of_gt hKl)
+    | inr q => exact ⟨e, rfl, by simp only [hr_new, bot_le]⟩
 
 end
 end VaughtConjecture.Knight.HighLayerBountiful

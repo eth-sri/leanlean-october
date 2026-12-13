@@ -8,7 +8,7 @@ module
 public import VaughtConjecture.ModelTheory.ProjectedExtension
 public import VaughtConjecture.Knight.OrdinaryFiniteCutReceiving
 public import VaughtConjecture.Knight.ChartLanguage
-public import VaughtConjecture.Knight.FiniteCoverCoordinates
+public import VaughtConjecture.Knight.Model
 public import VaughtConjecture.Knight.OneSidedTransfer
 public import VaughtConjecture.Knight.StructuralChartComparison
 

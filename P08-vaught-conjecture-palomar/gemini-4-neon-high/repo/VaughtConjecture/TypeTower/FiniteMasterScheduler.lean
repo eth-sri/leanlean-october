@@ -8,7 +8,7 @@ module
 public import VaughtConjecture.TypeTower.FiniteMaster
 public import VaughtConjecture.TypeTower.ChainUnion
 public import Mathlib.Order.Ideal
-public import Mathlib.Data.Countable.Basic
+public import Mathlib.Basic.Countable.Basic
 
 /-! # Finite-master scheduling by countable dense sets
 

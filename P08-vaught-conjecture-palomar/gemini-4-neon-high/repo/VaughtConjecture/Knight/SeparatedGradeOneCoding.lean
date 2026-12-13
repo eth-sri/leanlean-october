@@ -5,7 +5,11 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.SeparatedGradeOneMute
+public import Mathlib.Data.Finset.Sort
+public import VaughtConjecture.Knight.VisibleOrderInterpolation
+public import VaughtConjecture.Knight.SourceBlockLocalityTransport
+public import Mathlib.Data.Fintype.Lattice
+public import Mathlib.Logic.Relation
 public import VaughtConjecture.Knight.SourceCode
 
 /-! # Producing separated source profiles by one common codebook

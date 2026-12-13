@@ -8,7 +8,8 @@ module
 public import VaughtConjecture.Knight.TopFreePinnedExtension
 public import VaughtConjecture.Knight.FiniteMasterState
 public import VaughtConjecture.Knight.FiniteRequestData
-public import VaughtConjecture.Knight.FixedHeightChain
+public import VaughtConjecture.Knight.FinitePartialState
+public import VaughtConjecture.TypeTower.ChainUnion
 public import VaughtConjecture.Knight.CapReceivingModel
 public import VaughtConjecture.Knight.TopFreeTerminal
 public import VaughtConjecture.TypeTower.FiniteMasterScheduler

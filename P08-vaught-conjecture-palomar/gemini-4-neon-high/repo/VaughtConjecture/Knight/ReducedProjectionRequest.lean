@@ -5,8 +5,10 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.ReductReferenceContext
-public import VaughtConjecture.Knight.EntailmentDomainCashout
+public import VaughtConjecture.Knight.ReferenceContext
+public import VaughtConjecture.Knight.ReductModel
+public import VaughtConjecture.Knight.OnePointRootedExtension
+public import VaughtConjecture.Knight.ActualOccurrence
 
 /-! # One requested reduced projection over the actual context: what the request forces
 

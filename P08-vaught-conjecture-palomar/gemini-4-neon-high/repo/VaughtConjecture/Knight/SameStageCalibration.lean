@@ -5,7 +5,14 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.GuardActivation
+public import VaughtConjecture.Knight.ReferenceContext
+public import VaughtConjecture.Knight.ReductModel
+public import VaughtConjecture.Knight.CountedRecoding
+public import VaughtConjecture.Knight.RowReadback
+public import VaughtConjecture.Knight.Semantics
+public import VaughtConjecture.Knight.RowCorrectness
+public import VaughtConjecture.Knight.RestrictedComposition
+public import VaughtConjecture.Knight.CountedEncoding
 public import VaughtConjecture.Knight.StableLiftCore
 public import VaughtConjecture.Knight.Directedness
 public import VaughtConjecture.Knight.FiniteOffset

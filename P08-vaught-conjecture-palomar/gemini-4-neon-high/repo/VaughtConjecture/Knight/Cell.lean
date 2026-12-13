@@ -106,8 +106,6 @@ def scope (d : Cell D) : Finset ι := (D.cell d).1
 /-- The **grade** of a cell (Knight's "arity" of the cell): its graded index `j`. -/
 def grade (d : Cell D) : ℕ := (D.cell d).2
 
-@[simp] theorem cell_eq (d : Cell D) : D.cell d = (D.scope d, D.grade d) := rfl
-
 /-- The scope of a cell is a visible face of the plan. -/
 theorem scope_mem_plan (d : Cell D) : D.scope d ∈ D.plan :=
   (Plan.mem_gradedPlan.mp (D.cell_mem d)).1
@@ -240,7 +238,7 @@ theorem card_pullCell_fst {d : Cell D} (hd : D.scope d ⊆ Finset.univ.image f) 
 /-- The graded preorder is reflected by pulling back visible cells. -/
 theorem gradedLe_pullCell_iff {a b : Cell D} (ha : D.scope a ⊆ Finset.univ.image f) :
     GradedLe (D.pullCell f a) (D.pullCell f b) ↔ GradedLe (D.cell a) (D.cell b) := by
-  simp only [GradedLe, pullCell, cell_eq]
+  simp only [GradedLe, pullCell, scope, grade]
   refine and_congr_left' ⟨fun h x hx => ?_, fun h i hi => ?_⟩
   · obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp (ha hx)
     exact (Finset.mem_filter.mp (h (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩))).2
@@ -265,10 +263,6 @@ noncomputable def restrictFace (hr : Finset.univ.image f ∈ D.plan) :
 
 variable (hr : Finset.univ.image f ∈ D.plan)
 
-theorem restrictFace_plan :
-    (D.restrictFace f hr).plan =
-      (Finset.univ : Finset (Fin m)).powerset.filter (fun C => C.image f ∈ D.plan) := rfl
-
 /-- The plan of the restriction is the (defined) pullback plan. -/
 theorem pullbackPlan_eq_restrictFace_plan :
     Plan.pullbackPlan f D.plan = some (D.restrictFace f hr).plan :=
@@ -277,7 +271,7 @@ theorem pullbackPlan_eq_restrictFace_plan :
 /-- Membership in the restricted plan: a face of `Fin m` is visible iff its image is. -/
 theorem mem_restrictFace_plan {C : Finset (Fin m)} :
     C ∈ (D.restrictFace f hr).plan ↔ C.image f ∈ D.plan := by
-  simp [restrictFace_plan]
+  simp [restrictFace]
 
 theorem card_restrictFace : (D.restrictFace f hr).card = (D.visibleCells f).card := rfl
 
@@ -306,13 +300,6 @@ theorem exists_toCell_eq {d : Cell D} (hd : D.scope d ⊆ Finset.univ.image f) :
 theorem cell_eq (i : Cell (D.restrictFace f hr)) :
     (D.restrictFace f hr).cell i = D.pullCell f (toCell D f hr i) := rfl
 
-@[simp] theorem scope_restrictFace (i : Cell (D.restrictFace f hr)) :
-    (D.restrictFace f hr).scope i =
-      Finset.univ.filter (fun j => f j ∈ D.scope (toCell D f hr i)) := rfl
-
-@[simp] theorem grade_restrictFace (i : Cell (D.restrictFace f hr)) :
-    (D.restrictFace f hr).grade i = D.grade (toCell D f hr i) := rfl
-
 /-- The image under `f` of a restricted scope is the original scope. -/
 theorem image_scope_restrictFace (i : Cell (D.restrictFace f hr)) :
     ((D.restrictFace f hr).scope i).image f = D.scope (toCell D f hr i) :=
@@ -337,10 +324,6 @@ noncomputable def belowMap (Sig : Cell (D.restrictFace f hr)) :
     (D.restrictFace f hr).below ((D.restrictFace f hr).cell Sig) →
       D.below (D.cell (toCell D f hr Sig)) :=
   fun d => ⟨toCell D f hr d.1, gradedLe_of_restrictFace D f hr d.2⟩
-
-@[simp] theorem belowMap_val (Sig : Cell (D.restrictFace f hr))
-    (d : (D.restrictFace f hr).below ((D.restrictFace f hr).cell Sig)) :
-    (belowMap D f hr Sig d).1 = toCell D f hr d.1 := rfl
 
 /-! The canonical enumeration is determined by its range: any strictly monotone `e : Fin k → Cell D`
 whose range is exactly the visible cells is `toCell` up to `Fin.cast`.  This is the one fact

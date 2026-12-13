@@ -5,7 +5,9 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.ScopedSourcePrefixLayer
+public import VaughtConjecture.Knight.SourcePrefixLayer
+public import VaughtConjecture.Knight.GradeCutLayerRows
+public import VaughtConjecture.Knight.OrbitPrefixSupport
 
 /-! # Weighted owners on a source-prefix layer
 
@@ -22,13 +24,12 @@ rows: in particular, their long ladder rows are retained unchanged.
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight.WeightedSourcePrefixLayer
 open Transform Value ExtOrd SourcePrefixRows SourcePrefixLayer
 noncomputable section
 
 variable {ι X : Type*} [DecidableEq ι] {A : Finset ι} {D : CellScheme A} {k : ℕ}
-variable (F : ScopedSourcePrefixLayer.Data D k X)
+variable (F : SourcePrefixLayer.Data D k X)
 variable (weight : Controller D k → ExtOrd)
 
 /-- The uncapped master has weighted new columns and literal old columns. -/

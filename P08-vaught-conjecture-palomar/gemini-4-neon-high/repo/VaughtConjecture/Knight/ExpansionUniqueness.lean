@@ -8,7 +8,8 @@ module
 public import VaughtConjecture.Knight.ProvisionalRatchet
 public import VaughtConjecture.Knight.FiniteBandReadback
 public import VaughtConjecture.Knight.ReductModel
-public import VaughtConjecture.Knight.BlockGeometry
+public import VaughtConjecture.Knight.BlockStages
+public import VaughtConjecture.Knight.Rank
 
 /-!
 # Direct successor-expansion uniqueness (Lemma 5.5.2: "target labels are source stable
@@ -84,7 +85,6 @@ theorem topGrade_eq_of_top_fullGrade {q : S β n} {Θ : Cell q.scheme.scheme}
   rw [← hgr']
   refine (q.scheme.scheme.grade_le_card_scope Θ').trans ?_
   rw [hsc, Finset.card_univ, Fintype.card_fin]
-
 
 /-- `mapCell` does not see the reduction (the schemes agree definitionally). -/
 theorem mapCell_reduceType (hα : Order.IsSuccLimit α) (h : α ≤ β) {q : S β n} {p : S β m}

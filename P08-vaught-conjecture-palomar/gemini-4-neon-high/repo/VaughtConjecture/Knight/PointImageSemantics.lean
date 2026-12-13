@@ -5,7 +5,7 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.AmalgamatedBoundaryRows
+public import VaughtConjecture.Knight.OrderedFaceBoundary
 
 /-! # Literal semantics under an injective change of point domain
 
@@ -16,11 +16,10 @@ coding without changing labels or composing transformations.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight.PointImageSemantics
 
-open AmalgamationPlan Transform Value ExtOrd AmalgamatedBoundary
+open AmalgamationPlan Transform Value ExtOrd OrderedFaceBoundary
 
 variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
 variable {B : Finset ι} {C : Finset κ} (D : CellScheme B) (e : ι ↪ κ)
@@ -60,16 +59,16 @@ theorem coded (hc : sem.IsCoded) : (rows D e he sem).IsCoded := by
   exact hc c ((belowEquiv D e he c).symm d)
 
 theorem total_eq (c d : Cell D) :
-    AmalgamatedBoundaryRows.total (rows D e he sem) c d =
-      AmalgamatedBoundaryRows.total sem c d := by
+    OrderedFaceBoundary.total (rows D e he sem) c d =
+      OrderedFaceBoundary.total sem c d := by
   classical
   by_cases h : GradedLe (D.cell d) (D.cell c)
   · have hh := (below_iff D e he d c).mpr h
-    exact (AmalgamatedBoundaryRows.total_below (rows D e he sem) c ⟨d, hh⟩).trans
-      (AmalgamatedBoundaryRows.total_below sem c ⟨d, h⟩).symm
-  · rw [AmalgamatedBoundaryRows.total_outside _ _ _
+    exact (OrderedFaceBoundary.total_below (rows D e he sem) c ⟨d, hh⟩).trans
+      (OrderedFaceBoundary.total_below sem c ⟨d, h⟩).symm
+  · rw [OrderedFaceBoundary.total_outside _ _ _
       (fun hh => h ((below_iff D e he d c).mp hh)),
-      AmalgamatedBoundaryRows.total_outside _ _ _ h]
+      OrderedFaceBoundary.total_outside _ _ _ h]
 
 /-- Whole labellings remain literal under the point-domain change. -/
 theorem respects_iff (p : Cell D → ExtOrd) :

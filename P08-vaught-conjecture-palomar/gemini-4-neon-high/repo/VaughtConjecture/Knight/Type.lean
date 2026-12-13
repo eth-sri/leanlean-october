@@ -177,8 +177,8 @@ vacuous because the graded plan over `Fin 0` is empty (`j ≤ |∅| = 0 < j`).  
 complete scheme must have cells, so there is no empty `SemScheme n`. -/
 noncomputable def emptySemScheme : SemScheme 0 where
   scheme :=
-    { plan := Plan.canonicalPlan (Finset.univ : Finset (Fin 0))
-      isPlan := Plan.isPlan_canonicalPlan _
+    { plan := {∅}
+      isPlan := (Finset.univ_eq_empty : (Finset.univ : Finset (Fin 0)) = ∅).symm ▸ Plan.IsPlan.empty
       card := 0
       cell := fun d => d.elim0
       cell_mem := fun d => d.elim0 }
@@ -232,24 +232,6 @@ noncomputable def restrictFace (t : S α n) (f : Fin m ↪ Fin n)
   label i := t.label (toCell t.scheme.scheme f hr i)
   label_bound i := t.label_bound (toCell t.scheme.scheme f hr i)
   respects := t.respects.restrictFace f hr
-
-@[simp] theorem restrictFace_scheme (t : S α n) (f : Fin m ↪ Fin n)
-    (hr : Finset.univ.image f ∈ t.scheme.scheme.plan) :
-    (t.restrictFace f hr).scheme = t.scheme.restrictFace f hr := rfl
-
-@[simp] theorem restrictFace_label (t : S α n) (f : Fin m ↪ Fin n)
-    (hr : Finset.univ.image f ∈ t.scheme.scheme.plan)
-    (i : Cell (t.scheme.scheme.restrictFace f hr)) :
-    (t.restrictFace f hr).label i = t.label (toCell t.scheme.scheme f hr i) := rfl
-
-@[simp] theorem restrictFace_rows_E (t : S α n) (f : Fin m ↪ Fin n)
-    (hr : Finset.univ.image f ∈ t.scheme.scheme.plan)
-    (Sig : Cell (t.scheme.scheme.restrictFace f hr))
-    (d : (t.scheme.scheme.restrictFace f hr).below
-      ((t.scheme.scheme.restrictFace f hr).cell Sig)) :
-    (t.restrictFace f hr).scheme.rows.E Sig d =
-      t.scheme.rows.E (toCell t.scheme.scheme f hr Sig) (belowMap t.scheme.scheme f hr Sig d) :=
-  rfl
 
 end StageType
 
@@ -332,7 +314,7 @@ theorem typeMap_refl (t : S α n) : typeMap (Function.Embedding.refl (Fin n)) t 
   · intro c
     refine Prod.ext ?_ rfl
     ext i
-    simp [CellScheme.pullCell]
+    simp [CellScheme.pullCell, CellScheme.scope]
 
 /-- **Conditional composition** of restrictions (Knight-VC `typeMap_comp`; Knight, Lemma 3.1.6
 style): if restricting `t` along `g` is defined and gives `u`, then restricting `u` further
@@ -389,13 +371,15 @@ theorem typeMap_trans (f : Fin k ↪ Fin m) (g : Fin m ↪ Fin n) (t : S α n) (
             (CellScheme.pullbackPlan_eq_restrictFace_plan t.scheme.scheme g hg)).symm.trans
             (CellScheme.pullbackPlan_eq_restrictFace_plan (t.scheme.scheme.restrictFace g hg) f
               hf)))
-    · -- cells: pulling back twice is pulling back along the composite
-      intro c
-      change _ = (t.scheme.scheme.restrictFace g hg).pullCell f
-        (toCell (t.scheme.scheme.restrictFace g hg) f hf c)
+    · intro c
       refine Prod.ext ?_ rfl
       ext j
-      simp [CellScheme.pullCell]
+      change j ∈ (t.scheme.scheme.pullCell (f.trans g) _).1 ↔
+        j ∈ ((t.scheme.scheme.restrictFace g hg).pullCell f _).1
+      simp only [CellScheme.pullCell, Finset.mem_filter, Finset.mem_univ, true_and,
+        Function.Embedding.trans_apply]
+      show g (f j) ∈ t.scheme.scheme.scope _ ↔ f j ∈ (t.scheme.scheme.pullCell g _).1
+      simp [CellScheme.pullCell]; rfl
     · -- rows
       intro Sig d d' hd
       exact t.scheme.rows.E_congr rfl hd

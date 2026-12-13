@@ -16,7 +16,6 @@ supplies it even when the old owner has the new controller's grade.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight.SeparatedSourceLayerCarrier
 
@@ -91,7 +90,7 @@ noncomputable def controllerEquiv : Q ≃ SourcePrefixLayer.Controller (scheme D
 variable (sem : Semantics D)
 
 noncomputable def oldTable : (Cell D ⊕ Q) → (Cell D ⊕ Q) → ExtOrd
-  | .inl c, .inl d => AmalgamatedBoundaryRows.total sem c d
+  | .inl c, .inl d => OrderedFaceBoundary.total sem c d
   | _, _ => ⊥
 
 omit [Fintype Q] in
@@ -101,8 +100,8 @@ theorem oldTable_visible (c d : Cell D ⊕ Q) (h : GradedLe (index D Q k d) (ind
   cases c with
   | inl c =>
     obtain ⟨e, rfl⟩ := below_old D Q k hseparated d c h
-    change SelfVis (D.grade e.1) (AmalgamatedBoundaryRows.total sem c e.1)
-    rw [AmalgamatedBoundaryRows.total_below]
+    change SelfVis (D.grade e.1) (OrderedFaceBoundary.total sem c e.1)
+    rw [OrderedFaceBoundary.total_below]
     exact (sem.orderly c e).symm
   | inr q => cases d <;> exact selfVis_bot _
 
@@ -124,7 +123,7 @@ theorem base_old (c : Cell D) (d : D.below (D.cell c)) :
   change oldTable D Q sem (toOcc D Q k hk hA (toCell D Q k hk hA (.inl c)))
     (toOcc D Q k hk hA (ownerEquiv D Q k hk hA hseparated c d).1) = _
   rw [ownerEquiv_val, toOcc_toCell, toOcc_toCell]
-  exact AmalgamatedBoundaryRows.total_below sem c d
+  exact OrderedFaceBoundary.total_below sem c d
 
 theorem base_respects_iff (c : Cell D)
     (p : (scheme D Q k hk hA).below

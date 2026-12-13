@@ -5,7 +5,19 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.RelativeReset
+public import VaughtConjecture.Knight.RelativeLift
+public import VaughtConjecture.Knight.CountedRecoding
+public import VaughtConjecture.Knight.CappedLocalityRecoding
+public import VaughtConjecture.Knight.Semantics
+public import VaughtConjecture.Knight.Reduction
+public import VaughtConjecture.Knight.VisibilityAlgebra
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import VaughtConjecture.Knight.FullScopeZeroExtension
+public import VaughtConjecture.Knight.RowCorrectness
+public import VaughtConjecture.Knight.RowReadback
+public import VaughtConjecture.Knight.PositiveNormalization
+public import VaughtConjecture.Knight.CoupledGradeOne
+public import VaughtConjecture.Knight.SemScheme
 public import VaughtConjecture.Knight.BlockCode
 
 /-! # The receiving template: donor cleaning and the encoded candidate

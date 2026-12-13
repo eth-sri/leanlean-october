@@ -19,7 +19,6 @@ No inventory size or initial prefix is fixed.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight.ProfileBoundaryOrder
 

@@ -5,8 +5,8 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.ScopeReplicationLifting
-public import VaughtConjecture.Knight.GrowthPaddedInstallation
+public import VaughtConjecture.Knight.ScopeReplicationCarrier
+public import VaughtConjecture.Knight.GrowthPaddedTower
 
 /-! # The actual growth rows on every mixed scope
 
@@ -21,10 +21,9 @@ This does not yet prove arbitrary mixed-section extension or bountifulness.
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight.GrowthReplicatedRows
 open AmalgamationPlan Transform Value ExtOrd Growth GrowthOrderedBase GrowthHigherSources
-open GrowthPaddedContract GrowthPaddedIteration ScopeReplicationCarrier
+open GrowthPaddedTower ScopeReplicationCarrier
 noncomputable section
 
 variable {ι : Type*} [DecidableEq ι] {A B C : Finset ι}
@@ -94,19 +93,19 @@ theorem build_consistent : (rows (built I X attach hA hB hC t ht)).IsConsistent 
   consistent _
 
 theorem build_coded : (rows (built I X attach hA hB hC t ht)).IsCoded :=
-  coded _ (GrowthPaddedInstallation.build_coded I X attach hA hB hC t ht)
+  coded _ (GrowthPaddedTower.build_coded I X attach hA hB hC t ht)
 
 def donorFace : ExactSemanticFace I.leftRows (rows (built I X attach hA hB hC t ht)) :=
-  face _ (GrowthPaddedInstallation.donorFace I X attach hA hB hC t ht) (Or.inl le_rfl)
+  face _ (GrowthPaddedTower.donorFace I X attach hA hB hC t ht) (Or.inl le_rfl)
 
 def privateFace : ExactSemanticFace I.rightRows (rows (built I X attach hA hB hC t ht)) :=
-  face _ (GrowthPaddedInstallation.privateFace I X attach hA hB hC t ht) (Or.inr le_rfl)
+  face _ (GrowthPaddedTower.privateFace I X attach hA hB hC t ht) (Or.inr le_rfl)
 
 theorem donor_order : StrictMono (donorFace I X attach hA hB hC t ht).map :=
-  (old_order _ B C).comp (GrowthPaddedInstallation.donor_order I X attach hA hB hC t ht)
+  (old_order _ B C).comp (GrowthPaddedTower.donor_order I X attach hA hB hC t ht)
 
 theorem private_order : StrictMono (privateFace I X attach hA hB hC t ht).map :=
-  (old_order _ B C).comp (GrowthPaddedInstallation.private_order I X attach hA hB hC t ht)
+  (old_order _ B C).comp (GrowthPaddedTower.private_order I X attach hA hB hC t ht)
 
 /-- All actual plan scopes, mixed ones included, are occupied through the
 installed height. No two-face coverage hypothesis remains. -/
@@ -120,7 +119,7 @@ theorem complete_through {V : Finset ι × ℕ} (hV : V ∈ Plan.gradedPlan R)
     refine ⟨old P (P.baseMap (RelativeLadderLayer.old I.boundary (by omega) d)), ?_⟩
     exact (old_index _ B C _).trans ((P.base_index _).trans
       ((RelativeLadderLayer.old_index I.boundary (by omega) d).trans hd))
-  · obtain ⟨c, hc⟩ := GrowthPaddedInstallation.full_occupied I X attach hA hB hC t ht
+  · obtain ⟨c, hc⟩ := GrowthPaddedTower.full_occupied I X attach hA hB hC t ht
       V.2 (Plan.mem_gradedPlan.mp hV).2.1 hv
     have hs : P.carrier.scope c = A := congrArg Prod.fst hc
     have hg := congrArg Prod.snd hc
@@ -128,7 +127,7 @@ theorem complete_through {V : Finset ι × ℕ} (hV : V ∈ Plan.gradedPlan R)
     have hm : V.1 = A ∨ Mixed B C V.1 := Or.inr
       ⟨fun h => hside (Or.inl h), fun h => hside (Or.inr h)⟩
     have hplan : V.1 ∈ P.carrier.plan := by
-      rw [GrowthPaddedIteration.build_plan]; exact (Plan.mem_gradedPlan.mp hV).1
+      rw [GrowthPaddedTower.build_plan]; exact (Plan.mem_gradedPlan.mp hV).1
     refine ⟨atScope P.carrier B C V.1 hplan hm c hs
       (hg ▸ (Plan.mem_gradedPlan.mp hV).2.2), ?_⟩
     exact (atScope_index P.carrier B C _ _ _ _ _ _).trans (by rw [hg])
@@ -141,7 +140,7 @@ theorem complete :
     (carrier (built I X attach hA hB hC (A.card - 2) (by omega))).IsComplete := by
   intro V hV
   have hp : (carrier (built I X attach hA hB hC (A.card - 2) (by omega))).plan = R :=
-    GrowthPaddedIteration.build_plan I X attach hA hB hC (A.card - 2) (by omega)
+    GrowthPaddedTower.build_plan I X attach hA hB hC (A.card - 2) (by omega)
   have hV' : V ∈ Plan.gradedPlan R := by rwa [hp] at hV
   have hg := (Plan.mem_gradedPlan.mp hV').2.2
   have hs := I.boundary.isPlan.subset_of_mem (Plan.mem_gradedPlan.mp hV').1

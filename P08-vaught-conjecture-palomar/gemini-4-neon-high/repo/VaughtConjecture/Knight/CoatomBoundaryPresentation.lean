@@ -19,7 +19,6 @@ This constructs the proper boundary, not full-scope rows or an amalgam type.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight.CoatomBoundaryPresentation
 
@@ -138,6 +137,7 @@ def step : Step (Finset.univ : Finset (Fin (n + 2))) where
 
 /-- Canonical adapter to the proper-boundary constructor; all geometry is proved. -/
 def input : Input D.step n (n + 1) (n + 1) where
+  isPlan := AmalgamatedBoundaryPlan.isPlan D.step
   left := D.left
   right := D.right
   common := D.common
@@ -155,8 +155,8 @@ def input : Input D.step n (n + 1) (n + 1) where
   intersection := by
     rw [AmalgamatedBoundaryPlan.erased_inter]
     exact common_image C
-  planLeft := rfl
-  planRight := rfl
+  planLeft := AmalgamatedBoundaryPlan.restrict_left D.step
+  planRight := AmalgamatedBoundaryPlan.restrict_right D.step
 
 end Data
 

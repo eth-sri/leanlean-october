@@ -19,7 +19,6 @@ has a separately installed ceiling parent, including nodes of weight bottom.
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight.LadderWeightedSuccessor
 open Transform Value ExtOrd SourcePrefixRows SourcePrefixLayer
 noncomputable section
@@ -110,7 +109,7 @@ theorem lowerVector_old (u : U) (d : Cell I.lower) :
     I.lowerVector u (I.old d) = I.predecessor u d := by
   simp only [lowerVector, old, SourceLayerCarrier.toOcc_toCell]
 
-def data : ScopedSourcePrefixLayer.Data I.carrier 2 X where
+def data : SourcePrefixLayer.Data I.carrier 2 X where
   base := SeparatedSourceLayerCarrier.base I.lower (Node (U := U) (V := V)) 2
     (by decide) I.height I.separation I.lowerRows
   separated c hc := by

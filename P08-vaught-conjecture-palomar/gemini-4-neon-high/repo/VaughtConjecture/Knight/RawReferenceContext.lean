@@ -17,7 +17,6 @@ cell. Clients choose a final cap only after observing the reference offsets.
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight
 open TypeTower StageType KnightRealization Value ExtOrd
 noncomputable section

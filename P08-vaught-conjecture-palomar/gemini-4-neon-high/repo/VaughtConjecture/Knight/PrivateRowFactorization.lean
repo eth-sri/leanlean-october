@@ -18,9 +18,8 @@ catalogue or assume that arbitrary physical sections are source states.
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight.PrivateRowFactorization
-open Transform Value ExtOrd SharpWitnessComposition OwnerLocalEndpoint
+open Transform Value ExtOrd SharpWitnessComposition
 noncomputable section
 
 theorem coded_proper {m j : ℕ} {x : ExtOrd} (hx : x ∈ ExtOrd.codedAlphabet m j) :
@@ -53,19 +52,17 @@ theorem code_bound {m j : ℕ} {x : ExtOrd}
 
 theorem endpoint_grid {m j : ℕ} {x : ExtOrd}
     (hc : x ∈ ExtOrd.codedAlphabet (2 * m) j) (hs : Short j x) :
-    endpoint j x ∈ PairedSlotComparison.sourceGrid j m := by
+    extVisibilityReplace x j j ∈ PairedSlotComparison.sourceGrid j m := by
   rcases code_spec hc hs with rfl | ⟨b, i, hb, hi, rfl⟩
-  · exact PairedSlotComparison.sourceGrid_bot j m
-  · have he : endpoint j (ofOrd (Ordinal.omega0 * b + i)) =
+  · exact extVisibilityReplace_bot j j ▸ PairedSlotComparison.sourceGrid_bot j m
+  · have he : extVisibilityReplace (ofOrd (Ordinal.omega0 * b + i)) j j =
         ofOrd (Ordinal.omega0 * b + j) := by
       by_cases hij : i < j
-      · rw [endpoint, extVisibilityReplace_of_finitePart_lt (by
-          rw [finitePart_mul_add]; exact hij), limitPart_mul_add]
+      · rw [extVisibilityReplace_of_finitePart_lt (by rw [finitePart_mul_add]; exact hij),
+          limitPart_mul_add]
       · have hi' : i = j := by omega
         subst i
-        apply endpoint_of_selfVis
-        apply selfVis_ofOrd_iff.mpr
-        rw [finitePart_mul_add]
+        exact selfVis_ofOrd_iff.mpr (by rw [finitePart_mul_add])
     rw [he]
     exact PairedSlotComparison.sourceGrid_endpoint (hb.trans (Nat.le_succ _))
 
@@ -159,17 +156,13 @@ theorem at_first_cut (c : Cell D)
   have htface : ∀ e, τ (s e) = min (p e) γ := hface
   have hproper : ∀ e, s e ≠ ⊤ := fun e => coded_proper (hcoded e)
   have hbudget := code_bound (hcoded self) (hshort self)
-  obtain ⟨η, ρ, β, f, H, _, _, _, hroom, hρ, hγβ, hβM, hβvis, hρη,
+  obtain ⟨η, ρ, β, f, ⟨e₀, he₀⟩, hητ, _, _, hroom, hρ, hγβ, hβM, hβvis, hρη,
       hf, hfprefix, hfdef, hfread, _, hρcap⟩ :=
     OwnerLocalAlignment.exists_coded_face c hs hp hproper hshort m hbudget
       hτ hγ hpos hτbound htface hpc
-  have sat : Saturation (D.grade c) s p self τ γ :=
-    Saturation.of_witness hτ hτbound hpos hpc htface hproper (hs.orderly self).symm
-  have hηreach : γ ≤ σ η := (H.reach sat).ge.trans (min_le_left _ _)
-  have hηgrid : η ∈ PairedSlotComparison.sourceGrid (D.grade c) m := by
-    obtain ⟨e, _, he⟩ := H.exists_witness
-    rw [← he]
-    exact endpoint_grid (hcoded e) (hshort e)
+  have hηreach : γ ≤ σ η := hητ.ge.trans (min_le_left _ _)
+  have hηgrid : η ∈ PairedSlotComparison.sourceGrid (D.grade c) m :=
+    he₀ ▸ endpoint_grid (hcoded e₀) (hshort e₀)
   have hδη : δ ≤ η := by
     by_contra hn
     exact (not_lt_of_ge hηreach) (hfirst η hηgrid (not_le.mp hn))
@@ -212,13 +205,6 @@ theorem at_first_cut (c : Cell D)
     rw [min_eq_right hreach] at he
     exact he.ge.trans (min_le_left _ _)
 
-namespace Factorization
-variable {c : Cell D} {s p : D.below (D.cell c) → ExtOrd}
-variable {σ : ExtOrd → ExtOrd} {γ δ : ExtOrd}
-variable (F : Factorization (sem := sem) c s p σ γ δ)
-
-end Factorization
-
 /-- The reaching cut is constructed in the fixed complete-field grid.
 The input supplies the old source, actual chart, and lawful prescription;
 no replacement source, alignment, retuning or coded completion is assumed. -/
@@ -240,7 +226,7 @@ theorem exists_factorization (c : Cell D) {s p : D.below (D.cell c) → ExtOrd} 
   let R := G.filter (fun z => γ ≤ σ z)
   have howner : s self ∈ G := by
     have he := endpoint_grid (hcoded self) (hshort self)
-    rwa [endpoint_of_selfVis (hs.orderly self).symm] at he
+    rwa [show extVisibilityReplace (s self) (D.grade c) (D.grade c) = s self from (hs.orderly self).symm] at he
   have hownerread : γ ≤ σ (s self) := by
     have he := hface self
     rw [min_eq_right hpc.le] at he

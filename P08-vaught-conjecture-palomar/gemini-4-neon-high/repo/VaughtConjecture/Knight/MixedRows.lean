@@ -5,10 +5,16 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.MixedOwnValues
-public import VaughtConjecture.Knight.CrossGradeRecoding
+public import VaughtConjecture.Knight.RequestFaceIdentification
+public import VaughtConjecture.Knight.CountedRecoding
+public import VaughtConjecture.Knight.ReferenceContext
+public import VaughtConjecture.Knight.CappedLocalityRecoding
+public import VaughtConjecture.Knight.Semantics
+public import VaughtConjecture.Knight.Reduction
+public import VaughtConjecture.Knight.VisibilityAlgebra
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import VaughtConjecture.Knight.PartialSections
-public import VaughtConjecture.Knight.MixedIndexConstraints
+public import VaughtConjecture.Knight.CoupledGradeOne
 
 /-! # The mixed rows over the actual context: consistency from the recodings
 

@@ -5,7 +5,7 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.ExpansionIsomorphism
+public import VaughtConjecture.Knight.ExpansionInjectivity
 
 /-! # Expansion as a unique partial operation
 

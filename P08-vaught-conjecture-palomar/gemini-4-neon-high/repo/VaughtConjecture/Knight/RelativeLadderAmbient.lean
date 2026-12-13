@@ -18,7 +18,6 @@ does not assume synchronization, a selected ambient, or bountifulness.
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight.RelativeLadderLayer
 open Transform Value ExtOrd
 noncomputable section

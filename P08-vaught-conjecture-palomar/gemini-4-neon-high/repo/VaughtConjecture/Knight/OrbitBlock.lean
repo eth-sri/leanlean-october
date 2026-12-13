@@ -5,7 +5,17 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.RelabelWitness
+public import VaughtConjecture.Knight.FullScopeBountiful
+public import VaughtConjecture.Knight.ReferenceOrbitRow
+public import VaughtConjecture.Knight.RequestFaceIdentification
+public import VaughtConjecture.Knight.CoupledGradeOne
+public import VaughtConjecture.Knight.MixedRows
+public import VaughtConjecture.Knight.ReferenceContext
+public import VaughtConjecture.Knight.CountedRecoding
+public import VaughtConjecture.Knight.RowCorrectness
+public import VaughtConjecture.Knight.RowReadback
+public import VaughtConjecture.Knight.PositiveNormalization
+public import VaughtConjecture.Knight.RestrictedComposition
 
 /-! # The orbit-block witness
 

@@ -58,9 +58,6 @@ def CellScheme.below.mono {X Y : Finset ι × ℕ} (h : GradedLe X Y) (d : D.bel
     D.below Y :=
   ⟨d.1, d.2.trans h⟩
 
-@[simp] theorem CellScheme.below.mono_val {X Y : Finset ι × ℕ} (h : GradedLe X Y)
-    (d : D.below X) : (CellScheme.below.mono (D := D) h d).1 = d.1 := rfl
-
 /-- **Restriction of respect**: a labelling respecting the restricted semantics `E⟨B,j⟩` restricts
 along `D⟨C,i⟩ ⊆ D⟨B,j⟩` to one respecting `E⟨C,i⟩`.  Availability restricts because the ambient
 witness has exactly the graded index of the request, hence lies in the smaller lower set. -/
@@ -154,17 +151,6 @@ namespace SemScheme
 
 variable {n : ℕ}
 
-/-- Extensionality: two domains are equal when their schemes and rows agree (`rows` depends
-on `scheme`, hence `HEq`); the `Prop` fields follow by proof irrelevance. -/
-@[ext]
-theorem ext {D₁ D₂ : SemScheme n} (h_scheme : D₁.scheme = D₂.scheme)
-    (h_rows : HEq D₁.rows D₂.rows) : D₁ = D₂ := by
-  obtain ⟨s₁, r₁, _, _, _, _⟩ := D₁
-  obtain ⟨s₂, r₂, _, _, _, _⟩ := D₂
-  subst h_scheme
-  obtain rfl := eq_of_heq h_rows
-  rfl
-
 /-- There are countably many domains with associated semantics (Knight, Prop. 2.6.3(4)):
 a domain is its (countable, `CellScheme.countable_fin`) scheme together with finitely many
 row values in the countable set of coded labels (`ExtOrd.codedLabels_countable`).  No stage
@@ -242,15 +228,9 @@ noncomputable def belowMapGraded (hBJ : pushGraded f BJ' = BJ)
     (d : (D.restrictFace f hr).below BJ') : D.below BJ :=
   ⟨toCell D f hr d.1, hBJ ▸ (gradedLe_cell_pushGraded_iff D f hr d.1).mp d.2⟩
 
-@[simp] theorem belowMapGraded_val (hBJ : pushGraded f BJ' = BJ)
-    (d : (D.restrictFace f hr).below BJ') :
-    (belowMapGraded D f hr hBJ d).1 = toCell D f hr d.1 := rfl
-
 theorem belowMapGraded_injective (hBJ : pushGraded f BJ' = BJ) :
-    Function.Injective (belowMapGraded D f hr hBJ) := fun a b h => by
-  have h' := congrArg Subtype.val h
-  simp only [belowMapGraded_val] at h'
-  exact Subtype.ext (toCell_injective D f hr h')
+    Function.Injective (belowMapGraded D f hr hBJ) := fun a b h =>
+  Subtype.ext (toCell_injective D f hr (by simpa [belowMapGraded] using congrArg Subtype.val h))
 
 /-- Every cell of `D` below `(f[B'], j)` is visible, hence comes from a restricted cell below
 `BJ'`. -/
@@ -278,10 +258,6 @@ noncomputable def belowEquiv (hBJ : pushGraded f BJ' = BJ) :
 @[simp] theorem belowEquiv_apply_val (hBJ : pushGraded f BJ' = BJ)
     (d : (D.restrictFace f hr).below BJ') :
     (belowEquiv D f hr hBJ d).1 = toCell D f hr d.1 := rfl
-
-/-- `belowMap` is the bijection `belowEquiv` at the index of the underlying cell. -/
-theorem belowMap_eq_belowEquiv (Sig : Cell (D.restrictFace f hr)) :
-    belowMap D f hr Sig = belowEquiv D f hr (pushGraded_cell D f hr Sig) := rfl
 
 theorem toCell_belowEquiv_symm_val (hBJ : pushGraded f BJ' = BJ) (e : D.below BJ) :
     toCell D f hr ((belowEquiv D f hr hBJ).symm e).1 = e.1 :=
@@ -351,11 +327,11 @@ theorem RespectsSemanticsBelow.of_restrictFace {sem : Semantics D} (hBJ : pushGr
     (h : RespectsSemanticsBelow (sem.restrictFace f hr) BJ' r') :
     RespectsSemanticsBelow sem BJ (r' ∘ (belowEquiv D f hr hBJ).symm) where
   orderly e := by
-    simpa only [Function.comp_apply, grade_restrictFace, toCell_belowEquiv_symm_val] using
+    have he := toCell_belowEquiv_symm_val D f hr hBJ e
+    simpa only [Function.comp_apply, CellScheme.grade, cell_eq, CellScheme.pullCell, he] using
       h.orderly ((belowEquiv D f hr hBJ).symm e)
   locality := by
     rintro ⟨s, hs⟩
-    -- the cell `s` is visible: write it as `toCell c`
     have hvis : D.scope s ⊆ Finset.univ.image f := by
       subst hBJ
       exact hs.1.trans (Finset.image_subset_image (Finset.subset_univ _))
@@ -364,18 +340,16 @@ theorem RespectsSemanticsBelow.of_restrictFace {sem : Semantics D} (hBJ : pushGr
       (gradedLe_cell_pushGraded_iff D f hr c).mpr (hBJ ▸ hs)
     have hψ : (belowEquiv D f hr hBJ).symm ⟨toCell D f hr c, hs⟩ = ⟨c, hcB⟩ :=
       belowEquiv_symm_mk D f hr hBJ c hs
-    -- the inverse bijection below `toCell c`
     set ψc := (belowEquiv D f hr (pushGraded_cell D f hr c)).symm with hψc
     have key := (h.locality ⟨c, hcB⟩).reindex ψc
     have h1 : ((fun d : (D.restrictFace f hr).below ((D.restrictFace f hr).cell c) =>
           (D.restrictFace f hr).grade d.1) ∘ ψc) =
         fun d : D.below (D.cell (toCell D f hr c)) => D.grade d.1 := by
       funext d
-      simp only [Function.comp_apply, grade_restrictFace, hψc, toCell_belowEquiv_symm_val]
+      exact congrArg D.grade (toCell_belowEquiv_symm_val D f hr (pushGraded_cell D f hr c) d)
     have h2 : ((sem.restrictFace f hr).E c ∘ ψc) = sem.E (toCell D f hr c) := by
       funext d
-      simp only [Function.comp_apply, Semantics.restrictFace_E, belowMap_eq_belowEquiv, hψc,
-        Equiv.apply_symm_apply]
+      exact congrArg (sem.E (toCell D f hr c)) ((belowEquiv D f hr (pushGraded_cell D f hr c)).apply_symm_apply d)
     have h3 : ((fun d => min (r' (CellScheme.below.incl ⟨c, hcB⟩ d)) (r' ⟨c, hcB⟩)) ∘ ψc) =
         fun d : D.below (D.cell (toCell D f hr c)) =>
           min ((r' ∘ (belowEquiv D f hr hBJ).symm)
@@ -386,25 +360,24 @@ theorem RespectsSemanticsBelow.of_restrictFace {sem : Semantics D} (hBJ : pushGr
           CellScheme.below.incl ⟨c, hcB⟩ (ψc d) := by
         apply (belowEquiv D f hr hBJ).injective
         rw [Equiv.apply_symm_apply]
-        apply Subtype.ext
-        show d.1 = toCell D f hr (ψc d).1
-        rw [hψc, toCell_belowEquiv_symm_val]
+        exact Subtype.ext (toCell_belowEquiv_symm_val D f hr (pushGraded_cell D f hr c) d).symm
       show min (r' (CellScheme.below.incl ⟨c, hcB⟩ (ψc d))) (r' ⟨c, hcB⟩) =
         min (r' ((belowEquiv D f hr hBJ).symm (CellScheme.below.incl ⟨toCell D f hr c, hs⟩ d)))
           (r' ((belowEquiv D f hr hBJ).symm ⟨toCell D f hr c, hs⟩))
       rw [e1, hψ]
     rwa [h1, h2, h3] at key
   availability Sig Xi₀ hscope hgrade := by
+    have hSig := toCell_belowEquiv_symm_val D f hr hBJ Sig
+    have hXi := toCell_belowEquiv_symm_val D f hr hBJ Xi₀
     have hscope' : (D.restrictFace f hr).scope ((belowEquiv D f hr hBJ).symm Sig).1 ⊆
         (D.restrictFace f hr).scope ((belowEquiv D f hr hBJ).symm Xi₀).1 := by
       intro x hx
-      simp only [scope_restrictFace, Finset.mem_filter, Finset.mem_univ, true_and,
-        toCell_belowEquiv_symm_val] at hx ⊢
+      simp only [CellScheme.scope, cell_eq, CellScheme.pullCell, Finset.mem_filter,
+        Finset.mem_univ, true_and, hSig, hXi] at hx ⊢
       exact hscope hx
     have hgrade' : (D.restrictFace f hr).grade ((belowEquiv D f hr hBJ).symm Sig).1 =
         (D.restrictFace f hr).grade ((belowEquiv D f hr hBJ).symm Xi₀).1 := by
-      simp only [grade_restrictFace, toCell_belowEquiv_symm_val]
-      exact hgrade
+      simpa only [CellScheme.grade, cell_eq, CellScheme.pullCell, hSig, hXi] using hgrade
     obtain ⟨Xi', hcell, hle⟩ := h.availability _ _ hscope' hgrade'
     refine ⟨belowEquiv D f hr hBJ Xi', ?_, ?_⟩
     · rw [belowEquiv_apply_val, ← pushGraded_cell, hcell, pushGraded_cell,
@@ -457,14 +430,6 @@ noncomputable def restrictFace (X : SemScheme n) (f : Fin m ↪ Fin n)
       exact Finset.image_subset_image (Finset.subset_univ _)
     obtain ⟨i, rfl⟩ := exists_toCell_eq X.scheme f hr hvis
     exact ⟨i, pushGraded_injective f ((pushGraded_cell X.scheme f hr i).trans hd)⟩
-
-@[simp] theorem restrictFace_scheme (X : SemScheme n) (f : Fin m ↪ Fin n)
-    (hr : Finset.univ.image f ∈ X.scheme.plan) :
-    (X.restrictFace f hr).scheme = X.scheme.restrictFace f hr := rfl
-
-@[simp] theorem restrictFace_rows (X : SemScheme n) (f : Fin m ↪ Fin n)
-    (hr : Finset.univ.image f ∈ X.scheme.plan) :
-    (X.restrictFace f hr).rows = X.rows.restrictFace f hr := rfl
 
 end SemScheme
 

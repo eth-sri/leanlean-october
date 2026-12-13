@@ -25,7 +25,6 @@ passes from all finite observations to their completed vector.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.DirectedFiniteJump
 

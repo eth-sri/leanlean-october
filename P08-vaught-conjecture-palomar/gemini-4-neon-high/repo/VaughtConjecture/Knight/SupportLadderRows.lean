@@ -21,7 +21,6 @@ and grade-two numerical receiving remain separate obligations.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight.SupportLadderRows
 

@@ -50,14 +50,11 @@ identification of the named cells with the scheme's cells — are the theorems a
 Not done: grades two and three of `ProperToFull₃Low`.  Construction-private (not root-exported). -/
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight
 
 open AmalgamationPlan Transform Value ExtOrd
 open CellScheme.restrictFace (toCell belowMap pushGraded)
-
-attribute [local instance] decEqRow1 decEqCore2 decEqCappedCore3
 
 /-! ## Cell uniqueness at grades at most two -/
 

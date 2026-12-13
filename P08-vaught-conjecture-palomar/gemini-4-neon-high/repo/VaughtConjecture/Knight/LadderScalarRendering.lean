@@ -5,7 +5,10 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.ReceivingLadderLowerRows
+public import VaughtConjecture.Knight.SupportLadderRows
+public import VaughtConjecture.AmalgamationPlan.Plan
+public import VaughtConjecture.Knight.Domain
+public import Mathlib.Logic.Equiv.Fin.Basic
 
 /-! # Ceiling-filled scalar rendering for the support ladder
 
@@ -20,7 +23,6 @@ higher semantic rows or claim bountifulness of a receiving scheme.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight.LadderScalarRendering
 

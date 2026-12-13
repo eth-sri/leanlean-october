@@ -16,7 +16,6 @@ Every nontrivial support plan admits the input data used here.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight.AmalgamatedBoundaryPlan
 

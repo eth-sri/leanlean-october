@@ -15,7 +15,6 @@ arbitrary-ordinal ratchet, before provisional or model definitions.
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight
 

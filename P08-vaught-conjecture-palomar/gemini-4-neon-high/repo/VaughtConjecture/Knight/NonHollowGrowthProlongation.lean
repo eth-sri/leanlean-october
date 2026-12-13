@@ -21,7 +21,6 @@ The historical theorem names are retained and reexported by
 
 @[expose] public section
 
-set_option autoImplicit false
 namespace VaughtConjecture.Knight.NonHollowGrowthReceiving
 open TypeTower KnightRealization
 universe w
