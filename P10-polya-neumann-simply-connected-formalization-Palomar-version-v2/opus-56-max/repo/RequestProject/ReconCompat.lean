@@ -5,7 +5,7 @@ public import RequestProject.ReconBasic
 /-!
 # Compatible traces annihilate the plane waves on the energy circle
 
-If `h` is a compatible trace at energy `E > 0` (orthogonal to the conormal traces of all
+If `h` is an integrable trace at energy `E > 0` (orthogonal to the conormal traces of all
 Herglotz waves), then the double-layer pairing of `h` with every plane wave
 `ePlane ξ`, `4π²|ξ|² = E`, vanishes (`doubleLayer_ePlane_eq_zero`).
 
@@ -247,15 +247,14 @@ private theorem recon_energy_circle_direction {k : ℝ} {ξ : ℂ}
 
 /-- Compatible traces annihilate the plane waves `e^{-2πi⟨z, ξ⟩}` with `4π²|ξ|² = E`. -/
 theorem doubleLayer_ePlane_eq_zero {γ : ℝ → ℂ} {K : NNReal} (hK : LipschitzWith K γ) {E : ℝ}
-    (hE : 0 < E) {h : ℝ → ℂ} (hh : h ∈ compatibleTraces γ E) {ξ : ℂ}
+    (hE : 0 < E) {h : ℝ → ℂ} (hhi : Integrable h (volume.restrict (Ioc 0 (2 * π))))
+    (hcomp : ∀ a, IsDirDensity a →
+      ∫ s in (0 : ℝ)..(2 * π), conj (herglotzConormal (Real.sqrt E) a γ s) * h s = 0) {ξ : ℂ}
     (hξ : 4 * π ^ 2 * ‖ξ‖ ^ 2 = E) : doubleLayer γ h (ePlane ξ) = 0 := by
-  obtain ⟨⟨Kh, hKh⟩, -, hcomp⟩ := hh
   set k := Real.sqrt E with hk
   set μ := volume.restrict (Ioc (0 : ℝ) (2 * π)) with hμ
   have h2π : (0 : ℝ) < 2 * π := by positivity
   haveI : IsFiniteMeasure μ := isFiniteMeasure_restrict.mpr measure_Ioc_lt_top.ne
-  have hhc : ContinuousOn h (Icc 0 (2 * π)) := hKh.continuousOn
-  have hhi : Integrable h μ := (hhc.integrableOn_Icc).mono_set Ioc_subset_Icc_self
   have hγc : Continuous γ := hK.continuous
   have hQm := measurable_pwQ k hγc
   have hbd : ∀ θ φ, ‖pwQ k γ θ φ‖ ≤ |k| * K := fun θ φ =>
@@ -267,7 +266,7 @@ theorem doubleLayer_ePlane_eq_zero {γ : ℝ → ℂ} {K : NNReal} (hK : Lipschi
   -- Fubini: pairing of a compatible trace with a Herglotz conormal trace
   have hfub : ∀ a, IsDirDensity a → ∫ φ, conj (a φ) * G φ ∂μ = 0 := by
     intro a ha
-    obtain ⟨-, hz⟩ := hcomp a ha
+    have hz := hcomp a ha
     have hai : Integrable a μ := ha.integrable (by norm_num)
     rw [intervalIntegral.integral_of_le h2π.le] at hz
     simp_rw [recon_herglotz_pairing_superposition ha k γ h] at hz

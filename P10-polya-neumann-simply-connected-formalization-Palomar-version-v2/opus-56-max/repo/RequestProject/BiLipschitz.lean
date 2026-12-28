@@ -28,11 +28,6 @@ namespace PolyaNeumann
 
 variable {Ω : Set ℂ} {f : ℂ ≃ₜ ℂ} {K : NNReal}
 
-/-- A Lipschitz constant may be increased. -/
-lemma lipschitzOnWith_weaken {F : ℂ → ℂ} {s : Set ℂ} {K' : NNReal} (h : LipschitzOnWith K F s)
-    (hKK : K ≤ K') : LipschitzOnWith K' F s := fun _ hx _ hy =>
-  (h hx hy).trans (mul_le_mul_left (ENNReal.coe_le_coe.mpr hKK) _)
-
 /-- A map that is Lipschitz on an open set is differentiable almost everywhere on it. -/
 lemma ae_differentiableAt_of_lipschitzOnWith {U : Set ℂ} (hU : IsOpen U) {F : ℂ → ℂ}
     (hF : LipschitzOnWith K F U) : ∀ᵐ x ∂(volume.restrict U), DifferentiableAt ℝ F x := by
@@ -52,19 +47,6 @@ lemma quasiMeasurePreserving_restrict (hg : LipschitzOnWith K f.symm (f '' Ω)) 
     (hg.mono inter_subset_right) h0)
   intro x ⟨hxs, hxΩ⟩
   exact ⟨f x, ⟨hxs, mem_image_of_mem f hxΩ⟩, f.symm_apply_apply x⟩
-
-/-- `f⁻¹` is quasi-measure-preserving from `f(Ω)` to `Ω`. -/
-lemma quasiMeasurePreserving_symm_restrict (hf : LipschitzOnWith K f Ω) :
-    Measure.QuasiMeasurePreserving f.symm (volume.restrict (f '' Ω)) (volume.restrict Ω) := by
-  refine ⟨f.symm.continuous.measurable, Measure.AbsolutelyContinuous.mk fun s hs h0 => ?_⟩
-  rw [Measure.map_apply f.symm.continuous.measurable hs,
-    Measure.restrict_apply (f.symm.continuous.measurable hs)]
-  rw [Measure.restrict_apply hs] at h0
-  refine measure_mono_null ?_ (volume_image_eq_zero_of_lipschitzOnWith
-    (hf.mono inter_subset_right) h0)
-  rintro y ⟨hys, x, hxΩ, rfl⟩
-  refine ⟨x, ⟨?_, hxΩ⟩, rfl⟩
-  simpa using hys
 
 /-- The differentiability set of `f` in `Ω` has full measure. -/
 lemma volume_diff_differentiable (hΩ : IsOpen Ω) (hf : LipschitzOnWith K f Ω) :
@@ -96,19 +78,6 @@ lemma lintegral_image_bilip (hΩ : IsOpen Ω) (hf : LipschitzOnWith K f Ω) (g :
     hder (f.injective.injOn) g
   rw [setLIntegral_congr (image_ae_eq_image_differentiable hΩ hf).symm, h1]
   refine setLIntegral_congr (ae_eq_set.mpr ⟨?_, volume_diff_differentiable hΩ hf⟩)
-  rw [diff_eq_empty.mpr inter_subset_left, measure_empty]
-
-/-- Change of variables for integrals along a bi-Lipschitz map. -/
-lemma integral_image_bilip (hΩ : IsOpen Ω) (hf : LipschitzOnWith K f Ω) (g : ℂ → ℂ) :
-    ∫ y in f '' Ω, g y = ∫ x in Ω, |(fderiv ℝ f x).det| • g (f x) := by
-  set s' := Ω ∩ {x | DifferentiableAt ℝ f x}
-  have hD : MeasurableSet {x | DifferentiableAt ℝ f x} := measurableSet_of_differentiableAt ℝ f
-  have hder : ∀ x ∈ s', HasFDerivWithinAt f (fderiv ℝ f x) s' x := fun x hx =>
-    hx.2.hasFDerivAt.hasFDerivWithinAt
-  have h1 := integral_image_eq_integral_abs_det_fderiv_smul volume (hΩ.measurableSet.inter hD)
-    hder (f.injective.injOn) g
-  rw [setIntegral_congr_set (image_ae_eq_image_differentiable hΩ hf).symm, h1]
-  refine setIntegral_congr_set (ae_eq_set.mpr ⟨?_, volume_diff_differentiable hΩ hf⟩)
   rw [diff_eq_empty.mpr inter_subset_left, measure_empty]
 
 /-- The Jacobian of a bi-Lipschitz map is bounded below: `|det Df| ≥ K⁻²` a.e. on `Ω`. -/
@@ -171,74 +140,6 @@ lemma memLp_comp_bilip (hΩ : IsOpen Ω) (hK : 0 < K) (hf : LipschitzOnWith K f 
     _ = ENNReal.ofReal ((K : ℝ) ^ 2) * ∫⁻ y in f '' Ω, ENNReal.ofReal (‖(v : ℂ → ℂ) y‖ ^ 2) := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_image_bilip hΩ hf]
     _ < ⊤ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top (lintegral_sq_lt_top v)
-
-lemma memLp_comp_symm_bilip (hΩ : IsOpen Ω) (hf : LipschitzOnWith K f Ω) (u : L2 Ω) :
-    MemLp (fun y => (u : ℂ → ℂ) (f.symm y)) 2 (volume.restrict (f '' Ω)) := by
-  refine memLp_two_of_lintegral ((Lp.aestronglyMeasurable u).comp_quasiMeasurePreserving
-    (quasiMeasurePreserving_symm_restrict hf)) ?_
-  calc ∫⁻ y in f '' Ω, ENNReal.ofReal (‖(u : ℂ → ℂ) (f.symm y)‖ ^ 2)
-      = ∫⁻ x in Ω, ENNReal.ofReal |(fderiv ℝ f x).det| *
-          ENNReal.ofReal (‖(u : ℂ → ℂ) x‖ ^ 2) := by
-        rw [lintegral_image_bilip hΩ hf]
-        simp only [Homeomorph.symm_apply_apply]
-    _ ≤ ∫⁻ x in Ω, ENNReal.ofReal ((K : ℝ) ^ 2) * ENNReal.ofReal (‖(u : ℂ → ℂ) x‖ ^ 2) := by
-        refine setLIntegral_mono' hΩ.measurableSet fun x hx => ?_
-        exact mul_le_mul_left (ENNReal.ofReal_le_ofReal (abs_det_fderiv_le hΩ hf hx)) _
-    _ = ENNReal.ofReal ((K : ℝ) ^ 2) * ∫⁻ x in Ω, ENNReal.ofReal (‖(u : ℂ → ℂ) x‖ ^ 2) :=
-        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-    _ < ⊤ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top (lintegral_sq_lt_top u)
-
-/-- The pullback `L²(f(Ω)) ≃ L²(Ω)`, `v ↦ v ∘ f`, along a bi-Lipschitz homeomorphism. -/
-def bilipPull (hΩ : IsOpen Ω) (hK : 0 < K) (hf : LipschitzOnWith K f Ω)
-    (hg : LipschitzOnWith K f.symm (f '' Ω)) : L2 (f '' Ω) ≃ₗ[ℂ] L2 Ω where
-  toFun v := (memLp_comp_bilip hΩ hK hf hg v).toLp _
-  invFun u := (memLp_comp_symm_bilip hΩ hf u).toLp _
-  map_add' v w := by
-    apply Lp.ext
-    filter_upwards [MemLp.coeFn_toLp (memLp_comp_bilip hΩ hK hf hg (v + w)),
-      Lp.coeFn_add ((memLp_comp_bilip hΩ hK hf hg v).toLp _)
-        ((memLp_comp_bilip hΩ hK hf hg w).toLp _),
-      MemLp.coeFn_toLp (memLp_comp_bilip hΩ hK hf hg v),
-      MemLp.coeFn_toLp (memLp_comp_bilip hΩ hK hf hg w),
-      (quasiMeasurePreserving_restrict hg).ae (Lp.coeFn_add v w)] with x h1 h2 h3 h4 h5
-    rw [h1, h2, Pi.add_apply, h3, h4, h5, Pi.add_apply]
-  map_smul' c v := by
-    apply Lp.ext
-    filter_upwards [MemLp.coeFn_toLp (memLp_comp_bilip hΩ hK hf hg (c • v)),
-      Lp.coeFn_smul c ((memLp_comp_bilip hΩ hK hf hg v).toLp _),
-      MemLp.coeFn_toLp (memLp_comp_bilip hΩ hK hf hg v),
-      (quasiMeasurePreserving_restrict hg).ae (Lp.coeFn_smul c v)] with x h1 h2 h3 h4
-    rw [h1, RingHom.id_apply, h2, Pi.smul_apply, h3, h4, Pi.smul_apply]
-  left_inv v := by
-    apply Lp.ext
-    filter_upwards [MemLp.coeFn_toLp (memLp_comp_symm_bilip hΩ hf
-        ((memLp_comp_bilip hΩ hK hf hg v).toLp _)),
-      (quasiMeasurePreserving_symm_restrict hf).ae
-        (MemLp.coeFn_toLp (memLp_comp_bilip hΩ hK hf hg v))] with y h1 h2
-    rw [h1, h2, Homeomorph.apply_symm_apply]
-  right_inv u := by
-    apply Lp.ext
-    filter_upwards [MemLp.coeFn_toLp (memLp_comp_bilip hΩ hK hf hg
-        ((memLp_comp_symm_bilip hΩ hf u).toLp _)),
-      (quasiMeasurePreserving_restrict hg).ae
-        (MemLp.coeFn_toLp (memLp_comp_symm_bilip hΩ hf u))] with x h1 h2
-    rw [h1, h2, Homeomorph.symm_apply_apply]
-
-lemma bilipPull_ae (hΩ : IsOpen Ω) (hK : 0 < K) (hf : LipschitzOnWith K f Ω)
-    (hg : LipschitzOnWith K f.symm (f '' Ω)) (v : L2 (f '' Ω)) :
-    (bilipPull hΩ hK hf hg v : ℂ → ℂ) =ᵐ[volume.restrict Ω] fun x => (v : ℂ → ℂ) (f x) :=
-  MemLp.coeFn_toLp (memLp_comp_bilip hΩ hK hf hg v)
-
-/-- The pullback carries the `L²(f(Ω))` inner product to the weighted inner product
-`∫_Ω |det Df| ⟨·, ·⟩`. -/
-lemma inner_eq_integral_bilipPull (hΩ : IsOpen Ω) (hK : 0 < K) (hf : LipschitzOnWith K f Ω)
-    (hg : LipschitzOnWith K f.symm (f '' Ω)) (v w : L2 (f '' Ω)) :
-    inner ℂ v w = ∫ x in Ω, ((|(fderiv ℝ f x).det| : ℝ) : ℂ) *
-      inner ℂ ((bilipPull hΩ hK hf hg v : ℂ → ℂ) x) ((bilipPull hΩ hK hf hg w : ℂ → ℂ) x) := by
-  rw [L2.inner_def, integral_image_bilip hΩ hf (fun y => inner ℂ ((v : ℂ → ℂ) y) ((w : ℂ → ℂ) y))]
-  refine integral_congr_ae ?_
-  filter_upwards [bilipPull_ae hΩ hK hf hg v, bilipPull_ae hΩ hK hf hg w] with x h1 h2
-  rw [h1, h2, Complex.real_smul]
 
 end PolyaNeumann
 

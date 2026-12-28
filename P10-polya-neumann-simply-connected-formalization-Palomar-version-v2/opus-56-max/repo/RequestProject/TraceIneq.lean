@@ -514,9 +514,9 @@ lemma fderiv_conj_apply {f : ℂ → ℂ} {z : ℂ} (hf : DifferentiableAt ℝ f
 
 lemma norm_dbar_normSq_mul_le {f Y : ℂ → ℂ} {z : ℂ} {LY : NNReal} {M : ℝ}
     (hf : DifferentiableAt ℝ f z) (hY : DifferentiableAt ℝ Y z) (hYL : LipschitzWith LY Y)
-    (hYM : ‖Y z‖ ≤ M) :
+    (hYM : ‖Y z‖ ≤ M) {η : ℝ} (hη : 0 < η) :
     ‖dbar (fun x => (f x * conj (f x)) * Y x) z‖ ≤
-      ‖f z‖ ^ 2 * LY + M * (‖f z‖ ^ 2 / 2 + gradSq f z) := by
+      ‖f z‖ ^ 2 * LY + M * (‖f z‖ ^ 2 / (2 * η) + η * gradSq f z) := by
   have hcf : DifferentiableAt ℝ (fun x => conj (f x)) z :=
     (Complex.conjCLE.toContinuousLinearMap.differentiableAt).comp z hf
   have hN : DifferentiableAt ℝ (fun x => f x * conj (f x)) z := hf.mul hcf
@@ -543,17 +543,17 @@ lemma norm_dbar_normSq_mul_le {f Y : ℂ → ℂ} {z : ℂ} {LY : NNReal} {M : �
           nlinarith [norm_nonneg (f z)]
     _ ≤ _ := by
         gcongr
-        rw [hgs]
-        nlinarith [sq_nonneg (‖f z‖ - (a + b)), sq_nonneg (a - b)]
+        rw [hgs, div_add' _ _ _ (by positivity), le_div_iff₀ (by positivity)]
+        nlinarith [sq_nonneg (‖f z‖ - η * (a + b)), mul_nonneg (sq_nonneg η) (sq_nonneg (a - b))]
 
 /-- **Trace inequality** on a bounded Lipschitz domain: for bounded Lipschitz `f`,
 `∫₀^{2π} |f(γ θ)|² dθ ≤ C (∫_Ω |f|² + ∫_Ω |∇f|²)`. -/
 theorem trace_sq_le (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
     (hγ : IsBoundaryParam Ω γ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (f : ℂ → ℂ) (Kf : NNReal), LipschitzWith Kf f → ∀ B : ℝ,
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ η > 0, ∀ (f : ℂ → ℂ) (Kf : NNReal), LipschitzWith Kf f → ∀ B : ℝ,
       (∀ z, ‖f z‖ ≤ B) →
       ∫ θ in (0:ℝ)..(2 * π), ‖f (γ θ)‖ ^ 2 ≤
-        C * ((∫ z in Ω, ‖f z‖ ^ 2) + ∫ z in Ω, gradSq f z) := by
+        C * ((1 + 1 / η) * (∫ z in Ω, ‖f z‖ ^ 2) + η * ∫ z in Ω, gradSq f z) := by
   have hΩo : IsOpen Ω := hL.1.1
   have hΩu : Ωᶜ.Nonempty := compl_nonempty_of_isBounded hb
   have hΩfin : volume Ω < ⊤ := hb.measure_lt_top
@@ -563,7 +563,7 @@ theorem trace_sq_le (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
   obtain ⟨Kγ, hKγ⟩ := hγ.lipschitz
   have hg := transGap_le_ae hb hL hγ hX hXM hr₀ hτ hκ hflow hc0 hc
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hXM 0)
-  refine ⟨4 * (LX + M) / (c * κ), by positivity, fun f Kf hf B hB => ?_⟩
+  refine ⟨4 * (LX + M) / (c * κ), by positivity, fun η hη f Kf hf B hB => ?_⟩
   have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0)
   set Y : ℂ → ℂ := fun z => conj (X z) with hYdef
   have hYL : LipschitzWith LX Y := (Complex.isometry_conj.lipschitz.comp hX).weaken (by simp)
@@ -621,24 +621,29 @@ theorem trace_sq_le (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
       rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
       nlinarith [norm_nonneg (fderiv ℝ f z 1), norm_nonneg (fderiv ℝ f z Complex.I)]
   have hmaj : ∫ z in Ω, ‖dbar (fun x => f x * conj (f x) * Y x) z‖ ≤
-      (LX + M) * ((∫ z in Ω, ‖f z‖ ^ 2) + ∫ z in Ω, gradSq f z) := by
+      (LX + M) * ((1 + 1 / η) * (∫ z in Ω, ‖f z‖ ^ 2) + η * ∫ z in Ω, gradSq f z) := by
     have hI1 : IntegrableOn (fun z => ‖f z‖ ^ 2 * LX) Ω := hfsq.mul_const _
-    have hI3 : IntegrableOn (fun z => ‖f z‖ ^ 2 / 2) Ω := hfsq.div_const 2
-    have hI2 : IntegrableOn (fun z => M * (‖f z‖ ^ 2 / 2 + gradSq f z)) Ω :=
-      (hI3.add hgsq).const_mul M
+    have hI3 : IntegrableOn (fun z => ‖f z‖ ^ 2 / (2 * η)) Ω := hfsq.div_const _
+    have hI2 : IntegrableOn (fun z => M * (‖f z‖ ^ 2 / (2 * η) + η * gradSq f z)) Ω :=
+      (hI3.add (hgsq.const_mul η)).const_mul M
     have hle : ∫ z in Ω, ‖dbar (fun x => f x * conj (f x) * Y x) z‖ ≤
-        ∫ z in Ω, (‖f z‖ ^ 2 * LX + M * (‖f z‖ ^ 2 / 2 + gradSq f z)) := by
+        ∫ z in Ω, (‖f z‖ ^ 2 * LX + M * (‖f z‖ ^ 2 / (2 * η) + η * gradSq f z)) := by
       refine integral_mono_ae hdint.norm ?_ ?_
       · exact hI1.add hI2
       · filter_upwards [ae_restrict_of_ae (hf.ae_differentiableAt (μ := volume)),
           ae_restrict_of_ae (hYL.ae_differentiableAt (μ := volume))] with z h1 h2
-        exact norm_dbar_normSq_mul_le h1 h2 hYL (hYM z)
+        exact norm_dbar_normSq_mul_le h1 h2 hYL (hYM z) hη
     refine hle.trans ?_
-    rw [integral_add hI1 hI2, integral_const_mul, integral_add hI3 hgsq, integral_mul_const,
-      integral_div]
+    rw [integral_add hI1 hI2, integral_const_mul, integral_add hI3 (hgsq.const_mul η),
+      integral_mul_const, integral_div, integral_const_mul]
     have hf0 : 0 ≤ ∫ z in Ω, ‖f z‖ ^ 2 := integral_nonneg fun z => by positivity
     have hg0 : 0 ≤ ∫ z in Ω, gradSq f z := integral_nonneg fun z => by unfold gradSq; positivity
-    nlinarith [LX.coe_nonneg]
+    set X1 := ∫ z in Ω, ‖f z‖ ^ 2
+    set X2 := ∫ z in Ω, gradSq f z
+    have e : (LX + M) * ((1 + 1 / η) * X1 + η * X2) - (X1 * LX + M * (X1 / (2 * η) + η * X2)) =
+      LX * (X1 / η + η * X2) + M * (X1 + X1 / (2 * η)) := by field_simp; ring
+    have : 0 ≤ LX * (X1 / η + η * X2) + M * (X1 + X1 / (2 * η)) := by positivity
+    linarith
   -- the boundary side
   have hbd : ∫ θ in (0:ℝ)..(2 * π), ‖f (γ θ)‖ ^ 2 * transGap X γ θ ≤
       -(c * κ / 2) * ∫ θ in (0:ℝ)..(2 * π), ‖f (γ θ)‖ ^ 2 := by
@@ -667,7 +672,7 @@ theorem trace_sq_le (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
   rw [hG] at hIm
   have hck : 0 < c * κ := mul_pos hc0 hκ
   have key : c * κ / 2 * ∫ θ in (0:ℝ)..(2 * π), ‖f (γ θ)‖ ^ 2 ≤
-      2 * ((LX + M) * ((∫ z in Ω, ‖f z‖ ^ 2) + ∫ z in Ω, gradSq f z)) := by
+      2 * ((LX + M) * ((1 + 1 / η) * (∫ z in Ω, ‖f z‖ ^ 2) + η * ∫ z in Ω, gradSq f z)) := by
     linarith
   rw [div_mul_eq_mul_div, le_div_iff₀ hck]
   nlinarith

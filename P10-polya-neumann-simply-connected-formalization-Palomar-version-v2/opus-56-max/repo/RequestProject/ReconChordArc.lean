@@ -322,120 +322,86 @@ lemma norm_sub_le_circDist {h : ℝ → ℂ} {K : NNReal} (hK : LipschitzOnWith 
     rw [zero_sub, abs_neg, abs_of_nonneg hθ'.1] at a2
     nlinarith
 
-/-- Every closed Lipschitz function on `[0, 2π]` is the trace along `γ` of a Lipschitz compactly
-supported function on `ℂ`. -/
-theorem exists_lipschitz_extension_of_trace {Ω : Set ℂ} (hL : IsLipschitzDomain Ω) {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) {h : ℝ → ℂ}
-    {K : NNReal} (hK : LipschitzOnWith K h (Icc 0 (2 * π))) (hper : h (2 * π) = h 0) :
-    ∃ V : ℂ → ℂ, (∃ K' : NNReal, LipschitzWith K' V) ∧ HasCompactSupport V ∧
-      ∀ θ ∈ Icc 0 (2 * π), V (γ θ) = h θ := by
+/-- Closed Lipschitz functions of the parameter vanishing at the origin extend to bounded Lipschitz
+functions on `ℂ`, with uniform constants. -/
+theorem exists_lipschitz_extension_of_trace (hL : IsLipschitzDomain Ω) (hγ : IsBoundaryParam Ω γ) :
+    ∃ C : NNReal, ∀ (h : ℝ → ℂ) (M : NNReal), LipschitzOnWith M h (Icc 0 (2 * π)) → h 0 = 0 →
+      h (2 * π) = 0 → ∃ V : ℂ → ℂ, LipschitzWith (C * M) V ∧ (∀ z, ‖V z‖ ≤ C * M) ∧
+        ∀ θ ∈ Icc 0 (2 * π), V (γ θ) = h θ := by
   classical
   obtain ⟨Kγ, hKγ⟩ := hγ.lipschitz
   obtain ⟨c, hc, hca⟩ := chord_arc hL hγ
-  have h2π : (0 : ℝ) < 2 * π := by positivity
-  set S : Set ℂ := γ '' Icc 0 (2 * π) with hS
-  have hSc : IsCompact S := isCompact_Icc.image hKγ.continuous
-  obtain ⟨R, hR⟩ := hSc.isBounded.subset_closedBall (0 : ℂ)
-  obtain ⟨Mh, hMh⟩ := isCompact_Icc.exists_bound_of_continuousOn hK.continuousOn
-  -- `h` is Lipschitz with respect to the chord
-  set Lc : ℝ := K / c with hLc
-  have hLc0 : 0 ≤ Lc := by positivity
+  set S : Set ℂ := γ '' Icc 0 (2 * π)
+  obtain ⟨R, hR0, hR⟩ : ∃ R, 0 ≤ R ∧ ∀ z ∈ S, ‖z‖ ≤ R := by
+    obtain ⟨R, hR⟩ := (isCompact_Icc.image hKγ.continuous).isBounded.exists_norm_le
+    exact ⟨max R 0, le_max_right _ _, fun z hz => (hR z hz).trans (le_max_left _ _)⟩
+  set c' : NNReal := ⟨c, hc.le⟩
+  set D : NNReal := lipschitzExtensionConstant ℂ * (c'⁻¹ + ⟨2 * π, by positivity⟩) with hD
+  refine ⟨D * (1 + ⟨2 * (R + 1), by positivity⟩), fun h M hM h0 h2 => ?_⟩
   have hchord : ∀ θ ∈ Icc (0 : ℝ) (2 * π), ∀ θ' ∈ Icc (0 : ℝ) (2 * π),
-      ‖h θ - h θ'‖ ≤ Lc * ‖γ θ - γ θ'‖ := by
-    intro θ hθ θ' hθ'
-    refine (norm_sub_le_circDist hK hper hθ hθ').trans ?_
-    have := hca θ hθ θ' hθ'
-    rw [hLc, div_mul_eq_mul_div, le_div_iff₀ hc]
-    calc (K : ℝ) * circDist θ θ' * c = K * (c * circDist θ θ') := by ring
-      _ ≤ K * ‖γ θ - γ θ'‖ := by gcongr
+      ‖h θ - h θ'‖ ≤ M / c * ‖γ θ - γ θ'‖ := fun θ hθ θ' hθ' => by
+    refine (norm_sub_le_circDist hM (h2.trans h0.symm) hθ hθ').trans ?_
+    rw [div_mul_eq_mul_div, le_div_iff₀ hc, mul_assoc, mul_comm _ c]
+    exact mul_le_mul_of_nonneg_left (hca θ hθ θ' hθ') M.2
   choose! θof hθof using fun p (hp : p ∈ S) => hp
-  have hval : ∀ θ ∈ Icc (0 : ℝ) (2 * π), h (θof (γ θ)) = h θ := by
-    intro θ hθ
+  have hval : ∀ θ ∈ Icc (0 : ℝ) (2 * π), h (θof (γ θ)) = h θ := fun θ hθ => by
     have hm : γ θ ∈ S := mem_image_of_mem γ hθ
     have := hchord _ (hθof _ hm).1 θ hθ
     rw [(hθof _ hm).2, sub_self, norm_zero, mul_zero] at this
     exact sub_eq_zero.mp (norm_le_zero_iff.mp this)
   -- the function on `S ∪ {‖z‖ ≥ R + 1}`
-  set T : Set ℂ := S ∪ {z | R + 1 ≤ ‖z‖} with hT
   set V0 : ℂ → ℂ := fun z => if z ∈ S then h (θof z) else 0 with hV0
-  set L : ℝ := max Lc Mh with hL'
-  have hL0 : 0 ≤ L := le_max_of_le_left hLc0
-  have hfarS : ∀ z ∈ S, ∀ w : ℂ, R + 1 ≤ ‖w‖ → 1 ≤ ‖z - w‖ := by
-    intro z hz w hw
-    have := hR hz
-    rw [mem_closedBall, dist_zero_right] at this
-    have := norm_sub_norm_le w z
-    rw [norm_sub_rev]; linarith
-  have hnotS : ∀ w : ℂ, R + 1 ≤ ‖w‖ → w ∉ S := fun w hw hwS => by
-    have := hfarS w hwS w hw; simp at this; linarith
-  have hV0S : ∀ z ∈ S, ‖V0 z‖ ≤ Mh := by
-    intro z hz
-    simp only [hV0, if_pos hz]
-    exact hMh _ (hθof z hz).1
-  have hV0lip : ∀ z ∈ T, ∀ w ∈ T, ‖V0 z - V0 w‖ ≤ L * ‖z - w‖ := by
-    intro z hz w hw
-    rcases hz with hzS | hzF <;> rcases hw with hwS | hwF
-    · simp only [hV0, if_pos hzS, if_pos hwS]
-      obtain ⟨θ, hθ, rfl⟩ := hzS
-      obtain ⟨θ', hθ', rfl⟩ := hwS
-      rw [hval θ hθ, hval θ' hθ']
-      exact (hchord θ hθ θ' hθ').trans
-        (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
-    · have e : V0 w = 0 := by simp only [hV0, if_neg (hnotS w hwF)]
-      rw [e, sub_zero]
-      calc ‖V0 z‖ ≤ Mh := hV0S z hzS
-        _ ≤ L * 1 := by rw [mul_one]; exact le_max_right _ _
-        _ ≤ L * ‖z - w‖ := mul_le_mul_of_nonneg_left (hfarS z hzS w hwF) hL0
-    · have e : V0 z = 0 := by simp only [hV0, if_neg (hnotS z hzF)]
-      rw [e, zero_sub, norm_neg]
-      calc ‖V0 w‖ ≤ Mh := hV0S w hwS
-        _ ≤ L * 1 := by rw [mul_one]; exact le_max_right _ _
-        _ ≤ L * ‖z - w‖ := by
-            rw [norm_sub_rev]; exact mul_le_mul_of_nonneg_left (hfarS w hwS z hzF) hL0
-    · have e1 : V0 z = 0 := by simp only [hV0, if_neg (hnotS z hzF)]
-      have e2 : V0 w = 0 := by simp only [hV0, if_neg (hnotS w hwF)]
-      rw [e1, e2, sub_zero, norm_zero]
-      positivity
-  set Ln : NNReal := ⟨L, hL0⟩ with hLn
-  have hre : LipschitzOnWith Ln (fun z => (V0 z).re) T := by
-    refine LipschitzOnWith.of_dist_le_mul fun z hz w hw => ?_
-    rw [Real.dist_eq, dist_eq_norm, ← Complex.sub_re]
-    exact (Complex.abs_re_le_norm _).trans (hV0lip z hz w hw)
-  have him : LipschitzOnWith Ln (fun z => (V0 z).im) T := by
-    refine LipschitzOnWith.of_dist_le_mul fun z hz w hw => ?_
-    rw [Real.dist_eq, dist_eq_norm, ← Complex.sub_im]
-    exact (Complex.abs_im_le_norm _).trans (hV0lip z hz w hw)
-  obtain ⟨g1, hg1, hg1e⟩ := hre.extend_real
-  obtain ⟨g2, hg2, hg2e⟩ := him.extend_real
-  refine ⟨fun z => (g1 z : ℂ) + (g2 z : ℂ) * Complex.I, ⟨2 * Ln, ?_⟩, ?_, ?_⟩
-  · refine LipschitzWith.of_dist_le_mul fun z w => ?_
-    rw [dist_eq_norm]
-    have e : (g1 z : ℂ) + (g2 z : ℂ) * Complex.I - ((g1 w : ℂ) + (g2 w : ℂ) * Complex.I) =
-        ((g1 z - g1 w : ℝ) : ℂ) + ((g2 z - g2 w : ℝ) : ℂ) * Complex.I := by push_cast; ring
-    rw [e]
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Complex.norm_real]
-    have a1 := hg1.dist_le_mul z w
-    have a2 := hg2.dist_le_mul z w
-    rw [Real.dist_eq] at a1 a2
-    rw [Real.norm_eq_abs, Real.norm_eq_abs]
-    push_cast
-    linarith
-  · refine HasCompactSupport.intro (isCompact_closedBall (0 : ℂ) (R + 1)) fun z hz => ?_
-    rw [mem_closedBall, dist_zero_right, not_le] at hz
-    have hzT : z ∈ T := Or.inr hz.le
-    have e1 := hg1e hzT
-    have e2 := hg2e hzT
-    simp only [hV0, if_neg (hnotS z hz.le), Complex.zero_re, Complex.zero_im] at e1 e2
-    rw [← e1, ← e2]
-    simp
-  · intro θ hθ
-    have hm : γ θ ∈ S := mem_image_of_mem γ hθ
-    have hzT : γ θ ∈ T := Or.inl hm
-    have e1 := hg1e hzT
-    have e2 := hg2e hzT
-    simp only [hV0, if_pos hm, hval θ hθ] at e1 e2
-    show (g1 (γ θ) : ℂ) + (g2 (γ θ) : ℂ) * Complex.I = h θ
-    rw [← e1, ← e2]
-    exact Complex.re_add_im (h θ)
+  have hnS : ∀ w : ℂ, R + 1 ≤ ‖w‖ → V0 w = 0 := fun w hw =>
+    ite_eq_right fun h' => by linarith [hR w h']
+  have hSF : ∀ z ∈ S, ∀ w : ℂ, R + 1 ≤ ‖w‖ → ‖V0 z - V0 w‖ ≤ 2 * π * M * ‖z - w‖ := fun z hz w hw => by
+    have h1 := hM.dist_le_mul _ (hθof z hz).1 0 ⟨le_rfl, by positivity⟩
+    have h3 := (hθof z hz).1
+    rw [h0, dist_zero_right, Real.dist_eq, sub_zero, abs_of_nonneg h3.1] at h1
+    have h4 : 1 ≤ ‖z - w‖ := by linarith [hR z hz, norm_sub_norm_le w z, norm_sub_rev w z]
+    rw [hnS w hw, sub_zero, hV0]
+    simp only [hz, ite_true]
+    calc ‖h (θof z)‖ ≤ M * (2 * π) := h1.trans (by gcongr; exact h3.2)
+      _ = 2 * π * M * 1 := by ring
+      _ ≤ 2 * π * M * ‖z - w‖ := mul_le_mul_of_nonneg_left h4 (by positivity)
+  have hlip : LipschitzOnWith ((c'⁻¹ + ⟨2 * π, by positivity⟩) * M) V0 (S ∪ {z | R + 1 ≤ ‖z‖}) := by
+    have hle : ∀ z w, ‖V0 z - V0 w‖ ≤ M / c * ‖z - w‖ ∨ ‖V0 z - V0 w‖ ≤ 2 * π * M * ‖z - w‖ →
+        dist (V0 z) (V0 w) ≤ ((c'⁻¹ + ⟨2 * π, by positivity⟩) * M : NNReal) * dist z w := fun z w h => by
+      rw [dist_eq_norm, dist_eq_norm]
+      change _ ≤ (c⁻¹ + 2 * π) * M * ‖z - w‖
+      have h5 : 0 ≤ c⁻¹ * M * ‖z - w‖ := by positivity
+      have h6 : 0 ≤ 2 * π * M * ‖z - w‖ := by positivity
+      rcases h with h | h
+      · rw [div_eq_inv_mul] at h; linarith
+      · linarith
+    refine LipschitzOnWith.of_dist_le_mul fun z hz w hw => hle z w ?_
+    rcases hz with hz | hz <;> rcases hw with hw | hw
+    · obtain ⟨θ, hθ, rfl⟩ := hz
+      obtain ⟨θ', hθ', rfl⟩ := hw
+      simp only [hV0, S, mem_image_of_mem γ hθ, mem_image_of_mem γ hθ', ite_true, hval θ hθ, hval θ' hθ']
+      exact Or.inl (hchord θ hθ θ' hθ')
+    · exact Or.inr (hSF z hz w hw)
+    · exact Or.inr (by rw [norm_sub_rev, norm_sub_rev z]; exact hSF w hw z hz)
+    · exact Or.inl (by rw [hnS z hz, hnS w hw, sub_zero, norm_zero]; positivity)
+  obtain ⟨V, hV, hVe⟩ := hlip.extend_finite_dimension
+  replace hV : LipschitzWith (D * M) V := by rwa [hD, mul_assoc]
+  have hV1 : LipschitzWith (D * (1 + ⟨2 * (R + 1), by positivity⟩) * M) V := hV.weaken (by
+    gcongr; exact le_mul_of_one_le_right' le_self_add)
+  refine ⟨V, hV1, fun z => ?_, fun θ hθ => ?_⟩
+  · by_cases hz : R + 1 ≤ ‖z‖
+    · rw [← hVe (Or.inr hz), hnS z hz, norm_zero]; positivity
+    · have h1 : V ((R + 1 : ℝ) : ℂ) = 0 := by
+        have h' : R + 1 ≤ ‖((R + 1 : ℝ) : ℂ)‖ := by
+          rw [Complex.norm_real, Real.norm_eq_abs]; exact le_abs_self _
+        rw [← hVe (Or.inr h'), hnS _ h']
+      have h3 := hV.dist_le_mul z ((R + 1 : ℝ) : ℂ)
+      rw [h1, dist_zero_right, dist_eq_norm] at h3
+      have h4 : ‖z - ((R + 1 : ℝ) : ℂ)‖ ≤ 2 * (R + 1) := (norm_sub_le _ _).trans (by
+        rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]; linarith)
+      refine h3.trans ((mul_le_mul_of_nonneg_left h4 (D * M).2).trans ?_)
+      change (D * M : ℝ) * (2 * (R + 1)) ≤ D * (1 + 2 * (R + 1)) * M
+      have : (0 : ℝ) ≤ D * M := by positivity
+      linarith
+  · rw [← hVe (Or.inl (mem_image_of_mem γ hθ))]
+    simp only [hV0, S, mem_image_of_mem γ hθ, ite_true, hval θ hθ]
 
 end PolyaNeumann

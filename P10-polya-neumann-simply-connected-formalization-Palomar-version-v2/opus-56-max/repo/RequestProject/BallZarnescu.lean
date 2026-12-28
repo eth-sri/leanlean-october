@@ -140,66 +140,6 @@ theorem exists_ballZarnescu {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
     lipschitzWith_symm := fun n => (D n).lipschitzWith_g.weaken
       (Real.toNNReal_le_toNNReal (le_max_right _ _)) }⟩
 
-/-- Lemma 10.14 (geometric part): for all large `n`, the transported curve `f_n ∘ γ` is a
-monotone Lipschitz reparametrization of a positively oriented boundary parametrization of
-`Ω_n = f_n(Ω)`. Positive orientation for large `n` comes from the convergence of the signed
-area integrals of `f_n ∘ γ` to that of `γ`, which is `2|Ω| > 0`. -/
-theorem eventually_boundaryParam_ballZarnescu {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
-    (hL : IsLipschitzDomain Ω) {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ)
-    (A : BallZarnescuApprox Ω) :
-    ∀ᶠ n in atTop, ∃ γ' : ℝ → ℂ, IsBoundaryParam (A.map n '' Ω) γ' ∧
-      ∃ τ : ℝ → ℝ, Monotone τ ∧ (∃ Kτ, LipschitzWith Kτ τ) ∧ τ 0 = 0 ∧
-        τ (2 * π) = 2 * π ∧ γ' ∘ τ = A.map n ∘ γ := by
-  obtain ⟨Kγ, hKγ⟩ := hγ.lipschitz
-  have hfr : ∀ θ, γ θ ∈ closure Ω := by
-    intro θ
-    have h1 : γ θ ∈ γ '' Set.Icc 0 (0 + 2 * π) := by
-      rw [hγ.periodic.image_Icc Real.two_pi_pos]; exact Set.mem_range_self θ
-    rw [zero_add, hγ.image] at h1
-    exact frontier_subset_closure h1
-  have hαL : ∀ n, LipschitzWith (A.lip * Kγ) (A.map n ∘ γ) := fun n =>
-    lipschitzOnWith_univ.mp ((A.lipschitz n).comp (hKγ.lipschitzOnWith (s := Set.univ))
-      fun θ _ => hfr θ)
-  have hαp : ∀ n, Function.Periodic (A.map n ∘ γ) (2 * π) := fun n θ => by
-    simp only [Function.comp, hγ.periodic θ]
-  have hαinj : ∀ n, Set.InjOn (A.map n ∘ γ) (Set.Ico 0 (2 * π)) := fun n =>
-    (A.map n).injective.comp_injOn hγ.injOn
-  have hαim : ∀ n, (A.map n ∘ γ) '' Set.Icc 0 (2 * π) = frontier (A.map n '' Ω) := fun n => by
-    rw [Set.image_comp, hγ.image, Homeomorph.image_frontier]
-  have htend : TendstoUniformlyOn (fun n => A.map n ∘ γ) γ atTop (Set.Icc 0 (2 * π)) :=
-    (A.tendsto.comp γ).mono (fun θ _ => hfr θ : Set.Icc 0 (2 * π) ⊆ γ ⁻¹' closure Ω)
-  have hconv := tendsto_integral_signedAreaDensity (K := max (A.lip * Kγ) Kγ)
-    (fun n => (hαL n).weaken (le_max_left _ _)) (hKγ.weaken (le_max_right _ _)) hαp
-    hγ.periodic htend
-  have harea0 : ∫ θ in (0 : ℝ)..(2 * π), signedAreaDensity γ θ = 2 * (volume Ω).toReal :=
-    hγ.area
-  rw [harea0] at hconv
-  have hpos : 0 < 2 * (volume Ω).toReal := by
-    have := ENNReal.toReal_pos (hL.1.1.measure_pos volume hL.1.2.nonempty).ne'
-      hb.measure_lt_top.ne
-    positivity
-  filter_upwards [hconv.eventually (Ioi_mem_nhds hpos)] with n hn
-  have hLn : IsLipschitzDomain (A.map n '' Ω) := (A.smooth n).isLipschitzDomain
-  have hbn : Bornology.IsBounded (A.map n '' Ω) := hb.subset (A.subset n)
-  have hext : IsConnected (closure (A.map n '' Ω))ᶜ :=
-    isConnected_compl_closure_of_frontier hbn hLn (by
-      rw [← hαim n]; exact isPreconnected_Icc.image _ (hαL n).continuous.continuousOn)
-  obtain ⟨σ, hσ, hin, hout⟩ :=
-    windingNumber_pm_one_of_jordan hbn hLn (hαL n) (hαp n) (hαinj n) (hαim n) hext
-  have harea := integral_signedAreaDensity_of_winding hLn.1.1 hbn (hαL n) (hαim n) σ hin hout
-  obtain ⟨γ1, ⟨K1, hK1⟩, hper1, hinj1, him1, hspeed, harea1, τ, hτm, hτL, hτ0, hτ2, hτc⟩ :=
-    exists_constSpeed_reparam (hαL n) (hαp n) (hαinj n)
-  refine ⟨γ1, ⟨⟨K1, hK1⟩, hper1, hinj1, him1.trans (hαim n), hspeed, ?_⟩,
-    τ, hτm, hτL, hτ0, hτ2, hτc⟩
-  show ∫ θ in (0 : ℝ)..(2 * π), signedAreaDensity γ1 θ = _
-  rw [harea1, harea]
-  have hn' : 0 < ∫ θ in (0 : ℝ)..(2 * π), signedAreaDensity (A.map n ∘ γ) θ := hn
-  rcases hσ with rfl | rfl
-  · ring
-  · rw [harea] at hn'
-    have : 0 ≤ (volume (A.map n '' Ω)).toReal := ENNReal.toReal_nonneg
-    linarith
-
 end PolyaNeumann
 
 end

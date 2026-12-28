@@ -59,12 +59,6 @@ instance : ContinuousStar (Ell2 →L[ℂ] Ell2) :=
 instance : StarModule ℝ (Ell2 →L[ℂ] Ell2) :=
   @StarModule.complexToReal (Ell2 →L[ℂ] Ell2) _ _ _ _
 
-instance : IsScalarTower ℝ (Ell2 →L[ℂ] Ell2) (Ell2 →L[ℂ] Ell2) :=
-  @IsScalarTower.right ℝ (Ell2 →L[ℂ] Ell2) _ _ _
-
-instance : SMulCommClass ℝ (Ell2 →L[ℂ] Ell2) (Ell2 →L[ℂ] Ell2) :=
-  @Algebra.to_smulCommClass ℝ (Ell2 →L[ℂ] Ell2) _ _ _
-
 /-- `r • x = (r : ℂ) • x` for real scalars acting on `ℋ`. -/
 lemma real_smul_eq_coe_smul_ell2 (r : ℝ) (x : Ell2) : r • x = (r : ℂ) • x :=
   (Complex.coe_smul r x).symm
@@ -249,10 +243,6 @@ theorem shift_commutator :
     rw [← mul_assoc, ← mul_assoc, shiftWeight_mul_self, shiftWeight_mul_self]; norm_num; ring
   · simp only [shiftN_apply_succ, shiftNAdj_apply, diagEntry]
     rw [← mul_assoc, ← mul_assoc, shiftWeight_mul_self, shiftWeight_mul_self]; simp
-
-/-- `G_x = -i (S_N + S_N^*) / 2`. -/
-def Gx : Ell2 →L[ℂ] Ell2 :=
-  (-Complex.I / 2) • (shiftN + ContinuousLinearMap.adjoint shiftN)
 
 /-- The standard basis vector `e_n` of `ℓ²(ℕ₀)`. -/
 def basisVec (n : ℕ) : Ell2 := lp.single 2 n (1 : ℂ)

@@ -36,26 +36,6 @@ def observation (W : ℝ → Ell2 →L[ℂ] Ell2) (v : Ell2) (θ : ℝ) : ℂ :=
 def observationAdj (W : ℝ → Ell2 →L[ℂ] Ell2) (g : ℝ → ℂ) : Ell2 :=
   ∫ s in (0 : ℝ)..(2 * π), g s • ContinuousLinearMap.adjoint (W s) (basisVec 0)
 
-/-- The Volterra kernel `k(θ, s) = ⟨e₀, W(θ) W(s)^* e₀⟩`. -/
-def volterraKernel (W : ℝ → Ell2 →L[ℂ] Ell2) (θ s : ℝ) : ℂ :=
-  inner ℂ (basisVec 0) (W θ (ContinuousLinearMap.adjoint (W s) (basisVec 0)))
-
-/-- The Volterra operator `(T_E g)(θ) = ∫₀^θ ⟨e₀, W(θ) W(s)^* e₀⟩ g(s) ds`. -/
-def volterraOp (W : ℝ → Ell2 →L[ℂ] Ell2) (g : ℝ → ℂ) (θ : ℝ) : ℂ :=
-  ∫ s in (0 : ℝ)..θ, volterraKernel W θ s * g s
-
-/-- The adjoint Volterra operator `(T_E^* g)(θ) = ∫_θ^L conj(k(s, θ)) g(s) ds`. -/
-def volterraOpAdj (W : ℝ → Ell2 →L[ℂ] Ell2) (g : ℝ → ℂ) (θ : ℝ) : ℂ :=
-  ∫ s in θ..(2 * π), conj (volterraKernel W s θ) * g s
-
-/-- Compatibility instance: real scalars commute with the adjoint star on complex operators. -/
-instance instStarModuleRealCLMComplex {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
-    [CompleteSpace E] : StarModule ℝ (E →L[ℂ] E) :=
-  ⟨fun r A => by
-    have h : ∀ B : E →L[ℂ] E, r • B = (r : ℂ) • B := fun B =>
-      RCLike.real_smul_eq_coe_smul (K := ℂ) r B
-    rw [star_trivial r, h, h, star_smul, Complex.star_def, Complex.conj_ofReal]⟩
-
 /-- A bounded Lipschitz family of operators applied to a bounded Lipschitz family of vectors
 is Lipschitz. -/
 theorem lipschitzOnWith_apply_of_bounded {E F : Type*} [NormedAddCommGroup E]
@@ -236,24 +216,6 @@ lemma continuousOn_adjoint_apply {W : ℝ → Ell2 →L[ℂ] Ell2} (hW : Continu
     (ContinuousLinearMap.adjoint (𝕜 := ℂ) (E := Ell2) (F := Ell2)).continuous.comp_continuousOn hW
   exact h1.clm_apply continuousOn_const
 
-/-- Pulling the observation functional `⟨e₀, W(θ) ·⟩` inside the integral defining `O_E^*`:
-`⟨e₀, W(θ) ∫_a^b g(s) W(s)^* e₀ ds⟩ = ∫_a^b k(θ, s) g(s) ds`. -/
-lemma inner_transport_integral {W : ℝ → Ell2 →L[ℂ] Ell2} (hW : ContinuousOn W (Icc 0 (2 * π)))
-    {g : ℝ → ℂ} (hg : AEStronglyMeasurable g volume) {B : ℝ} (hgB : ∀ s, ‖g s‖ ≤ B) (θ : ℝ)
-    {a b : ℝ} (ha : a ∈ Icc 0 (2 * π)) (hb : b ∈ Icc 0 (2 * π)) :
-    inner ℂ (basisVec 0) (W θ (∫ s in a..b, g s • ContinuousLinearMap.adjoint (W s) (basisVec 0))) =
-      ∫ s in a..b, volterraKernel W θ s * g s := by
-  have hi := intervalIntegrable_smul_of_continuousOn (continuousOn_adjoint_apply hW (basisVec 0))
-    hg hgB ha hb
-  set Lf : Ell2 →L[ℂ] ℂ := (innerSL ℂ (basisVec 0)).comp (W θ)
-  have := Lf.intervalIntegral_comp_comm hi
-  simp only [Lf, ContinuousLinearMap.comp_apply, innerSL_apply_apply, map_smul,
-    smul_eq_mul] at this
-  rw [← this]
-  refine intervalIntegral.integral_congr fun s _ => ?_
-  simp only [volterraKernel]
-  ring
-
 /-- Variation of constants for the paper's forcing `-(i/√2) g e₀`:
 `y(θ) = W(θ) y(0) - (i/√2) W(θ) ∫₀^θ g(s) W(s)^* e₀ ds`. -/
 theorem driven_formula {γ : ℝ → ℂ} {K : NNReal} (hK : LipschitzWith K γ) {E : ℝ}
@@ -277,26 +239,6 @@ theorem driven_formula {γ : ℝ → ℂ} {K : NNReal} (hK : LipschitzWith K γ)
   rw [← intervalIntegral.integral_smul]
   refine intervalIntegral.integral_congr fun s _ => ?_
   simp only [map_smul, smul_smul]
-
-/-- **Lemma 4.10 (trace identity).**  Let `y` solve the driven equation
-`y' = C_E y - (i/√2) g e₀` on `[0, L]` (in integral form), with `g` bounded and measurable,
-and let `v = y(0)`.  Then `h = √2 ⟨e₀, y⟩` satisfies `h = √2 O_E v - i T_E g` on `[0, L]`. -/
-theorem driven_trace {γ : ℝ → ℂ} {K : NNReal} (hK : LipschitzWith K γ) {E : ℝ}
-    {W : ℝ → Ell2 →L[ℂ] Ell2} (hW : IsTransport γ E W) {g : ℝ → ℂ}
-    (hg : AEStronglyMeasurable g volume) {B : ℝ} (hgB : ∀ s, ‖g s‖ ≤ B) {y : ℝ → Ell2}
-    (hy : ContinuousOn y (Icc 0 (2 * π)))
-    (ey : ∀ θ ∈ Icc 0 (2 * π), y θ = y 0 + ∫ s in (0 : ℝ)..θ,
-      (transportCoeff γ E s (y s) + (-(Complex.I / (Real.sqrt 2 : ℂ)) * g s) • basisVec 0)) :
-    ∀ θ ∈ Icc 0 (2 * π), (Real.sqrt 2 : ℂ) * inner ℂ (basisVec 0) (y θ) =
-      (Real.sqrt 2 : ℂ) * observation W (y 0) θ - Complex.I * volterraOp W g θ := by
-  intro θ hθ
-  rw [driven_formula hK hW hg hgB hy ey θ hθ, inner_add_right, inner_smul_right,
-    inner_transport_integral hW.1 hg hgB θ ⟨le_rfl, hθ.1.trans hθ.2⟩ hθ]
-  have h2 : (Real.sqrt 2 : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)).ne'
-  simp only [observation, volterraOp]
-  field_simp
-  ring
 
 /-- **Lemma 4.10 (endpoint identities).**  If in addition `y` is periodic, `y(L) = y(0) = v`,
 then `(I - V_E) v = -(i/√2) V_E O_E^* g` and `O_E^* g = √2 i (V_E^* - I) v`. -/
@@ -354,30 +296,6 @@ theorem inner_observationAdj {W : ℝ → Ell2 →L[ℂ] Ell2} (hW : ContinuousO
   refine integral_congr_ae (Eventually.of_forall fun s => ?_)
   simp only [inner_smul_right, map_mul, inner_conj_symm,
     ContinuousLinearMap.adjoint_inner_left, observation]
-
-/-- **Lemma 4.6 (`T_E + T_E^* = O_E O_E^*`).**  The kernels of the Volterra operator and its
-adjoint combine to that of `O_E O_E^*`. -/
-theorem volterraOp_add_adj {W : ℝ → Ell2 →L[ℂ] Ell2} (hW : ContinuousOn W (Icc 0 (2 * π)))
-    {g : ℝ → ℂ} (hg : AEStronglyMeasurable g volume) {B : ℝ} (hgB : ∀ s, ‖g s‖ ≤ B)
-    {θ : ℝ} (hθ : θ ∈ Icc 0 (2 * π)) :
-    volterraOp W g θ + volterraOpAdj W g θ = observation W (observationAdj W g) θ := by
-  have hL : (0 : ℝ) ≤ 2 * π := by positivity
-  have hk : ∀ s, conj (volterraKernel W s θ) = volterraKernel W θ s := fun s => by
-    simp only [volterraKernel]
-    rw [inner_conj_symm, ← ContinuousLinearMap.adjoint_inner_right,
-      ContinuousLinearMap.adjoint_inner_left]
-  have hkc : ContinuousOn (fun s => volterraKernel W θ s) (Icc 0 (2 * π)) :=
-    ((innerSL ℂ (basisVec 0)).comp (W θ)).continuous.comp_continuousOn
-      (continuousOn_adjoint_apply hW (basisVec 0))
-  have hint : ∀ {a b : ℝ}, a ∈ Icc 0 (2 * π) → b ∈ Icc 0 (2 * π) →
-      IntervalIntegrable (fun s => volterraKernel W θ s * g s) volume a b := fun ha hb => by
-    have := intervalIntegrable_smul_of_continuousOn hkc hg hgB ha hb
-    simpa only [smul_eq_mul, mul_comm] using this
-  have h0 : (0 : ℝ) ∈ Icc 0 (2 * π) := ⟨le_rfl, hL⟩
-  have hL' : (2 * π) ∈ Icc 0 (2 * π) := ⟨hL, le_rfl⟩
-  simp only [volterraOpAdj, hk, volterraOp]
-  rw [intervalIntegral.integral_add_adjacent_intervals (hint h0 hθ) (hint hθ hL'), observation,
-    observationAdj, inner_transport_integral hW hg hgB θ h0 hL']
 
 /-- Complex conjugation commutes with interval integrals. -/
 lemma intervalIntegral_conj {f : ℝ → ℂ} {a b : ℝ} :

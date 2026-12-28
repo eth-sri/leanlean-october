@@ -2,57 +2,23 @@ module
 
 public import RequestProject.Poincare
 public import RequestProject.Finite
-public import RequestProject.Transport
-public import RequestProject.Unitarity
-public import RequestProject.CurveContinuity
-public import RequestProject.AreaTrace
-public import RequestProject.Driven
-public import RequestProject.CayleyFactorization
-public import RequestProject.Phase
-public import RequestProject.Transmutation
-public import RequestProject.CutCorrection
-public import RequestProject.Reparam
-public import RequestProject.BoundaryOrigin
-public import RequestProject.PeriodicForm
-public import RequestProject.Coercivity
-public import RequestProject.NegativeIndex
-public import RequestProject.FiniteRankCompletion
-public import RequestProject.RankBound
-public import RequestProject.Approximation
-public import RequestProject.ArcLength
-public import RequestProject.NeumannEigenspace
-public import RequestProject.MonodromyCompact
-public import RequestProject.PhaseCount
-public import RequestProject.PhaseInduction
-public import RequestProject.TraceBound
-public import RequestProject.SmallEnergy
 public import RequestProject.CutTrace
-public import RequestProject.ExteriorConnected
-public import RequestProject.Pullback
-public import RequestProject.FixedSpace
-public import RequestProject.HerglotzForm
+public import RequestProject.SmallEnergy
+public import RequestProject.PhaseInduction
 public import RequestProject.BoundaryConnected
-public import RequestProject.BallZarnescu
-public import RequestProject.Reconstruction
-public import RequestProject.SmallEnergyCore
-public import RequestProject.NeumannMultiplicity
-public import RequestProject.OriginalSmoothCayleyBound
+public import RequestProject.Resonance
 
 /-!
 # The strict Neumann Pólya inequality on simply connected planar domains
 
-Main results of the paper:
-
-* `PolyaNeumann.strict_neumann_polya` (Theorem 10.16): for every bounded simply connected
-  Lipschitz domain `Ω ⊂ ℝ²` and every `j ≥ 1`, `|Ω| μ_j(Ω) < 4π j`;
+* `PolyaNeumann.strict_neumann_polya`: for every bounded simply connected Lipschitz domain
+  `Ω ⊂ ℝ²` and every `j ≥ 1`, `|Ω| μ_j(Ω) < 4π j`;
 * `PolyaNeumann.strict_neumann_polya_count`: for every `E > 0`, `N_N(E) > |Ω| E / (4π)`.
 
-The proof is assembled, exactly as in the paper, from
-* Lemma 3.3 (discreteness of the Neumann spectrum),
-* the quantitative Lipschitz inequality (Theorem 10.15)
-  `|Ω| μ_j + 2 ‖U_{μ_j} - I‖ ≤ 4π j`,
-* Lemma 10.5 (`U_E ≠ I` for `E > 0`),
-* Lemma 3.5 (equivalence of the eigenvalue and counting forms).
+The phase count `M(E)` of the monodromy `U_E` equals `1` at small energies, is constant between
+Neumann eigenvalues and jumps by at most the multiplicity at an eigenvalue, by the Cayley rank bounds
+`small_energy_cayley_rank_bound` and `uniform_cayley_rank_bound`, both proved directly on Lipschitz
+domains.  Hence `N_N(E) ≥ M(E) ≥ |Ω| E / (4π) + ‖U_E - 1‖ / (2π)`, and `U_E ≠ 1`.
 -/
 
 @[expose] public section
@@ -70,21 +36,6 @@ namespace PolyaNeumann
 theorem neumannEigenvalue_lt_top {Ω : Set ℂ} (hL : IsLipschitzDomain Ω) (j : ℕ) :
     neumannEigenvalue Ω j < ⊤ :=
   neumannEigenvalue_lt_top_of_isOpen hL.1.1 hL.1.2.nonempty j
-
-/-- Lemma 3.5: for a bounded Lipschitz domain, the eigenvalue form and the counting form
-of the strict Pólya inequality are equivalent. -/
-theorem eigen_iff_count {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
-    (hL : IsLipschitzDomain Ω) :
-    (∀ j : ℕ, 1 ≤ j → volume Ω * neumannEigenvalue Ω j < ENNReal.ofReal (4 * π * j)) ↔
-    (∀ E : ℝ, 0 < E → volume Ω * ENNReal.ofReal E / ENNReal.ofReal (4 * π) <
-      (neumannCount Ω (ENNReal.ofReal E) : ENNReal)) := by
-  constructor
-  · intro h E hE
-    exact count_of_eigen _ _ hb.measure_lt_top.ne (neumannEigenvalue_monotone Ω)
-      (neumannEigenvalue_zero Ω hL.1.1 hL.1.2.nonempty hb) h E hE
-  · intro h j hj
-    exact eigen_of_count _ _ (neumannEigenvalue_monotone Ω)
-      (neumannEigenvalue_pos hb hL) (fun j _ => (neumannEigenvalue_lt_top hL j).ne) h j hj
 
 /-! ### Boundary parametrization and transport (Section 10) -/
 
@@ -174,85 +125,39 @@ theorem exists_boundaryParam {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
       show ∫ θ in (0 : ℝ)..(2 * π), signedAreaDensity γ2 θ = _ by
         rw [harea2, harea1, hneg, neg_neg]⟩⟩
 
-/-- Lemma 10.2: the Lipschitz transport of a boundary parametrization exists and is unique
-on `[0, L]`. -/
-theorem transport_exists_unique {Ω : Set ℂ} {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ) :
-    ∃ W : ℝ → Ell2 →L[ℂ] Ell2, IsTransport γ E W ∧
-      ∀ W' : ℝ → Ell2 →L[ℂ] Ell2, IsTransport γ E W' → Set.EqOn W W' (Set.Icc 0 (2 * π)) := by
-  obtain ⟨K, hK⟩ := hγ.lipschitz
-  obtain ⟨W, hW⟩ := transport_exists_of_lipschitz γ hK E
-  exact ⟨W, hW, fun W' hW' => transport_unique_of_lipschitz γ hK E hW hW'⟩
+/-! ### The counting inequality (Section 9) -/
 
-/-- The standard basis vectors of `ℓ²(ℕ₀)` are orthonormal. -/
-lemma orthonormal_basisVec : Orthonormal ℂ basisVec := by
-  rw [orthonormal_iff_ite]
-  intro i j
-  simp only [basisVec, lp.inner_single_left, lp.single_apply]
-  by_cases h : i = j
-  · subst h; simp
-  · simp [h]
-
-/-- `ℓ²(ℕ₀)` is infinite-dimensional. -/
-lemma not_finiteDimensional_ell2 : ¬ FiniteDimensional ℂ Ell2 := by
-  intro h
-  have := orthonormal_basisVec.linearIndependent.finite
-  exact not_finite ℕ
-
-/-- Lemma 4.8 (Cauchy reconstruction) with zero conormal data, together with the uniqueness of
-Lemma 4.9 (zero Cauchy data): every compatible trace `h` (Lipschitz and closed on `[0, L]`, with
-`∫₀^L conj(g_a) h = 0` for the conormal trace `g_a` of every Herglotz wave) is the Dirichlet
-trace `u ∘ γ` of a unique Neumann eigenfunction `u` with eigenvalue `E`; the reconstruction
-`h ↦ u` is linear and `u = 0` forces `h = 0` on `[0, L]`.
-Proved from `neumann_reconstruction_of_compatible` (`RequestProject/Reconstruction.lean`). Only the
-linear map and its triviality on traces are recorded, which is what Lemma 10.5 uses. -/
-theorem neumann_reconstruction {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
-    (hL : IsLipschitzDomain Ω) {γ : ℝ → ℂ}
-    (hγ : IsBoundaryParam Ω γ) (E : ℝ) (hE : 0 < E) :
-    ∃ R : compatibleTraces γ E →ₗ[ℂ] neumannEigenspace Ω E,
-      ∀ h, R h = 0 → ∀ θ ∈ Set.Icc 0 (2 * π), (h : ℝ → ℂ) θ = 0 :=
-  neumann_reconstruction_of_compatible hb hL hγ hE
-
-/-- Lemma 10.5, first inequality: `dim ker(V_E - I) ≤ dim ker(A_N - E)`, expressed as an
-injective linear map from the fixed space of `V_E = W_E(L)` into the Neumann eigenspace.
-As in the paper, a fixed vector `v` is sent to the Neumann eigenfunction reconstructed from the
-compatible trace `O_E v = ⟨e₀, W_E(·) v⟩`: the pairing step (orthogonality of `O_E v` to the
-Herglotz conormal traces, from the driven equation of Lemma 4.4) is proved in `Herglotz.lean` and
-`FixedSpace.lean`, the reconstruction is `neumann_reconstruction`, and injectivity follows from
-the injectivity of the observation map (Lemma 10.4). -/
-theorem fixedSpace_to_neumannEigenspace {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
-    (hL : IsLipschitzDomain Ω) {γ : ℝ → ℂ}
-    (hγ : IsBoundaryParam Ω γ) (E : ℝ) (hE : 0 < E) (W : ℝ → Ell2 →L[ℂ] Ell2)
-    (hW : IsTransport γ E W) :
-    ∃ T : LinearMap.ker ((W (2 * π) - 1 : Ell2 →L[ℂ] Ell2) : Ell2 →ₗ[ℂ] Ell2) →ₗ[ℂ]
-      neumannEigenspace Ω E, Function.Injective T :=
-  fixedSpace_to_neumannEigenspace_of_reconstruction hγ hE hW
-    (neumann_reconstruction hb hL hγ E hE)
-
-/-- Lemma 10.5: for every `E > 0`, `dim ker(V_E - I) ≤ dim ker(A_N - E) < ∞`; in particular
-the monodromy satisfies `U_E ≠ I`. The finiteness of `dim ker(A_N - E)` is
-`finiteDimensional_neumannEigenspace` (from Rellich compactness); if `U_E = I`, the fixed space
-of `V_E` would be all of the infinite-dimensional space `ℓ²(ℕ₀)`. -/
-theorem monodromy_ne_one {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
-    (hL : IsLipschitzDomain Ω) {γ : ℝ → ℂ}
-    (hγ : IsBoundaryParam Ω γ) (E : ℝ) (hE : 0 < E) (W : ℝ → Ell2 →L[ℂ] Ell2)
-    (hW : IsTransport γ E W) : monodromy W ≠ 1 := by
-  intro h
-  obtain ⟨T, hT⟩ := fixedSpace_to_neumannEigenspace hb hL hγ E hE W hW
-  haveI := finiteDimensional_neumannEigenspace hb hL E
-  have hV : W (2 * π) = 1 := by
-    have h2 := congrArg ContinuousLinearMap.adjoint h
-    rw [monodromy, ContinuousLinearMap.adjoint_adjoint] at h2
-    rw [h2, ← ContinuousLinearMap.star_eq_adjoint, star_one]
-  haveI : FiniteDimensional ℂ
-      (LinearMap.ker ((W (2 * π) - 1 : Ell2 →L[ℂ] Ell2) : Ell2 →ₗ[ℂ] Ell2)) :=
-    Module.Finite.of_injective T hT
-  have htop : LinearMap.ker ((W (2 * π) - 1 : Ell2 →L[ℂ] Ell2) : Ell2 →ₗ[ℂ] Ell2) = ⊤ := by
-    rw [hV, sub_self, ContinuousLinearMap.coe_zero]
-    exact LinearMap.ker_zero
-  rw [htop] at this
-  exact not_finiteDimensional_ell2 (LinearEquiv.finiteDimensional Submodule.topEquiv)
-
-/-! ### Smooth domains (Section 9) -/
+/-- For a closed Lipschitz curve, the signed area integral does not depend on the base point:
+`∫ Im(conj(γ - γ(0)) γ') = ∫ Im(conj γ · γ')`. -/
+lemma integral_areaDensity_eq {γ : ℝ → ℂ} {K : NNReal} (hK : LipschitzWith K γ)
+    (hclosed : γ (2 * π) = γ 0) :
+    ∫ θ in (0 : ℝ)..(2 * π), areaDensity γ θ = ∫ θ in (0 : ℝ)..(2 * π), signedAreaDensity γ θ := by
+  have hloc : LocallyIntegrable (deriv γ) volume := locallyIntegrable_of_bounded
+      (measurable_deriv γ).aestronglyMeasurable (norm_deriv_le_of_lipschitzWith hK)
+  have hint : IntervalIntegrable (deriv γ) volume 0 (2 * π) :=
+    (hloc.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
+  have hint1 : IntervalIntegrable (fun θ => conj (γ 0) * deriv γ θ) volume 0 (2 * π) :=
+    hint.const_mul _
+  have hint2 : IntervalIntegrable (fun θ => Complex.imCLM (conj (γ 0) * deriv γ θ)) volume 0
+      (2 * π) := ⟨Complex.imCLM.integrable_comp hint1.1, Complex.imCLM.integrable_comp hint1.2⟩
+  obtain ⟨R, hR⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Set.Icc 0 (2 * π))
+    (f := fun θ => γ θ - γ 0) (hK.continuous.sub continuous_const).continuousOn
+  have hA : IntervalIntegrable (areaDensity γ) volume 0 (2 * π) := by
+    refine (intervalIntegrable_const (c := R * K)).mono_fun'
+      (areaDensity_aestronglyMeasurable hK.continuous).restrict ?_
+    rw [Set.uIoc_of_le (by positivity)]
+    refine (ae_restrict_iff' measurableSet_Ioc).mpr (Filter.Eventually.of_forall fun θ hθ => ?_)
+    show ‖areaDensity γ θ‖ ≤ R * K
+    rw [Real.norm_eq_abs]
+    exact abs_areaDensity_le hK hR ⟨hθ.1.le, hθ.2⟩
+  have h1 : (fun θ => signedAreaDensity γ θ) =
+      fun θ => areaDensity γ θ + Complex.imCLM (conj (γ 0) * deriv γ θ) := by
+    funext θ; simp only [areaDensity, signedAreaDensity, map_sub, sub_mul, Complex.sub_im,
+      Complex.imCLM_apply]; ring
+  have h0 : ∫ θ in (0 : ℝ)..(2 * π), Complex.imCLM (conj (γ 0) * deriv γ θ) = 0 := by
+    rw [Complex.imCLM.intervalIntegral_comp_comm hint1, intervalIntegral.integral_const_mul,
+      integral_deriv_of_lipschitz hK, hclosed, sub_self, mul_zero, map_zero]
+  rw [h1, intervalIntegral.integral_add hA hint2, h0, add_zero]
 
 /-- The real form of the left-hand side of the counting inequality. -/
 lemma count_lhs_eq_ofReal {Ω : Set ℂ} (hvol : volume Ω ≠ ⊤) {E : ℝ} (hE : 0 ≤ E)
@@ -264,29 +169,6 @@ lemma count_lhs_eq_ofReal {Ω : Set ℂ} (hvol : volume Ω ≠ ⊤) {E : ℝ} (h
     ENNReal.ofReal_div_of_pos (by positivity : (0 : ℝ) < 4 * π),
     ENNReal.ofReal_div_of_pos (by positivity : (0 : ℝ) < 2 * π),
     ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hvol]
-
-/-- Proposition 7.10 (uniform Cayley bound and resonance rank), read on eigenvectors through
-the Cayley correspondence (an eigenvalue `e^{it}` of `U_E`, `0 < t < 2π`, is the eigenvalue
-`cot(t/2)` of the Cayley transform `K_E`). Let `E₀ > 0` have Neumann multiplicity `m`: the
-number of indices `i` with `μ_i = E₀` (so `m = 0` if `E₀` is nonresonant). Then there are `A`
-and `a > 0` such that at every nonresonant energy `E > 0` with `|E - E₀| < a`, every orthonormal
-family of eigenvectors of `U_E` with eigenvalues `e^{it}`, `cot(t/2) > A`, has at most `m`
-members (`rank 1_{(A,∞)}(K_E) ≤ m`; for `m = 0` this is `K_E ≤ A`).
-Proved from the original smooth-domain Herglotz bound and the chosen-origin Cayley transfer
-(`uniform_cayley_rank_bound_of_original_smooth_domain`). -/
-theorem uniform_cayley_rank_bound {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
-    (hS : IsSmoothDomain Ω) (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ}
-    (hγ : IsBoundaryParam Ω γ) (E₀ : ℝ) (hE₀ : 0 < E₀) (m : ℕ)
-    (hm : {i | neumannEigenvalue Ω i = ENNReal.ofReal E₀}.encard = m) :
-    ∃ A a : ℝ, 0 < a ∧ ∀ E, 0 < E → |E - E₀| < a →
-      (∀ j, neumannEigenvalue Ω j ≠ ENNReal.ofReal E) →
-      CayleyRankBound (monodromyAt γ E) A m := by
-  obtain ⟨K, hK⟩ := hγ.lipschitz
-  obtain ⟨W₀, hW₀⟩ := transport_exists_of_lipschitz γ hK E₀
-  have hU₀ : monodromyAt γ E₀ ≠ 1 := by
-    rw [monodromyAt_eq hK hW₀]
-    exact monodromy_ne_one hb hS.isLipschitzDomain hγ E₀ hE₀ W₀ hW₀
-  exact uniform_cayley_rank_bound_of_original_smooth_domain hb hS hsc hγ E₀ hE₀ m hm hU₀
 
 /-- Lemma 9.3, analytic core (trace of the cut logarithm): for a closed Lipschitz curve, let
 `0 < ε < 2π` and let `[E₁, E₂] ⊂ (0, ∞)` be an interval on which `e^{iε}` avoids the spectrum of
@@ -334,17 +216,17 @@ transform `K_E` is bounded above, `K_E ≤ A`. Through the Cayley correspondence
 `e^{it}` of `U_E`, `0 < t < 2π`, is the eigenvalue `cot(t/2)` of `K_E`), this is stated on
 eigenvectors: `U_E v = e^{it} v` with `v ≠ 0` and `0 < t < 2π` implies `cot(t/2) ≤ A`.
 Proved from `uniform_cayley_rank_bound` with `m = 0`. -/
-theorem cayley_eigenvalue_bound {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmoothDomain Ω)
-    (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ)
+theorem cayley_eigenvalue_bound {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
+    {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ)
     (hE : 0 < E) (hnr : ∀ j, neumannEigenvalue Ω j ≠ ENNReal.ofReal E) :
     ∃ A : ℝ, ∀ t : ℝ, 0 < t → t < 2 * π → ∀ v : Ell2, v ≠ 0 →
       monodromyAt γ E v = Complex.exp (t * Complex.I) • v → Real.cot (t / 2) ≤ A := by
   have hm : {i | neumannEigenvalue Ω i = ENNReal.ofReal E}.encard = ((0 : ℕ) : ℕ∞) := by
     rw [Nat.cast_zero, Set.encard_eq_zero]
     exact Set.eq_empty_of_forall_notMem fun i hi => hnr i hi
-  obtain ⟨A, a, ha, hA⟩ := uniform_cayley_rank_bound hb hS hsc hγ E hE 0 hm
+  obtain ⟨A, a, ha, hA⟩ := uniform_cayley_rank_bound hb hL hγ hE hm
   exact ⟨A, fun t ht0 ht v hv hUv =>
-    (hA E hE (by rw [sub_self, abs_zero]; exact ha) hnr).cot_le ht0 ht hv hUv⟩
+    (hA E hE (by rw [sub_self, abs_zero]; exact ha)).cot_le ht0 ht hv hUv⟩
 
 /-- Lemma 9.1 (finitely many upper-semicircle eigenphases): for a bounded smooth Jordan domain
 and a nonresonant energy `E > 0`, only finitely many eigenvalues of the monodromy `U_E` lie in
@@ -352,14 +234,14 @@ the open upper half-plane. Proved, as in the paper, from the Cayley bound `K_E �
 (`cayley_eigenvalue_bound`), which keeps these eigenvalues at distance at least
 `1/(|A| + 1)` from `1`, and the convergence of `∑ mult(z) |z - 1|` (Lemma 4.7), which allows
 only finitely many eigenvalues at a fixed positive distance from `1`. -/
-theorem upper_eigenvalues_finite {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmoothDomain Ω)
-    (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ)
+theorem upper_eigenvalues_finite {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
+    {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ)
     (hE : 0 < E) (hnr : ∀ j, neumannEigenvalue Ω j ≠ ENNReal.ofReal E) :
     {z : ℂ | 0 < z.im ∧ ∃ v : Ell2, v ≠ 0 ∧ monodromyAt γ E v = z • v}.Finite := by
   obtain ⟨K, hK⟩ := hγ.lipschitz
   have hclosed : γ (2 * π) = γ 0 := by simpa using hγ.periodic 0
   obtain ⟨W, hW⟩ := transport_exists_of_lipschitz γ hK E
-  obtain ⟨A, hA⟩ := cayley_eigenvalue_bound hb hS hsc hγ E hE hnr
+  obtain ⟨A, hA⟩ := cayley_eigenvalue_bound hb hL hγ E hE hnr
   rw [monodromyAt_eq hK hW] at hA ⊢
   have hUunit : monodromy W ∈ unitary (Ell2 →L[ℂ] Ell2) := by
     rw [monodromy, ← ContinuousLinearMap.star_eq_adjoint]
@@ -375,14 +257,14 @@ integer; that part is not needed here.) Proved, as in the paper, from the finite
 upper-semicircle eigenvalues (`upper_eigenvalues_finite`), the bound
 `|Arg₋ z| ≤ (π/2)|z - 1|` on the lower semicircle and the trace-class property of `U_E - I`
 (Lemma 4.7, `summable_eigenMult_monodromy`), which makes `∑ mult(z) |z - 1|` finite. -/
-theorem phase_summable {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmoothDomain Ω)
-    (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ)
+theorem phase_summable {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
+    {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ)
     (hE : 0 < E) (hnr : ∀ j, neumannEigenvalue Ω j ≠ ENNReal.ofReal E) :
     Summable (phaseTerm (monodromyAt γ E)) := by
   obtain ⟨K, hK⟩ := hγ.lipschitz
   have hclosed : γ (2 * π) = γ 0 := by simpa using hγ.periodic 0
   obtain ⟨W, hW⟩ := transport_exists_of_lipschitz γ hK E
-  have hfin := upper_eigenvalues_finite hb hS hsc hγ E hE hnr
+  have hfin := upper_eigenvalues_finite hb hL hγ E hE hnr
   rw [monodromyAt_eq hK hW] at hfin ⊢
   have hUunit : monodromy W ∈ unitary (Ell2 →L[ℂ] Ell2) := by
     rw [monodromy, ← ContinuousLinearMap.star_eq_adjoint]
@@ -390,60 +272,22 @@ theorem phase_summable {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmoo
   exact summable_phaseTerm_of_upper_finite hUunit hfin
     (summable_eigenMult_monodromy hK hclosed hE.le hW)
 
-/-- Lemma 8.6 (negative index at small energy), on Herglotz data: there is `δ > 0` such that
-for `0 < E < δ` and every transport `W` at energy `E`, the Herglotz form is nonnegative on the
-kernel of a single linear functional: `herglotzForm W γ E a ≥ 0` whenever `L a = 0`. (In the
-paper, `𝒜_E = C_E^sc + a_E⁻¹ b_E ⟨b_E, ·⟩` with `C_E^sc ≥ 0`, so the form is nonnegative on
-`{⟨b_E, g⟩ = 0}`, i.e. `ind₋ 𝒜_E ≤ 1`.)
-Proved (in `RequestProject/SmallEnergyCore.lean`) through the Schur complement along the
-constant mode and the analytic estimate `small_energy_schur_core`;
-simple connectivity is not needed for this lemma. The abstract index count is
-`negIndex_le_one_of_nonneg_on_ker`. -/
-theorem small_energy_herglotz_bound {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
-    (hS : IsSmoothDomain Ω) {γ : ℝ → ℂ}
-    (hγ : IsBoundaryParam Ω γ) :
-    ∃ δ > 0, ∀ E, 0 < E → E < δ → ∀ W : ℝ → Ell2 →L[ℂ] Ell2, IsTransport γ E W →
-      ∃ L : (ℝ → ℂ) →ₗ[ℂ] (Fin 1 → ℂ), ∀ a, IsDirDensity a → L a = 0 →
-        0 ≤ herglotzForm W γ E a := by
-  exact small_energy_herglotz_bound' hb hS.isLipschitzDomain hγ
-
-/-- Lemma 8.7 (positive principal phases at small energy), read on eigenvectors through the
-Cayley correspondence: there is `δ > 0` such that for `0 < E < δ`, every orthonormal family of
-eigenvectors of `U_E` with eigenvalues `e^{it}`, `cot(t/2) > 0` (that is, positive principal
-phases `t ∈ (0, π)`), has at most one member.
-Proved, as in the paper, from `ind₋ 𝒜_E ≤ 1` on Herglotz data (`small_energy_herglotz_bound`,
-Lemma 8.6) and the Cayley factorization, which turns two positive principal phases into a
-two-dimensional negative subspace of `𝒜_E` (`cayleyRankBound_of_herglotzForm_bound`). -/
-theorem small_energy_cayley_rank_bound {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
-    (hS : IsSmoothDomain Ω) {γ : ℝ → ℂ}
-    (hγ : IsBoundaryParam Ω γ) :
-    ∃ δ > 0, ∀ E, 0 < E → E < δ → CayleyRankBound (monodromyAt γ E) 0 1 := by
-  obtain ⟨δ, hδ, hA⟩ := small_energy_herglotz_bound hb hS hγ
-  obtain ⟨K, hK⟩ := hγ.lipschitz
-  have hclosed : γ (2 * π) = γ 0 := by simpa using hγ.periodic 0
-  refine ⟨δ, hδ, fun E hE hEδ => ?_⟩
-  obtain ⟨W, hW⟩ := transport_exists_of_lipschitz γ hK E
-  obtain ⟨L, hL⟩ := hA E hE hEδ W hW
-  rw [monodromyAt_eq hK hW]
-  exact cayleyRankBound_of_herglotzForm_bound hK hclosed hW 0 0 le_rfl L
-    (fun a ha hLa => by rw [zero_mul, neg_zero]; exact hL a ha hLa)
-
 /-- Lemma 8.8 (initial value of the phase count): for a bounded smooth Jordan domain,
 `M(E) = 1` for all sufficiently small `E > 0`. Proved, as in the paper (Lemmas 8.7–8.8): the
 trace-norm bound `‖U_E - I‖_{𝒮₁} ≤ C E` keeps `-1` out of the spectrum and makes the principal
 phase sum `O(E)`; the principal cut phase count `J_π` is constant (`cutPhaseCount_const`) and
 tends to `0`, so `∑ θ_j = E|Ω|/2`; exactly one principal phase is positive
 (`small_energy_cayley_rank_bound`, and the sum is positive), and `M = J_π + 1 = 1`. -/
-theorem phaseCount_initial {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmoothDomain Ω)
+theorem phaseCount_initial {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
     {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) :
     ∃ δ > 0, ∀ E, 0 < E → E < δ → phaseCount Ω γ E = 1 := by
   obtain ⟨K, hK⟩ := hγ.lipschitz
   have hclosed : γ (2 * π) = γ 0 := by simpa using hγ.periodic 0
   obtain ⟨Cq, hCq0, hT⟩ := exists_linear_traceBound_monodromyAt hK hclosed
-  obtain ⟨δr, hδr, hrank⟩ := small_energy_cayley_rank_bound hb hS hγ
+  obtain ⟨δr, hδr, hrank⟩ := small_energy_cayley_rank_bound hb hL hγ
   set v := (volume Ω).toReal with hv
   have hvpos : 0 < v := ENNReal.toReal_pos
-    (hS.1.1.measure_pos volume hS.1.2.nonempty).ne' hb.measure_lt_top.ne
+    (hL.1.1.measure_pos volume hL.1.2.nonempty).ne' hb.measure_lt_top.ne
   have hpi := Real.pi_pos
   set δ := min δr (1 / (Cq + 1)) with hδ
   have hδpos : 0 < δ := lt_min hδr (by positivity)
@@ -545,8 +389,8 @@ theorem phaseCount_initial {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : Is
 uniform Cayley bound `K_E ≤ A` (`uniform_cayley_rank_bound`) excludes an arc
 `{e^{it} : 0 < t ≤ ε}` from the spectrum of `U_E`, so `M = J_ε` there, and `J_ε` is locally
 constant (`cutPhaseCount_const`); local constancy on an interval gives constancy. -/
-theorem phaseCount_const {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmoothDomain Ω)
-    (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E₁ E₂ : ℝ)
+theorem phaseCount_const {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
+    {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E₁ E₂ : ℝ)
     (h1 : 0 < E₁) (h12 : E₁ ≤ E₂)
     (hno : ∀ j, ∀ E ∈ Set.Icc E₁ E₂, neumannEigenvalue Ω j ≠ ENNReal.ofReal E) :
     phaseCount Ω γ E₂ = phaseCount Ω γ E₁ := by
@@ -560,11 +404,11 @@ theorem phaseCount_const {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSm
     have hm : {i | neumannEigenvalue Ω i = ENNReal.ofReal E₀}.encard = ((0 : ℕ) : ℕ∞) := by
       rw [Nat.cast_zero, Set.encard_eq_zero]
       exact Set.eq_empty_of_forall_notMem fun i hi => hno i E₀ hE₀ hi
-    obtain ⟨A, a, ha, hA⟩ := uniform_cayley_rank_bound hb hS hsc hγ E₀ hpos₀ 0 hm
+    obtain ⟨A, a, ha, hA⟩ := uniform_cayley_rank_bound hb hL hγ hpos₀ hm
     obtain ⟨ε, hε0, hεπ, hεA⟩ := exists_cot_half_gt A
     have hnoarc : ∀ E ∈ Set.Icc E₁ E₂, |E - E₀| < a → ∀ t, 0 < t → t ≤ ε → ∀ v : Ell2,
         v ≠ 0 → monodromyAt γ E v ≠ Complex.exp (t * Complex.I) • v := fun E hE hEa =>
-      (hA E (h1.trans_le hE.1) hEa (fun j => hno j E hE)).no_arc_eigen hεπ hεA
+      (hA E (h1.trans_le hE.1) hEa).no_arc_eigen hεπ hεA
     have hJ : ∀ E ∈ Set.Icc E₁ E₂, |E - E₀| < a →
         phaseCount Ω γ E = cutPhaseCount Ω γ ε E := by
       intro E hE hEa
@@ -603,8 +447,8 @@ the resonance rank bound (`uniform_cayley_rank_bound`) and a cut `e^{iε}` with 
 outside the (countable) set of eigenvalues of `U_μ`; it stays outside the spectrum of `U_E` for
 `E` near `μ`, so `J_ε` is constant there (`cutPhaseCount_const`), and
 `M(E) = J_ε(E) + n_{(0,ε)}(U_E)` with `0 ≤ n_{(0,ε)}(U_E) ≤ m`. -/
-theorem phaseCount_jump {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmoothDomain Ω)
-    (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (j : ℕ)
+theorem phaseCount_jump {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
+    {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (j : ℕ)
     (hj : 0 < neumannEigenvalue Ω j) (m : ℕ)
     (hm : {i | neumannEigenvalue Ω i = neumannEigenvalue Ω j}.encard = m) :
     ∃ δ > 0, ∀ E₁ E₂, 0 < E₁ → (neumannEigenvalue Ω j).toReal - δ < E₁ →
@@ -615,12 +459,12 @@ theorem phaseCount_jump {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmo
       phaseCount Ω γ E₂ ≤ phaseCount Ω γ E₁ + m := by
   obtain ⟨K, hK⟩ := hγ.lipschitz
   have hclosed : γ (2 * π) = γ 0 := by simpa using hγ.periodic 0
-  have hfin := (neumannEigenvalue_lt_top hS.isLipschitzDomain j).ne
+  have hfin := (neumannEigenvalue_lt_top hL j).ne
   set μ := (neumannEigenvalue Ω j).toReal with hμdef
   have hμ0 : 0 < μ := ENNReal.toReal_pos hj.ne' hfin
   have hm' : {i | neumannEigenvalue Ω i = ENNReal.ofReal μ}.encard = m := by
     rw [hμdef, ENNReal.ofReal_toReal hfin]; exact hm
-  obtain ⟨A, a, ha, hA⟩ := uniform_cayley_rank_bound hb hS hsc hγ μ hμ0 m hm'
+  obtain ⟨A, a, ha, hA⟩ := uniform_cayley_rank_bound hb hL hγ hμ0 hm'
   obtain ⟨ε₀, hε₀, hε₀π, hε₀A⟩ := exists_cot_half_gt A
   -- the cut directions in `(0, ε₀)` that are eigenvalues of `U_μ` form a countable set
   set S : Set ℝ := {t | t ∈ Set.Ioo 0 ε₀ ∧ ∃ v : Ell2, v ≠ 0 ∧
@@ -694,9 +538,9 @@ theorem phaseCount_jump {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmo
     obtain ⟨hsa, hle⟩ := arcCount_le (monodromyAt_mem_unitary hK E)
       (isCompactOperator_monodromyAt_sub_one hK hclosed hE.le) (by linarith [Real.pi_pos])
       (fun t ht0 htε => lt_of_lt_of_le hεA (cot_half_le_cot_half ht0 htε.le hεπ))
-      (hA E hE hEa hnr)
+      (hA E hE hEa)
     refine ⟨?_, hle⟩
-    rw [phaseCount, cutPhaseCount, cutPhaseSum_eq_add (phase_summable hb hS hsc hγ E hE hnr) hsa]
+    rw [phaseCount, cutPhaseCount, cutPhaseSum_eq_add (phase_summable hb hL hγ E hE hnr) hsa]
     have := Real.pi_pos
     field_simp
     ring
@@ -713,11 +557,10 @@ theorem phaseCount_jump {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmo
 nonresonant `E > 0`, `M(E) ≤ N_N(E)`. Proved, as in the paper, by induction across the
 finitely many eigenvalues below `E`, from the initial value (Lemma 8.8), the constancy away
 from the spectrum (Lemma 9.4) and the jump bound (Lemma 9.5). -/
-theorem phaseCount_le_count {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmoothDomain Ω)
-    (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ)
+theorem phaseCount_le_count {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
+    {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ)
     (hE : 0 < E) (hnr : ∀ j, neumannEigenvalue Ω j ≠ ENNReal.ofReal E) :
     ENNReal.ofReal (phaseCount Ω γ E) ≤ (neumannCount Ω (ENNReal.ofReal E) : ENNReal) := by
-  have hL := hS.isLipschitzDomain
   have hfin : ∀ j, neumannEigenvalue Ω j ≠ ⊤ := fun j => (neumannEigenvalue_lt_top hL j).ne
   set lam : ℕ → ℝ := fun j => (neumannEigenvalue Ω j).toReal with hlam
   have hμ : ∀ j, neumannEigenvalue Ω j = ENNReal.ofReal (lam j) := fun j =>
@@ -742,11 +585,11 @@ theorem phaseCount_le_count {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : I
     simp [hlam, neumannEigenvalue_zero Ω hL.1.1 hL.1.2.nonempty hb]
   have key := phase_le_count_of_jumps lam h0 (phaseCount Ω γ)
     (by
-      obtain ⟨δ, hδ, h⟩ := phaseCount_initial hb hS hγ
+      obtain ⟨δ, hδ, h⟩ := phaseCount_initial hb hL hγ
       exact ⟨δ, hδ, fun E hE hEδ _ => (h E hE hEδ).le⟩)
     (by
       intro E₁ E₂ h1 h12 hno
-      refine (phaseCount_const hb hS hsc hγ E₁ E₂ h1 h12 fun j t ht => ?_).le
+      refine (phaseCount_const hb hL hγ E₁ E₂ h1 h12 fun j t ht => ?_).le
       rw [hne j t (h1.le.trans ht.1)]
       rintro rfl
       exact hno j ht)
@@ -758,7 +601,7 @@ theorem phaseCount_le_count {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : I
         ext i
         simp only [Set.mem_setOf_eq]
         exact ENNReal.toReal_eq_toReal_iff' (hfin i) (hfin j) |>.symm
-      obtain ⟨δ, hδ, h⟩ := phaseCount_jump hb hS hsc hγ j hj' m (hset ▸ hm)
+      obtain ⟨δ, hδ, h⟩ := phaseCount_jump hb hL hγ j hj' m (hset ▸ hm)
       refine ⟨δ, hδ, fun E₁ E₂ h1 h2 h3 h4 h5 h6 h7 => h E₁ E₂ h1 h2 h3 h4 h5 ?_ ?_⟩
       · intro i; rw [hne i E₁ h1.le]; exact h6 i
       · intro i; rw [hne i E₂ (h1.trans (h3.trans h4)).le]; exact h7 i)
@@ -773,8 +616,8 @@ eigenvalues of `U_E` can be listed, with multiplicity, as a family `z_i` of unim
 `M(E) = (E|Ω|/2 - ∑ Arg₋ z_i)/(2π)` is at most `N_N(E)`. Proved from Lemma 9.1
 (`phase_summable`), Lemma 9.6 (`phaseCount_le_count`) and the compactness of `U_E - I`
 (Lemma 4.7), which makes every eigenspace at `z ≠ 1` finite-dimensional. -/
-theorem smooth_phase_count {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmoothDomain Ω)
-    (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ)
+theorem smooth_phase_count {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
+    {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ)
     (hE : 0 < E) (hnr : ∀ j, neumannEigenvalue Ω j ≠ ENNReal.ofReal E)
     (W : ℝ → Ell2 →L[ℂ] Ell2) (hW : IsTransport γ E W) :
     ∃ (ι : Type) (z : ι → ℂ), (∀ i, ‖z i‖ = 1) ∧ (∀ i, z i ≠ 1) ∧
@@ -787,12 +630,12 @@ theorem smooth_phase_count {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : Is
   have hUunit : monodromy W ∈ unitary (Ell2 →L[ℂ] Ell2) := by
     rw [monodromy, ← ContinuousLinearMap.star_eq_adjoint]
     exact Unitary.star_mem (transport_mem_unitary hK hW ⟨by positivity, le_rfl⟩)
-  have hs := phase_summable hb hS hsc hγ E hE hnr
+  have hs := phase_summable hb hL hγ E hE hnr
   rw [monodromyAt_eq hK hW] at hs
   obtain ⟨ι, z, hz, h1, hall, hsum, htsum⟩ := exists_eigen_family hUunit
     (isCompactOperator_monodromy_sub_one hK hclosed hE.le hW) hs
   refine ⟨ι, z, hz, h1, hall, hsum, ?_⟩
-  have h := phaseCount_le_count hb hS hsc hγ E hE hnr
+  have h := phaseCount_le_count hb hL hγ E hE hnr
   rwa [phaseCount, monodromyAt_eq hK hW, ← htsum] at h
 
 /-- Theorem 9.7 at nonresonant energies (Lemma 9.2 combined with the phase count): for a
@@ -800,14 +643,14 @@ bounded smooth Jordan domain and a nonresonant `E > 0`,
 `N_N(E) ≥ E |Ω| / (4π) + ‖U_E - I‖ / (2π)`. `U_E - I` is compact (Lemma 4.7), so if
 `U_E ≠ I` its norm is `|z - 1|` for an eigenvalue `z ≠ 1` of `U_E` (Lemma 9.2). -/
 theorem smooth_count_nonresonant {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
-    (hS : IsSmoothDomain Ω) (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ}
+    (hL : IsLipschitzDomain Ω) {γ : ℝ → ℂ}
     (hγ : IsBoundaryParam Ω γ) (E : ℝ) (hE : 0 < E)
     (hnr : ∀ j, neumannEigenvalue Ω j ≠ ENNReal.ofReal E) (W : ℝ → Ell2 →L[ℂ] Ell2)
     (hW : IsTransport γ E W) :
     volume Ω * ENNReal.ofReal E / ENNReal.ofReal (4 * π) +
         ENNReal.ofReal (‖monodromy W - 1‖ / (2 * π)) ≤
       (neumannCount Ω (ENNReal.ofReal E) : ENNReal) := by
-  obtain ⟨ι, z, hz, h1, hall, hs, hM⟩ := smooth_phase_count hb hS hsc hγ E hE hnr W hW
+  obtain ⟨ι, z, hz, h1, hall, hs, hM⟩ := smooth_phase_count hb hL hγ E hE hnr W hW
   obtain ⟨K, hK⟩ := hγ.lipschitz
   have hclosed : γ (2 * π) = γ 0 := by simpa using hγ.periodic 0
   have hUunit : monodromy W ∈ unitary (Ell2 →L[ℂ] Ell2) := by
@@ -831,8 +674,8 @@ theorem smooth_count_nonresonant {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
 domain and every `E > 0`, `N_N(E) ≥ E |Ω| / (4π) + ‖U_E - I‖ / (2π)`. Proved, as in the paper,
 from the nonresonant case by approaching `E` from below through nonresonant energies, using
 the continuity of `E ↦ U_E` (Lemma 4.7). -/
-theorem smooth_count {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmoothDomain Ω)
-    (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ)
+theorem smooth_count {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hL : IsLipschitzDomain Ω)
+    {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (E : ℝ)
     (hE : 0 < E) (W : ℝ → Ell2 →L[ℂ] Ell2) (hW : IsTransport γ E W) :
     volume Ω * ENNReal.ofReal E / ENNReal.ofReal (4 * π) +
         ENNReal.ofReal (‖monodromy W - 1‖ / (2 * π)) ≤
@@ -886,7 +729,7 @@ theorem smooth_count {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmooth
         have hne : neumannEigenvalue Ω j ≠ ⊤ := ne_top_of_lt h
         rw [← ENNReal.ofReal_toReal hne]
         exact (ENNReal.ofReal_lt_ofReal_iff hE'.1).mpr (hT' j h)
-    have h := smooth_count_nonresonant hb hS hsc hγ E' hE'.1 hnr (Ws E') (hWs E')
+    have h := smooth_count_nonresonant hb hL hγ E' hE'.1 hnr (Ws E') (hWs E')
     rw [hcount, count_lhs_eq_ofReal hvol hE'.1.le] at h
     exact (ENNReal.ofReal_le_iff_le_toReal hN').mp h
   -- continuity of `g` at `E`
@@ -899,259 +742,29 @@ theorem smooth_count {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmooth
   rw [count_lhs_eq_ofReal hvol hE.le, ← hWE]
   exact (ENNReal.ofReal_le_iff_le_toReal hN').mpr hgE
 
-/-- Corollary 9.8 (quantitative smooth eigenvalue inequality): for a bounded smooth Jordan
-domain and `j ≥ 1`, `|Ω| μ_j + 2 ‖U_{μ_j} - I‖ ≤ 4π j`. -/
-theorem smooth_eigen {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) (hS : IsSmoothDomain Ω)
-    (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ} (hγ : IsBoundaryParam Ω γ) (j : ℕ)
-    (hj : 1 ≤ j) (W : ℝ → Ell2 →L[ℂ] Ell2)
-    (hW : IsTransport γ (neumannEigenvalue Ω j).toReal W) :
-    volume Ω * neumannEigenvalue Ω j + ENNReal.ofReal (2 * ‖monodromy W - 1‖) ≤
-      ENNReal.ofReal (4 * π * j) := by
-  have hL := hS.isLipschitzDomain
-  have hfin := (neumannEigenvalue_lt_top hL j).ne
-  have hE : 0 < (neumannEigenvalue Ω j).toReal :=
-    ENNReal.toReal_pos (neumannEigenvalue_pos hb hL j hj).ne' hfin
-  have h := smooth_count hb hS hsc hγ _ hE W hW
-  rw [ENNReal.ofReal_toReal hfin] at h
-  have hc : ((neumannCount Ω (neumannEigenvalue Ω j) : ℕ∞) : ENNReal) ≤ (j : ENNReal) := by
-    have := ENat.toENNReal_le.mpr
-      (encard_lt_le_of_monotone _ (neumannEigenvalue_monotone Ω) j)
-    simpa [neumannCount] using this
-  have h2 := h.trans hc
-  have h4 : ENNReal.ofReal (4 * π) ≠ 0 := by
-    simp only [ne_eq, ENNReal.ofReal_eq_zero, not_le]; positivity
-  have h4' : ENNReal.ofReal (4 * π) ≠ ⊤ := ENNReal.ofReal_ne_top
-  have h3 := mul_le_mul_left h2 (ENNReal.ofReal (4 * π))
-  rw [add_mul, ENNReal.div_mul_cancel h4 h4', ← ENNReal.ofReal_mul (by positivity)] at h3
-  convert h3 using 2
-  · congr 1; field_simp; ring
-  · rw [mul_comm (j : ENNReal), ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
-
-/-! ### Lipschitz domains (Section 10) -/
-
-/-- The data produced by the smooth approximation of Section 10 (Definition 10.8), together
-with the properties of it used in the limit argument. For a bounded simply connected Lipschitz
-domain `Ω` with boundary parametrization `γ`:
-* smooth bounded simply connected domains `Ω_n = f_n(Ω)` with boundary parametrizations `γ'_n`
-  (External theorem BZ);
-* the curves `γ_n = f_n ∘ γ - f_n(γ(0))`, closed and uniformly Lipschitz, converging uniformly
-  to `γ` with bounded lengths, whose monodromies agree with those of `γ'_n`
-  (Lemma 10.14, via Lemma 10.3);
-* densities `ρ_n = |det Df_n|`, uniformly bounded and converging to `1` a.e., with
-  `|Ω_n| = ∫_Ω ρ_n` (Lemma 10.9 and change of variables);
-* pulled-back forms `q_n`, `m_n` on `L²(Ω)`: `μ_j(Ω_n)` obeys the min–max bound for
-  `q_n / m_n` on subspaces of `H¹(Ω)` (Lemma 10.10), `q_n → q_Ω` and `m_n → 1` uniformly on
-  unit spheres of finite-dimensional subspaces of `H¹(Ω)` (Lemma 10.11), and along subsequences
-  with convergent eigenvalues there are orthonormal limits of the eigenfunctions
-  (the compactness part of Lemma 10.13). -/
-structure SmoothApproximation (Ω : Set ℂ) (γ : ℝ → ℂ) where
-  /-- The approximating smooth domains `Ω_n`. -/
-  dom : ℕ → Set ℂ
-  dom_bounded : ∀ n, Bornology.IsBounded (dom n)
-  dom_smooth : ∀ n, IsSmoothDomain (dom n)
-  dom_simplyConnected : ∀ n, SimplyConnectedSpace (dom n)
-  /-- Boundary parametrizations `γ'_n` of `∂Ω_n`. -/
-  param : ℕ → ℝ → ℂ
-  param_isBoundaryParam : ∀ n, IsBoundaryParam (dom n) (param n)
-  /-- The transported curves `γ_n = f_n ∘ γ - f_n(γ(0))`. -/
-  curve : ℕ → ℝ → ℂ
-  curveLip : ℕ → NNReal
-  curve_lipschitz : ∀ n, LipschitzWith (curveLip n) (curve n)
-  curve_closed : ∀ n, curve n (2 * π) = curve n 0
-  curve_tendsto : TendstoUniformlyOn curve γ atTop (Set.Icc 0 (2 * π))
-  curve_length : ∃ B, ∀ n, ∫ θ in (0 : ℝ)..(2 * π), ‖deriv (curve n) θ‖ ≤ B
-  monodromy_eq : ∀ n (E : ℝ) (W W' : ℝ → Ell2 →L[ℂ] Ell2), IsTransport (curve n) E W →
-    IsTransport (param n) E W' → monodromy W = monodromy W'
-  /-- The densities `ρ_n = |det Df_n|`. -/
-  density : ℕ → ℂ → ℝ
-  densityBound : ℝ
-  density_aestronglyMeasurable : ∀ n, AEStronglyMeasurable (density n) (volume.restrict Ω)
-  density_bound : ∀ n, ∀ᵐ w ∂(volume.restrict Ω), |density n w| ≤ densityBound
-  density_tendsto : ∀ᵐ w ∂(volume.restrict Ω), Tendsto (fun n => density n w) atTop (𝓝 1)
-  volume_dom : ∀ n, volume (dom n) = ENNReal.ofReal (∫ w in Ω, density n w)
-  /-- The pulled-back Neumann forms `q_n[u,u]` and masses `m_n[u,u]`. -/
-  formQ : ℕ → L2 Ω → ℝ
-  formM : ℕ → L2 Ω → ℝ
-  minmax : ∀ (j n : ℕ) (S : Submodule ℂ (L2 Ω)), Module.finrank ℂ S = j + 1 →
-    (S : Set (L2 Ω)) ⊆ H1 Ω → neumannEigenvalue (dom n) j ≤
-      ⨆ (u : L2 Ω) (_ : u ∈ S) (_ : ‖u‖ = 1), ENNReal.ofReal (formQ n u / formM n u)
-  formQ_tendsto : ∀ S : Submodule ℂ (L2 Ω), FiniteDimensional ℂ S → (S : Set (L2 Ω)) ⊆ H1 Ω →
-    TendstoUniformlyOn formQ (fun u => (neumannEnergy Ω u).toReal) atTop
-      ((S : Set (L2 Ω)) ∩ Metric.sphere 0 1)
-  formM_tendsto : ∀ S : Submodule ℂ (L2 Ω), FiniteDimensional ℂ S → (S : Set (L2 Ω)) ⊆ H1 Ω →
-    TendstoUniformlyOn formM (fun _ => 1) atTop ((S : Set (L2 Ω)) ∩ Metric.sphere 0 1)
-  limits : ∀ (j : ℕ) (φ : ℕ → ℕ), StrictMono φ → ∀ lam : ENNReal, lam < ⊤ →
-    Tendsto (fun n => neumannEigenvalue (dom (φ n)) j) atTop (𝓝 lam) →
-    ∃ u : Fin (j + 1) → L2 Ω, Orthonormal ℂ u ∧ ∀ a : Fin (j + 1) → ℂ,
-      neumannEnergy Ω (∑ r, a r • u r) ≤ lam * ENNReal.ofReal (∑ r, ‖a r‖ ^ 2)
-
-/-- External theorem BZ, Definition 10.8 and Lemmas 10.9–10.11, 10.14 and the compactness part
-of Lemma 10.13: every bounded simply connected Lipschitz domain with a boundary parametrization
-admits a smooth approximation with the properties of `SmoothApproximation`.
-Proved from the Ball–Zarnescu data (`exists_ballZarnescu`) and the pulled-back forms
-(`exists_pullbackForms`): after discarding finitely many indices, `Ω_n = f_n(Ω)`, the curves are
-`γ_n = f_n ∘ γ` with monodromies equal to those of the boundary parametrizations of `Ω_n`
-(`eventually_boundaryParam_ballZarnescu`, Lemma 10.3), the densities are `ρ_n = |det Df_n|`,
-bounded by the square of the bi-Lipschitz constant and equal to `1` off the collars, and
-`|Ω_n| = ∫_Ω ρ_n` by the change of variables formula (`volume_image_eq_lintegral`). -/
-theorem exists_smoothApproximation {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
-    (hL : IsLipschitzDomain Ω) (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ}
-    (hγ : IsBoundaryParam Ω γ) : Nonempty (SmoothApproximation Ω γ) := by
-  obtain ⟨A⟩ := exists_ballZarnescu hb hL
-  obtain ⟨formQ, hmin, hQ, hlim⟩ := exists_pullbackForms hb hL A
-  obtain ⟨N, hN⟩ := eventually_atTop.mp (eventually_boundaryParam_ballZarnescu hb hL hγ A)
-  choose γ' hγ' τ hτm hτL hτ0 hτ2 hτc using fun n => hN (n + N) (Nat.le_add_left N n)
-  obtain ⟨Kγ, hKγ⟩ := hγ.lipschitz
-  have hΩo : IsOpen Ω := hL.1.1
-  have hfr : ∀ θ, γ θ ∈ closure Ω := by
-    intro θ
-    have h1 : γ θ ∈ γ '' Set.Icc 0 (0 + 2 * π) := by
-      rw [hγ.periodic.image_Icc Real.two_pi_pos]; exact Set.mem_range_self θ
-    rw [zero_add, hγ.image] at h1
-    exact frontier_subset_closure h1
-  have hcl : ∀ n, LipschitzWith (A.lip * Kγ) (A.map (n + N) ∘ γ) := fun n =>
-    lipschitzOnWith_univ.mp ((A.lipschitz (n + N)).comp (hKγ.lipschitzOnWith (s := Set.univ))
-      fun θ _ => hfr θ)
-  have hmeas : ∀ n, AEStronglyMeasurable (fun w => |(fderiv ℝ (A.map (n + N)) w).det|)
-      volume := fun n =>
-    ((continuous_abs.comp ContinuousLinearMap.continuous_det).measurable.comp
-      (measurable_fderiv ℝ _)).aestronglyMeasurable
-  have hbound : ∀ n, ∀ᵐ w ∂(volume.restrict Ω),
-      |(fderiv ℝ (A.map (n + N)) w).det| ≤ (A.lip : ℝ) ^ 2 := fun n =>
-    ae_restrict_of_forall_mem hΩo.measurableSet fun w hw =>
-      abs_det_fderiv_le hΩo ((A.lipschitz (n + N)).mono subset_closure) hw
-  have hdt : ∀ᵐ w ∂(volume.restrict Ω),
-      Tendsto (fun n => |(fderiv ℝ (A.map (n + N)) w).det|) atTop (𝓝 1) := by
-    refine ae_restrict_of_forall_mem hΩo.measurableSet fun w hw => ?_
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [(tendsto_add_atTop_nat N).eventually (A.collar_shrink w hw)] with n hn
-    have hloc : (A.map (n + N) : ℂ → ℂ) =ᶠ[𝓝 w] id :=
-      Filter.mem_of_superset ((A.collar_closed _).isOpen_compl.mem_nhds hn)
-        fun x hx => A.eq_self _ x hx
-    rw [hloc.fderiv_eq, fderiv_id, ContinuousLinearMap.det, ContinuousLinearMap.coe_id,
-      LinearMap.det_id, abs_one]
-  refine ⟨{
-    dom := fun n => A.map (n + N) '' Ω
-    dom_bounded := fun n => hb.subset (A.subset _)
-    dom_smooth := fun n => A.smooth _
-    dom_simplyConnected := fun n =>
-      ((A.map (n + N)).image Ω).symm.toHomotopyEquiv.simplyConnectedSpace
-    param := γ'
-    param_isBoundaryParam := hγ'
-    curve := fun n => A.map (n + N) ∘ γ
-    curveLip := fun _ => A.lip * Kγ
-    curve_lipschitz := hcl
-    curve_closed := fun n => by simp [Function.comp, show γ (2 * π) = γ 0 by simpa using hγ.periodic 0]
-    curve_tendsto := ?_
-    curve_length := ⟨2 * π * (A.lip * Kγ), fun n => ?_⟩
-    monodromy_eq := fun n E W W' hW hW' => ?_
-    density := fun n w => |(fderiv ℝ (A.map (n + N)) w).det|
-    densityBound := (A.lip : ℝ) ^ 2
-    density_aestronglyMeasurable := fun n => (hmeas n).restrict
-    density_bound := fun n => (hbound n).mono fun w hw => by rwa [abs_abs]
-    density_tendsto := hdt
-    volume_dom := fun n => ?_
-    formQ := fun n => formQ (n + N)
-    formM := fun n => weightedMass Ω (fun w => |(fderiv ℝ (A.map (n + N)) w).det|)
-    minmax := fun j n S hS hH => hmin j (n + N) S hS hH
-    formQ_tendsto := fun S hS hH => ?_
-    formM_tendsto := fun S hS _ => tendstoUniformlyOn_weightedMass _ _ (fun n => (hmeas n).restrict)
-      (fun n => (hbound n).mono fun w hw => by rwa [abs_abs]) hdt S hS
-    limits := fun j φ hφ lam hlam h => hlim j (fun n => φ n + N)
-      (fun a b hab => Nat.add_lt_add_right (hφ hab) N) lam hlam h }⟩
-  case refine_1 =>
-    have h := (A.tendsto.comp γ).mono (fun θ _ => hfr θ : Set.Icc 0 (2 * π) ⊆ γ ⁻¹' closure Ω)
-    exact fun u hu => (tendsto_add_atTop_nat N).eventually (h u hu)
-  case refine_2 =>
-    have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 2 * π)
-      (f := fun θ => ‖deriv (⇑(A.map (n + N)) ∘ γ) θ‖) (C := A.lip * Kγ) fun θ _ => by
-        rw [norm_norm]; exact_mod_cast norm_deriv_le_of_lipschitz (hcl n)
-    rw [sub_zero, abs_of_pos Real.two_pi_pos] at h
-    exact (le_abs_self _).trans (by rw [← Real.norm_eq_abs]; linarith)
-  case refine_3 =>
-    obtain ⟨Kτ, hKτ⟩ := hτL n
-    obtain ⟨K', hK'⟩ := (hγ' n).lipschitz
-    rw [← hτc n] at hW
-    exact monodromy_comp hK' (hτm n) hKτ (hτ0 n) (hτ2 n) hW' hW
-  case refine_4 =>
-    have hlip := (A.lipschitz (n + N)).mono subset_closure
-    rw [volume_image_eq_lintegral hΩo hlip (A.map (n + N)).injective.injOn,
-      ofReal_integral_eq_lintegral_ofReal]
-    · exact Measure.integrableOn_of_bounded hb.measure_lt_top.ne (hmeas n)
-        ((hbound n).mono fun w hw => by rwa [Real.norm_eq_abs, abs_abs])
-    · exact Eventually.of_forall fun _ => abs_nonneg _
-  case refine_5 => exact fun u hu => (tendsto_add_atTop_nat N).eventually (hQ S hS hH u hu)
-
-/-- Theorem 10.15 (quantitative Lipschitz eigenvalue inequality): for every bounded simply
-connected Lipschitz domain and every `j ≥ 1`, `|Ω| μ_j + 2 ‖U_γ(μ_j) - I‖ ≤ 4π j`.
-Proved, as in the paper, by applying Corollary 9.8 to the smooth approximations and passing to
-the limit with Lemmas 10.12–10.14. -/
-theorem lipschitz_quantitative {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
-    (hL : IsLipschitzDomain Ω) (hsc : SimplyConnectedSpace Ω) {γ : ℝ → ℂ}
-    (hγ : IsBoundaryParam Ω γ) (j : ℕ) (hj : 1 ≤ j) (W : ℝ → Ell2 →L[ℂ] Ell2)
-    (hW : IsTransport γ (neumannEigenvalue Ω j).toReal W) :
-    volume Ω * neumannEigenvalue Ω j + ENNReal.ofReal (2 * ‖monodromy W - 1‖) ≤
-      ENNReal.ofReal (4 * π * j) := by
-  obtain ⟨A⟩ := exists_smoothApproximation hb hL hsc hγ
-  obtain ⟨K, hK⟩ := hγ.lipschitz
-  have hclosed : γ (2 * π) = γ 0 := by simpa using hγ.periodic 0
-  -- transports of the approximating curves at the approximating eigenvalues
-  choose Ws hWs using fun n => transport_exists_of_lipschitz (A.curve n) (A.curve_lipschitz n)
-    (neumannEigenvalue (A.dom n) j).toReal
-  choose Ws' hWs' using fun n => transport_exists_of_lipschitz (A.param n)
-    ((A.param_isBoundaryParam n).lipschitz.choose_spec) (neumannEigenvalue (A.dom n) j).toReal
-  -- Corollary 9.8 on each smooth domain
-  have hsmooth : ∀ n, volume (A.dom n) * neumannEigenvalue (A.dom n) j +
-      ENNReal.ofReal (2 * ‖monodromy (Ws n) - 1‖) ≤ ENNReal.ofReal (4 * π * j) := by
-    intro n
-    rw [A.monodromy_eq n _ _ _ (hWs n) (hWs' n)]
-    exact smooth_eigen (A.dom_bounded n) (A.dom_smooth n) (A.dom_simplyConnected n)
-      (A.param_isBoundaryParam n) j hj (Ws' n) (hWs' n)
-  -- Lemma 10.13: convergence of area and eigenvalues
-  have hvolfin : volume Ω ≠ ⊤ := hb.measure_lt_top.ne
-  have hvol := tendsto_volume_of_density hvolfin A.dom A.density A.densityBound
-    A.density_aestronglyMeasurable A.density_bound A.density_tendsto A.volume_dom
-  have hμ := tendsto_neumannEigenvalue j (fun n => neumannEigenvalue (A.dom n) j) A.formQ A.formM
-    (A.minmax j) (fun S hS hH => A.formQ_tendsto S (Module.finite_of_finrank_eq_succ hS) hH)
-    (fun S hS hH => A.formM_tendsto S (Module.finite_of_finrank_eq_succ hS) hH) (A.limits j)
-  -- Lemma 10.14 and the limit
-  exact lipschitz_quantitative_of_approximation A.dom j hK A.curve_lipschitz hclosed
-    A.curve_closed A.curve_tendsto A.curve_length hW hWs hsmooth hvolfin
-    (neumannEigenvalue_lt_top hL j).ne hvol hμ
-
-/-- **Theorem 10.16 (strict Neumann Pólya inequality).** For every bounded simply connected
-Lipschitz domain `Ω ⊂ ℝ²` and every integer `j ≥ 1`, `|Ω| μ_j(Ω) < 4π j`. -/
-theorem strict_neumann_polya (Ω : Set ℂ) (hb : Bornology.IsBounded Ω)
-    (hL : IsLipschitzDomain Ω) (hsc : SimplyConnectedSpace Ω) (j : ℕ) (hj : 1 ≤ j) :
-    volume Ω * neumannEigenvalue Ω j < ENNReal.ofReal (4 * π * j) := by
-  have hfin := (neumannEigenvalue_lt_top hL j).ne
-  have hE : 0 < (neumannEigenvalue Ω j).toReal :=
-    ENNReal.toReal_pos (neumannEigenvalue_pos hb hL j hj).ne' hfin
-  obtain ⟨γ, hγ⟩ := exists_boundaryParam hb hL hsc
-  obtain ⟨W, hW, -⟩ := transport_exists_unique hγ (neumannEigenvalue Ω j).toReal
-  have hq := lipschitz_quantitative hb hL hsc hγ j hj W hW
-  have hU := norm_sub_one_pos (monodromy_ne_one hb hL hγ _ hE W hW)
-  have hpos : ENNReal.ofReal (2 * ‖monodromy W - 1‖) ≠ 0 := by
-    simp only [ne_eq, ENNReal.ofReal_eq_zero, not_le]; positivity
-  have hfin' : volume Ω * neumannEigenvalue Ω j ≠ ⊤ :=
-    ENNReal.mul_ne_top hb.measure_lt_top.ne hfin
-  exact lt_of_lt_of_le (ENNReal.lt_add_right hfin' hpos) hq
-
 /-- **Theorem 10.16, counting form.** For every bounded simply connected Lipschitz domain
 and every `E > 0`, `N_N(E) > |Ω| E / (4π)`. -/
 theorem strict_neumann_polya_count (Ω : Set ℂ) (hb : Bornology.IsBounded Ω)
     (hL : IsLipschitzDomain Ω) (hsc : SimplyConnectedSpace Ω) (E : ℝ) (hE : 0 < E) :
     volume Ω * ENNReal.ofReal E / ENNReal.ofReal (4 * π) <
-      (neumannCount Ω (ENNReal.ofReal E) : ENNReal) :=
-  (eigen_iff_count hb hL).mp (strict_neumann_polya Ω hb hL hsc) E hE
+      (neumannCount Ω (ENNReal.ofReal E) : ENNReal) := by
+  obtain ⟨γ, hγ⟩ := exists_boundaryParam hb hL hsc
+  obtain ⟨K, hK⟩ := hγ.lipschitz
+  obtain ⟨W, hW⟩ := transport_exists_of_lipschitz γ hK E
+  have hU := norm_sub_one_pos (monodromy_ne_one hb hL hγ hE hW)
+  refine (ENNReal.lt_add_right ?_ (ENNReal.ofReal_pos.2 (by positivity)).ne').trans_le
+    (smooth_count hb hL hγ E hE W hW)
+  exact ENNReal.div_ne_top (ENNReal.mul_ne_top hb.measure_lt_top.ne ENNReal.ofReal_ne_top)
+    (ENNReal.ofReal_pos.2 (by positivity)).ne'
+
+/-- **Theorem 10.16 (strict Neumann Pólya inequality).** For every bounded simply connected
+Lipschitz domain `Ω ⊂ ℝ²` and every integer `j ≥ 1`, `|Ω| μ_j(Ω) < 4π j`. -/
+theorem strict_neumann_polya (Ω : Set ℂ) (hb : Bornology.IsBounded Ω)
+    (hL : IsLipschitzDomain Ω) (hsc : SimplyConnectedSpace Ω) (j : ℕ) (hj : 1 ≤ j) :
+    volume Ω * neumannEigenvalue Ω j < ENNReal.ofReal (4 * π * j) :=
+  eigen_of_count _ _ (neumannEigenvalue_monotone Ω) (neumannEigenvalue_pos hb hL)
+    (fun j _ => (neumannEigenvalue_lt_top hL j).ne) (strict_neumann_polya_count Ω hb hL hsc) j hj
 
 end PolyaNeumann
-
-/-!
-Stable top-level entry points for automated audits and downstream users.
-The original namespaced declarations above remain the canonical proof
-statements; these aliases provide the same compact API as the companion
-Dirichlet formalization.
--/
 
 end
