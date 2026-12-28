@@ -1,8 +1,7 @@
 module
 
-public import RequestProject.OriginalChainNecessity
-public import RequestProject.OriginalCoverChains
-public import RequestProject.OriginalAcyclicChains
+public import RequestProject.ClassicalCWCanonicalPresentation
+public import RequestProject.RelativeTreeAmbientChain
 
 @[expose] public section
 
