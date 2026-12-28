@@ -1,128 +1,115 @@
 module
 
-public import ADR11.Model
-public import ADR11.FourTaxa
-public import ADR11.Identifiability.Theorem9
-public import ADR11.Identifiability.Proposition3
-public import ADR11.Identifiability.Corollary10
-public import ADR11.Nonbinary.Proposition11
-
-/-!
-# Solution: the Challenge's theorems, proved from the library
-
-Each theorem of `Challenge.lean` is restated verbatim, with the same name, and proved from the
-development. The definitions it uses are those of `ADR11.Defs`, of which `Challenge.lean` holds a
-verbatim copy.
--/
+public import ADR11.Identifiability
 
 @[expose] public section
 
 namespace ADR11.Challenge
 
-open ADR11 Finset Real
-
+open Finset Real
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-/-- The unrooted gene tree probabilities are nonnegative. -/
+/-- The probabilities of `AB|CD`, `AC|BD`, `AD|BC` when the internal edge of the unrooted species tree `AB|CD` has length `x`. -/
+local notation "laws[" σ ", " x "]" => SpeciesTree.unrootedDist σ id {{0, 1}, {2, 3}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3},
+        {0, 1, 2}} = 1 - 2 / 3 * exp (-x) ∧
+    SpeciesTree.unrootedDist σ id {{0, 2}, {1, 3}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3},
+        {0, 1, 2}} = 1 / 3 * exp (-x) ∧
+    SpeciesTree.unrootedDist σ id {{0, 3}, {1, 2}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3},
+        {0, 1, 2}} = 1 / 3 * exp (-x)
+
+theorem laws {σ : SpeciesTree (Fin 4)} (h : {0, 1} ∈ σ.clusters) {x : ℝ} (hx : σ.unrootedLength {0, 1} = x) : laws[σ, x] := by
+  have h0 : J σ (id ∘ e4 0) = x := (J_eq σ (.refl _)).trans hx
+  have h1 : J σ (id ∘ e4 0) ≠ 0 := by
+    rw [h0, ← hx, length_ne]
+    exact mem_union_left _ (mem_erase.2 ⟨by decide, h⟩)
+  have q := quartets σ id
+  simp only [Fin.sum_univ_three, h0, J_zero h1 (by decide : (1 : Fin 3) ≠ 0), J_zero h1 (by decide : (2 : Fin 3) ≠ 0), neg_zero, exp_zero] at q
+  have key {a b : ℝ} (h : 3 * a = b) : a = b / 3 := by linarith
+  refine ⟨(key (q 0)).trans ?_, (key (q 1)).trans ?_, (key (q 2)).trans ?_⟩
+  · rw [h0]; ring
+  · rw [J_zero h1 (by decide), neg_zero, exp_zero]; ring
+  · rw [J_zero h1 (by decide), neg_zero, exp_zero]; ring
+
+theorem fourTaxa_balanced (σ : SpeciesTree (Fin 4)) (hσ : σ.clusters = {univ, {0, 1}, {2, 3}, {0}, {1}, {2}, {3}}) :
+    laws[σ, (σ.length {0, 1} + σ.length {2, 3})] :=
+  laws (by simp [hσ]) (by rw [SpeciesTree.unrootedLength, hσ, ← sum_pair (by decide)]; congr 1)
+
+theorem fourTaxa_caterpillar (σ : SpeciesTree (Fin 4)) (hσ : σ.clusters = {univ, {0, 1}, {0, 1, 2}, {0}, {1}, {2}, {3}}) :
+    laws[σ, σ.length {0, 1}] :=
+  laws (by simp [hσ]) (by rw [SpeciesTree.unrootedLength, hσ, ← sum_singleton σ.length]; congr 1)
+
 theorem unrootedDist_nonneg {L : Type*} [Fintype L] [DecidableEq L] (σ : SpeciesTree X)
-    (s : L → X) (T : Finset (Finset L)) : 0 ≤ σ.unrootedDist s T := ADR11.unrootedDist_nonneg σ s T
+    (s : L → X) (T : Finset (Finset L)) : 0 ≤ σ.unrootedDist s T := ud_nonneg σ s T
 
-/-- The unrooted gene tree probabilities sum to `1`. -/
 theorem unrootedDist_sum {L : Type*} [Fintype L] [DecidableEq L] (σ : SpeciesTree X)
-    (s : L → X) : ∑ T, σ.unrootedDist s T = 1 := ADR11.unrootedDist_sum σ s
+    (s : L → X) : ∑ T, σ.unrootedDist s T = 1 := ud_sum σ s
 
-/-- Section 4.1, balanced species tree `((a,b):x,(c,d):y)` on `Fin 4`: the unrooted gene trees
-`AB|CD`, `AC|BD`, `AD|BC` (each given by the sides of its splits, trivial ones included) have
-probabilities `1 - (2/3)e^{-(x+y)}`, `(1/3)e^{-(x+y)}`, `(1/3)e^{-(x+y)}`. -/
-theorem fourTaxa_balanced (σ : SpeciesTree (Fin 4))
-    (hσ : σ.clusters = {univ, {0, 1}, {2, 3}, {0}, {1}, {2}, {3}}) :
-    σ.unrootedDist id {{0, 1}, {2, 3}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3},
-        {0, 1, 2}} = 1 - 2 / 3 * exp (-(σ.length {0, 1} + σ.length {2, 3})) ∧
-    σ.unrootedDist id {{0, 2}, {1, 3}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3},
-        {0, 1, 2}} = 1 / 3 * exp (-(σ.length {0, 1} + σ.length {2, 3})) ∧
-    σ.unrootedDist id {{0, 3}, {1, 2}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3},
-        {0, 1, 2}} = 1 / 3 * exp (-(σ.length {0, 1} + σ.length {2, 3})) := by
-  have h4 : (balanced4 : Finset (Finset (Fin 4))) = {univ, {0, 1}, {2, 3}, {0}, {1}, {2}, {3}} := by
-    decide
-  have t1 : treeOfClusters ({{0, 1}} : Finset (Finset (Fin 4))) =
-      {{0, 1}, {2, 3}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3}, {0, 1, 2}} := by decide
-  have t2 : treeOfClusters ({{0, 2}} : Finset (Finset (Fin 4))) =
-      {{0, 2}, {1, 3}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3}, {0, 1, 2}} := by decide
-  have t3 : treeOfClusters ({{0, 3}} : Finset (Finset (Fin 4))) =
-      {{0, 3}, {1, 2}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3}, {0, 1, 2}} := by decide
-  have := ADR11.fourTaxa_balanced σ (hσ.trans h4.symm)
-  rwa [t1, t2, t3] at this
+theorem proposition11_theorem9 (hX : 5 ≤ Fintype.card X) (σ σ' : SpeciesTree X)
+    (h : σ.unrootedDist id = σ'.unrootedDist id) : σ.SameRootedMetricTree σ' :=
+  (ident σ σ' Function.surjective_id hX h).1
 
-/-- Section 4.1, rooted caterpillar species tree `(((a,b):x,c):y,d)` on `Fin 4`: the unrooted gene
-trees `AB|CD`, `AC|BD`, `AD|BC` have probabilities `1 - (2/3)e^{-x}`, `(1/3)e^{-x}`,
-`(1/3)e^{-x}`. -/
-theorem fourTaxa_caterpillar (σ : SpeciesTree (Fin 4))
-    (hσ : σ.clusters = {univ, {0, 1}, {0, 1, 2}, {0}, {1}, {2}, {3}}) :
-    σ.unrootedDist id {{0, 1}, {2, 3}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3},
-        {0, 1, 2}} = 1 - 2 / 3 * exp (-σ.length {0, 1}) ∧
-    σ.unrootedDist id {{0, 2}, {1, 3}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3},
-        {0, 1, 2}} = 1 / 3 * exp (-σ.length {0, 1}) ∧
-    σ.unrootedDist id {{0, 3}, {1, 2}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3},
-        {0, 1, 2}} = 1 / 3 * exp (-σ.length {0, 1}) := by
-  have h4 : (caterpillar4 : Finset (Finset (Fin 4))) =
-      {univ, {0, 1}, {0, 1, 2}, {0}, {1}, {2}, {3}} := by decide
-  have t1 : treeOfClusters ({{0, 1}} : Finset (Finset (Fin 4))) =
-      {{0, 1}, {2, 3}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3}, {0, 1, 2}} := by decide
-  have t2 : treeOfClusters ({{0, 2}} : Finset (Finset (Fin 4))) =
-      {{0, 2}, {1, 3}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3}, {0, 1, 2}} := by decide
-  have t3 : treeOfClusters ({{0, 3}} : Finset (Finset (Fin 4))) =
-      {{0, 3}, {1, 2}, {0}, {1}, {2}, {3}, {1, 2, 3}, {0, 2, 3}, {0, 1, 3}, {0, 1, 2}} := by decide
-  have := ADR11.fourTaxa_caterpillar σ (hσ.trans h4.symm)
-  rwa [t1, t2, t3] at this
-
-/-- **Theorem 9** (`|X| ≥ 5`): the unrooted topological gene tree distribution arising from the
-multispecies coalescent for samples of one lineage per taxon determines the binary metric species
-tree. -/
 theorem theorem9 (hX : 5 ≤ Fintype.card X) (σ σ' : SpeciesTree X) (hσ : σ.IsBinary)
     (hσ' : σ'.IsBinary) (h : σ.unrootedDist id = σ'.unrootedDist id) :
-    σ.SameRootedMetricTree σ' := ADR11.theorem9 hX σ σ' hσ hσ' h
+    σ.SameRootedMetricTree σ' := proposition11_theorem9 hX σ σ' h
 
-/-- **Theorem 9** (`|X| = 4`): the unrooted gene tree distribution determines only the unrooted
-metric species tree. -/
+theorem proposition11_theorem9_four (hX : Fintype.card X = 4) (σ σ' : SpeciesTree X) :
+    σ.unrootedDist id = σ'.unrootedDist id ↔ σ.SameUnrootedMetricTree σ' := four_iff hX σ σ'
+
 theorem theorem9_four (hX : Fintype.card X = 4) (σ σ' : SpeciesTree X) (hσ : σ.IsBinary)
     (hσ' : σ'.IsBinary) :
-    σ.unrootedDist id = σ'.unrootedDist id ↔ σ.SameUnrootedMetricTree σ' := ADR11.theorem9_four hX σ σ' hσ hσ'
+    σ.unrootedDist id = σ'.unrootedDist id ↔ σ.SameUnrootedMetricTree σ' := four_iff hX σ σ'
 
-/-- **Proposition 3**: for `|X| = 4` taxa, `σ⁻` is identifiable from the unrooted gene tree
-distribution, but `σ⁺` is not. -/
 theorem proposition3 (hX : Fintype.card X = 4) :
     (∀ σ σ' : SpeciesTree X, σ.IsBinary → σ'.IsBinary →
         σ.unrootedDist id = σ'.unrootedDist id → σ.SameUnrootedMetricTree σ') ∧
       ∃ σ σ' : SpeciesTree X, σ.IsBinary ∧ σ'.IsBinary ∧
-        σ.unrootedDist id = σ'.unrootedDist id ∧ ¬ σ.SameRootedMetricTree σ' := ADR11.proposition3 hX
+        σ.unrootedDist id = σ'.unrootedDist id ∧ ¬ σ.SameRootedMetricTree σ' := by
+  let e := (Fintype.equivFinOfCardEq hX).symm
+  let C : Finset (Finset (Fin 4)) := {univ, {0, 1}, {0, 1, 2}, {0}, {1}, {2}, {3}}
+  let τ (l : ℝ) (hl : 0 < l) : SpeciesTree X := {
+    clusters := C.image (image e)
+    univ_mem := mem_image.2 ⟨univ, by decide, image_univ_equiv e⟩
+    singleton_mem x := mem_image.2 ⟨{e.symm x}, by generalize e.symm x = y; revert y; decide, by simp⟩
+    nonempty_of_mem := by simp only [forall_mem_image, image_nonempty]; decide
+    laminar := by simp only [forall_mem_image, image_subset_image_iff e.injective, disjoint_image e.injective]; decide
+    length B := if #B = 3 then l else 1
+    length_pos _ _ _ := by split_ifs <;> positivity }
+  have h1 (l) (hl : 0 < l) : (τ l hl).IsBinary := by
+    simp only [SpeciesTree.IsBinary, τ, forall_mem_image, exists_mem_image, disjoint_image e.injective, ← image_union,
+      (image_injective e.injective).eq_iff, card_image_of_injective _ e.injective]
+    decide
+  refine ⟨fun σ σ' _ _ => (four_iff hX σ σ').1, τ 1 one_pos, τ 2 two_pos, h1 _ one_pos, h1 _ two_pos, (four_iff hX _ _).2 ⟨rfl, fun A _ h2 h3 => sum_congr rfl fun B hB => ?_⟩, fun h => ?_⟩
+  · have := card_add_card_compl A
+    have h4 : #B = 2 := by rcases (mem_filter.1 hB).2.2 with rfl | rfl <;> omega
+    simp [τ, h4]
+  · have h5 : #(image e {0, 1, 2}) = 3 := by rw [card_image_of_injective _ e.injective]; rfl
+    have h4 := h.2 (image e {0, 1, 2}) (mem_image_of_mem _ (by decide)) (by omega) fun h => by rw [h, card_univ, hX] at h5; omega
+    simp only [τ, h5, ite_true] at h4
+    norm_num at h4
 
-/-- **Corollary 10**: with `ℓ x > 0` lineages `(x, k)`, `k < ℓ x`, sampled from each taxon `x`, if
-`|X| ≥ 4` and some `ℓ x ≥ 2`, or `|X| = 3` and two of the `ℓ x` are `≥ 2`, the unrooted gene tree
-distribution determines the binary rooted species tree, its internal edge lengths, and the
-pendant edge length of every taxon `x` with `ℓ x ≥ 2`. -/
-theorem corollary10 (ℓ : X → ℕ) (hℓ : ∀ x, 0 < ℓ x)
-    (hcond : (4 ≤ Fintype.card X ∧ ∃ x, 2 ≤ ℓ x) ∨
-      (Fintype.card X = 3 ∧ ∃ x y, x ≠ y ∧ 2 ≤ ℓ x ∧ 2 ≤ ℓ y))
-    (σ σ' : SpeciesTree X) (hσ : σ.IsBinary) (hσ' : σ'.IsBinary)
-    (h : σ.unrootedDist (Sigma.fst : (Σ x, Fin (ℓ x)) → X) =
-      σ'.unrootedDist (Sigma.fst : (Σ x, Fin (ℓ x)) → X)) :
-    σ.SameRootedMetricTree σ' ∧ ∀ x, 2 ≤ ℓ x → σ.length {x} = σ'.length {x} := ADR11.corollary10 ℓ hℓ hcond σ σ' hσ hσ' h
+section
+variable (ℓ : X → ℕ) (hℓ : ∀ x, 0 < ℓ x) (hcond : (4 ≤ Fintype.card X ∧ ∃ x, 2 ≤ ℓ x) ∨ (Fintype.card X = 3 ∧ ∃ x y, x ≠ y ∧ 2 ≤ ℓ x ∧ 2 ≤ ℓ y)) (σ σ' : SpeciesTree X)
+include hℓ hcond
 
-/-- **Proposition 11** (Theorem 9, `|X| ≥ 5`, for species trees that need not be binary). -/
-theorem proposition11_theorem9 (hX : 5 ≤ Fintype.card X) (σ σ' : SpeciesTree X)
-    (h : σ.unrootedDist id = σ'.unrootedDist id) : σ.SameRootedMetricTree σ' := ADR11.proposition11_theorem9 hX σ σ' h
+theorem proposition11_corollary10 (h : σ.unrootedDist (Sigma.fst : (Σ x, Fin (ℓ x)) → X) = σ'.unrootedDist (Sigma.fst : (Σ x, Fin (ℓ x)) → X)) :
+    σ.SameRootedMetricTree σ' ∧ ∀ x, 2 ≤ ℓ x → σ.length {x} = σ'.length {x} := by
+  have h1 : 5 ≤ Fintype.card (Σ x, Fin (ℓ x)) ∧ 3 ≤ Fintype.card X := by
+    have h2 : ∑ x, ℓ x = ∑ x, (ℓ x - 1) + Fintype.card X := by
+      rw [Fintype.card_eq_sum_ones, ← sum_add_distrib]
+      exact sum_congr rfl fun x _ => by have := hℓ x; omega
+    simp only [Fintype.card_sigma, Fintype.card_fin, h2]
+    rcases hcond with ⟨h3, x, hx⟩ | ⟨h3, x, y, hxy, hx, hy⟩
+    · have := single_le_sum (f := fun x => ℓ x - 1) (fun _ _ => Nat.zero_le _) (mem_univ x)
+      omega
+    · have := sum_le_sum_of_subset (f := fun x => ℓ x - 1) (subset_univ {x, y})
+      rw [sum_pair hxy] at this
+      omega
+  obtain ⟨h2, h3⟩ := ident σ σ' (fun x => ⟨⟨x, 0, hℓ x⟩, rfl⟩) h1.1 h
+  refine ⟨h2, fun x hx => h3 ⟨x, 0, hℓ x⟩ ⟨x, 1, hx⟩ (by simp) rfl fun h4 => ?_⟩
+  have := congrArg card h4
+  simp at this
+  omega
 
-/-- **Proposition 11** (Theorem 9, `|X| = 4`, for species trees that need not be binary). -/
-theorem proposition11_theorem9_four (hX : Fintype.card X = 4) (σ σ' : SpeciesTree X) :
-    σ.unrootedDist id = σ'.unrootedDist id ↔ σ.SameUnrootedMetricTree σ' := ADR11.proposition11_theorem9_four hX σ σ'
-
-/-- **Proposition 11** (Corollary 10 for species trees that need not be binary). -/
-theorem proposition11_corollary10 (ℓ : X → ℕ) (hℓ : ∀ x, 0 < ℓ x)
-    (hcond : (4 ≤ Fintype.card X ∧ ∃ x, 2 ≤ ℓ x) ∨
-      (Fintype.card X = 3 ∧ ∃ x y, x ≠ y ∧ 2 ≤ ℓ x ∧ 2 ≤ ℓ y))
-    (σ σ' : SpeciesTree X)
-    (h : σ.unrootedDist (Sigma.fst : (Σ x, Fin (ℓ x)) → X) =
-      σ'.unrootedDist (Sigma.fst : (Σ x, Fin (ℓ x)) → X)) :
-    σ.SameRootedMetricTree σ' ∧ ∀ x, 2 ≤ ℓ x → σ.length {x} = σ'.length {x} := ADR11.proposition11_corollary10 ℓ hℓ hcond σ σ' h
-
-end ADR11.Challenge
+theorem corollary10 (hσ : σ.IsBinary) (hσ' : σ'.IsBinary) (h : σ.unrootedDist (Sigma.fst : (Σ x, Fin (ℓ x)) → X) = σ'.unrootedDist (Sigma.fst : (Σ x, Fin (ℓ x)) → X)) :
+    σ.SameRootedMetricTree σ' ∧ ∀ x, 2 ≤ ℓ x → σ.length {x} = σ'.length {x} := proposition11_corollary10 ℓ hℓ hcond σ σ' h
+end
