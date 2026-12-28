@@ -2,214 +2,245 @@ module
 
 public import Mathlib
 
-@[expose] public section
+@[expose] public noncomputable section
 
-/-!
-# Definitions
+namespace Challenge
 
-The vocabulary of B. Bárány, I. Kolossváry and S. Troscheit, *On exponential separation of
-analytic self-conformal sets on the real line*.
-
-Maps are given by their holomorphic extension `f : ℂ → ℂ`. Statements about `[0,1]` evaluate at
-real points `(x : ℂ)`, `x ∈ I`; there `f`, `f'` and `f''` are real, and the complex derivatives
-agree with the derivatives of the real restriction. Finite words are lists, read from the left:
-`f_{i₁ ⋯ iₙ} = f_{i₁} ∘ ⋯ ∘ f_{iₙ}`.
--/
-
-namespace AnalyticESC
-
-open Set Metric Filter Topology
-open scoped UniformConvergence
+open Set Metric MeasureTheory Filter Topology
 
 /-- The unit interval `I = [0,1]`. -/
 abbrev I : Set ℝ := Icc 0 1
 
 /-- The open `δ`-neighbourhood `B_δ = {z ∈ ℂ : ∃ x ∈ I, |z - x| < δ}` of `I` in `ℂ`. -/
-def nbhd (δ : ℝ) : Set ℂ := thickening δ (((↑) : ℝ → ℂ) '' I)
+def nbhd (δ : ℝ) : Set ℂ := {z | ∃ x ∈ I, ‖z - x‖ < δ}
 
 /-- The class `S^ω_ε(I)` of Section 1.1, for a map given by its holomorphic extension:
 (A) `f` is complex analytic on `B_{2ε}` and real at the real points of `B_{2ε}`;
 (B) `f(I) ⊆ I` and `f(cl B_ε) ⊆ B_ε`; (C) `0 < |f'(z)| < 1` for `z ∈ cl B_ε`. -/
 structure InClass (ε : ℝ) (f : ℂ → ℂ) : Prop where
   differentiableOn : DifferentiableOn ℂ f (nbhd (2 * ε))
-  im_eq_zero : ∀ x : ℝ, (x : ℂ) ∈ nbhd (2 * ε) → (f x).im = 0
+  im_eq_zero : ∀ x : ℝ, ↑x ∈ nbhd (2 * ε) → (f x).im = 0
   re_mem_I : ∀ x ∈ I, (f x).re ∈ I
-  mapsTo : MapsTo f (closure (nbhd ε)) (nbhd ε)
+  mapsTo : ∀ z ∈ closure (nbhd ε), f z ∈ nbhd ε
   deriv_ne_zero : ∀ z ∈ closure (nbhd ε), deriv f z ≠ 0
   norm_deriv_lt_one : ∀ z ∈ closure (nbhd ε), ‖deriv f z‖ < 1
 
-/-- An analytic IFS `Φ = (f_i)_{i ∈ Fin N}` in `𝔖_N`, for a fixed `ε > 0`. -/
-structure IFS (N : ℕ) (ε : ℝ) where
-  /-- The maps of the system. -/
-  f : Fin N → ℂ → ℂ
-  ε_pos : 0 < ε
-  inClass : ∀ i, InClass ε (f i)
-
-/-- A finite or infinite word over the alphabet `Fin N`, an element of `Σ_* ∪ Σ`. -/
-inductive Word (N : ℕ) where
-  | fin (w : List (Fin N))
-  | inf (w : ℕ → Fin N)
-
-namespace Word
-
 variable {N : ℕ}
 
-/-- The length `|w| ∈ ℕ ∪ {∞}`. -/
-def length : Word N → ℕ∞
-  | fin w => w.length
-  | inf _ => ⊤
+/-- The constant `c_max` of (1.7): the supremum of `|f_i'|` over `cl B_ε` and `i`. -/
+def cmax (ε : ℝ) (f : Fin N → ℂ → ℂ) : ℝ :=
+  ⨆ (i : Fin N) (z : closure (nbhd ε)), ‖deriv (f i) z‖
 
-/-- The letter in position `n` (counted from `0`), if `n < |w|`. -/
-def get? : Word N → ℕ → Option (Fin N)
-  | fin w, n => w[n]?
-  | inf w, n => some (w n)
-
-/-- The prefix of the first `n` letters (the whole word if `|w| ≤ n`). -/
-def take : Word N → ℕ → List (Fin N)
-  | fin w, n => w.take n
-  | inf w, n => List.ofFn fun k : Fin n => w k
-
-/-- The word `a w` obtained by placing the finite word `a` in front of `w`. -/
-def prepend (a : List (Fin N)) : Word N → Word N
-  | fin w => fin (a ++ w)
-  | inf w => inf fun n => if h : n < a.length then a[n] else w (n - a.length)
-
-/-- `|i ∧ j|`: the length of the longest common prefix of `i` and `j` (`⊤` if `i = j` is
-infinite). -/
-noncomputable def commonPrefixLength (i j : Word N) : ℕ∞ :=
-  ⨆ (n : ℕ) (_ : ∀ k < n, (i.get? k).isSome ∧ i.get? k = j.get? k), (n : ℕ∞)
-
-end Word
-
-namespace IFS
-
-variable {N : ℕ} {ε : ℝ} (Φ : IFS N ε)
+variable (f : Fin N → ℂ → ℂ)
 
 /-- `f_w = f_{w₁} ∘ ⋯ ∘ f_{w_k}` for a finite word `w`, with `f_∅ = id`. -/
-def comp (w : List (Fin N)) : ℂ → ℂ := w.foldr (fun i g => Φ.f i ∘ g) id
+def comp (w : List (Fin N)) : ℂ → ℂ := w.foldr (fun i g => f i ∘ g) id
 
 /-- `sup_{x ∈ [0,1]} |f_i(x) - f_j(x)|` for finite words `i` and `j`. -/
-noncomputable def supDist (i j : List (Fin N)) : ℝ :=
-  ⨆ x : I, ‖Φ.comp i ((x : ℝ) : ℂ) - Φ.comp j ((x : ℝ) : ℂ)‖
+def supDist (i j : List (Fin N)) : ℝ := ⨆ x : I, ‖comp f i x - comp f j x‖
+
+/-- The strong exponential separation condition (Definition 1.2): there is `c > 0` with
+`sup_{x ∈ [0,1]} |f_i(x) - f_j(x)| ≥ c^n` for all distinct `i, j ∈ Σ_n` and all `n`. -/
+def SESC : Prop :=
+  ∃ c > 0, ∀ n, ∀ i j : Fin n → Fin N, i ≠ j → c ^ n ≤ supDist f (List.ofFn i) (List.ofFn j)
+
+/-- Nonvanishing of the derivatives at every finite orbit of a point of `I`. -/
+def NonzeroDerivatives : Prop :=
+  ∀ (i : Fin N) (w : List (Fin N)) (x : I), deriv (f i) (comp f w x) ≠ 0
+
+/-- The distortion `f''/f'`. -/
+def nonlin (g : ℂ → ℂ) (z : ℂ) (_h : deriv g z ≠ 0) : ℂ := deriv (deriv g) z / deriv g z
+
+variable (hd : NonzeroDerivatives f)
+
+/-- The dual natural projection `H_w` of (1.4) for a finite word `w`. The term with index `n`
+(from `0`) is `(f_i''/f_i')(f_{v^←}(z)) · f_{v^←}'(z)`, where `v` is the prefix of the first `n`
+letters, `i` the next letter and `f_{v^←} = f_{v_n} ∘ ⋯ ∘ f_{v_1}`. -/
+def dualProjFin (w : List (Fin N)) (x : I) : ℂ :=
+  ∑ n : Fin w.length,
+    nonlin (f (w.get n)) (comp f (w.take n).reverse x) (hd (w.get n) (w.take n).reverse x) *
+      deriv (comp f (w.take n).reverse) x
+
+/-- The dual natural projection `H_w` of (1.4) for an infinite word `w`. -/
+def dualProjInf (w : ℕ → Fin N) (x : I) : ℂ :=
+  ∑' n, nonlin (f (w n)) (comp f (List.ofFn fun k : Fin n => w k).reverse x)
+    (hd (w n) (List.ofFn fun k : Fin n => w k).reverse x) *
+      deriv (comp f (List.ofFn fun k : Fin n => w k).reverse) x
+
+/-- `β = sup_{x ∈ [0,1], i} |f_i''/f_i'(x)|` (Proposition 1.8). -/
+def beta : ℝ := ⨆ (x : I) (i : Fin N), ‖nonlin (f i) x (hd i [] x)‖
+
+/-- The maps `f₁(x) = x/8`, `f₂(x) = x/8 + x²/32`, `f₃(x) = x/16 + x²/32 + 29/32` of the example in
+Section 1.2.2. -/
+def exampleMaps : Fin 3 → ℂ → ℂ :=
+  ![fun z => z / 8, fun z => z / 8 + z ^ 2 / 32, fun z => z / 16 + z ^ 2 / 32 + 29 / 32]
+
+/-- The natural projection `π(w) = lim_{n → ∞} f_{w₁ ⋯ wₙ}(0)` of (1.3). -/
+def natProj (w : ℕ → Fin N) : ℝ :=
+  limUnder atTop fun n => (comp f (List.ofFn fun k : Fin n => w k) 0).re
+
+/-- The attractor `Λ = π(Σ)`. -/
+def attractor : Set ℝ := range (natProj f)
+
+/-- `g` is an analytic, invertible map on `[0,1]` (Definition 1.9): analytic on a neighbourhood
+of each point of `[0,1]` and injective on `[0,1]`. -/
+def IsAnalyticCoord (g : ℝ → ℝ) : Prop := AnalyticOnNhd ℝ g I ∧ InjOn g I
+
+/-- The maps `F_j` of `[0,1]` are conjugated to a self-similar IFS (Definition 1.9): for an
+analytic invertible `g`, `g ∘ F_j ∘ g⁻¹` is the similarity `y ↦ λ_j y + t_j` with
+`λ_j ∈ (-1,1) \ {0}`, that is, `g(F_j(x)) = λ_j g(x) + t_j` on `[0,1]`. -/
+def ConjSelfSimilar {M : ℕ} (F : Fin M → ℝ → ℝ) : Prop :=
+  ∃ g, IsAnalyticCoord g ∧ ∃ lam t : Fin M → ℝ, ∀ j,
+    lam j ≠ 0 ∧ |lam j| < 1 ∧ ∀ x ∈ I, g (F j x) = lam j * g x + t j
+
+/-- The infinite word `w w w ⋯` for a nonempty finite word `w`. -/
+def periodic {m : ℕ} (hm : 0 < m) (w : Fin m → Fin N) : ℕ → Fin N :=
+  fun n => w ⟨n % m, Nat.mod_lt n hm⟩
+
+/-- The `𝒞²` distance: the maximum over maps of the sum of the uniform distances
+between their values, first derivatives and second derivatives on `[0,1]` (Section 1.1). -/
+def d2 (g : Fin N → ℂ → ℂ) : ℝ :=
+  ⨆ i, (⨆ x : I, ‖f i x - g i x‖) + (⨆ x : I, ‖deriv (f i) x - deriv (g i) x‖) +
+    ⨆ x : I, ‖deriv (deriv (f i)) x - deriv (deriv (g i)) x‖
+
+/-- The space `𝔖_N` of Section 1.1: IFSs whose maps lie in `S^ω_ε(I)` for some `ε > 0`, which may
+depend on the system. -/
+def InUnionClass : Prop := ∃ ε > 0, ∀ i, InClass ε (f i)
+
+/-- Division with a proof that the denominator is nonzero. -/
+def divide (a b : ℝ) (_hb : b ≠ 0) : ℝ := a / b
+
+/-- The scales `0 < r < 1`, on which `log r` is nonzero. -/
+abbrev Scale := {r : ℝ // 0 < r ∧ r < 1}
+
+/-- Scales tending to zero from above. -/
+def scaleZero : Filter Scale := comap Subtype.val (𝓝[>] (0 : ℝ))
+
+/-- The logarithmic ratio at a scale in `(0,1)`. -/
+def logRatio (a : ℝ) (r : Scale) : ℝ :=
+  divide (Real.log a) (Real.log r) (Real.log_neg r.2.1 r.2.2).ne
 
 /-- The exponential separation condition (ESC): there is `c > 0` with
 `sup_{x ∈ [0,1]} |f_i(x) - f_j(x)| ≥ c^n` for all distinct `i, j ∈ Σ_n`, for infinitely many
 `n`. -/
 def ESC : Prop :=
   ∃ c > 0, ∃ᶠ n in atTop, ∀ i j : Fin n → Fin N, i ≠ j →
-    c ^ n ≤ Φ.supDist (List.ofFn i) (List.ofFn j)
+    c ^ n ≤ supDist f (List.ofFn i) (List.ofFn j)
 
-/-- The strong exponential separation condition (SESC, Definition 1.2). -/
-def SESC : Prop :=
-  ∃ c > 0, ∀ n, ∀ i j : Fin n → Fin N, i ≠ j → c ^ n ≤ Φ.supDist (List.ofFn i) (List.ofFn j)
+/-- The sum `∑_{w ∈ Σ_n} (sup_{x ∈ I} |f_w'(x)|)^t`. The pressure is
+`P(t) = lim_n log(pressureSum f t n) / n`; its zero is `s(Φ)` (Section 1.2.1). -/
+def pressureSum (t : ℝ) (n : ℕ) : ℝ :=
+  ∑ w : Fin n → Fin N, (⨆ x : I, ‖deriv (comp f (List.ofFn w)) x‖) ^ t
 
-/-- The natural projection `π(w) = lim_{n → ∞} f_{w₁ ⋯ wₙ}(0)` of (1.3). -/
-noncomputable def natProj (w : ℕ → Fin N) : ℝ :=
-  limUnder atTop fun n => (Φ.comp (List.ofFn fun k : Fin n => w k) 0).re
+/-- The normalized logarithmic pressure sum, at positive word length `n + 1`. -/
+def pressureRatio (t : ℝ) (n : ℕ) : ℝ :=
+  divide (Real.log (pressureSum f t (n + 1))) (n + 1 : ℕ) (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n))
 
-/-- The attractor `Λ = π(Σ)`. -/
-def attractor : Set ℝ := range Φ.natProj
+/-- The entropy `H(p) = -∑_i p_i log p_i` of a probability vector. -/
+def entropy (p : Fin N → ℝ) : ℝ := -∑ i, p i * Real.log (p i)
 
-/-- Compositions along distinct finite words differ somewhere on `[0,1]`: `f_i ≢ f_j` on `[0,1]`
-for all distinct `i, j ∈ Σ_*` (the hypothesis of Lemma 4.1). -/
-def NoCoincidence : Prop :=
-  ∀ i j : List (Fin N), i ≠ j → ∃ x ∈ I, Φ.comp i (x : ℂ) ≠ Φ.comp j (x : ℂ)
+/-- `p` is a positive probability vector. -/
+def IsProbVec (p : Fin N → ℝ) : Prop := (∀ i, 0 < p i) ∧ ∑ i, p i = 1
 
-/-- The constant `c_max` of (1.7): the supremum of `|f_i'|` over `cl B_ε` and `i`. -/
-noncomputable def cmax : ℝ := ⨆ (i : Fin N) (z : closure (nbhd ε)), ‖deriv (Φ.f i) z‖
+/-- The Lyapunov exponent `χ(Φ, p) = -∑_i p_i ∫ log|f_i'| dμ` of Section 1.2.1, for the measure
+`μ`, with the derivatives of the real maps `x ↦ f_i(x)`. -/
+def lyapunov (p : Fin N → ℝ) (μ : Measure ℝ) : ℝ :=
+  -∑ i, p i * ∫ x, Real.log |deriv (fun y : ℝ => (f i y).re) x| ∂μ
 
-/-- The constant `c_min` of (1.7): the infimum of `|f_i'|` over `cl B_ε` and `i`. -/
-noncomputable def cmin : ℝ := ⨅ (i : Fin N) (z : closure (nbhd ε)), ‖deriv (Φ.f i) z‖
+/-- `μ` is the self-conformal measure of `Φ` and `p`, (1.2): a Borel probability measure on
+`[0,1]` with `μ = ∑_i p_i μ ∘ f_i⁻¹`. -/
+def IsSelfConformal (p : Fin N → ℝ) (μ : Measure ℝ) : Prop :=
+  IsProbabilityMeasure μ ∧ μ Iᶜ = 0 ∧
+    μ = ∑ i, ENNReal.ofReal (p i) • μ.map (fun x : ℝ => (f i x).re)
 
-/-- The distortion `f_i''/f_i'`. -/
-noncomputable def nonlin (i : Fin N) (z : ℂ) : ℂ := deriv (deriv (Φ.f i)) z / deriv (Φ.f i) z
+/-- Equality in (1.6): the pressure has a unique zero `s(Φ)`, the attractor has Hausdorff
+dimension `min{1, s(Φ)}`, and for every positive probability vector `p` the self-conformal measure
+`μ_p` has local dimension `min{1, H(p)/χ}` at `μ_p`-almost every point. -/
+def DimEquality : Prop :=
+  (∃ s : ℝ, (∀ t, Tendsto (pressureRatio f t) atTop (𝓝 0) ↔ t = s) ∧
+      dimH (attractor f) = ENNReal.ofReal (min 1 s)) ∧
+    ∀ p : Fin N → ℝ, IsProbVec p → ∀ μ : Measure ℝ, IsSelfConformal f p μ →
+      ∀ hχ : lyapunov f p μ ≠ 0,
+      ∀ᵐ x ∂μ, Tendsto (fun r : Scale => logRatio (μ.real (closedBall x r)) r) scaleZero
+        (𝓝 (min 1 (divide (entropy p) (lyapunov f p μ) hχ)))
 
-/-- The term with index `n` (from `0`) of the series (1.4) for `H_w`: with `v` the first `n`
-letters of `w` and `i` the next one, `(f_i''/f_i')(f_{v^←}(z)) · f_{v^←}'(z)`, where
-`f_{v^←} = f_{v_n} ∘ ⋯ ∘ f_{v_1}` is the composition in reverse order. Zero if `|w| ≤ n`. -/
-noncomputable def dualTerm (w : Word N) (n : ℕ) (z : ℂ) : ℂ :=
-  match w.get? n with
-  | none => 0
-  | some i => Φ.nonlin i (Φ.comp (w.take n).reverse z) * deriv (Φ.comp (w.take n).reverse) z
+/-- The potential `φ_s(ω) = s log|f'_{ω₀}(π(σω))|` on `Σ = (Fin N)^ℕ`, where `σ` is the left
+shift. -/
+def potential (s : ℝ) (ω : ℕ → Fin N) : ℝ :=
+  s * Real.log ‖deriv (f (ω 0)) (natProj f fun i => ω (i + 1))‖
 
-/-- The dual natural projection `H_w` of (1.4), for finite and infinite words. -/
-noncomputable def dualProj (w : Word N) (z : ℂ) : ℂ := ∑' n, Φ.dualTerm w n z
+/-- `ν` is a Gibbs measure for the potential `φ` on `Σ = (Fin N)^ℕ` in Bowen's sense: there are
+`c₁, c₂ > 0` and `P` with `c₁ ≤ ν[x₀ ⋯ x_{m-1}] / exp(-P m + ∑_{k<m} φ(σ^k x)) ≤ c₂` for every
+`x ∈ Σ` and `m ≥ 0`, where `σ` is the left shift. -/
+def IsGibbsMeasure (φ : (ℕ → Fin N) → ℝ) (ν : Measure (ℕ → Fin N)) : Prop :=
+  ∃ c₁ > 0, ∃ c₂ > 0, ∃ P : ℝ, ∀ (x : ℕ → Fin N) (m : ℕ),
+    c₁ * Real.exp (-P * m + ∑ k ∈ Finset.range m, φ (fun i => x (i + k))) ≤
+        ν.real {y | ∀ i < m, y i = x i} ∧
+      ν.real {y | ∀ i < m, y i = x i} ≤
+        c₂ * Real.exp (-P * m + ∑ k ∈ Finset.range m, φ (fun i => x (i + k)))
 
-/-- The dual operator `(F_i h)(z) = f_i'(z) · h(f_i(z)) + (f_i''/f_i')(z)` of (2.1). -/
-noncomputable def dualOp (i : Fin N) (h : ℂ → ℂ) (z : ℂ) : ℂ :=
-  deriv (Φ.f i) z * h (Φ.f i z) + Φ.nonlin i z
+/-- The `L^q` dimension `D_μ(q) = τ_μ(q)/(q - 1)` of Section 1.2.2, where
+`τ_μ(q) = liminf_{r → 0} log(∑_{k ∈ ℤ} μ([kr, (k+1)r))^q) / log r`. -/
+def lqDim (μ : Measure ℝ) (q : ℝ) (hq : q - 1 ≠ 0) : ℝ :=
+  divide (liminf (fun r : Scale =>
+    logRatio (∑' k : ℤ, μ.real (Ico (k * (r : ℝ)) ((k + 1) * (r : ℝ))) ^ q) r)
+    scaleZero) (q - 1) hq
 
-/-- `F_w = F_{w₁} ∘ ⋯ ∘ F_{w_k}` for a finite word `w`. -/
-noncomputable def dualComp (w : List (Fin N)) : (ℂ → ℂ) → ℂ → ℂ :=
-  w.foldr (fun i G => Φ.dualOp i ∘ G) id
+/-- `φ_u = φ_{u₁} ∘ ⋯ ∘ φ_{uₙ}` for real maps and a finite word `u`, with `φ_∅ = id`. -/
+def realComp (φ : Fin N → ℝ → ℝ) (u : List (Fin N)) : ℝ → ℝ := u.foldr (fun i g => φ i ∘ g) id
 
-end IFS
+/-- The hypotheses of Rapaport's Theorem 1.2 and Corollary 1.3: `φ_i(I) ⊆ I`, each `φ_i` is real
+analytic on a neighbourhood of each point of `I`, `0 < |φ_i'(x)| < 1` for `x ∈ I`, the maps have no
+common fixed point in `I`, and the system is exponentially separated: there is `c > 0` such that
+for infinitely many `n`, `sup_{x ∈ I} |φ_u(x) - φ_v(x)| ≥ c^n` for all distinct `u, v` of length
+`n`. -/
+structure RapaportHyp (φ : Fin N → ℝ → ℝ) : Prop where
+  mapsTo : ∀ i, MapsTo (φ i) I I
+  analytic : ∀ i, AnalyticOnNhd ℝ (φ i) I
+  deriv_pos : ∀ i, ∀ x ∈ I, 0 < |deriv (φ i) x|
+  deriv_lt_one : ∀ i, ∀ x ∈ I, |deriv (φ i) x| < 1
+  no_common_fixed_point : ¬ ∃ x ∈ I, ∀ i, φ i x = x
+  exp_separated : ∃ c > 0, ∃ᶠ n in atTop, ∀ u v : Fin n → Fin N, u ≠ v →
+    c ^ n ≤ ⨆ x : I, |realComp φ (List.ofFn u) x - realComp φ (List.ofFn v) x|
 
-/-- The restriction of `h` to `B_ε`, in the space of functions on `B_ε` with the topology of
-uniform convergence, that is, of the supremum norm over `B_ε`. -/
-def toNbhd (ε : ℝ) (h : ℂ → ℂ) : nbhd ε →ᵤ ℂ := UniformFun.ofFun fun z => h z
+/-- **Cited result.** R. Bowen, *Equilibrium states and the ergodic theory of Anosov
+diffeomorphisms*, Lecture Notes in Mathematics 470, Springer, 1975, Theorem 1.4, for the one-sided
+full shift on `N ≥ 1` symbols: a potential `φ` with
+`sup{|φ(x) - φ(y)| : x_i = y_i for i < k} ≤ b α^k` for all `k`, where `b > 0` and `0 < α < 1`, has a
+Gibbs measure. Bowen states the theorem for two-sided mixing subshifts of finite type; a potential
+of the coordinates `i ≥ 0` has the same variations, and the image of the two-sided Gibbs measure
+under `x ↦ (x_i)_{i ≥ 0}` has the same cylinder measures. -/
+def BowenGibbsStatement : Prop :=
+  ∀ {N : ℕ}, 0 < N → ∀ (φ : (ℕ → Fin N) → ℝ) {b α : ℝ}, 0 < b → 0 < α → α < 1 →
+    (∀ (k : ℕ) (x y : ℕ → Fin N), (∀ i < k, x i = y i) → |φ x - φ y| ≤ b * α ^ k) →
+    ∃ ν : Measure (ℕ → Fin N), IsProbabilityMeasure ν ∧ IsGibbsMeasure φ ν
 
-/-- The space `C^ω_ε([0,1])` of Section 2.1: maps complex analytic on `B_ε`, continuous on
-`cl B_ε` and real on `I`, represented by their restrictions to `B_ε`. -/
-def analyticSpace (ε : ℝ) : Set (nbhd ε →ᵤ ℂ) :=
-  {h | ∃ g : ℂ → ℂ, DifferentiableOn ℂ g (nbhd ε) ∧ ContinuousOn g (closure (nbhd ε)) ∧
-    (∀ x ∈ I, (g x).im = 0) ∧ h = toNbhd ε g}
+/-- **Cited result.** A. Rapaport, *Dimension of self-conformal measures associated to an
+exponentially separated analytic IFS on ℝ*, arXiv:2412.16753v2, Theorem 1.2, together with the exact
+dimensionality of self-conformal measures, D.-J. Feng and H. Hu, *Dimension theory of iterated
+function systems*, Comm. Pure Appl. Math. 62 (2009): under `RapaportHyp`, for a positive
+probability vector `p`, the self-conformal measure `μ = ∑_i p_i φ_i μ` on `I` satisfies
+`lim_{δ → 0} log μ(B(x,δ)) / log δ = min{1, H(p)/χ}` for `μ`-almost every `x`, where
+`H(p) = -∑ p_i log p_i` and `χ = -∑ p_i ∫ log|φ_i'| dμ`. -/
+def RapaportMeasureStatement : Prop :=
+  ∀ {N : ℕ} (φ : Fin N → ℝ → ℝ), RapaportHyp φ →
+    ∀ p : Fin N → ℝ, (∀ i, 0 < p i) → ∑ i, p i = 1 →
+    ∀ μ : Measure ℝ, IsProbabilityMeasure μ → μ Iᶜ = 0 →
+      μ = ∑ i, ENNReal.ofReal (p i) • μ.map (φ i) →
+      ∀ hχ : (-∑ i, p i * ∫ y, Real.log |deriv (φ i) y| ∂μ) ≠ 0,
+      ∀ᵐ x ∂μ, Tendsto (fun r : Scale => logRatio (μ.real (closedBall x r)) r) scaleZero
+        (𝓝 (min 1 (divide (-∑ i, p i * Real.log (p i))
+          (-∑ i, p i * ∫ y, Real.log |deriv (φ i) y| ∂μ) hχ)))
 
-/-- The pairs `ℬ_n = {(i, j) ∈ Σ_n × Σ_n : i₁ < j₁}` of Section 4.1. -/
-def pairs (N n : ℕ) : Set ((Fin n → Fin N) × (Fin n → Fin N)) :=
-  {p | ∃ h : 0 < n, p.1 ⟨0, h⟩ < p.2 ⟨0, h⟩}
-
-namespace IFS
-
-variable {N : ℕ} {ε : ℝ} (Φ : IFS N ε)
-
-/-- The dual operator `F_i` acting on functions on `B_ε`; `f_i` maps `B_ε` into itself. -/
-noncomputable def dualOpU (i : Fin N) (h : nbhd ε →ᵤ ℂ) : nbhd ε →ᵤ ℂ :=
-  UniformFun.ofFun fun z =>
-    deriv (Φ.f i) z * UniformFun.toFun h ⟨Φ.f i z, (Φ.inClass i).mapsTo (subset_closure z.2)⟩ +
-      Φ.nonlin i z
-
-/-- `Λ` is an attractor of the dual IFS `Φ*` (Lemma 2.1): a nonempty compact subset of
-`C^ω_ε([0,1])` with `Λ = ⋃_i F_i Λ`. -/
-def IsDualAttractor (Λ : Set (nbhd ε →ᵤ ℂ)) : Prop :=
-  Λ ⊆ analyticSpace ε ∧ Λ.Nonempty ∧ IsCompact Λ ∧ Λ = ⋃ i, Φ.dualOpU i '' Λ
-
-/-- The dual IFS `Φ*` satisfies the strong separation condition: `F_i Λ* ∩ F_j Λ* = ∅` for
-`i ≠ j`. -/
-def DualSSC : Prop :=
-  ∃ Λ, Φ.IsDualAttractor Λ ∧ ∀ i j, i ≠ j → Disjoint (Φ.dualOpU i '' Λ) (Φ.dualOpU j '' Λ)
-
-/-- `conv((F_i k)(x), (F_i K)(x))` for a finite word `i` and constants `k`, `K`. -/
-noncomputable def dualCylAt (k K : ℝ) (i : List (Fin N)) (x : ℝ) : Set ℝ :=
-  uIcc (Φ.dualComp i (fun _ => (k : ℂ)) x).re (Φ.dualComp i (fun _ => (K : ℂ)) x).re
-
-/-- The cylinders `F_i(k,K)` and `F_j(k,K)` are disjoint in the sense of (2.2). -/
-def DualCylDisjoint (k K : ℝ) (i j : List (Fin N)) : Prop :=
-  ∃ x ∈ I, Disjoint (Φ.dualCylAt k K i x) (Φ.dualCylAt k K j x)
-
-/-- The orbit `𝒪_i(x) = (x, f_{i₁}(x), f_{i₂ i₁}(x), …, f_{i_{|i|} ⋯ i₁}(x))` of Section 4.1, as
-a list of real points. -/
-noncomputable def orbit (i : List (Fin N)) (x : ℝ) : List ℝ :=
-  (List.range (i.length + 1)).map fun l => (Φ.comp (i.take l).reverse x).re
-
-end IFS
-
-/-- The `𝒞²` distance on `I` between two maps (Section 1.1), with derivatives at real points. -/
-noncomputable def d2Map (f g : ℂ → ℂ) : ℝ :=
-  (⨆ x : I, ‖f ((x : ℝ) : ℂ) - g ((x : ℝ) : ℂ)‖) +
-    (⨆ x : I, ‖deriv f ((x : ℝ) : ℂ) - deriv g ((x : ℝ) : ℂ)‖) +
-    (⨆ x : I, ‖deriv (deriv f) ((x : ℝ) : ℂ) - deriv (deriv g) ((x : ℝ) : ℂ)‖)
-
-/-- The `𝒞²` distance `d₂(Φ, Ψ) = max_i d₂(f_i, g_i)` between two families of maps. -/
-noncomputable def d2Sys {N : ℕ} (f g : Fin N → ℂ → ℂ) : ℝ := ⨆ i, d2Map (f i) (g i)
-
-/-- The `𝒞²` distance `d₂(Φ, Ψ) = max_i d₂(f_i, g_i)` on `𝔖_N`. The two systems may lie in
-`𝔖_N(ε)` for different `ε`. -/
-noncomputable def d2 {N : ℕ} {ε ε' : ℝ} (Φ : IFS N ε) (Ψ : IFS N ε') : ℝ :=
-  ⨆ i, d2Map (Φ.f i) (Ψ.f i)
-
-/-- The space `𝔖_N` of Section 1.1: families of maps that all lie in `S^ω_ε(I)` for some
-`ε > 0`, that is, in `S^ω(I) = ⋃_{ε > 0} S^ω_ε(I)`. -/
-def InUnionClass {N : ℕ} (f : Fin N → ℂ → ℂ) : Prop := ∃ ε > 0, ∀ i, InClass ε (f i)
-
-end AnalyticESC
+/-- **Cited result.** A. Rapaport, *Dimension of self-conformal measures associated to an
+exponentially separated analytic IFS on ℝ*, arXiv:2412.16753v2, Corollary 1.3: under `RapaportHyp`,
+the attractor `K`, the nonempty compact set `K ⊆ I` with `K = ⋃_i φ_i(K)`, has Hausdorff dimension
+`min{1, s(Φ)}`, where `s(Φ)` is the zero of the pressure
+`P(t) = lim_n (1/n) log ∑_{u ∈ Σ_n} (sup_{x ∈ I} |φ_u'(x)|)^t`. -/
+def RapaportSetStatement : Prop :=
+  ∀ {N : ℕ} (φ : Fin N → ℝ → ℝ), RapaportHyp φ →
+    ∀ K : Set ℝ, K.Nonempty → IsCompact K → K ⊆ I → K = ⋃ i, φ i '' K →
+    ∀ s : ℝ, Tendsto (fun n : ℕ => divide (Real.log (∑ u : Fin (n + 1) → Fin N,
+        (⨆ x : I, |deriv (realComp φ (List.ofFn u)) x|) ^ s)) (n + 1 : ℕ)
+        (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n))) atTop (𝓝 0) →
+      dimH K = ENNReal.ofReal (min 1 s)
