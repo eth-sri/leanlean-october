@@ -73,7 +73,7 @@ variable {ι : Type*} [DecidableEq ι] {A : Finset ι}
 grades. -/
 structure Semantics (D : CellScheme A) where
   /-- The semantic row of each cell, a labelling of the cells below it. -/
-  E : (Sig : Cell D) → (D.below (D.cell Sig) → ExtOrd)
+  E : (Sig : Cell D) → D.below _ → ExtOrd
   /-- Each semantic row is orderly at the grades of its cells. -/
   orderly : ∀ Sig : Cell D,
     IsOrderly (fun d : D.below (D.cell Sig) => D.grade d.1) (E Sig)
@@ -85,8 +85,7 @@ variable {D : CellScheme A}
 @[ext]
 theorem Semantics.ext {s₁ s₂ : Semantics D} (h_E : s₁.E = s₂.E) : s₁ = s₂ := by
   obtain ⟨E₁, _⟩ := s₁
-  obtain ⟨E₂, _⟩ := s₂
-  subst h_E; rfl
+  simp_all
 
 /-- A labelling `p` of the cells **respects** the semantics `sem` (Knight, Def. 2.5.4, all
 clauses): `p` is orderly; **locality** — for every cell `Sig` the semantic row `sem.E Sig`
@@ -94,16 +93,16 @@ transforms (Def. 2.3.9) to the labelling `d ↦ min (p d) (p Sig)` of the cells 
 **availability** — whenever `Sig` and `Xi₀` are cells with `D.scope Sig ⊆ D.scope Xi₀` and the
 same grade (so `Xi₀` witnesses that `D^{scope Xi₀, grade Sig}` is non-empty), some cell `Xi`
 with the graded index of `Xi₀` has `p Sig ≤ p Xi`. -/
-structure RespectsSemantics (sem : Semantics D) (p : Cell D → ExtOrd) : Prop where
+structure RespectsSemantics (sem : Semantics D) (p) : Prop where
   /-- `p` is orderly on the whole scheme. -/
   orderly : IsOrderly D.grade p
   /-- Locality (Def. 2.5.4(1)): each semantic row transforms to `p` below `Sig`, capped by
   `p Sig`. -/
   locality :
     ∀ Sig : Cell D,
-      TransformsTo (fun d : D.below (D.cell Sig) => D.grade d.1)
+      TransformsTo (fun d : D.below _ => D.grade d.1)
         (sem.E Sig)
-        (fun d => min (p d.1) (p Sig))
+        fun d => min (p d.1) (p Sig)
   /-- Availability (Def. 2.5.4(2)): a label at scope `C` and grade `i` is dominated by a label
   at every larger scope `B ⊇ C` (in the plan) at which grade `i` occurs. -/
   availability :
@@ -111,18 +110,18 @@ structure RespectsSemantics (sem : Semantics D) (p : Cell D → ExtOrd) : Prop w
       ∃ Xi : Cell D, D.cell Xi = D.cell Xi₀ ∧ p Sig ≤ p Xi
 
 /-- The identically bottom labelling respects every semantics. -/
-theorem RespectsSemantics.bot {ι : Type*} [DecidableEq ι] {A : Finset ι} {D : CellScheme A}
-    (sem : Semantics D) : RespectsSemantics sem (fun _ => ⊥) where
-  orderly _ := (Value.extVisibilityReplace_bot _ _).symm
-  locality c := TransformsTo.to_bot (sem.E c)
-  availability _ Xi₀ _ _ := ⟨Xi₀, rfl, le_rfl⟩
+theorem RespectsSemantics.bot {ι} [DecidableEq ι] {A : Finset ι} {D : CellScheme A}
+    (sem : Semantics D) : RespectsSemantics sem fun _ => ⊥ where
+  orderly _ := rfl
+  locality c := TransformsTo.to_bot _
+  availability _ Xi₀ _ _ := by grind
 
 /-! ### Restricted semantics and consistent semantics -/
 
 /-- The row of `sem` at a cell `Sig` of the lower set `D.below BJ` has domain
 `D.below (D.cell Sig)`, which embeds in `D.below BJ` (`GradedLe.trans`): this is the
 restricted scheme's own "below" of `Sig`, `D⟨B,j⟩⟨Sig⟩ = D⟨Sig⟩`. -/
-def CellScheme.below.incl {BJ : Finset ι × ℕ} (Sig : D.below BJ)
+def CellScheme.below.incl {BJ} (Sig : D.below BJ)
     (d : D.below (D.cell Sig.1)) : D.below BJ :=
   ⟨d.1, d.2.trans Sig.2⟩
 
@@ -131,16 +130,15 @@ def CellScheme.below.incl {BJ : Finset ι × ℕ} (Sig : D.below BJ)
 cells are `D.below BJ` and whose rows are the rows of `sem` at those cells): `r` is orderly
 at the grades; locality — for each `Sig` below `BJ`, the row `sem.E Sig` transforms to
 `d ↦ min (r d) (r Sig)` on `D.below (D.cell Sig)`; availability within `D.below BJ`. -/
-structure RespectsSemanticsBelow (sem : Semantics D) (BJ : Finset ι × ℕ)
-    (r : D.below BJ → ExtOrd) : Prop where
+structure RespectsSemanticsBelow (sem : Semantics D) (BJ r) : Prop where
   /-- `r` is orderly on the lower set. -/
   orderly : IsOrderly (fun d : D.below BJ => D.grade d.1) r
   /-- Locality in the restricted scheme. -/
   locality :
     ∀ Sig : D.below BJ,
-      TransformsTo (fun d : D.below (D.cell Sig.1) => D.grade d.1)
+      TransformsTo (fun d : D.below _ => D.grade d.1)
         (sem.E Sig.1)
-        (fun d => min (r (CellScheme.below.incl Sig d)) (r Sig))
+        fun d => min (r (Sig.incl d)) (r Sig)
   /-- Availability in the restricted scheme. -/
   availability :
     ∀ Sig Xi₀ : D.below BJ, D.scope Sig.1 ⊆ D.scope Xi₀.1 → D.grade Sig.1 = D.grade Xi₀.1 →
@@ -151,31 +149,30 @@ restricted semantics `E⟨B,j⟩` on every lower set (the converse of
 `RespectsSemanticsBelow.toRespects`, with no hypothesis on `BJ`): locality and orderliness
 are read off the underlying cells, and the availability witness — which has the graded index of
 `Xi₀` — lies in the lower set. -/
-theorem RespectsSemantics.toBelow {sem : Semantics D} {p : Cell D → ExtOrd}
-    (h : RespectsSemantics sem p) (BJ : Finset ι × ℕ) :
-    RespectsSemanticsBelow sem BJ (fun d => p d.1) where
+theorem RespectsSemantics.toBelow {sem : Semantics D} {p}
+    (h : RespectsSemantics sem p) (BJ) :
+    RespectsSemanticsBelow sem BJ fun d => p d.1 where
   orderly d := h.orderly d.1
   locality Sig := h.locality Sig.1
   availability Sig Xi₀ hs hg := by
     obtain ⟨Xi, hc, hle⟩ := h.availability Sig.1 Xi₀.1 hs hg
-    exact ⟨⟨Xi, hc ▸ Xi₀.2⟩, hc, hle⟩
+    exact ⟨⟨Xi, by grind⟩, hc, hle⟩
 
 /-- A labelling of a lower set containing every cell respects the semantics (Def. 2.5.4) as a
 labelling of the whole scheme when it respects the restricted semantics `E⟨B,j⟩`
 (`RespectsSemanticsBelow`).  This is the case `D⟨A,|A|⟩ = D` used by Prop. 4.3.24. -/
-theorem RespectsSemanticsBelow.toRespects {sem : Semantics D} {BJ : Finset ι × ℕ}
-    {r : D.below BJ → ExtOrd} (h : RespectsSemanticsBelow sem BJ r)
-    (hall : ∀ d : Cell D, GradedLe (D.cell d) BJ) :
-    RespectsSemantics sem (fun d => r ⟨d, hall d⟩) where
-  orderly d := h.orderly ⟨d, hall d⟩
+theorem RespectsSemanticsBelow.toRespects {sem BJ r} (h : RespectsSemanticsBelow sem BJ r)
+    (hall : ∀ d : Cell D, GradedLe _ BJ) :
+    RespectsSemantics sem fun d => r ⟨d, hall d⟩ where
+  orderly d := h.orderly _
   locality Sig := h.locality ⟨Sig, hall Sig⟩
   availability Sig Xi₀ hs hg := by
-    obtain ⟨Xi, hc, hle⟩ := h.availability ⟨Sig, hall Sig⟩ ⟨Xi₀, hall Xi₀⟩ hs hg
-    exact ⟨Xi.1, hc, hle⟩
+    obtain := h.availability ⟨Sig, hall Sig⟩ ⟨Xi₀, hall Xi₀⟩ hs hg
+    aesop
 
 /-- The all-bottom labelling is lawful on every lower set of any semantics. -/
-theorem RespectsSemanticsBelow.bot (sem : Semantics D) (BJ : Finset ι × ℕ) :
-    RespectsSemanticsBelow sem BJ (fun _ => ⊥) :=
+theorem RespectsSemanticsBelow.bot (sem : Semantics D) (BJ) :
+    RespectsSemanticsBelow sem BJ fun _ => ⊥ :=
   (RespectsSemantics.bot sem).toBelow BJ
 
 /-- A bottom diagonal forces a bottom label, regardless of the other rows. -/
@@ -192,14 +189,13 @@ index `(B, j)`, the row `E Sig`, a labelling of `D⟨B,j⟩ = D.below (D.cell Si
 restricted semantics `E⟨B,j⟩` (`RespectsSemanticsBelow`).  (Orderliness of the row is already
 `sem.orderly Sig`.) -/
 def Semantics.IsConsistent (sem : Semantics D) : Prop :=
-  ∀ Sig : Cell D, RespectsSemanticsBelow sem (D.cell Sig) (sem.E Sig)
+  ∀ Sig , RespectsSemanticsBelow sem _ (sem.E Sig)
 
 /-- Two values of a semantic row at propositionally equal indices are equal (Knight-VC
 `sem_E_congr`; the index of `E` is dependent, so this is stated with both equalities). -/
-theorem Semantics.E_congr (sem : Semantics D) {a b : Cell D} (hab : a = b) {c d : Cell D}
-    {hc : GradedLe (D.cell c) (D.cell a)} {hd : GradedLe (D.cell d) (D.cell b)} (hcd : c = d) :
+theorem Semantics.E_congr (sem : Semantics D) {a b} (hab : a = b) {c d hc hd} (hcd : c = d) :
     sem.E a ⟨c, hc⟩ = sem.E b ⟨d, hd⟩ := by
-  subst hab; subst hcd; rfl
+  grind
 
 /-! ### Transport along vertical truncation (semantics fixed) -/
 
@@ -209,17 +205,15 @@ Lemma 3.1.3, rows kept as in the paper): if `p` respects `sem` then so does `tru
 Orderliness is `truncExt_preserves_selfVis`; locality is `TransformsTo.truncExt_target`
 (the truncated labelling below `Sig` capped at the truncated `p Sig` is the truncation of the
 capped labelling, `truncExt_min`); availability is monotonicity of `truncExt α`. -/
-theorem RespectsSemantics.truncate {sem : Semantics D} {p : Cell D → ExtOrd}
-    {α : Ordinal.{0}} (hα : Order.IsSuccLimit α) (h : RespectsSemantics sem p) :
+theorem RespectsSemantics.truncate {sem : Semantics D} {p α} (hα : Order.IsSuccLimit α) (h : RespectsSemantics sem p) :
     RespectsSemantics sem (Value.truncExt α ∘ p) where
-  orderly d := (Value.truncExt_preserves_selfVis α (p d) (D.grade d) (h.orderly d).symm).symm
+  orderly d := (Value.truncExt_preserves_selfVis α _ _ (h.orderly d).symm).symm
   locality Sig := by
     have key := (h.locality Sig).truncExt_target hα
     have heq : Value.truncExt α ∘ (fun d : D.below (D.cell Sig) => min (p d.1) (p Sig)) =
         fun d => min ((Value.truncExt α ∘ p) d.1) ((Value.truncExt α ∘ p) Sig) := by
-      funext d
-      simp only [Function.comp_apply, Value.truncExt_min]
-    rwa [heq] at key
+      grind [Value.truncExt_min]
+    grind
   availability Sig Xi₀ hscope hgrade := by
     obtain ⟨Xi, hcell, hle⟩ := h.availability Sig Xi₀ hscope hgrade
     exact ⟨Xi, hcell, Value.truncExt_mono α hle⟩
@@ -237,13 +231,12 @@ variable {m n : ℕ} {D : CellScheme (ι := Fin n) Finset.univ} {f : Fin m ↪ F
 of its underlying cell `toCell Sig`, read at the underlying cells (Knight, Def. 3.1.5; the
 row part of Knight-VC `typeMap`). -/
 noncomputable def Semantics.restrictFace (sem : Semantics D) (f : Fin m ↪ Fin n)
-    (hr : Finset.univ.image f ∈ D.plan) : Semantics (D.restrictFace f hr) where
-  E Sig d := sem.E (toCell D f hr Sig) (belowMap D f hr Sig d)
-  orderly Sig d := sem.orderly (toCell D f hr Sig) (belowMap D f hr Sig d)
+    (hr) : Semantics (D.restrictFace f hr) where
+  E Sig d := sem.E ..
+  orderly Sig d := sem.orderly _ (belowMap D f hr Sig d)
 
-@[simp] theorem Semantics.restrictFace_E (sem : Semantics D) (Sig : Cell (D.restrictFace f hr))
-    (d : (D.restrictFace f hr).below ((D.restrictFace f hr).cell Sig)) :
-    (sem.restrictFace f hr).E Sig d = sem.E (toCell D f hr Sig) (belowMap D f hr Sig d) := rfl
+@[simp] theorem Semantics.restrictFace_E (sem : Semantics D) (Sig d) :
+    (sem.restrictFace f hr).E Sig d = sem.E _ (belowMap D f hr Sig d) := rfl
 
 /-- Faithful respect of semantics (Def. 2.5.4, both clauses) transports along face
 restriction: the restricted labelling `p ∘ toCell` respects the restricted rows.  Locality is
@@ -252,24 +245,18 @@ restricted cells are the `f`-preimages of the scopes of the underlying cells, so
 restricted scopes is an inclusion of the underlying scopes, the paper's witness `Xi` has the
 graded index of the underlying cell of `Xi₀`, hence is visible, hence is `toCell` of a restricted
 cell (`exists_toCell_eq`), whose pulled-back index is that of `Xi₀` (`pullCell_congr`). -/
-theorem RespectsSemantics.restrictFace {sem : Semantics D} {p : Cell D → ExtOrd}
-    (h : RespectsSemantics sem p) (f : Fin m ↪ Fin n) (hr : Finset.univ.image f ∈ D.plan) :
-    RespectsSemantics (sem.restrictFace f hr) (fun i => p (toCell D f hr i)) where
-  orderly i := h.orderly (toCell D f hr i)
-  locality Sig := (h.locality (toCell D f hr Sig)).reindex (belowMap D f hr Sig)
+theorem RespectsSemantics.restrictFace {sem p}
+    (h : RespectsSemantics sem p) (f : Fin m ↪ Fin n) (hr) :
+    RespectsSemantics (sem.restrictFace f hr) fun i => p (toCell D f hr i) where
+  orderly i := h.orderly _
+  locality Sig := (h.locality _).reindex (belowMap D f hr Sig)
   availability Sig Xi₀ hscope hgrade := by
-    have hscope' : D.scope (toCell D f hr Sig) ⊆ D.scope (toCell D f hr Xi₀) := by
-      rw [← CellScheme.restrictFace.image_scope_restrictFace D f hr Sig,
-        ← CellScheme.restrictFace.image_scope_restrictFace D f hr Xi₀]
-      exact Finset.image_subset_image hscope
     obtain ⟨Xi', hcell, hle⟩ :=
-      h.availability (toCell D f hr Sig) (toCell D f hr Xi₀) hscope' hgrade
-    have hvis : D.scope Xi' ⊆ Finset.univ.image f := by
-      change (D.cell Xi').1 ⊆ _
-      rw [hcell]
-      exact CellScheme.restrictFace.scope_toCell_subset D f hr Xi₀
-    obtain ⟨Xi, rfl⟩ := CellScheme.restrictFace.exists_toCell_eq D f hr hvis
-    exact ⟨Xi, CellScheme.pullCell_congr D f hcell, hle⟩
+      h.availability (toCell D f hr Sig) (toCell D f hr Xi₀) (by
+      grind [CellScheme.restrictFace.image_scope_restrictFace]) hgrade
+    obtain ⟨Xi, rfl⟩ := CellScheme.restrictFace.exists_toCell_eq D f hr (show D.scope Xi' ⊆ Finset.univ.image f by
+      simp_all [CellScheme.restrictFace.scope_toCell_subset])
+    exact ⟨Xi, by simp_all, hle⟩
 
 end RestrictFace
 

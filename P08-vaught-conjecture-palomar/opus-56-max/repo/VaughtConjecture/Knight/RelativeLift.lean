@@ -57,19 +57,10 @@ open AmalgamationPlan Transform Value ExtOrd SharpWitnessComposition
 
 theorem min_cap_of_le {x x' c' γ : ExtOrd} (h : c' ≤ γ) (hag : min x γ = min x' γ) :
     min x c' = min x' c' := by
-  calc min x c' = min (min x γ) c' := by rw [min_assoc, min_eq_right h]
-    _ = min (min x' γ) c' := by rw [hag]
-    _ = min x' c' := by rw [min_assoc, min_eq_right h]
+  grind
 
 theorem min_min_of_le {x c c' : ExtOrd} (h : c' ≤ c) : min (min x c) c' = min x c' := by
-  rw [min_assoc, min_eq_right h]
-
-/-- `min e c = v` with `v < c` forces `e = v`. -/
-theorem eq_of_min_eq_of_lt' {e c v : ExtOrd} (h : min e c = v) (hv : v < c) : e = v :=
-by
-  rcases le_total e c with he | he
-  · simpa only [min_eq_left he] using h
-  · exact (hv.ne ((min_eq_right he).symm.trans h).symm).elim
+  grind
 
 namespace RelativeData
 
@@ -77,14 +68,14 @@ variable {ιA ιQ : Type*} [DecidableEq ιA] [DecidableEq ιQ] {A : Finset ιA} 
   {DA : CellScheme A} {semA : Semantics DA} {DQ : CellScheme Q} {semQ : Semantics DQ}
   (X : RelativeData DA semA DQ semQ)
 
-theorem tOf_eq (u : Cell DA → ExtOrd) (f : Cell DQ) : X.req.tOf (X.req.sec u) f =
+theorem tOf_eq (u f) : X.req.tOf (X.req.sec u) f =
     min (extVisibilityReplace (u (X.req.ρ f).1) X.req.N (X.req.off f)) (u X.req.C) := rfl
 
-theorem dOf_eq (u : Cell DA → ExtOrd) : X.req.dOf (X.req.sec u) =
+theorem dOf_eq (u) : X.req.dOf (X.req.sec u) =
     min (extVisibilityReplace (u X.req.a.1) X.req.N X.req.R) (u X.req.C) := rfl
 
 /-- The correctness relations of a whole old labelling, read at the cap's label. -/
-theorem correct_sec_iff (u : Cell DA → ExtOrd) (v : Cell DQ → ExtOrd) :
+theorem correct_sec_iff (u v) :
     X.req.Correct (X.req.sec u) v ↔
       (∀ z ∈ X.req.Z, min (v z) (u X.req.C) = ⊥) ∧
       (∀ f ∈ X.req.F, min (v f) (u X.req.C) = X.req.tOf (X.req.sec u) f) ∧
@@ -93,7 +84,7 @@ theorem correct_sec_iff (u : Cell DA → ExtOrd) (v : Cell DQ → ExtOrd) :
 theorem R_le_N : X.req.R ≤ X.req.N := X.req.R_lt_N.le
 
 /-- The cap's label is `N`-visible. -/
-theorem cap_selfVis {u : Cell DA → ExtOrd} (hu : RespectsSemantics semA u) :
+theorem cap_selfVis {u} (hu : RespectsSemantics semA u) :
     SelfVis X.req.N (u X.req.C) := by
   have := (hu.orderly X.req.C).symm
   rwa [X.grade_C] at this
@@ -101,14 +92,14 @@ theorem cap_selfVis {u : Cell DA → ExtOrd} (hu : RespectsSemantics semA u) :
 /-! ## Case 0 -/
 
 /-- **Case 0**: outside the class, the root lift at `γ` suffices. -/
-theorem lift_case0 {u v u' : _} (hall : X.Allowed u v) (hu' : RespectsSemantics semA u')
-    {γ : ExtOrd} (hγ : SelfVis X.req.N γ) (hag : ∀ d, min (u' d) γ = min (u d) γ)
+theorem lift_case0 {u v u'} (hall : X.Allowed u v) (hu' : RespectsSemantics semA u')
+    {γ} (hγ : SelfVis X.req.N γ) (hag : ∀ d, min (u' d) γ = min (u d) γ)
     (hcls : ¬ InClass X.ZA u') :
     ∃ v' : Cell DQ → ExtOrd, X.Allowed u' v' ∧ ∀ d, min (v' d) γ = min (v d) γ := by
   obtain ⟨-, hv, hroot, -⟩ := hall
   obtain ⟨v', hv', hr', hcap⟩ := X.lift_root hu' hv hγ
-    (fun r => by rw [hroot r]; exact (hag _).symm)
-  exact ⟨v', ⟨hu', hv', hr', fun h => absurd h hcls⟩, hcap⟩
+    (by grind)
+  exact ⟨v', ⟨hu', hv', hr', by grind⟩, hcap⟩
 
 /-! ## Case 1 -/
 
@@ -120,29 +111,22 @@ theorem correct_of_cap_le {u v u' v' : _} (hu' : RespectsSemantics semA u')
   rw [X.correct_sec_iff] at hC ⊢
   have hvisc' := X.cap_selfVis hu'
   have hc'c : u' X.req.C ≤ u X.req.C := by
-    have h := hag X.req.C
-    rw [min_eq_left hc'γ] at h
-    exact h.trans_le (min_le_left _ _)
+    grind
   refine ⟨?_, ?_, ?_⟩
-  · intro z hz
-    rw [min_cap_of_le hc'γ (hcap z), ← min_min_of_le hc'c, hC.1 z hz]
-    exact min_eq_left bot_le
+  · grind
   · intro f hf
     have hi := X.off_lt f hf
     have e3 : min (u (X.req.ρ f).1) (u' X.req.C) = min (u' (X.req.ρ f).1) (u' X.req.C) :=
-      (min_cap_of_le hc'γ (hag (X.req.ρ f).1)).symm
+      by grind
     rw [min_cap_of_le hc'γ (hcap f), ← min_min_of_le hc'c, hC.2.1 f hf, X.tOf_eq, X.tOf_eq,
       min_min_of_le hc'c, ← evr_min_of_selfVis hvisc' le_rfl hi, e3,
       evr_min_of_selfVis hvisc' le_rfl hi]
   · intro y hy
-    have e1 : min (v' y) (u' X.req.C) = min (min (v y) (u X.req.C)) (u' X.req.C) :=
-      (min_cap_of_le hc'γ (hcap y)).trans (min_min_of_le hc'c).symm
     have e2 : X.req.dOf (X.req.sec u') = min (X.req.dOf (X.req.sec u)) (u' X.req.C) := by
       rw [X.dOf_eq, X.dOf_eq, ← evr_min_of_selfVis hvisc' le_rfl X.R_le_N,
         min_cap_of_le hc'γ (hag X.req.a.1), evr_min_of_selfVis hvisc' le_rfl X.R_le_N,
         min_min_of_le hc'c]
-    rw [e1, e2]
-    exact min_le_min_right _ (hC.2.2 y hy)
+    grind
 
 /-! ## Case 2 -/
 
@@ -159,67 +143,34 @@ theorem correct_of_dOf_lt {u v u' v' : _}
   have hcne : u X.req.C ≠ ⊥ := X.cap_ne_bot hcls
   have hγne : γ ≠ ⊥ := ne_bot_of_gt hd'
   have hcγ : γ ≤ u X.req.C := by
-    have h := hag X.req.C
-    rw [min_eq_right hγc'.le] at h
-    exact min_eq_right_iff.mp h.symm
+    grind
   -- `d' = R_{N,R}(u' a)` and `u a = u' a`
   have hd'eq : X.req.dOf (X.req.sec u') =
       extVisibilityReplace (u' X.req.a.1) X.req.N X.req.R := by
     rw [X.dOf_eq] at hd' ⊢
-    rcases le_total (extVisibilityReplace (u' X.req.a.1) X.req.N X.req.R) (u' X.req.C)
-      with h | h
-    · rw [min_eq_left h]
-    · rw [min_eq_right h] at hd'; exact absurd (hγc'.trans hd') (lt_irrefl _)
+    grind
   have hua : u X.req.a.1 = u' X.req.a.1 := by
-    have hlt : u' X.req.a.1 < γ := lt_of_evr_lt hγ (hd'eq ▸ hd')
-    have h := hag X.req.a.1
-    rw [min_eq_left hlt.le] at h
-    exact eq_of_min_eq_of_lt' h.symm hlt
+    have hlt : u' X.req.a.1 < γ := by grind [lt_of_evr_lt]
+    grind
   have hdu : X.req.dOf (X.req.sec u) = X.req.dOf (X.req.sec u') := by
     rw [X.dOf_eq, hua, hd'eq]
-    exact min_eq_left ((hd'eq ▸ hd').le.trans hcγ)
+    grind
   refine ⟨?_, ?_, ?_⟩
-  · intro z hz
-    have hvz : v z = ⊥ := by
-      rcases min_eq_bot.mp (hC.1 z hz) with h | h
-      · exact h
-      · exact absurd h hcne
-    have h := hcap z
-    rw [hvz, min_eq_left bot_le] at h
-    rcases min_eq_bot.mp h with h' | h'
-    · rw [h']; exact min_eq_left bot_le
-    · exact absurd h' hγne
+  · grind
   · intro f hf
-    have ht' : X.req.tOf (X.req.sec u') f < γ := (hframe' f hf).trans_lt hd'
+    have ht' : X.req.tOf (X.req.sec u') f < γ := by grind
     have ht'eq : X.req.tOf (X.req.sec u') f =
         extVisibilityReplace (u' (X.req.ρ f).1) X.req.N (X.req.off f) := by
       rw [X.tOf_eq] at ht' ⊢
-      rcases le_total (extVisibilityReplace (u' (X.req.ρ f).1) X.req.N (X.req.off f))
-        (u' X.req.C) with h | h
-      · rw [min_eq_left h]
-      · rw [min_eq_right h] at ht'; exact absurd (hγc'.trans ht') (lt_irrefl _)
+      grind
     have huρ : u (X.req.ρ f).1 = u' (X.req.ρ f).1 := by
-      have hlt : u' (X.req.ρ f).1 < γ := lt_of_evr_lt hγ (ht'eq ▸ ht')
-      have h := hag (X.req.ρ f).1
-      rw [min_eq_left hlt.le] at h
-      exact eq_of_min_eq_of_lt' h.symm hlt
+      have hlt : u' (X.req.ρ f).1 < γ := by grind [lt_of_evr_lt]
+      grind
     have htu : X.req.tOf (X.req.sec u) f = X.req.tOf (X.req.sec u') f := by
       rw [X.tOf_eq, huρ, ht'eq]
-      exact min_eq_left ((ht'eq ▸ ht').le.trans hcγ)
-    have hvf : v f = X.req.tOf (X.req.sec u') f :=
-      eq_of_min_eq_of_lt' ((hC.2.1 f hf).trans htu) (ht'.trans_le hcγ)
-    have hv'f : v' f = X.req.tOf (X.req.sec u') f := by
-      have h := hcap f
-      rw [hvf, min_eq_left ht'.le] at h
-      exact eq_of_min_eq_of_lt' h ht'
-    rw [hv'f]
-    exact min_eq_left (ht'.trans hγc').le
-  · intro y hy
-    have h1 : X.req.dOf (X.req.sec u') ≤ v y :=
-      hdu ▸ (hC.2.2 y hy).trans (min_le_left _ _)
-    have h2 : X.req.dOf (X.req.sec u') ≤ min (v' y) γ := by
-      rw [hcap y]; exact le_min h1 hd'.le
-    exact le_min (h2.trans (min_le_left _ _)) (hd'.trans hγc').le
+      grind
+    grind
+  grind
 
 /-! ## Case 3: the template image -/
 
@@ -230,18 +181,18 @@ variable {u' : Cell DA → ExtOrd} (hu' : RespectsSemantics semA u') (hcls' : In
   (hθe : ∀ d, θ (X.e d) = min (X.req.sec u' d) (u' X.req.C))
 
 include hθ in
-theorem θ_min (x y : ExtOrd) : θ (min x y) = min (θ x) (θ y) := hθ.mono.map_min
+theorem θ_min (x y) : θ (min x y) = min (θ x) (θ y) := hθ.mono.map_min
 
 include hθ in
-theorem θ_evr (x : ExtOrd) {i : ℕ} (hi : i ≤ X.req.N) :
+theorem θ_evr (x) {i} (hi : i ≤ X.req.N) :
     θ (extVisibilityReplace x X.req.N i) = extVisibilityReplace (θ x) X.req.N i :=
   hθ.comm x X.req.N i le_rfl hi
 
 include hθe in
 theorem θ_cap : θ (X.e X.req.capCell) = u' X.req.C := by
-  rw [hθe, Requests.sec_capCell, min_self]
+  grind [Requests.sec_capCell]
 
-theorem tOf_e_eq (f : Cell DQ) : X.req.tOf X.e f =
+theorem tOf_e_eq (f) : X.req.tOf X.e f =
     min (extVisibilityReplace (X.e (X.req.ρ f)) X.req.N (X.req.off f)) (X.e X.req.capCell) := rfl
 
 theorem dOf_e_eq : X.req.dOf X.e =
@@ -249,85 +200,84 @@ theorem dOf_e_eq : X.req.dOf X.e =
 
 include hu' hθ hθe in
 /-- The decoder sends `t_f(e)` to `t_f(u')`. -/
-theorem θ_tOf {f : Cell DQ} (hf : f ∈ X.req.F) :
+theorem θ_tOf {f} (hf : f ∈ X.req.F) :
     θ (X.req.tOf X.e f) = X.req.tOf (X.req.sec u') f := by
-  rw [X.tOf_e_eq, X.tOf_eq, θ_min X hθ, θ_evr X hθ _ (X.off_lt f hf), θ_cap X hθe, hθe,
+  rw [X.tOf_e_eq, X.tOf_eq, X.θ_min hθ, X.θ_evr hθ _ (X.off_lt f hf), X.θ_cap hθe, hθe,
     Requests.sec_apply, evr_min_of_selfVis (X.cap_selfVis hu') le_rfl (X.off_lt f hf),
     min_assoc, min_self]
 
 include hu' hθ hθe in
 /-- The decoder sends `d(e)` to `d(u')`. -/
 theorem θ_dOf : θ (X.req.dOf X.e) = X.req.dOf (X.req.sec u') := by
-  rw [X.dOf_e_eq, X.dOf_eq, θ_min X hθ, θ_evr X hθ _ X.R_le_N, θ_cap X hθe, hθe,
+  rw [X.dOf_e_eq, X.dOf_eq, X.θ_min hθ, X.θ_evr hθ _ X.R_le_N, X.θ_cap hθe, hθe,
     Requests.sec_apply, evr_min_of_selfVis (X.cap_selfVis hu') le_rfl X.R_le_N, min_assoc,
     min_self]
 
 include hu' hθ hθe in
 /-- The frame inequalities transport to `u'`. -/
-theorem frame_transport (hT : X.req.T.Nonempty) {f : Cell DQ} (hf : f ∈ X.req.F) :
+theorem frame_transport (hT : X.req.T.Nonempty) {f} (hf : f ∈ X.req.F) :
     X.req.tOf (X.req.sec u') f ≤ X.req.dOf (X.req.sec u') := by
-  rw [← θ_tOf X hu' hθ hθe hf, ← θ_dOf X hu' hθ hθe]
+  rw [← X.θ_tOf hu' hθ hθe hf, ← X.θ_dOf hu' hθ hθe]
   exact hθ.mono (X.frame hT f hf)
 
 include hu' hθ hθe in
 /-- On the exact requests, the template image reads `t_f(u')` under the cap. -/
-theorem image_tOf {f : Cell DQ} (hf : f ∈ X.req.F) :
+theorem image_tOf {f} (hf : f ∈ X.req.F) :
     min (θ (X.V f)) (u' X.req.C) = X.req.tOf (X.req.sec u') f := by
-  rw [← θ_cap X hθe, ← θ_min X hθ, X.V_correct.2.1 f hf, θ_tOf X hu' hθ hθe hf]
+  rw [← X.θ_cap hθe, ← X.θ_min hθ, X.V_correct.2.1 f hf, X.θ_tOf hu' hθ hθe hf]
 
 include hu' hθ hθe in
 /-- On the high requests, the template image reads at least `d(u')` under the cap. -/
-theorem image_dOf {y : Cell DQ} (hy : y ∈ X.req.T) :
+theorem image_dOf {y} (hy : y ∈ X.req.T) :
     X.req.dOf (X.req.sec u') ≤ min (θ (X.V y)) (u' X.req.C) := by
-  rw [← θ_cap X hθe, ← θ_min X hθ, ← θ_dOf X hu' hθ hθe]
+  rw [← X.θ_cap hθe, ← X.θ_min hθ, ← X.θ_dOf hu' hθ hθe]
   exact hθ.mono (X.V_correct.2.2 y hy)
 
 /-- The template is bottom on the requested-bottom cells. -/
-theorem V_bot {z : Cell DQ} (hz : z ∈ X.req.Z) : X.V z = ⊥ := by
+theorem V_bot {z} (hz : z ∈ X.req.Z) : X.V z = ⊥ := by
   rcases min_eq_bot.mp (X.V_correct.1 z hz) with h | h
-  · exact h
-  · exact absurd ((X.e_bot _).mp h) X.C_notin
+  · assumption
+  exact absurd ((X.e_bot _).mp h) X.C_notin
 
 include hθe in
 /-- On the root, the template image is the capped old labelling. -/
-theorem image_root (r : DQ.below X.root) :
+theorem image_root (r) :
     θ (X.V r.1) = min (u' (X.κ r).1) (u' X.req.C) := by
-  rw [X.V_root r, hθe, Requests.sec_apply]
+  rw [X.V_root, hθe, Requests.sec_apply]
 
 include hu' hcls' hθ hθe in
 /-- **The template image is lawful** on the candidate, by same-bottom-pattern transport: in the
 class every reference, the marker, and the cap are nonbottom, so the image has exactly the
 template's bottom pattern. -/
-theorem template_image_respects : RespectsSemantics semQ (fun d => θ (X.V d)) := by
+theorem template_image_respects : RespectsSemantics semQ fun d => θ (X.V d) := by
   have hc'ne := X.cap_ne_bot hcls'
-  have hpat : ∀ d : DQ.below X.top, θ (X.V d.1) = ⊥ ↔ X.V d.1 = ⊥ := by
+  exact RespectsSemantics.of_below_top X.below_top
+    (map_respects_of_same_bottom_pattern (X.V_respects.toBelow X.top) (X.V_respects.toBelow X.top)
+      (fun d => X.grade_le d.1) hθ (by
     intro d
     constructor
     · intro h
       rcases X.cover d.1 with hz | hf | hy | ⟨r, hr⟩
       · exact X.V_bot hz
       · exfalso
-        have h1 := image_tOf X hu' hθ hθe hf
+        have h1 := X.image_tOf hu' hθ hθe hf
         rw [h, min_eq_left bot_le, X.tOf_eq] at h1
         rcases min_eq_bot.mp h1.symm with h2 | h2
-        · exact X.ρ_notin _ hf ((hcls' _).mp ((evr_eq_bot_iff _ _).mp h2))
-        · exact hc'ne h2
+        · exact X.ρ_notin _ hf ((hcls' _).mp (by grind [evr_eq_bot_iff]))
+        grind
       · exfalso
-        have h1 := image_dOf X hu' hθ hθe hy
+        have h1 := X.image_dOf hu' hθ hθe hy
         rw [h, min_eq_left bot_le, le_bot_iff, X.dOf_eq] at h1
         rcases min_eq_bot.mp h1 with h2 | h2
-        · exact X.a_notin ((hcls' _).mp ((evr_eq_bot_iff _ _).mp h2))
-        · exact hc'ne h2
-      · rw [← hr, image_root X hθe r] at h
-        rcases min_eq_bot.mp h with h2 | h2
-        · rw [← hr, X.V_root r]
-          exact (X.e_bot _).mpr ((hcls' _).mp h2)
-        · exact absurd h2 hc'ne
-    · intro h
-      rw [h, hθ.bot]
-  exact RespectsSemantics.of_below_top X.below_top
-    (map_respects_of_same_bottom_pattern (X.V_respects.toBelow X.top) (X.V_respects.toBelow X.top)
-      (fun d => X.grade_le d.1) hθ hpat)
+        · exact X.a_notin ((hcls' _).mp (by grind [evr_eq_bot_iff]))
+        grind
+      rw [← hr, X.image_root hθe r] at h
+      rcases min_eq_bot.mp h with h2 | h2
+      · rw [← hr, X.V_root]
+        exact (X.e_bot _).mpr ((hcls' _).mp h2)
+      grind
+    intro h
+    rw [h, hθ.bot]))
 
 end Template
 
@@ -352,41 +302,37 @@ theorem relative_lift {u v u' : _} (hall : X.Allowed u v) (hu' : RespectsSemanti
     exact hcls' d
   by_cases hc'γ : u' X.req.C ≤ γ
   · -- Case 1
-    have hγne : γ ≠ ⊥ := fun h => hc'ne (le_bot_iff.mp (h ▸ hc'γ))
+    have hγne : γ ≠ ⊥ := by grind
     obtain ⟨v', hv', hr', hcap⟩ := X.lift_root hu' hv hγ
-      (fun r => by rw [hroot r]; exact (hag _).symm)
+      (by grind)
     exact ⟨v', ⟨hu', hv', hr', fun _ =>
-      X.correct_of_cap_le hu' (hcorr (hclsu hγne)) hag hc'γ hcap⟩, hcap⟩
+      X.correct_of_cap_le hu' (by grind) hag hc'γ hcap⟩, hcap⟩
   have hγc' : γ < u' X.req.C := not_le.mp hc'γ
   by_cases hcase2 : X.req.T.Nonempty ∧ X.req.dOf (X.req.sec u') < γ
   · -- Case 2
     obtain ⟨hT, hd'⟩ := hcase2
     have hγne : γ ≠ ⊥ := ne_bot_of_gt hd'
     obtain ⟨v', hv', hr', hcap⟩ := X.lift_root hu' hv hγ
-      (fun r => by rw [hroot r]; exact (hag _).symm)
+      (by grind)
     exact ⟨v', ⟨hu', hv', hr', fun _ =>
-      X.correct_of_dOf_lt (hclsu hγne) (hcorr (hclsu hγne)) hγ hag hγc' hd'
-        (fun f hf => frame_transport X hu' hθ hθe hT hf) hcap⟩, hcap⟩
+      X.correct_of_dOf_lt (hclsu hγne) (by grind) hγ hag hγc' hd'
+        (by grind [frame_transport]) hcap⟩, hcap⟩
   -- Case 3
-  have hT : X.req.T.Nonempty → γ ≤ X.req.dOf (X.req.sec u') := fun hT =>
-    not_lt.mp fun h => hcase2 ⟨hT, h⟩
+  have hT : X.req.T.Nonempty → γ ≤ X.req.dOf (X.req.sec u') := by grind
   set w : Cell DQ → ExtOrd := fun d => θ (X.V d) with hw
   have hwr : RespectsSemantics semQ w := template_image_respects X hu' hcls' hθ hθe
-  have hwle : ∀ d, w d ≤ u' X.req.C := fun d => hθle _
+  have hwle : ∀ d, w d ≤ u' X.req.C := by grind
   obtain ⟨v', hv', hr', hcap'⟩ := X.lift_root hu' hwr hvisc'
     (fun r => by
       change min (θ (X.V r.1)) (u' X.req.C) = _
       rw [image_root X hθe r, min_assoc, min_self])
-  have hcapw : ∀ d, min (v' d) (u' X.req.C) = w d := fun d =>
-    (hcap' d).trans (min_eq_left (hwle d))
+  have hcapw : ∀ d, min (v' d) (u' X.req.C) = w d := by grind
   refine ⟨v', ⟨hu', hv', hr', fun _ => (X.correct_sec_iff u' v').mpr ⟨?_, ?_, ?_⟩⟩, ?_⟩
   · intro z hz
     rw [hcapw z]
     change θ (X.V z) = ⊥
     rw [X.V_bot hz, hθ.bot]
-  · intro f hf
-    rw [hcapw f, ← image_tOf X hu' hθ hθe hf]
-    exact (min_eq_left (hwle f)).symm
+  · grind [image_tOf]
   · intro y hy
     rw [hcapw y]
     exact (image_dOf X hu' hθ hθe hy).trans (min_le_left _ _)
@@ -399,9 +345,7 @@ theorem relative_lift {u v u' : _} (hall : X.Allowed u v) (hu' : RespectsSemanti
     have hC := (X.correct_sec_iff u v).mp (hcorr hcls)
     have hcne := X.cap_ne_bot hcls
     have hcγ : γ ≤ u X.req.C := by
-      have h := hag X.req.C
-      rw [min_eq_right hγc'.le] at h
-      exact min_eq_right_iff.mp h.symm
+      grind
     rcases X.cover d with hz | hf | hy | ⟨r, hr⟩
     · have h1 : w d = ⊥ := by change θ (X.V d) = ⊥; rw [X.V_bot hz, hθ.bot]
       have h2 : v d = ⊥ := by

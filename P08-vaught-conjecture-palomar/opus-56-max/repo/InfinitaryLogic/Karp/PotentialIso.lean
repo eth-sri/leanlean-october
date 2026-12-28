@@ -6,7 +6,6 @@ Authors: Cameron Freer
 module
 
 public import InfinitaryLogic.Scott.BackAndForth
-public import Architect
 public import Mathlib.SetTheory.Ordinal.Family
 
 /-!
@@ -54,12 +53,6 @@ under extension in both directions.
 
 This is the model-theoretic notion corresponding to "back-and-forth system" or
 "winning strategy in the infinite EF game." -/
-@[blueprint "def:potential-iso"
-  (title := /-- Potential isomorphism -/)
-  (statement := /-- A potential isomorphism between $L$-structures $M$ and $N$: a
-    nonempty family of finite partial maps (pairs of same-length tuples) preserving
-    atomic type and closed under extension in both directions. -/)
-  (uses := ["def:BFEquiv"])]
 structure PotentialIso (L : Language.{u, v}) [L.IsRelational]
     (M : Type w) (N : Type w') [L.Structure M] [L.Structure N] where
   /-- The family of partial maps, represented as pairs of tuples of equal length. -/
@@ -100,17 +93,17 @@ def ofExtensionFamily
     (empty : R 0 Fin.elim0 Fin.elim0)
     (compatible : ∀ {n a b}, R n a b → SameAtomicType (L := L) a b)
     (forth : ∀ {n a b}, R n a b → ∀ m : M,
-      ∃ n' : N, R (n + 1) (Fin.snoc a m) (Fin.snoc b n'))
+      ∃ n' : N, R _ (Fin.snoc a m) (Fin.snoc b n'))
     (back : ∀ {n a b}, R n a b → ∀ n' : N,
-      ∃ m : M, R (n + 1) (Fin.snoc a m) (Fin.snoc b n')) :
-    PotentialIso L M N where
+      ∃ m : M, R _ (Fin.snoc a m) (Fin.snoc b n')) :
+    L.PotentialIso M N where
   family := {p | R p.1 p.2.1 p.2.2}
-  empty_mem := by simpa only [Set.mem_ofPred_eq] using empty
-  compatible := fun _ hp => compatible (by simpa only [Set.mem_ofPred_eq] using hp)
+  empty_mem := by grind
+  compatible := by grind
   forth := fun _ hp m => by
-    simpa only [Set.mem_ofPred_eq] using forth (by simpa only [Set.mem_ofPred_eq] using hp) m
+    simp_all
   back := fun _ hp n' => by
-    simpa only [Set.mem_ofPred_eq] using back (by simpa only [Set.mem_ofPred_eq] using hp) n'
+    simp_all
 
 end PotentialIso
 
@@ -120,56 +113,56 @@ end PotentialIso
 steps using the enumerations of M and N. The chain at step i has size i and is in P.family. -/
 private noncomputable def PotentialIso.buildChain
     {M : Type w} [L.Structure M] {N : Type w'} [L.Structure N]
-    (P : PotentialIso L M N) (enumM : ℕ → M) (enumN : ℕ → N) :
+    (P : L.PotentialIso M N) (enumM : ℕ → M) (enumN : ℕ → N) :
     (i : ℕ) → { p : (Fin i → M) × (Fin i → N) // ⟨i, p.1, p.2⟩ ∈ P.family }
   | 0 => ⟨(Fin.elim0, Fin.elim0), P.empty_mem⟩
   | i + 1 =>
     let ⟨(a, b), hmem⟩ := P.buildChain enumM enumN i
     if i % 2 = 0 then
       let m := enumM (i / 2)
-      let h := P.forth ⟨i, a, b⟩ hmem m
-      ⟨(Fin.snoc a m, Fin.snoc b (Classical.choose h)), Classical.choose_spec h⟩
+      let h := P.forth _ hmem m
+      ⟨(Fin.snoc a m, Fin.snoc b _), Classical.choose_spec h⟩
     else
       let n := enumN (i / 2)
-      let h := P.back ⟨i, a, b⟩ hmem n
-      ⟨(Fin.snoc a (Classical.choose h), Fin.snoc b n), Classical.choose_spec h⟩
+      let h := P.back _ hmem n
+      ⟨(Fin.snoc a _, Fin.snoc b n), Classical.choose_spec h⟩
 
 /-- The chain at step i+1 extends the chain at step i: the first i elements are preserved. -/
 private theorem PotentialIso.buildChain_coherent_fst
     {M : Type w} [L.Structure M] {N : Type w'} [L.Structure N]
-    (P : PotentialIso L M N) (enumM : ℕ → M) (enumN : ℕ → N) (i : ℕ) (j : Fin i) :
-    (P.buildChain enumM enumN (i + 1)).val.1 (Fin.castSucc j) =
+    (P : L.PotentialIso M N) (enumM enumN i j) :
+    (P.buildChain enumM enumN _).val.1 j.castSucc =
     (P.buildChain enumM enumN i).val.1 j := by
-  simp only [PotentialIso.buildChain]
-  split <;> simp [Fin.snoc_castSucc]
+  simp [PotentialIso.buildChain]
+  aesop
 
 /-- Same coherence for the N-side. -/
 private theorem PotentialIso.buildChain_coherent_snd
     {M : Type w} [L.Structure M] {N : Type w'} [L.Structure N]
-    (P : PotentialIso L M N) (enumM : ℕ → M) (enumN : ℕ → N) (i : ℕ) (j : Fin i) :
-    (P.buildChain enumM enumN (i + 1)).val.2 (Fin.castSucc j) =
+    (P : L.PotentialIso M N) (enumM enumN i j) :
+    (P.buildChain enumM enumN _).val.2 j.castSucc =
     (P.buildChain enumM enumN i).val.2 j := by
-  simp only [PotentialIso.buildChain]
-  split <;> simp [Fin.snoc_castSucc]
+  simp [PotentialIso.buildChain]
+  aesop
 
 /-- At a forth step (even i), the last M-element is enumM(i/2). -/
 private theorem PotentialIso.buildChain_forth_last
     {M : Type w} [L.Structure M] {N : Type w'} [L.Structure N]
-    (P : PotentialIso L M N) (enumM : ℕ → M) (enumN : ℕ → N) (i : ℕ) (hi : i % 2 = 0) :
-    (P.buildChain enumM enumN (i + 1)).val.1 (Fin.last i) = enumM (i / 2) := by
-  simp only [PotentialIso.buildChain, hi, ↓reduceIte, Fin.snoc_last]
+    (P : L.PotentialIso M N) (enumM enumN i) (hi : i % 2 = 0) :
+    (P.buildChain enumM enumN _).val.1 (Fin.last i) = enumM (i / 2) := by
+  simp_all [PotentialIso.buildChain]
 
 /-- At a back step (odd i), the last N-element is enumN(i/2). -/
 private theorem PotentialIso.buildChain_back_last
     {M : Type w} [L.Structure M] {N : Type w'} [L.Structure N]
-    (P : PotentialIso L M N) (enumM : ℕ → M) (enumN : ℕ → N) (i : ℕ) (hi : ¬ i % 2 = 0) :
-    (P.buildChain enumM enumN (i + 1)).val.2 (Fin.last i) = enumN (i / 2) := by
-  simp only [PotentialIso.buildChain, hi, ↓reduceIte, Fin.snoc_last]
+    (P : L.PotentialIso M N) (enumM enumN i) (hi : ¬ i % 2 = 0) :
+    (P.buildChain enumM enumN _).val.2 (Fin.last i) = enumN (i / 2) := by
+  simp_all [PotentialIso.buildChain]
 
 /-- SameAtomicType holds at every chain step. -/
 private theorem PotentialIso.buildChain_sat
     {M : Type w} [L.Structure M] {N : Type w'} [L.Structure N]
-    (P : PotentialIso L M N) (enumM : ℕ → M) (enumN : ℕ → N) (i : ℕ) :
+    (P : L.PotentialIso M N) (enumM enumN i) :
     SameAtomicType (L := L) (P.buildChain enumM enumN i).val.1
                              (P.buildChain enumM enumN i).val.2 :=
   P.compatible _ (P.buildChain enumM enumN i).prop
@@ -178,38 +171,34 @@ private theorem PotentialIso.buildChain_sat
 equals the value at position j in the chain at step j+1. -/
 private theorem PotentialIso.buildChain_coherent_fst_general
     {M : Type w} [L.Structure M] {N : Type w'} [L.Structure N]
-    (P : PotentialIso L M N) (enumM : ℕ → M) (enumN : ℕ → N)
-    {k : ℕ} {j : ℕ} (hjk : j < k) :
+    (P : L.PotentialIso M N) (enumM enumN)
+    {k j} (hjk) :
     (P.buildChain enumM enumN k).val.1 ⟨j, hjk⟩ =
-    (P.buildChain enumM enumN (j + 1)).val.1 (Fin.last j) := by
+    (P.buildChain enumM enumN _).val.1 (Fin.last j) := by
   induction k with
   | zero => omega
   | succ k ih =>
     by_cases hjk' : j < k
-    · rw [show (⟨j, hjk⟩ : Fin (k + 1)) = Fin.castSucc ⟨j, hjk'⟩ from rfl]
-      rw [P.buildChain_coherent_fst enumM enumN k ⟨j, hjk'⟩]
-      exact ih hjk'
-    · have hjeqk : j = k := by omega
-      subst hjeqk
-      rfl
+    · rw [show ⟨j, hjk⟩ = Fin.castSucc ⟨j, hjk'⟩ from rfl, P.buildChain_coherent_fst]
+      grind
+    have hjeqk : j = k := by omega
+    aesop
 
 /-- Extended coherence for the N-side. -/
 private theorem PotentialIso.buildChain_coherent_snd_general
     {M : Type w} [L.Structure M] {N : Type w'} [L.Structure N]
-    (P : PotentialIso L M N) (enumM : ℕ → M) (enumN : ℕ → N)
-    {k : ℕ} {j : ℕ} (hjk : j < k) :
+    (P : L.PotentialIso M N) (enumM enumN)
+    {k j} (hjk) :
     (P.buildChain enumM enumN k).val.2 ⟨j, hjk⟩ =
-    (P.buildChain enumM enumN (j + 1)).val.2 (Fin.last j) := by
+    (P.buildChain enumM enumN _).val.2 (Fin.last j) := by
   induction k with
   | zero => omega
   | succ k ih =>
     by_cases hjk' : j < k
-    · rw [show (⟨j, hjk⟩ : Fin (k + 1)) = Fin.castSucc ⟨j, hjk'⟩ from rfl]
-      rw [P.buildChain_coherent_snd enumM enumN k ⟨j, hjk'⟩]
-      exact ih hjk'
-    · have hjeqk : j = k := by omega
-      subst hjeqk
-      rfl
+    · rw [show ⟨j, hjk⟩ = Fin.castSucc ⟨j, hjk'⟩ from rfl, P.buildChain_coherent_snd]
+      grind
+    have hjeqk : j = k := by omega
+    aesop
 
 /-- For countable structures, a potential isomorphism implies actual isomorphism.
 
@@ -228,7 +217,7 @@ theorem PotentialIso.countable_toEquiv_graph
       exact hM.elim (P.back _ P.empty_mem hN.some).choose
     have hSAT₀ := P.compatible _ P.empty_mem
     refine ⟨⟨Equiv.equivOfIsEmpty M N,
-      fun f' _ => (IsEmpty.false f').elim,
+      by simp,
       fun {k} r x => ?_⟩, fun m => (hM.false m).elim⟩
     -- x : Fin k → M with IsEmpty M forces k = 0
     have hk : k = 0 := by by_contra h; exact hM.elim (x ⟨0, Nat.pos_of_ne_zero h⟩)
@@ -236,7 +225,7 @@ theorem PotentialIso.countable_toEquiv_graph
     have hrel := hSAT₀ (AtomicIdx.rel r Fin.elim0)
     simp only [AtomicIdx.holds] at hrel
     constructor
-    · intro h; convert hrel.symm.mp (by convert h)
+    · intro h; convert hrel.symm.mp (by assumption)
     · intro h; convert hrel.symm.mpr (by convert h)
   rw [not_isEmpty_iff] at hM
   have : Nonempty M := hM
@@ -250,14 +239,12 @@ theorem PotentialIso.countable_toEquiv_graph
   let bSeq : ℕ → N := fun i => (chain (i + 1)).val.2 (Fin.last i)
   -- aSeq(2k) = enumM(k) and bSeq(2k+1) = enumN(k)
   have haSeq : ∀ k, aSeq (2 * k) = enumM k := fun k => by
-    show (chain (2 * k + 1)).val.1 (Fin.last (2 * k)) = enumM k
     have h := P.buildChain_forth_last enumM enumN (2 * k) (by omega)
-    rwa [show 2 * k / 2 = k by omega] at h
+    grind
   have hbSeq : ∀ k, bSeq (2 * k + 1) = enumN k := fun k => by
-    show (chain (2 * k + 1 + 1)).val.2 (Fin.last (2 * k + 1)) = enumN k
     have h := P.buildChain_back_last enumM enumN (2 * k + 1) (by omega)
-    rwa [show (2 * k + 1) / 2 = k by omega] at h
-  have hSAT : ∀ s, SameAtomicType (L := L) (chain s).val.1 (chain s).val.2 :=
+    grind
+  have hSAT :=
     P.buildChain_sat enumM enumN
   -- Equality preservation: aSeq(i) = aSeq(j) ↔ bSeq(i) = bSeq(j) for i,j < s
   have hEq : ∀ {i j s : ℕ} (_ : i < s) (_ : j < s),
@@ -269,31 +256,29 @@ theorem PotentialIso.countable_toEquiv_graph
         P.buildChain_coherent_fst_general enumM enumN hj,
         P.buildChain_coherent_snd_general enumM enumN hi,
         P.buildChain_coherent_snd_general enumM enumN hj] at h
-    exact h
+    assumption
   -- Define f : M → N and g : N → M
   let idxM : M → ℕ := fun m => 2 * Nat.find (hM_surj m)
-  have hidxM : ∀ m, aSeq (idxM m) = m := fun m => by
-    simp only [idxM]; rw [haSeq]; exact Nat.find_spec (hM_surj m)
+  have hidxM : ∀ m, aSeq (idxM m) = m := by grind
   let f : M → N := fun m => bSeq (idxM m)
   let idxN : N → ℕ := fun n => 2 * Nat.find (hN_surj n) + 1
-  have hidxN : ∀ n, bSeq (idxN n) = n := fun n => by
-    simp only [idxN]; rw [hbSeq]; exact Nat.find_spec (hN_surj n)
+  have hidxN : ∀ n, bSeq (idxN n) = n := by grind
   let g : N → M := fun n => aSeq (idxN n)
   -- f and g are inverses
   have hgf : ∀ m, g (f m) = m := by
     intro m
     show aSeq (idxN (bSeq (idxM m))) = m
     conv_rhs => rw [← hidxM m]
-    exact (hEq (by omega : idxN (bSeq (idxM m)) < idxN (bSeq (idxM m)) + idxM m + 2)
+    exact (hEq (by omega)
                (by omega : idxM m < idxN (bSeq (idxM m)) + idxM m + 2)).mpr
-      (hidxN (bSeq (idxM m)))
+      (by grind)
   have hfg : ∀ n, f (g n) = n := by
     intro n
     show bSeq (idxM (aSeq (idxN n))) = n
     conv_rhs => rw [← hidxN n]
-    exact (hEq (by omega : idxM (aSeq (idxN n)) < idxM (aSeq (idxN n)) + idxN n + 2)
+    exact (hEq (by omega)
                (by omega : idxN n < idxM (aSeq (idxN n)) + idxN n + 2)).mp
-      (hidxM (aSeq (idxN n)))
+      (by grind)
   let e : M ≃ N := {
     toFun := f
     invFun := g
@@ -301,88 +286,34 @@ theorem PotentialIso.countable_toEquiv_graph
     right_inv := hfg
   }
   -- Relation preservation, then the graph specification
-  refine ⟨⟨e, fun f' _ => (IsEmpty.false f').elim, fun r x => ?_⟩, fun m => ?_⟩
+  refine ⟨⟨e, by simp, fun r x => ?_⟩, fun m => ?_⟩
   -- Choose s large enough to contain all idxM(x i) positions
   let s := (Finset.sup Finset.univ (fun i : Fin _ => idxM (x i))) + 1
-  have hi_lt : ∀ i, idxM (x i) < s :=
+  have hi_lt :=
     fun i => Nat.lt_add_one_iff.mpr (Finset.le_sup (f := fun j => idxM (x j)) (Finset.mem_univ i))
   have hRel := hSAT s (AtomicIdx.rel r (fun i => ⟨idxM (x i), hi_lt i⟩))
   simp only [AtomicIdx.holds] at hRel
   have hM_eq : ∀ i, (chain s).val.1 ⟨idxM (x i), hi_lt i⟩ = x i :=
-    fun i => (P.buildChain_coherent_fst_general enumM enumN (hi_lt i)).trans (hidxM (x i))
-  have hN_eq : ∀ i, (chain s).val.2 ⟨idxM (x i), hi_lt i⟩ = f (x i) :=
+    fun i => (P.buildChain_coherent_fst_general enumM enumN (hi_lt i)).trans (by grind)
+  have hN_eq :=
     fun i => P.buildChain_coherent_snd_general enumM enumN (hi_lt i)
   -- Goal: RelMap r (e ∘ x) ↔ RelMap r x
   constructor
   · intro hfx
-    have h1 : RelMap r (fun i => (chain s).val.2 ⟨idxM (x i), hi_lt i⟩) := by
-      convert hfx using 1; exact funext fun i => hN_eq i
     show RelMap r x
-    convert hRel.mpr h1 using 1; exact (funext fun i => hM_eq i).symm
+    convert hRel.mpr (by
+      convert hfx using 1; exact funext (by assumption)) using 1; exact (funext fun i => hM_eq i).symm
   · intro hx
     have h1 : RelMap r (fun i => (chain s).val.1 ⟨idxM (x i), hi_lt i⟩) := by
-      convert hx using 1; exact funext fun i => hM_eq i
+      simp_all
     show RelMap r (fun i => f (x i))
-    convert hRel.mp h1 using 1; exact (funext fun i => hN_eq i).symm
+    convert hRel.mp h1 using 1; exact (funext (by assumption)).symm
   -- Graph specification: `m` sits at position `idxM m` of the chain member of length
   -- `idxM m + 1`, whose right coordinate there is `f m` by construction.
   · refine ⟨⟨idxM m + 1, (chain (idxM m + 1)).val.1, (chain (idxM m + 1)).val.2⟩,
-      (chain (idxM m + 1)).property, ⟨idxM m, Nat.lt_succ_self _⟩, ?_, ?_⟩
-    · exact (P.buildChain_coherent_fst_general enumM enumN (Nat.lt_succ_self _)).trans (hidxM m)
-    · exact P.buildChain_coherent_snd_general enumM enumN (Nat.lt_succ_self _)
-
-/-- Countable structures with a potential isomorphism are isomorphic: the projection of
-`countable_toEquiv_graph` that forgets where each element is sent. -/
-theorem PotentialIso.countable_toEquiv
-    {M : Type w} [L.Structure M] [Countable M]
-    {N : Type w} [L.Structure N] [Countable N]
-    (P : PotentialIso L M N) : Nonempty (M ≃[L] N) :=
-  let ⟨e, _⟩ := P.countable_toEquiv_graph
-  ⟨e⟩
-
-/-- Given a potential isomorphism, BFEquiv holds at every ordinal level for any pair
-in the family. This is the key inductive step for the (→) direction of the
-potential isomorphism characterization.
-
-The proof proceeds by ordinal induction: the zero case uses atomic type preservation,
-the successor case uses the forth/back extension properties, and the limit case
-follows from the induction hypothesis.
-
-The structures may live in different universes, and no countability of the language is
-required: the induction consumes only the family's atomic-type compatibility and its two
-extension properties. -/
-theorem PotentialIso.family_bfEquiv
-    {M : Type w} [L.Structure M]
-    {N : Type w'} [L.Structure N]
-    (P : PotentialIso L M N) (α : Ordinal)
-    {n : ℕ} {a : Fin n → M} {b : Fin n → N}
-    (hab : ⟨n, a, b⟩ ∈ P.family) : BFEquiv (L := L) α n a b := by
-  induction α using Ordinal.limitRecOn generalizing n a b with
-  | zero =>
-    exact (BFEquiv.zero a b).mpr (P.compatible _ hab)
-  | add_one β ih =>
-    rw [← Order.succ_eq_add_one, BFEquiv.succ]
-    refine ⟨ih hab, ?_, ?_⟩
-    · intro m
-      obtain ⟨n', hn'⟩ := P.forth _ hab m
-      exact ⟨n', ih hn'⟩
-    · intro n'
-      obtain ⟨m, hm⟩ := P.back _ hab n'
-      exact ⟨m, ih hm⟩
-  | limit β hβ ih =>
-    rw [BFEquiv.limit β hβ]
-    exact fun γ hγ => ih γ hγ hab
-
-/-- Compatibility alias for `PotentialIso.family_bfEquiv`, which is stated without the
-countable-language hypothesis and for structures in different universes. -/
-@[deprecated PotentialIso.family_bfEquiv +typeChanged (since := "2026-08-14")]
-theorem potentialIso_family_BFEquiv [Countable (Σ l, L.Relations l)]
-    {M : Type w} [L.Structure M]
-    {N : Type w} [L.Structure N]
-    (P : PotentialIso L M N) (α : Ordinal)
-    {n : ℕ} {a : Fin n → M} {b : Fin n → N}
-    (hab : ⟨n, a, b⟩ ∈ P.family) : BFEquiv (L := L) α n a b :=
-  P.family_bfEquiv α hab
+      by grind, ⟨idxM m, Nat.lt_succ_self _⟩, ?_, ?_⟩
+    · exact by grind
+    rfl
 
 /-! ## Proof-relevant presentations
 
@@ -395,33 +326,6 @@ nothing here quotients or picks canonical representatives.  This introduces **no
 back-and-forth structure — its output is the existing `PotentialIso`, built through
 `ofExtensionFamily`, and the eventual isomorphism still comes only from
 `PotentialIso.countable_toEquiv`. -/
-
-/-- A back-and-forth system presented by states rather than by a predicate. -/
-structure ExtensionPresentation (L : Language.{u, v}) [L.IsRelational]
-    (M : Type w) (N : Type w') [L.Structure M] [L.Structure N] where
-  /-- The states at each tuple length. -/
-  State : ℕ → Type*
-  /-- The `M`-tuple a state presents. -/
-  left : ∀ {n}, State n → Fin n → M
-  /-- The `N`-tuple a state presents. -/
-  right : ∀ {n}, State n → Fin n → N
-  /-- A state over the empty tuple. -/
-  empty : State 0
-  /-- Every state presents an atomic-type-preserving pair. -/
-  compatible : ∀ {n} (s : State n), SameAtomicType (L := L) (left s) (right s)
-  /-- Forth, witnessed by a successor state. -/
-  forth : ∀ {n} (s : State n) (m : M), ∃ (n' : N) (s' : State (n + 1)),
-    left s' = Fin.snoc (left s) m ∧ right s' = Fin.snoc (right s) n'
-  /-- Back, witnessed by a successor state. -/
-  back : ∀ {n} (s : State n) (n' : N), ∃ (m : M) (s' : State (n + 1)),
-    left s' = Fin.snoc (left s) m ∧ right s' = Fin.snoc (right s) n'
-
-namespace ExtensionPresentation
-
-variable {M : Type w} [L.Structure M] {N : Type w'} [L.Structure N]
-variable (P : ExtensionPresentation L M N)
-
-end ExtensionPresentation
 
 end Language
 

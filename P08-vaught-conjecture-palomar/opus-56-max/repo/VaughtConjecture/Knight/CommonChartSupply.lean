@@ -51,7 +51,7 @@ structure CommonChartNode where
 and absorb whichever side's point is currently scheduled. -/
 structure CommonChartExtension
     (nd : CommonChartNode (A₁ := A₁) (A₂ := A₂))
-    (z : M₁ ⊕ M₂) where
+    (z) where
   next : CommonChartNode (A₁ := A₁) (A₂ := A₂)
   emb : Fin nd.arity ↪ Fin next.arity
   trans₁ : emb.trans next.tuple₁ = nd.tuple₁
@@ -62,7 +62,7 @@ structure CommonChartExtension
 /-- Forcing-lite producer interface: every finite common chart has an
 extension meeting either next carrier requirement. -/
 def CommonChartStepSupply : Prop :=
-  ∀ (nd : CommonChartNode (A₁ := A₁) (A₂ := A₂)) (z : M₁ ⊕ M₂),
+  ∀ (nd : CommonChartNode (A₁ := A₁) (A₂ := A₂)) (z ),
     Nonempty (CommonChartExtension nd z)
 
 /-- A density witness which stays inside a declared construction-reached
@@ -70,8 +70,7 @@ subclass.  This is the useful weak-amalgamation shape: no claim is made about
 arbitrary common charts outside `Good`. -/
 structure GoodCommonChartExtension
     (Good : CommonChartNode (A₁ := A₁) (A₂ := A₂) → Prop)
-    (nd : CommonChartNode (A₁ := A₁) (A₂ := A₂))
-    (z : M₁ ⊕ M₂) where
+    (nd z) where
   extension : CommonChartExtension nd z
   good_next : Good extension.next
 
@@ -79,8 +78,8 @@ structure GoodCommonChartExtension
 nodes satisfying the invariant which defines the selected closed subcategory. -/
 def RestrictedCommonChartStepSupply
     (Good : CommonChartNode (A₁ := A₁) (A₂ := A₂) → Prop) : Prop :=
-  ∀ (nd : CommonChartNode (A₁ := A₁) (A₂ := A₂)), Good nd →
-    ∀ z : M₁ ⊕ M₂, Nonempty (GoodCommonChartExtension Good nd z)
+  ∀ (nd ), Good nd →
+    ∀ z , Nonempty (GoodCommonChartExtension Good nd z)
 
 end KnightRealization
 

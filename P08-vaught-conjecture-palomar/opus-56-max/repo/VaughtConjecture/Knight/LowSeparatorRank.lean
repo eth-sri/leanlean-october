@@ -214,15 +214,6 @@ end Scalar
 
 /-! ## The two-spare-tip separator on the actual ladder -/
 
-section Ladder
-
-variable {X : Type*} [Fintype X] (N : X → Prop) [DecidablePred N] (b : X)
-  {Q : Type*} [Finite Q] {H : ℕ} (profile : Q → X → ℕ)
-  (hbound : ∀ a d, profile a d ≤ H) (hH : 0 < H)
-  (src : Q → X → ExtOrd) (hsrc : ∀ a, profile a = fieldRank (src a))
-
-end Ladder
-
 /-! ## The selected rendered readings -/
 
 section Selected

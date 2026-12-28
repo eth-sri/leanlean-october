@@ -5,7 +5,15 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.ReceivingCatalogueAdmission
+public import VaughtConjecture.Knight.CappedDonorLowHighNormalization
+public import VaughtConjecture.Knight.RowFactorization
+public import VaughtConjecture.Knight.CanonicalPairedProfiles
+public import VaughtConjecture.Knight.CanonicalPairedInverse
+public import VaughtConjecture.Knight.PairedSlotComparison
+public import VaughtConjecture.Knight.OrbitPrefixSupport
+public import VaughtConjecture.Knight.LadderScalarRendering
+public import VaughtConjecture.Knight.SourcePrefixRows
+public import VaughtConjecture.Knight.AmbientGradeCharts
 
 /-! # Rank preservation for downward catalogue normalization
 
@@ -29,61 +37,50 @@ open LadderScalarRendering
 noncomputable section
 
 /-- A tracked monotone encoding with a monotone inverse preserves finite ranks. -/
-theorem fieldRank_of_leftInverse {X : Type*} [Fintype X] (p : X → ExtOrd)
-    {f g : ExtOrd → ExtOrd} (hf : Monotone f) (hg : Monotone g)
+theorem fieldRank_of_leftInverse {X} [Fintype X] (p)
+    {f g} (hf : Monotone f) (hg : Monotone g)
     (hfbot : f ⊥ = ⊥) (hgbot : g ⊥ = ⊥)
     (hinv : ∀ d, g (f (p d)) = p d) (d : X) :
     fieldRank (fun e => f (p e)) d = fieldRank p d := by
   classical
-  have hpos (e : X) : f (p e) ≠ ⊥ ↔ p e ≠ ⊥ := by
-    constructor
-    · intro h he
-      exact h (he ▸ hfbot)
-    · intro h he
-      exact h ((hinv e).symm.trans ((congrArg g he).trans hgbot))
-  have he : (values (fun e => f (p e))).filter (· ≤ f (p d)) =
-      ((values p).filter (· ≤ p d)).image f := by
-    ext y
+  change ((values _).filter _).card =
+    ((values p).filter _).card
+  rw [show (values fun e => f _).filter _ =
+      ((values p).filter (· ≤ p d)).image f by
+    ext
     constructor
     · intro hy
       obtain ⟨hyval, hyle⟩ := Finset.mem_filter.mp hy
       obtain ⟨hypos, e, rfl⟩ := mem_values.mp hyval
       refine Finset.mem_image.mpr ⟨p e,
-        Finset.mem_filter.mpr ⟨mem_values.mpr ⟨(hpos e).mp hypos, e, rfl⟩, ?_⟩, rfl⟩
-      simpa only [hinv] using hg hyle
-    · intro hy
-      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
-      obtain ⟨hxval, hxle⟩ := Finset.mem_filter.mp hx
-      obtain ⟨hxpos, e, rfl⟩ := mem_values.mp hxval
-      exact Finset.mem_filter.mpr ⟨mem_values.mpr ⟨(hpos e).mpr hxpos, e, rfl⟩, hf hxle⟩
-  change ((values (fun e => f (p e))).filter (· ≤ f (p d))).card =
-    ((values p).filter (· ≤ p d)).card
-  rw [he]
+        Finset.mem_filter.mpr ⟨mem_values.mpr (by grind), ?_⟩, rfl⟩
+      simpa [hinv] using hg hyle
+    intro hy
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
+    obtain ⟨hxval, hxle⟩ := Finset.mem_filter.mp hx
+    obtain := mem_values.mp hxval
+    exact Finset.mem_filter.mpr ⟨mem_values.mpr (by grind), hf hxle⟩]
   apply Finset.card_image_of_injOn
   intro x hx y hy hxy
-  obtain ⟨_, e, rfl⟩ := mem_values.mp (Finset.mem_filter.mp hx).1
-  obtain ⟨_, e', rfl⟩ := mem_values.mp (Finset.mem_filter.mp hy).1
-  simpa only [hinv] using congrArg g hxy
+  obtain := mem_values.mp (Finset.mem_filter.mp hx).1
+  obtain := mem_values.mp (Finset.mem_filter.mp hy).1
+  grind
 
 /-- Paired-slot normalization preserves all ranks, not just the bottom pattern. -/
-theorem fieldRank_normalize {X : Type*} [Fintype X] (j : ℕ) (p : X → ExtOrd)
+theorem fieldRank_normalize {X} [Fintype X] (j p)
     (hp : ∀ d, p d ≠ ⊤) (d : X) :
     fieldRank (PairedSlotEncoding.normalize j p) d = fieldRank p d := by
   let f := PairedSlotIncoming.encoder j (PairedSlotEncoding.values p)
   let g := PairedSlotDecoder.decode j (PairedSlotEncoding.values p) ∅ ⊥
   have hf := PairedSlotIncoming.encoder_bounded j (PairedSlotEncoding.values p)
   have hg : Witness (gTop j) g :=
-    PairedSlotDecoder.decode_witness (by simp) (selfVis_bot j)
-  have hinv (e : X) : g (f (p e)) = p e := by
-    dsimp only [f, g]
+    by grind [PairedSlotDecoder.decode_witness, selfVis_bot]
+  have hinv (e ) : g (f (p e)) = p e := by
+    dsimp [f, g]
     rw [PairedSlotIncoming.encoder_profile]
-    exact PairedSlotDecoder.decode_normalize (by simp) (selfVis_bot j) hp e
+    grind [PairedSlotDecoder.decode_normalize, selfVis_bot]
   have h := fieldRank_of_leftInverse p hf.mono hg.mono hf.bot hg.bot hinv d
-  simpa only [f, PairedSlotIncoming.encoder_profile] using h
-
-variable {I : Type*} [Fintype I] {nP N J K : ℕ}
-  {P : SemScheme (nP + 1)} {C : SemScheme J} {R : Ref I nP N J P C}
-  (L : R.LowRef K)
+  simp_all [PairedSlotIncoming.encoder_profile]
 
 end
 end VaughtConjecture.Knight.ReceivingCatalogueRanks

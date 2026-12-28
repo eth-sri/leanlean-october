@@ -59,20 +59,15 @@ The constructors live in the `BoundedFormulaInf` namespace. Dot-notation on a
 `BoundedFormulaω.falsum` need these. Each is an `abbrev`, so it unfolds by `rfl`, and each is
 `@[match_pattern]`, so it may still be used in pattern position. -/
 
-@[match_pattern] abbrev falsum : L.BoundedFormulaω α n := BoundedFormulaInf.falsum
-
 @[match_pattern] abbrev equal (t₁ t₂ : L.Term (α ⊕ Fin n)) : L.BoundedFormulaω α n :=
   BoundedFormulaInf.equal t₁ t₂
 
-@[match_pattern] abbrev rel {l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
+@[match_pattern] abbrev rel {l} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
     L.BoundedFormulaω α n :=
   BoundedFormulaInf.rel R ts
 
 @[match_pattern] abbrev imp (φ ψ : L.BoundedFormulaω α n) : L.BoundedFormulaω α n :=
   BoundedFormulaInf.imp φ ψ
-
-@[match_pattern] abbrev all (φ : L.BoundedFormulaω α (n + 1)) : L.BoundedFormulaω α n :=
-  BoundedFormulaInf.all φ
 
 @[match_pattern] abbrev iSup (φs : ℕ → L.BoundedFormulaω α n) : L.BoundedFormulaω α n :=
   BoundedFormulaInf.iSup φs
@@ -87,10 +82,6 @@ The constructors live in the `BoundedFormulaInf` namespace. Dot-notation on a
 /-- Existential quantification, as a qualified name. -/
 @[match_pattern] protected abbrev ex (φ : L.BoundedFormulaω α (n + 1)) : L.BoundedFormulaω α n :=
   BoundedFormulaInf.ex φ
-
-/-- The true formula. Mathlib calls it `verum`; this is the project's historical name for it, and
-the two are definitionally equal (`not falsum` reduces to `imp falsum falsum`). -/
-protected abbrev top : L.BoundedFormulaω α n := BoundedFormulaInf.verum
 
 /-! Production's `not` and `ex` were `@[match_pattern]`; Mathlib's are not, and the attribute
 **cannot** be added downstream ("cannot add attribute to a declaration in an imported module").
@@ -108,30 +99,19 @@ protected def and (φ ψ : L.BoundedFormulaω α n) : L.BoundedFormulaω α n :=
 
 instance : Min (L.BoundedFormulaω α n) := ⟨BoundedFormulaω.and⟩
 
-/-- Disjunction of two formulas. -/
-@[match_pattern]
-protected def or (φ ψ : L.BoundedFormulaω α n) : L.BoundedFormulaω α n :=
-  φ.not.imp ψ
-
-instance : Max (L.BoundedFormulaω α n) := ⟨BoundedFormulaω.or⟩
-
-/-- Biconditional between formulas. -/
-protected def iff (φ ψ : L.BoundedFormulaω α n) : L.BoundedFormulaω α n :=
-  (φ.imp ψ) ⊓ (ψ.imp φ)
-
 /-- Indexed conjunction over any `Encodable` type. This extends `iInf` from ℕ-indexed
 to general countable indices by encoding. -/
-def einf {ι : Type*} [Encodable ι] (φs : ι → L.BoundedFormulaω α n) :
+def einf {ι} [Encodable ι] (φs : ι → L.BoundedFormulaω α n) :
     L.BoundedFormulaω α n :=
-  iInf fun k => match Encodable.decode (α := ι) k with
+  iInf fun k => match Encodable.decode k with
     | some i => φs i
     | none => ⊤
 
 /-- Indexed disjunction over any `Encodable` type. This extends `iSup` from ℕ-indexed
 to general countable indices by encoding. -/
-def esup {ι : Type*} [Encodable ι] (φs : ι → L.BoundedFormulaω α n) :
+def esup {ι} [Encodable ι] (φs : ι → L.BoundedFormulaω α n) :
     L.BoundedFormulaω α n :=
-  iSup fun k => match Encodable.decode (α := ι) k with
+  iSup fun k => match Encodable.decode k with
     | some i => φs i
     | none => ⊥
 
@@ -145,43 +125,27 @@ These are **thin wrappers**, deliberately: `einf`/`esup` are *not* redefined in 
 Reversing that dependency would disturb definitional reductions across many existing consumers. -/
 
 /-- `einf` along an explicitly supplied encoding. -/
-def einfWith {ι : Type*} (e : Encodable ι) (φs : ι → L.BoundedFormulaω α n) :
+def einfWith {ι} (e : Encodable ι) (φs : ι → L.BoundedFormulaω α n) :
     L.BoundedFormulaω α n :=
-  @einf L α n ι e φs
+  einf φs
 
 /-- `esup` along an explicitly supplied encoding. -/
-def esupWith {ι : Type*} (e : Encodable ι) (φs : ι → L.BoundedFormulaω α n) :
+def esupWith {ι} (e : Encodable ι) (φs : ι → L.BoundedFormulaω α n) :
     L.BoundedFormulaω α n :=
-  @esup L α n ι e φs
-
-@[simp] theorem einfWith_eq {ι : Type*} (e : Encodable ι) (φs : ι → L.BoundedFormulaω α n) :
-    einfWith e φs = @einf L α n ι e φs := rfl
-
-@[simp] theorem esupWith_eq {ι : Type*} (e : Encodable ι) (φs : ι → L.BoundedFormulaω α n) :
-    esupWith e φs = @esup L α n ι e φs := rfl
+  esup φs
 
 end BoundedFormulaω
 
 -- Notation
 scoped[Lomega1omega] infixr:62 " ⟹ω " => FirstOrder.Language.BoundedFormulaω.imp
 
-scoped[Lomega1omega] prefix:110 "∀'ω " => FirstOrder.Language.BoundedFormulaω.all
-
 scoped[Lomega1omega] prefix:arg "∼ω" => FirstOrder.Language.BoundedFormulaω.not
-
-scoped[Lomega1omega] prefix:110 "∃'ω " => FirstOrder.Language.BoundedFormulaω.ex
-
-scoped[Lomega1omega] infixl:61 " ⇔ω " => FirstOrder.Language.BoundedFormulaω.iff
 
 /-! ## Facade transparency gates
 
 These must elaborate with **no** `change`, rewrite, or explicit cast. That is precisely what
 certifies that the ω names remain a definitional specialization — the property Lean 4.34's
 `implicit`-transparency requirement makes load-bearing for every `rw`/`simp` in the ω tower. -/
-
-section Gates
-
-end Gates
 
 end Language
 

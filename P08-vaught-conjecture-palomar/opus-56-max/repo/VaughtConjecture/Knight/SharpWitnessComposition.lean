@@ -30,53 +30,39 @@ open Transform Value ExtOrd
 noncomputable def trim (m : ℕ) : ExtOrd → ExtOrd
   | ⊥ => ⊥
   | some ⊤ => ⊤
-  | some (some a) => ofOrd (limitPart a + (min (finitePart a) m : ℕ))
+  | some (some a) => ofOrd (limitPart a + min (finitePart a) m)
 
-@[simp] theorem trim_bot (m : ℕ) : trim m ⊥ = ⊥ := rfl
-@[simp] theorem trim_top (m : ℕ) : trim m ⊤ = ⊤ := rfl
-@[simp] theorem trim_ofOrd (m : ℕ) (a : Ordinal.{0}) :
-    trim m (ofOrd a) = ofOrd (limitPart a + (min (finitePart a) m : ℕ)) := rfl
+@[simp] theorem trim_ofOrd (m a) :
+    trim m (ofOrd a) = ofOrd (limitPart a + min (finitePart a) m) := rfl
 
-theorem trim_eq {m : ℕ} {a : Ordinal.{0}} (ha : finitePart a ≤ m) :
+theorem trim_eq {m a} (ha : finitePart a ≤ m) :
     trim m (ofOrd a) = ofOrd a := by
-  rw [trim_ofOrd, min_eq_left ha, decomposition]
+  simp_all [decomposition]
 
-theorem trim_mono (m : ℕ) : Monotone (trim m) := by
+theorem trim_mono (m) : Monotone (trim m) := by
   intro x y hxy
-  rcases ExtOrd.cases x with rfl | rfl | ⟨a, rfl⟩
+  rcases x.cases with rfl | rfl | ⟨a, rfl⟩
   · exact bot_le
-  · rw [top_le_iff.mp hxy]
-  · rcases ExtOrd.cases y with rfl | rfl | ⟨b, rfl⟩
-    · exact False.elim (not_ofOrd_le_bot _ hxy)
-    · exact le_top
-    · rw [trim_ofOrd, trim_ofOrd, ofOrd_le_ofOrd]
-      have hab := ofOrd_le_ofOrd.mp hxy
-      rcases (limitPart_mono hab).eq_or_lt with he | hl
-      · rw [he]
-        exact add_le_add_right (Nat.cast_le.mpr
-          (min_le_min_right m (finitePart_le_of_le he hab))) _
-      · exact ((add_lt_add_right (Ordinal.natCast_lt_omega0 _) _).le.trans
-          (limitPart_add_omega0_le hl)).trans le_self_add
+  · grind
+  rcases y.cases with rfl | rfl | ⟨b, rfl⟩
+  · grind
+  · exact le_top
+  rw [trim_ofOrd, trim_ofOrd, ofOrd_le_ofOrd]
+  rcases (limitPart_mono (ofOrd_le_ofOrd.mp hxy)).eq_or_lt with he | hl
+  · simp_all [finitePart_le_of_le]
+  exact ((add_lt_add_right (Ordinal.natCast_lt_omega0 _) _).le.trans
+    (limitPart_add_omega0_le hl)).trans le_self_add
 
 /-- Bounded replacements commute with source flattening. -/
-theorem trim_evr (m : ℕ) (x : ExtOrd) {k i : ℕ} (hk : k ≤ m) (hi : i ≤ k) :
+theorem trim_evr (m x) {k i} (hk : k ≤ m) (hi : i ≤ k) :
     trim m (extVisibilityReplace x k i) = extVisibilityReplace (trim m x) k i := by
-  rcases ExtOrd.cases x with rfl | rfl | ⟨a, rfl⟩
+  rcases x.cases with rfl | rfl | ⟨a, rfl⟩
   · rfl
   · rfl
-  · by_cases ha : finitePart a < k
-    · rw [extVisibilityReplace_of_finitePart_lt ha, trim_ofOrd,
-        finitePart_limitPart_add_nat, limitPart_limitPart_add_nat,
-        min_eq_left (hi.trans hk), trim_ofOrd,
-        extVisibilityReplace_of_finitePart_lt (by
-          rw [finitePart_limitPart_add_nat]; exact (min_le_left _ _).trans_lt ha),
-        limitPart_limitPart_add_nat]
-    · rw [extVisibilityReplace_of_le_finitePart (not_lt.mp ha), trim_ofOrd,
-        extVisibilityReplace_of_le_finitePart (by
-          rw [finitePart_limitPart_add_nat]; exact le_min (not_lt.mp ha) hk)]
+  grind [extVisibilityReplace_of_finitePart_lt, trim_ofOrd, finitePart_limitPart_add_nat, limitPart_limitPart_add_nat, extVisibilityReplace_of_le_finitePart]
 
 /-- The weak data needed before repairing the higher-grade bottom guard. -/
-structure BoundedMap (m : ℕ) (f : ExtOrd → ExtOrd) : Prop where
+structure BoundedMap (m) (f : ExtOrd → ExtOrd) : Prop where
   bot : f ⊥ = ⊥
   mono : Monotone f
   comm : ∀ x k i, k ≤ m → i ≤ k →
@@ -89,19 +75,15 @@ variable {m : ℕ} {f : ExtOrd → ExtOrd} (hf : BoundedMap m f)
 include hf
 
 /-- If the repaired map kills one point of a block, it kills the entire block. -/
-theorem trim_bot_block {a b : Ordinal.{0}} (hab : limitPart a = limitPart b)
+theorem trim_bot_block {a b} (hab : limitPart a = limitPart b)
     (ha : f (trim m (ofOrd a)) = ⊥) : f (trim m (ofOrd b)) = ⊥ := by
-  have hfloor : f (ofOrd (limitPart a)) = ⊥ := by
+  by_cases m = 0
+  · simp_all
+  rw [← show extVisibilityReplace (ofOrd (limitPart a)) m (min (finitePart b) m) =
+      trim m _ by
+    grind [extVisibilityReplace_of_finitePart_lt, finitePart_limitPart, limitPart_idem, trim_ofOrd], hf.comm _ _ _ le_rfl (by omega), show f _ = ⊥ by
     apply le_bot_iff.mp
-    exact (hf.mono (ofOrd_le_ofOrd.mpr le_self_add)).trans_eq ha
-  by_cases hm : m = 0
-  · simpa [trim_ofOrd, hm, ← hab] using hfloor
-  have he : extVisibilityReplace (ofOrd (limitPart a)) m (min (finitePart b) m) =
-      trim m (ofOrd b) := by
-    rw [extVisibilityReplace_of_finitePart_lt (by
-      rw [finitePart_limitPart]; exact Nat.pos_of_ne_zero hm), limitPart_idem,
-      trim_ofOrd, hab]
-  rw [← he, hf.comm _ _ _ le_rfl (min_le_right _ _), hfloor,
+    exact (hf.mono (ofOrd_le_ofOrd.mpr le_self_add)).trans_eq ha,
     extVisibilityReplace_bot]
 
 /-- The repaired function is a full faithful witness at every threshold. -/
@@ -112,67 +94,64 @@ theorem witness : Witness (gTop m) (f ∘ trim m) where
   mono := hf.mono.comp (trim_mono m)
   clause5 := by
     intro x k hact i hi
-    change f (trim m (extVisibilityReplace x k i)) =
-      extVisibilityReplace (f (trim m x)) k i
+    change f _ =
+      extVisibilityReplace (f _) k i
     by_cases hk : k ≤ m
     · rw [trim_evr m x hk hi, hf.comm _ _ _ hk hi]
-    · have hz : f (trim m x) = ⊥ := by
-        simpa only [Function.comp_apply, gTop_of_gt (not_le.mp hk), le_bot_iff] using hact
-      rw [hz, extVisibilityReplace_bot]
-      rcases ExtOrd.cases x with rfl | rfl | ⟨a, rfl⟩
-      · exact hf.bot
-      · exact hz
-      · rw [extVisibilityReplace_ofOrd]
-        apply hf.trim_bot_block _ hz
-        unfold visibilityReplace
-        split_ifs
-        · exact (limitPart_limitPart_add_nat _ _).symm
-        · rfl
+    have hz : f (trim m x) = ⊥ := by
+      grind [gTop_of_gt]
+    rw [hz, extVisibilityReplace_bot]
+    rcases x.cases with rfl | rfl | ⟨a, rfl⟩
+    · assumption
+    · assumption
+    apply hf.trim_bot_block _ hz
+    unfold visibilityReplace
+    split_ifs
+    · exact (limitPart_limitPart_add_nat ..).symm
+    rfl
 
 end BoundedMap
 
 /-- Only the low source offsets are used; literal top is also harmless. -/
 def Short (m : ℕ) (x : ExtOrd) : Prop :=
-  x = ⊥ ∨ x = ⊤ ∨ ∃ a : Ordinal.{0}, x = ofOrd a ∧ finitePart a ≤ m
+  x = ⊥ ∨ x = ⊤ ∨ ∃ a , x = ofOrd a ∧ finitePart a ≤ m
 
-theorem trim_of_short {m : ℕ} {x : ExtOrd} (hx : Short m x) : trim m x = x := by
+theorem trim_of_short {m x} (hx : Short m x) : trim m x = x := by
   rcases hx with rfl | rfl | ⟨a, rfl, ha⟩
   · rfl
   · rfl
-  · exact trim_eq ha
+  exact trim_eq ha
 
 /-- The function composite has bounded commutation, even without bottom reflection. -/
-theorem bounded_comp {m K : ℕ} {σ ν : ExtOrd → ExtOrd}
+theorem bounded_comp {m K σ ν}
     (hσ : Witness (gTop m) σ) (hν : Witness (gTop K) ν) (hmK : m ≤ K) :
     BoundedMap m (ν ∘ σ) where
-  bot := by simp only [Function.comp_apply, hσ.bot, hν.bot]
+  bot := by simp [Function.comp_apply, hσ.bot, hν.bot]
   mono := hν.mono.comp hσ.mono
   comm := by
     intro x k i hk hi
-    simp only [Function.comp_apply]
-    rw [hσ.clause5 x k (by rw [gTop_of_le hk]; exact le_top) i hi,
-      hν.clause5 (σ x) k (by rw [gTop_of_le (hk.trans hmK)]; exact le_top) i hi]
+    simp_all
+    rw [hσ.clause5 x k (by simp_all [gTop_of_le]) i hi,
+      hν.clause5 _ k (by grind [gTop_of_le, le_top]) i hi]
 
 /-- Repair the composite off the row. Every grade-short source is unchanged. -/
-theorem comp_read {m K : ℕ} {σ ν : ExtOrd → ExtOrd}
+theorem comp_read {m K σ ν}
     (hσ : Witness (gTop m) σ) (hν : Witness (gTop K) ν) (hmK : m ≤ K) :
     ∃ τ : ExtOrd → ExtOrd, Witness (gTop m) τ ∧
       ∀ x, Short m x → τ x = ν (σ x) := by
-  refine ⟨(ν ∘ σ) ∘ trim m, (bounded_comp hσ hν hmK).witness, ?_⟩
-  intro x hx
-  simp only [Function.comp_apply, trim_of_short hx]
+  refine ⟨ν ∘ σ ∘ trim m, (bounded_comp hσ hν hmK).witness, ?_⟩
+  grind [trim_of_short]
 
 /-- A source-short controller locality survives any normalized outer shifter of
 at least its grade. The witness is repaired, not the semantic source row. -/
 theorem map_capped_locality
-    {X : Type*} {grade : X → ℕ} {E p : X → ExtOrd} {c : X}
-    {K : ℕ} {ν : ExtOrd → ExtOrd}
+    {X grade} {E p : X → ExtOrd} {c K ν}
     (hmax : ∀ d, grade d ≤ grade c) (hcK : grade c ≤ K)
     (hshort : ∀ d, Short (grade c) (E d))
     (hvis : SelfVis (grade c) (p c))
-    (hloc : TransformsTo grade E (fun d => min (p d) (p c)))
+    (hloc : TransformsTo grade E fun d => min (p d) (p c))
     (hν : Witness (gTop K) ν) :
-    TransformsTo grade E (fun d => min (ν (p d)) (ν (p c))) := by
+    TransformsTo grade E fun d => min (ν (p d)) (ν (p c)) := by
   obtain ⟨σ, hσ, _, hread⟩ := exists_bounded_exact_capped_witness hmax hvis hloc
   obtain ⟨τ, hτ, hτread⟩ := comp_read hσ hν hcK
   apply hτ.transformsTo

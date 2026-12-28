@@ -216,14 +216,6 @@ theorem mem_visibleCells {d : Cell D} :
 def pullCell (d : Cell D) : Finset (Fin m) × ℕ :=
   (Finset.univ.filter (fun i => f i ∈ D.scope d), D.grade d)
 
-/-- The pulled-back graded index depends only on the graded index of the cell. -/
-theorem pullCell_congr {a b : Cell D} (h : D.cell a = D.cell b) :
-    D.pullCell f a = D.pullCell f b := by
-  have hs : D.scope a = D.scope b := congrArg Prod.fst h
-  have hg : D.grade a = D.grade b := congrArg Prod.snd h
-  unfold pullCell
-  rw [hs, hg]
-
 /-- The pulled-back scope maps back onto the original scope when the latter is visible. -/
 theorem image_pullCell_fst {d : Cell D} (hd : D.scope d ⊆ Finset.univ.image f) :
     (D.pullCell f d).1.image f = D.scope d := by
@@ -337,10 +329,6 @@ noncomputable def belowMap (Sig : Cell (D.restrictFace f hr)) :
     (D.restrictFace f hr).below ((D.restrictFace f hr).cell Sig) →
       D.below (D.cell (toCell D f hr Sig)) :=
   fun d => ⟨toCell D f hr d.1, gradedLe_of_restrictFace D f hr d.2⟩
-
-@[simp] theorem belowMap_val (Sig : Cell (D.restrictFace f hr))
-    (d : (D.restrictFace f hr).below ((D.restrictFace f hr).cell Sig)) :
-    (belowMap D f hr Sig d).1 = toCell D f hr d.1 := rfl
 
 /-! The canonical enumeration is determined by its range: any strictly monotone `e : Fin k → Cell D`
 whose range is exactly the visible cells is `toCell` up to `Fin.cast`.  This is the one fact

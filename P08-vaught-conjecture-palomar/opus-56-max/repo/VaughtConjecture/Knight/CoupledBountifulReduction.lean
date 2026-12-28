@@ -5,7 +5,19 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.TwoContextCoupled
+public import VaughtConjecture.Knight.CappedCore
+public import VaughtConjecture.Knight.CountedRecoding
+public import VaughtConjecture.Knight.FullScopeBountiful
+public import VaughtConjecture.Knight.Domain
+public import VaughtConjecture.Knight.OnePointSuccessor
+public import Mathlib.Tactic.DeriveFintype
+public import VaughtConjecture.Knight.PartialSections
+public import VaughtConjecture.Knight.PullbackSemantics
+public import VaughtConjecture.Knight.RowCorrectness
+public import VaughtConjecture.Knight.RowReadback
+public import VaughtConjecture.Knight.WitnessSplice
+public import VaughtConjecture.Knight.Type
+public import VaughtConjecture.Knight.WitnessAlgebra
 
 /-! # Bountifulness of the coupled semantics, reduced by scope
 
@@ -52,19 +64,7 @@ namespace VaughtConjecture.Knight
 open AmalgamationPlan Transform Value ExtOrd
 open CellScheme.restrictFace (toCell belowMap pushGraded)
 
-attribute [local instance] decEqRow1 decEqCore2 decEqCappedCore3
-
-section Reduction
-
-end Reduction
-
 /-! ## The smallest scope-changing case: grade one -/
-
-section GradeOne
-
-variable {q : D₂.below (Finset.univ, 1) → ExtOrd}
-
-end GradeOne
 
 /-! ## A step witness at a limit cutoff -/
 

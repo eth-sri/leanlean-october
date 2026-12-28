@@ -29,8 +29,7 @@ variable {D : Type*} [Preorder D] [Nonempty D] [IsDirectedOrder D]
 theorem eventually_eq_of_bddAbove (hf : Monotone f) (hb : BddAbove (Set.range f)) :
     ∃ i : D, ∀ᶠ j in atTop, f j = f i := by
   obtain ⟨i, hi⟩ := Nat.sSup_mem (Set.range_nonempty f) hb
-  refine ⟨i, eventually_atTop.mpr ⟨i, fun j hij => ?_⟩⟩
-  exact le_antisymm ((le_csSup hb ⟨j, rfl⟩).trans_eq hi.symm) (hf hij)
+  exact ⟨i, eventually_atTop.mpr ⟨i, fun j hij => le_antisymm ((le_csSup hb (by simp)).trans_eq hi.symm) (hf hij)⟩⟩
 
 /-- The bounded/unbounded dichotomy for monotone natural-valued observations. -/
 theorem eventually_constant_or_tendsto (hf : Monotone f) :
@@ -38,19 +37,10 @@ theorem eventually_constant_or_tendsto (hf : Monotone f) :
   by_cases hb : BddAbove (Set.range f)
   · obtain ⟨i, hi⟩ := eventually_eq_of_bddAbove hf hb
     exact Or.inl ⟨f i, hi⟩
-  · right
-    apply hf.tendsto_atTop_atTop_iff.mpr
-    intro k
-    by_contra h
-    push Not at h
-    exact hb ⟨k, by rintro _ ⟨i, rfl⟩; exact (h i).le⟩
-
-/-- Finitely many eventual requirements hold on a common tail above any chosen base. -/
-theorem synchronize {ι : Type*} [Finite ι] (P : ι → D → Prop)
-    (hP : ∀ i, ∀ᶠ d in atTop, P i d) (base : D) :
-    ∃ d, base ≤ d ∧ ∀ e, d ≤ e → ∀ i, P i e := by
-  obtain ⟨d, hd⟩ := eventually_atTop.mp (Filter.eventually_all.mpr hP)
-  obtain ⟨e, hbe, hde⟩ := exists_ge_ge base d
-  exact ⟨e, hbe, fun e' he' => hd e' (hde.trans he')⟩
+  right
+  apply hf.tendsto_atTop_atTop_iff.mpr
+  intro k
+  by_contra
+  exact hb ⟨k, by rintro _ ⟨i, rfl⟩; grind⟩
 
 end VaughtConjecture.DirectedNat

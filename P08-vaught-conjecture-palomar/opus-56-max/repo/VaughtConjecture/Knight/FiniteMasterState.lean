@@ -36,7 +36,7 @@ variable {β : LimitStage} {M : Type w}
 /-- The fair run's state: a partial state, its single master (tuple and evaluated type),
 and the master discipline.  Construction-private bookkeeping — no receipt, failure
 certificate, Karp trace, or source link. -/
-structure RunState (β : LimitStage) (M : Type w) where
+structure RunState (β) (M : Type w) where
   /-- The partial realization. -/
   A : KnightRealization β M
   /-- It is a partial state. -/
@@ -69,7 +69,7 @@ theorem RunState.master_extends {st st' : RunState β M} (h : Extends st.A st'.A
   apply (st.master.extends_iff st'.master).mpr
   intro n t p hp
   rw [RunState.chart_eq] at hp ⊢
-  exact h t p hp
+  aesop
 
 theorem RunState.extends_of_master {st st' : RunState β M} (h : st.master ≤ st'.master) :
     Extends st.A st'.A := by
@@ -83,9 +83,9 @@ noncomputable def RunState.ofMaster (s : FiniteMaster knightTower β M) : RunSta
   A := s.chart
   hA := ⟨s.consistent, by
     apply (Set.finite_range s.tuple).subset
-    exact usedPoints_subset_of_masteredBy (fun {n} t ht => by
+    exact usedPoints_subset_of_masteredBy fun {n} t ht => by
       obtain ⟨p, hp⟩ := Option.isSome_iff_exists.mp ht
-      exact s.supported_of_eval hp)⟩
+      exact s.supported_of_eval hp⟩
   N := s.n
   tup := s.tuple
   P := s.type
@@ -99,8 +99,7 @@ noncomputable def RunState.ofMaster (s : FiniteMaster knightTower β M) : RunSta
 
 /-- The first master event: an arbitrary arity-0 stage type at the empty tuple over the
 mute seed. -/
-noncomputable def initState (β : LimitStage) (M : Type w) : RunState β M := by
-  exact RunState.ofMaster
+noncomputable def initState (β) (M : Type w) : RunState β M := RunState.ofMaster
     ⟨0, Function.Embedding.ofIsEmpty, Classical.choice (StageType.nonempty β.2 0)⟩
 
 end FixedHeight

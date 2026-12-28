@@ -5,7 +5,17 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.ExpansionUniqueness
+public import VaughtConjecture.Knight.BlockSuccessor
+public import VaughtConjecture.Knight.Terminal
+public import VaughtConjecture.Knight.Directedness
+public import VaughtConjecture.Knight.FiniteOffset
+public import VaughtConjecture.Knight.NormalForm
+public import VaughtConjecture.Knight.Value
+public import VaughtConjecture.Knight.Type
+public import VaughtConjecture.Knight.Reduction
+public import VaughtConjecture.Knight.ReductModel
+public import VaughtConjecture.Knight.BlockStages
+public import VaughtConjecture.Knight.Rank
 
 /-! # Expansion injectivity: limit uniqueness and transfinite injectivity
 
@@ -34,11 +44,11 @@ theorem isNormal_blockLevel : Order.IsNormal blockLevel :=
   (Ordinal.isNormal_add_right Ordinal.omega0).comp
     (Ordinal.isNormal_mul_right Ordinal.omega0_pos)
 
-theorem exists_lt_blockLevel_of_lt {l μ : Ordinal.{0}} (hl : Order.IsSuccLimit l)
+theorem exists_lt_blockLevel_of_lt {l μ} (hl : Order.IsSuccLimit l)
     (h : μ < blockLevel l) : ∃ ξ < l, μ < blockLevel ξ :=
   (isNormal_blockLevel.lt_iff_exists_lt hl).mp h
 
-theorem blockLevel_le_of_forall_lt {l b : Ordinal.{0}} (hl : Order.IsSuccLimit l)
+theorem blockLevel_le_of_forall_lt {l b} (hl : Order.IsSuccLimit l)
     (h : ∀ ξ < l, blockLevel ξ ≤ b) : blockLevel l ≤ b :=
   (isNormal_blockLevel.le_iff_forall_le hl).mpr h
 

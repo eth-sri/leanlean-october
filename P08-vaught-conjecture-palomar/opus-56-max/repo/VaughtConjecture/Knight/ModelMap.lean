@@ -42,33 +42,30 @@ namespace KnightRealization
 variable {α : LimitStage} {M : Type w} {N : Type w'} {n : ℕ}
 
 /-- If `y` avoids the pulled-back tuple `t ∘ e⁻¹`, then `e y` avoids `t`. -/
-theorem not_mem_range_trans_of_not_mem {e : M ≃ N} {t : Fin n ↪ N} {y : M}
-    (hy : y ∉ Set.range (t.trans e.symm.toEmbedding)) : e y ∉ Set.range t := by
-  rintro ⟨i, hi⟩
-  exact hy ⟨i, by simp [Function.Embedding.trans_apply, hi]⟩
+theorem not_mem_range_trans_of_not_mem {e : M ≃ N} {t : Fin n ↪ N} {y}
+    (hy : y ∉ Set.range (t.trans e.symm.toEmbedding)) : e y ∉ Set.range t := fun ⟨i, hi⟩ => hy ⟨i, by simp_all⟩
 
 /-- Concatenation commutes with pulling back along `e⁻¹`:
 `(t⌢(e y)) ∘ e⁻¹ = (t ∘ e⁻¹)⌢y`. -/
-theorem snoc_trans_symm (e : M ≃ N) (t : Fin n ↪ N) {y : M}
-    (hy : y ∉ Set.range (t.trans e.symm.toEmbedding)) :
-    (snoc t (e y) (not_mem_range_trans_of_not_mem hy)).trans e.symm.toEmbedding =
+theorem snoc_trans_symm (e : M ≃ N) (t : Fin n ↪ N) {y}
+    (hy) :
+    (snoc t _ (not_mem_range_trans_of_not_mem hy)).trans e.symm.toEmbedding =
       snoc (t.trans e.symm.toEmbedding) y hy := by
   ext i
   refine Fin.lastCases ?_ (fun j => ?_) i
-  · simp
-  · simp
+  all_goals simp
 
 /-- **Realized families push forward along a bijection of carriers**: if `R` realizes some
 member of `U` over the pulled-back tuple `t ∘ e⁻¹` as a coface of `p`, then `R.map e` realizes
 the same member over `t`.  The stage-type data (`q ∈ U`, `IsCoface p q`) is untouched: only
 the witnesses move, through `e`. -/
-theorem RealizesSome.map {R : KnightRealization α M} (e : M ≃ N) {t : Fin n ↪ N}
-    {p : S α.1 n} {U : Set (S α.1 (n + 1))}
+theorem RealizesSome.map {R : KnightRealization α M} (e : M ≃ N) {t}
+    {p : S α.1 n} {U}
     (h : R.RealizesSome (t.trans e.symm.toEmbedding) p U) :
     RealizesSome (R.map e) t p U := by
   obtain ⟨y, hy, q, hqU, hqc, hq⟩ := h
   refine ⟨e y, not_mem_range_trans_of_not_mem hy, q, hqU, hqc, ?_⟩
-  rw [Realization.map_eval, snoc_trans_symm e t hy, hq]
+  grind [Realization.map_eval, snoc_trans_symm]
 
 /-- **Modelhood transports along a bijection of carriers** (the missing lemma of the #73
 audit; the prerequisite of the #46 limit probe): the push-forward `R.map e` of a model is a
@@ -81,18 +78,9 @@ theorem IsModel.map {R : KnightRealization α M} (h : R.IsModel) (e : M ≃ N) :
     Realization.IsIso.isExactParentConsistent (Realization.isIso_map e R) h.consistent
   covering :=
     Realization.IsIso.isInitialSegmentCovering (Realization.isIso_map e R) h.covering
-  genSat t p hp D hD := by
-    rw [Realization.map_eval] at hp
-    exact (h.genSat _ p hp D hD).map e
-  bottomPattern t p hp D hD q' hq' hext := by
-    rw [Realization.map_eval] at hp
-    exact (h.bottomPattern _ p hp D hD q' hq' hext).map e
-  uniformity t p hp γ hγ hγα := by
-    rw [Realization.map_eval] at hp
-    exact (h.uniformity _ p hp γ hγ hγα).map e
-  highGradeDominance t p hp γ hγα := by
-    rw [Realization.map_eval] at hp
-    exact (h.highGradeDominance _ p hp γ hγα).map e
+  genSat t p hp D hD := (h.genSat _ p hp D hD).map e
+  uniformity t p hp γ hγ hγα := (h.uniformity _ p hp γ hγ hγα).map e
+  highGradeDominance t p hp γ hγα := (h.highGradeDominance _ p hp γ hγα).map e
 
 end KnightRealization
 

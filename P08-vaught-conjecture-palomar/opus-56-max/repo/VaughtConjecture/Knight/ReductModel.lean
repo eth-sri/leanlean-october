@@ -65,56 +65,6 @@ open Value ExtOrd TypeTower
 
 /-! ### Ordinal and label preliminaries -/
 
-/-- The finite part of a natural number is itself. -/
-theorem finitePart_natCast (k : ℕ) : finitePart (k : Ordinal.{0}) = k := by
-  have h := finitePart_limitPart_add_nat 0 k
-  rwa [limitPart, Ordinal.zero_div, mul_zero, zero_add] at h
-
-/-- The label `n + 1` is self-visible at the threshold `n + 1` (`γ = γ ⊔⁺_{n+1} (n+1)`, Lemma
-2.2.4: its finite part is `n + 1`). -/
-theorem extVisibilityReplace_natCast_succ_self (n : ℕ) :
-    extVisibilityReplace (ofOrd (n + 1 : ℕ)) (n + 1) (n + 1) = ofOrd (n + 1 : ℕ) := by
-  rw [extVisibilityReplace_self_iff]
-  exact Or.inr (Or.inr ⟨_, rfl, (finitePart_natCast (n + 1)).symm.le⟩)
-
-/-- Capping at a label `γ ≠ ⊥` preserves and reflects `⊥`. -/
-theorem min_eq_bot_iff_of_ne_bot {x γ : ExtOrd} (hγ : γ ≠ ⊥) : min x γ = ⊥ ↔ x = ⊥ := by
-  rw [min_eq_bot]
-  exact or_iff_left hγ
-
-namespace StageType
-
-variable {α : Ordinal.{0}} {n : ℕ}
-
-/-- **The `−∞`-pattern transfers across truncation of the face.**  For `p : S β n` (any stage
-`β`), `D` an extension domain of `dom p`, a limit `α`, and `q'` respecting `D.rows` and
-extending the **truncated** `p` (`q' ∘ cellOf = truncExt α ∘ p.label`), there is `q''`
-respecting `D.rows`, extending the **untruncated** `p`, with the same `⊥`-pattern as `q'` on
-every cell of `D`.  This is `exists_respects_extends_capped` at the positive cutoff
-`γ = n + 1`: the capped-agreement premise holds since `n + 1 < ω ≤ α` (on a face cell either
-truncation is the identity, or both sides cap to `γ`), and `q'' ∧ γ = q' ∧ γ` with `γ > ⊥`
-preserves and reflects `⊥`. -/
-theorem exists_respects_extends_of_truncated {β : Ordinal.{0}} (hα : Order.IsSuccLimit α)
-    {p : S β n} {D : SemScheme (n + 1)} (hD : ExtendsDomain p D)
-    {q' : Cell D.scheme → ExtOrd} (hq' : RespectsSemantics D.rows q')
-    (hext : ∀ d, q' (hD.cellOf d) = truncExt α (p.label d)) :
-    ∃ q'' : Cell D.scheme → ExtOrd, RespectsSemantics D.rows q'' ∧
-      (∀ d, q'' d = ⊥ ↔ q' d = ⊥) ∧ ∀ d, q'' (hD.cellOf d) = p.label d := by
-  have hγα : ofOrd (n + 1 : ℕ) ≤ ofOrd α :=
-    ofOrd_le_ofOrd.mpr
-      ((Ordinal.natCast_lt_omega0 _).le.trans (Ordinal.omega0_le_of_isSuccLimit hα))
-  have hne : ofOrd (n + 1 : ℕ) ≠ ⊥ := ofOrd_ne_bot _
-  obtain ⟨q'', hq'', hcap, hext''⟩ := exists_respects_extends_capped hD hq'
-    (extVisibilityReplace_natCast_succ_self n) (fun d => by
-      rw [hext d]
-      rcases le_or_gt (ofOrd α) (p.label d) with h | h
-      · rw [truncExt_eq_top_of_ge h, min_eq_right le_top, min_eq_right (hγα.trans h)]
-      · rw [truncExt_id_of_lt h])
-  refine ⟨q'', hq'', fun d => ?_, hext''⟩
-  rw [← min_eq_bot_iff_of_ne_bot (x := q'' d) hne, hcap d, min_eq_bot_iff_of_ne_bot hne]
-
-end StageType
-
 /-! ### Reducts of realizations: labels and realized families -/
 
 namespace KnightRealization
@@ -187,72 +137,12 @@ theorem IsModel.reduct_highGradeDominance (hR : R.IsModel) (h : α ≤ β) :
   rintro q ⟨Sig, hg, hl⟩
   exact ⟨Sig, hg, hl.trans_le (truncExt_le_self _ _)⟩
 
-/-- **(4)(a)(ii) the prescribed `−∞`-pattern is preserved by reduction** (the clause flagged at
-risk in #101): the α-level pattern source `q'` extends the truncated `p`; by bountifulness at
-the cutoff `n + 1` (`StageType.exists_respects_extends_of_truncated`) there is a β-level
-source `q''` extending `p` with the same `⊥`-pattern, and the β-level witness reduces to one
-with the pattern of `q'`, since `truncExt α` preserves and reflects `⊥`. -/
-theorem IsModel.reduct_bottomPattern (hR : R.IsModel) (h : α ≤ β) :
-    ∀ {n : ℕ} (t : Fin n ↪ M) (p : S α.1 n), (R.reduct h).eval t = some p →
-      ∀ (D : SemScheme (n + 1)) (hD : ExtendsDomain p D) (q' : Cell D.scheme → ExtOrd),
-        RespectsSemantics D.rows q' → (∀ d, q' (hD.cellOf d) = p.label d) →
-        RealizesSome (R.reduct h) t p (BottomPatternFamily D q') := by
-  intro n t p' hp' D hD q' hq' hext
-  obtain ⟨p, hp, rfl⟩ := eval_reduct_eq_some h hp'
-  have hD' : ExtendsDomain p D := ⟨hD.visible, hD.restrict⟩
-  obtain ⟨q'', hq'', hpat, hext''⟩ :=
-    StageType.exists_respects_extends_of_truncated α.2 hD' hq' fun d => hext d
-  refine (hR.bottomPattern t p hp D hD' q'' hq'' hext'').reduct h ?_
-  rintro q ⟨hqD, hq⟩
-  refine ⟨hqD, fun Θ => ?_⟩
-  change truncExt α.1 (q.label (SemScheme.castCell hqD.symm Θ.1)) = ⊥ ↔ q' Θ.1 = ⊥
-  rw [truncExt_eq_bot_iff, hq Θ, hpat]
-
-/-! ### The partial predicate and the full theorem -/
-
-variable (R) in
-/-- **A model except for the `−∞`-pattern clause**: Def. 3.2.1 with clause (4)(a)(ii)
-omitted.  This is what reduction preserves **without** appealing to the semantics of the
-request domains (clauses (2), (3), (4)(a)(i), (b), (c) transfer by label arithmetic alone);
-(4)(a)(ii) transfers too (`IsModel.reduct_bottomPattern`), but through bountifulness. -/
-structure IsModelExceptBottomPattern : Prop where
-  /-- The domain `M` is nonempty. -/
-  nonempty : Nonempty M
-  /-- Clause (2), consistency. -/
-  consistent : R.IsExactParentConsistent
-  /-- Clause (3), covering. -/
-  covering : R.IsInitialSegmentCovering
-  /-- Clause (4)(a)(i), generalised saturation. -/
-  genSat : ∀ {n : ℕ} (t : Fin n ↪ M) (p : S β.1 n), R.eval t = some p →
-    ∀ D : SemScheme (n + 1), ExtendsDomain p D → R.RealizesSome t p (GenSatFamily D)
-  /-- Clause (4)(b), uniformity. -/
-  uniformity : ∀ {n : ℕ} (t : Fin n ↪ M) (p : S β.1 n), R.eval t = some p →
-    ∀ γ : Ordinal.{0}, IsNonSuccessor γ → γ < β.1 → R.RealizesSome t p (UniformityFamily γ)
-  /-- Clause (4)(c), high-grade dominance. -/
-  highGradeDominance : ∀ {n : ℕ} (t : Fin n ↪ M) (p : S β.1 n), R.eval t = some p →
-    ∀ γ : Ordinal.{0}, γ < β.1 → R.RealizesSome t p (HighGradeDominanceFamily γ)
-
-/-- The partial predicate together with the `−∞`-pattern clause is modelhood. -/
-theorem IsModelExceptBottomPattern.isModel (hR : R.IsModelExceptBottomPattern)
-    (hb : ∀ {n : ℕ} (t : Fin n ↪ M) (p : S β.1 n), R.eval t = some p →
-      ∀ (D : SemScheme (n + 1)) (hD : ExtendsDomain p D) (q' : Cell D.scheme → ExtOrd),
-        RespectsSemantics D.rows q' → (∀ d, q' (hD.cellOf d) = p.label d) →
-        R.RealizesSome t p (BottomPatternFamily D q')) : R.IsModel :=
-  ⟨hR.nonempty, hR.consistent, hR.covering, hR.genSat, hb, hR.uniformity,
-    hR.highGradeDominance⟩
-
-/-- **Reduction preserves every clause but (4)(a)(ii) by label arithmetic alone**: the reduct of
-a model at `β` to a limit stage `α ≤ β` is a model except for the `−∞`-pattern clause. -/
-theorem IsModel.reduct_exceptBottomPattern (hR : R.IsModel) (h : α ≤ β) :
-    IsModelExceptBottomPattern (R.reduct h) :=
-  ⟨hR.nonempty, hR.consistent_reduct h, hR.covering_reduct h, hR.reduct_genSat h,
-    hR.reduct_uniformity h, hR.reduct_highGradeDominance h⟩
-
 /-- **The reduct of a model is a model** (the reduction half of Knight's §5.1, for arbitrary
 models at arbitrary limit stages `α ≤ β`): every clause of Def. 3.2.1 is preserved by strict
 vertical reduction. -/
 theorem IsModel.reduct (hR : R.IsModel) (h : α ≤ β) : IsModel (R.reduct h) :=
-  (hR.reduct_exceptBottomPattern h).isModel (hR.reduct_bottomPattern h)
+  ⟨hR.nonempty, hR.consistent_reduct h, hR.covering_reduct h, hR.reduct_genSat h,
+    hR.reduct_uniformity h, hR.reduct_highGradeDominance h⟩
 
 end KnightRealization
 

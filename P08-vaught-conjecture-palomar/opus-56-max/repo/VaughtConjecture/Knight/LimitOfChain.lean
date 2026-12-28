@@ -76,16 +76,11 @@ def castLE (h : α ≤ β) (t : S α n) : S β n where
   label_bound d := (t.label_bound d).imp (fun hlt => hlt.trans_le (ofOrd_le_ofOrd.mpr h)) id
   respects := t.respects
 
-@[simp] theorem castLE_scheme (h : α ≤ β) (t : S α n) : (castLE h t).scheme = t.scheme := rfl
-
-@[simp] theorem castLE_label (h : α ≤ β) (t : S α n) (d : Cell t.scheme.scheme) :
-    (castLE h t).label d = t.label d := rfl
-
 /-- **Reduction undoes stage weakening**: reducing the lift of `t : S α n` to any intermediate
 limit stage `β` with `α ≤ β ≤ γ` is again the lift of `t` — the labels are already strictly
 bounded at `α` (`truncExt_id_of_bound`).  At `β = α` this is a one-sided inverse:
 `reduceType ∘ castLE = id`. -/
-theorem reduceType_castLE (hβ : Order.IsSuccLimit β) (hαβ : α ≤ β) (hαγ : α ≤ γ)
+theorem reduceType_castLE (hβ hαβ hαγ)
     (hβγ : β ≤ γ) (t : S α n) :
     reduceType hβ hβγ (castLE hαγ t) = castLE hαβ t :=
   StageType.ext rfl (heq_of_eq (funext fun d =>
@@ -102,22 +97,19 @@ variable {α : Ordinal.{0}} {n : ℕ}
 
 /-- Reading a stage-type equality at one cell (the pointwise inverse of
 `ext_of_scheme_label`). -/
-theorem label_congr {t₁ t₂ : S α n} (h : t₁ = t₂) (d : Cell t₁.scheme.scheme) :
+theorem label_congr {t₁ t₂ : S α n} (h : t₁ = t₂) (d) :
     t₁.label d = t₂.label (SemScheme.castCell (congrArg StageType.scheme h) d) := by
-  subst h; rfl
+  aesop
 
 /-- `HEq`-free extensionality: two stage types are equal when their schemes are equal and
 their labels agree across the cell transport. -/
-theorem ext_of_scheme_label {t₁ t₂ : S α n} (hs : t₁.scheme = t₂.scheme)
+theorem ext_of_scheme_label {t₁ t₂ : S α n} (hs)
     (hl : ∀ d : Cell t₁.scheme.scheme, t₁.label d = t₂.label (SemScheme.castCell hs d)) :
     t₁ = t₂ := by
-  obtain ⟨X₁, l₁, b₁, r₁⟩ := t₁
-  obtain ⟨X₂, l₂, b₂, r₂⟩ := t₂
-  revert hl
+  obtain ⟨X₁⟩ := t₁
+  obtain ⟨X₂⟩ := t₂
   change X₁ = X₂ at hs
-  subst hs
-  intro hl
-  exact StageType.ext rfl (heq_of_eq (funext fun d => hl d))
+  aesop
 
 end StageType
 
@@ -128,7 +120,7 @@ namespace ExtOrd
 /-- **Coherence of a label chain** along the stage sequence `c` under strict truncation
 (Def. 3.1.2 at a single cell): every entry is the truncation of every later entry. -/
 def IsTruncChain (c : ℕ → Ordinal.{0}) (v : ℕ → ExtOrd) : Prop :=
-  ∀ ⦃i j : ℕ⦄, i ≤ j → v i = truncExt (c i) (v j)
+  ∀ ⦃i j ⦄, i ≤ j → v i = truncExt (c i) (v j)
 
 variable {c : ℕ → Ordinal.{0}} {v : ℕ → ExtOrd}
 
@@ -180,7 +172,7 @@ namespace StageType
 variable {n : ℕ} {c : ℕ → LimitStage}
 
 /-- A monotone sequence of limit stages, read at the underlying ordinals. -/
-theorem stage_le (hc : Monotone c) {i j : ℕ} (h : i ≤ j) : (c i).1 ≤ (c j).1 := hc h
+theorem stage_le (hc : Monotone c) {i j} (h : i ≤ j) : (c i).1 ≤ (c j).1 := hc h
 
 variable {p : ∀ i, S (c i).1 n} {hc : Monotone c}
 
@@ -188,48 +180,44 @@ variable {p : ∀ i, S (c i).1 n} {hc : Monotone c}
 stages `c`: every entry is the vertical reduction of every later entry (Knight's
 `S^{ι_{α,β}}`-compatibility, Def. 5.1.1 shape). -/
 def IsReduceChain (hc : Monotone c) (p : ∀ i, S (c i).1 n) : Prop :=
-  ∀ ⦃i j : ℕ⦄ (h : i ≤ j), reduceType (c i).2 (stage_le hc h) (p j) = p i
+  ∀ ⦃i j ⦄ (h ), reduceType (by grind) (stage_le hc h) (p j) = p i
 
 /-- Reduction fixes schemes, so the schemes of a coherent chain are all equal. -/
-theorem IsReduceChain.scheme_eq (hp : IsReduceChain hc p) {i j : ℕ} (h : i ≤ j) :
+theorem IsReduceChain.scheme_eq (hp : IsReduceChain hc p) {i j} (h : i ≤ j) :
     (p j).scheme = (p i).scheme :=
   congrArg StageType.scheme (hp h)
 
 /-- A cell of the base entry, transported to stage `i` of the chain. -/
-noncomputable def IsReduceChain.cell (hp : IsReduceChain hc p) (i : ℕ)
+noncomputable def IsReduceChain.cell (hp : IsReduceChain hc p) (i)
     (d : Cell (p 0).scheme.scheme) : Cell (p i).scheme.scheme :=
-  SemScheme.castCell (hp.scheme_eq (Nat.zero_le i)).symm d
+  SemScheme.castCell (hp.scheme_eq i.zero_le).symm d
 
 /-- The label chain of one transported cell is a coherent label chain. -/
-theorem IsReduceChain.isTruncChain (hp : IsReduceChain hc p) (d : Cell (p 0).scheme.scheme) :
-    ExtOrd.IsTruncChain (fun i => (c i).1) (fun i => (p i).label (hp.cell i d)) := by
-  intro i j hij
-  exact (label_congr (hp hij) (hp.cell j d)).symm
+theorem IsReduceChain.isTruncChain (hp : IsReduceChain hc p) (d) :
+    ExtOrd.IsTruncChain (fun i => (c i).1) fun i => (p i).label (hp.cell i d) := fun i j hij => (label_congr (hp hij) (hp.cell j d)).symm
 
 open Classical in
 /-- A stage index past which every cell's label chain has stabilised: for each of the finitely
 many cells, an index witnessing a non-`⊤` value if there is one (the chain is constant from
 there on), joined over the cells. -/
 noncomputable def IsReduceChain.stabIndex (hp : IsReduceChain hc p) : ℕ :=
-  Finset.univ.sup fun d : Cell (p 0).scheme.scheme =>
+  Finset.univ.sup fun d : Cell _ =>
     if h : ∃ i, (p i).label (hp.cell i d) ≠ ⊤ then h.choose else 0
 
 /-- Past `stabIndex`, every cell's label agrees with its value at `stabIndex`. -/
-theorem IsReduceChain.label_stab (hp : IsReduceChain hc p) (d : Cell (p 0).scheme.scheme)
-    {j : ℕ} (hj : hp.stabIndex ≤ j) :
+theorem IsReduceChain.label_stab (hp : IsReduceChain hc p) (d)
+    {j} (hj : hp.stabIndex ≤ j) :
     (p j).label (hp.cell j d) = (p hp.stabIndex).label (hp.cell hp.stabIndex d) := by
   classical
   have hvc := hp.isTruncChain d
   by_cases hex : ∃ i, (p i).label (hp.cell i d) ≠ ⊤
   · have hle : hex.choose ≤ hp.stabIndex := by
-      refine le_trans ?_ (Finset.le_sup (f := fun d : Cell (p 0).scheme.scheme =>
-        if h : ∃ i, (p i).label (hp.cell i d) ≠ ⊤ then h.choose else 0) (Finset.mem_univ d))
-      rw [dite_eq_left hex]
+      refine le_trans ?_ (Finset.le_sup (Finset.mem_univ d))
+      grind
     have h1 := hvc.eq_of_ne_top hle hex.choose_spec
     have h2 := hvc.eq_of_ne_top (hle.trans hj) hex.choose_spec
-    exact h2.trans h1.symm
-  · push Not at hex
-    rw [hex j, hex hp.stabIndex]
+    grind
+  grind
 
 /-- **Finite-stage stabilization**: past `stabIndex`, the chain is literally constant modulo
 stage weakening. -/
@@ -244,58 +232,25 @@ stabilized entry, stage-weakened to `δ`.  Its scheme, labels and — decisively
 `RespectsSemantics` proof are **literally** those of the sufficiently high stage
 `p stabIndex` (`limitOfChain_scheme`, `limitOfChain_label` are `rfl`): respect is inherited
 by finite-stage stabilization, and the #46 stop condition does not fire. -/
-noncomputable def limitOfChain (hp : IsReduceChain hc p) (δ : LimitStage)
+noncomputable def limitOfChain (hp : IsReduceChain hc p) (δ)
     (hδ : ∀ i, c i ≤ δ) : S δ.1 n :=
   castLE (hδ hp.stabIndex) (p hp.stabIndex)
 
-theorem limitOfChain_def (hp : IsReduceChain hc p) (δ : LimitStage) (hδ : ∀ i, c i ≤ δ) :
+theorem limitOfChain_def (hp : IsReduceChain hc p) (δ hδ) :
     limitOfChain hp δ hδ = castLE (hδ hp.stabIndex) (p hp.stabIndex) := rfl
-
-@[simp] theorem limitOfChain_scheme (hp : IsReduceChain hc p) (δ : LimitStage)
-    (hδ : ∀ i, c i ≤ δ) : (limitOfChain hp δ hδ).scheme = (p hp.stabIndex).scheme := rfl
-
-@[simp] theorem limitOfChain_label (hp : IsReduceChain hc p) (δ : LimitStage)
-    (hδ : ∀ i, c i ≤ δ) (d : Cell (p hp.stabIndex).scheme.scheme) :
-    (limitOfChain hp δ hδ).label d = (p hp.stabIndex).label d := rfl
 
 /-- **Lower reductions of the limit equal the chain entries** — the acceptance equation
 ("reductions equal stages"). -/
-theorem reduceType_limitOfChain (hp : IsReduceChain hc p) (δ : LimitStage)
-    (hδ : ∀ i, c i ≤ δ) (i : ℕ) :
+theorem reduceType_limitOfChain (hp : IsReduceChain hc p) (δ hδ i) :
     reduceType (c i).2 (hδ i) (limitOfChain hp δ hδ) = p i := by
   rcases le_total i hp.stabIndex with hii | hii
-  · calc reduceType (c i).2 (hδ i) (limitOfChain hp δ hδ)
-        = reduceType (c i).2 (stage_le hc hii) (p hp.stabIndex) := rfl
-      _ = p i := hp hii
-  · rw [hp.eq_castLE_stab hii, limitOfChain_def]
-    exact reduceType_castLE (c i).2 (stage_le hc hii) (hδ hp.stabIndex) (hδ i)
-      (p hp.stabIndex)
+  · aesop
+  rw [hp.eq_castLE_stab hii, limitOfChain_def]
+  grind [reduceType_castLE]
 
 /-- The limit's scheme equals the scheme of every chain entry. -/
-theorem limitOfChain_scheme_eq (hp : IsReduceChain hc p) (δ : LimitStage)
-    (hδ : ∀ i, c i ≤ δ) (i : ℕ) : (limitOfChain hp δ hδ).scheme = (p i).scheme :=
+theorem limitOfChain_scheme_eq (hp : IsReduceChain hc p) (δ hδ i) : (limitOfChain hp δ hδ).scheme = (p i).scheme :=
   congrArg StageType.scheme (reduceType_limitOfChain hp δ hδ i)
-
-/-- A stage of the sequence past which strict truncation fixes every label of a stage-`δ`
-type: finitely many cells, and cofinality supplies a stage above each non-`⊤` label. -/
-theorem exists_truncExt_label_id (hc : Monotone c) {δ : LimitStage}
-    (hcof : ∀ γ : Ordinal.{0}, γ < δ.1 → ∃ i, γ < (c i).1) (q : S δ.1 n) :
-    ∃ i₀ : ℕ, ∀ d : Cell q.scheme.scheme, truncExt (c i₀).1 (q.label d) = q.label d := by
-  classical
-  choose g hg using fun d : Cell q.scheme.scheme =>
-    show ∃ i, q.label d = ⊤ ∨ q.label d < ofOrd (c i).1 from by
-      rcases q.label_bound d with hlt | htop
-      · rcases ExtOrd.cases (q.label d) with hbot | htop' | ⟨β, hβ⟩
-        · exact ⟨0, Or.inr (by rw [hbot]; exact bot_lt_ofOrd _)⟩
-        · exact ⟨0, Or.inl htop'⟩
-        · obtain ⟨i, hi⟩ := hcof β (by rw [hβ] at hlt; exact ofOrd_lt_ofOrd.mp hlt)
-          exact ⟨i, Or.inr (by rw [hβ]; exact ofOrd_lt_ofOrd.mpr hi)⟩
-      · exact ⟨0, Or.inl htop⟩
-  refine ⟨Finset.univ.sup g, fun d => ?_⟩
-  rcases hg d with htop | hlt
-  · rw [htop, truncExt_top]
-  · exact truncExt_id_of_lt (hlt.trans_le (ofOrd_le_ofOrd.mpr
-      (stage_le hc (Finset.le_sup (Finset.mem_univ d)))))
 
 /-- **Cofinal-reduction injectivity**: two stage-`δ` types with equal reductions at a chain of
 stages cofinal in `δ` are equal (schemes are fixed by reduction; labels by
@@ -329,22 +284,22 @@ def IsReductChain (hc : Monotone c) (R : ∀ i, KnightRealization (c i) M) : Pro
 
 variable {R : ∀ i, KnightRealization (c i) M}
 
-theorem IsReductChain.eval_eq (hR : IsReductChain hc R) {i j : ℕ} (h : i ≤ j) {n : ℕ}
+theorem IsReductChain.eval_eq (hR : IsReductChain hc R) {i j} (h) {n}
     (t : Fin n ↪ M) :
     (R i).eval t = ((R j).eval t).map (reduceType (c i).2 (StageType.stage_le hc h)) := by
   rw [← hR h]; rfl
 
 /-- Definedness is constant along a coherent chain. -/
-theorem IsReductChain.exists_eval_eq_some_iff (hR : IsReductChain hc R) {n : ℕ}
-    (t : Fin n ↪ M) (i j : ℕ) :
-    (∃ q, (R i).eval t = some q) ↔ (∃ q, (R j).eval t = some q) := by
-  have key : ∀ {a b : ℕ}, a ≤ b → (∃ q, (R b).eval t = some q) →
+theorem IsReductChain.exists_eval_eq_some_iff (hR : IsReductChain hc R) {n}
+    (t : Fin n ↪ M) (i j) :
+    (∃ q, (R i).eval t = some q) ↔ ∃ q, (R j).eval t = some q := by
+  have key : ∀ {a b }, a ≤ b → (∃ q, (R b).eval t = some q) →
       ∃ q, (R a).eval t = some q := by
     intro a b hab h
     obtain ⟨q, hq⟩ := h
-    exact ⟨reduceType (c a).2 (StageType.stage_le hc hab) q,
+    exact ⟨reduceType _ _ q,
       by rw [hR.eval_eq hab t, hq]; rfl⟩
-  have key2 : ∀ {a b : ℕ}, a ≤ b → (∃ q, (R a).eval t = some q) →
+  have key2 : ∀ {a b }, a ≤ b → (∃ q, (R a).eval t = some q) →
       ∃ q, (R b).eval t = some q := by
     intro a b hab h
     obtain ⟨q, hq⟩ := h
@@ -352,80 +307,69 @@ theorem IsReductChain.exists_eval_eq_some_iff (hR : IsReductChain hc R) {n : ℕ
     rw [hq] at heq
     cases hcase : (R b).eval t with
     | none => rw [hcase] at heq; exact absurd heq (Option.some_ne_none q)
-    | some r => exact ⟨r, rfl⟩
-  rcases le_total i j with h | h
-  · exact ⟨key2 h, key h⟩
-  · exact ⟨key h, key2 h⟩
+    | some => simp
+  rcases le_total i j
+  all_goals grind
 
-theorem IsReductChain.forall_exists_of_eval_eq_some (hR : IsReductChain hc R) {n : ℕ}
-    {t : Fin n ↪ M} {i : ℕ} {q : S (c i).1 n} (hq : (R i).eval t = some q) :
+theorem IsReductChain.forall_exists_of_eval_eq_some (hR : IsReductChain hc R) {n t i} {q : S _ n} (hq : (R i).eval t = some q) :
     ∀ j, ∃ q', (R j).eval t = some q' :=
-  fun j => (hR.exists_eval_eq_some_iff t i j).mp ⟨q, hq⟩
+  fun j => (hR.exists_eval_eq_some_iff t i j).mp (by aesop)
 
 /-- The stage-type chain of one everywhere-defined tuple is a coherent chain. -/
-theorem IsReductChain.isReduceChain_choose (hR : IsReductChain hc R) {n : ℕ}
-    {t : Fin n ↪ M} (ht : ∀ i, ∃ q : S (c i).1 n, (R i).eval t = some q) :
+theorem IsReductChain.isReduceChain_choose (hR : IsReductChain hc R) {n t} (ht : ∀ i, ∃ q : S _ n, (R i).eval t = some q) :
     StageType.IsReduceChain hc fun i => (ht i).choose := by
   intro i j hij
   have h := hR.eval_eq hij t
-  rw [(ht i).choose_spec, (ht j).choose_spec, Option.map_some] at h
-  exact (Option.some_inj.mp h).symm
+  grind
 
 open Classical in
 /-- **The limit of a coherent fixed-carrier chain of realizations**: on each tuple, `none` if
 the chain is (equivalently: anywhere) undefined there, else the limit of the stage-type chain
 of its labels (`StageType.limitOfChain`). -/
-noncomputable def limitOfChain (hc : Monotone c) (R : ∀ i, KnightRealization (c i) M)
-    (hR : IsReductChain hc R) (δ : LimitStage) (hδ : ∀ i, c i ≤ δ) :
+noncomputable def limitOfChain (hc) (R : ∀ i, KnightRealization (c i) M)
+    (hR : IsReductChain hc R) (δ) (hδ : ∀ i, c i ≤ δ) :
     KnightRealization δ M where
   eval {n} t :=
-    if ht : ∀ i, ∃ q : S (c i).1 n, (R i).eval t = some q then
+    if ht : ∀ i, ∃ q : S _ n, (R i).eval t = some q then
       some (StageType.limitOfChain (hR.isReduceChain_choose ht) δ hδ)
     else none
 
-theorem limitOfChain_eval_pos (hR : IsReductChain hc R) (δ : LimitStage)
-    (hδ : ∀ i, c i ≤ δ) {n : ℕ} {t : Fin n ↪ M}
-    (ht : ∀ i, ∃ q : S (c i).1 n, (R i).eval t = some q) :
+theorem limitOfChain_eval_pos (hR δ hδ) {n t}
+    (ht : ∀ i, ∃ q : S _ n, (R i).eval t = some q) :
     (limitOfChain hc R hR δ hδ).eval t
       = some (StageType.limitOfChain (hR.isReduceChain_choose ht) δ hδ) :=
   dite_eq_left ht
 
-theorem limitOfChain_eval_neg (hR : IsReductChain hc R) (δ : LimitStage)
-    (hδ : ∀ i, c i ≤ δ) {n : ℕ} {t : Fin n ↪ M}
-    (ht : ¬ ∀ i, ∃ q : S (c i).1 n, (R i).eval t = some q) :
+theorem limitOfChain_eval_neg (hR δ hδ) {n t}
+    (ht : ¬ ∀ i, ∃ q : S _ n, (R i).eval t = some q) :
     (limitOfChain hc R hR δ hδ).eval t = none :=
   dite_eq_right ht
 
 /-- **Lower reducts of the limit equal the chain entries literally** — the acceptance test of
 the probe ("the union is a model; reductions equal stages", equation half). -/
-theorem reduct_limitOfChain (hR : IsReductChain hc R) (δ : LimitStage)
-    (hδ : ∀ i, c i ≤ δ) (i : ℕ) :
+theorem reduct_limitOfChain (hR δ hδ i) :
     (limitOfChain hc R hR δ hδ).reduct (hδ i) = R i := by
   refine Realization.ext fun {n} t => ?_
   rw [Realization.reduct_eval]
-  by_cases ht : ∀ j, ∃ q : S (c j).1 n, (R j).eval t = some q
+  by_cases ht : ∀ j, ∃ q , (R j).eval t = some q
   · rw [limitOfChain_eval_pos hR δ hδ ht, (ht i).choose_spec]
-    exact congrArg some (StageType.reduceType_limitOfChain (hR.isReduceChain_choose ht) δ hδ i)
-  · rw [limitOfChain_eval_neg hR δ hδ ht]
-    push Not at ht
-    obtain ⟨j, hj⟩ := ht
-    cases hcase : (R i).eval t with
-    | none => rfl
-    | some q =>
-      exact absurd ((hR.exists_eval_eq_some_iff t i j).mp ⟨q, hcase⟩) (not_exists.mpr hj)
+    exact congrArg some (StageType.reduceType_limitOfChain _ δ hδ i)
+  rw [limitOfChain_eval_neg hR δ hδ ht]
+  push Not at ht
+  obtain ⟨j, hj⟩ := ht
+  cases hcase : (R i).eval t with
+  | none => rfl
+  | some =>
+    exact absurd ((hR.exists_eval_eq_some_iff t i j).mp (by grind)) (not_exists.mpr hj)
 
 /-- Elimination for a label of the limit: the tuple is everywhere defined and the label is the
 stage-type limit of its chain. -/
-theorem IsReductChain.exists_eq_limit (hR : IsReductChain hc R) {δ : LimitStage}
-    {hδ : ∀ i, c i ≤ δ} {n : ℕ} {t : Fin n ↪ M} {p : S δ.1 n}
+theorem IsReductChain.exists_eq_limit (hR) {δ : LimitStage}
+    {hδ n t} {p : S δ.1 n}
     (hp' : (limitOfChain hc R hR δ hδ).eval t = some p) :
-    ∃ ht : ∀ j, ∃ q : S (c j).1 n, (R j).eval t = some q,
+    ∃ ht : ∀ j, ∃ q : S _ n, (R j).eval t = some q,
       p = StageType.limitOfChain (hR.isReduceChain_choose ht) δ hδ := by
-  by_cases ht : ∀ j, ∃ q : S (c j).1 n, (R j).eval t = some q
-  · rw [limitOfChain_eval_pos hR δ hδ ht] at hp'
-    exact ⟨ht, (Option.some_inj.mp hp').symm⟩
-  · rw [limitOfChain_eval_neg hR δ hδ ht] at hp'
-    exact absurd hp'.symm (Option.some_ne_none p)
+  grind [limitOfChain_eval_pos, limitOfChain_eval_neg]
 
 /-! ### Def. 3.2.1 at the limit, clause by clause -/
 
@@ -433,51 +377,47 @@ theorem IsReductChain.exists_eq_limit (hR : IsReductChain hc R) {δ : LimitStage
 labels have equal reductions at every stage — the chain's consistency plus
 `typeMap_reduceType_comm` — hence are equal by cofinal-reduction injectivity; on an invisible
 face both sides are undefined (visibility reads the scheme, which the whole chain shares). -/
-theorem IsReductChain.isExactParentConsistent_limit (hR : IsReductChain hc R)
-    (hcons : ∀ i, (R i).IsExactParentConsistent) (δ : LimitStage) (hδ : ∀ i, c i ≤ δ)
+theorem IsReductChain.isExactParentConsistent_limit (hR)
+    (hcons : ∀ i, (R i).IsExactParentConsistent) (δ) (hδ)
     (hcof : ∀ γ : Ordinal.{0}, γ < δ.1 → ∃ i, γ < (c i).1) :
     (limitOfChain hc R hR δ hδ).IsExactParentConsistent := by
   intro m n t q f hq
   obtain ⟨ht, rfl⟩ := hR.exists_eq_limit hq
-  set L := StageType.limitOfChain (hR.isReduceChain_choose ht) δ hδ with hLdef
-  change (limitOfChain hc R hR δ hδ).eval (f.trans t) = typeMap f L
+  set L := StageType.limitOfChain _ δ hδ
+  change (limitOfChain hc R hR δ hδ).eval _ = typeMap f L
   by_cases hvis : Finset.univ.image f ∈ L.scheme.scheme.plan
   · -- the face is visible at every stage
-    have hvis_j : ∀ j, Finset.univ.image f ∈ ((ht j).choose).scheme.scheme.plan := fun j =>
-      StageType.limitOfChain_scheme_eq (hR.isReduceChain_choose ht) δ hδ j ▸ hvis
-    have htf : ∀ j, ∃ q' : S (c j).1 m, (R j).eval (f.trans t) = some q' := by
-      intro j
+    have hvis_j := fun j =>
+      StageType.limitOfChain_scheme_eq _ δ hδ j ▸ hvis
+    have htf j : ∃ q' : S (c j).1 m, (R j).eval (f.trans t) = some q' := by
       refine ⟨((ht j).choose).restrictFace f (hvis_j j), ?_⟩
       rw [hcons j t _ f (ht j).choose_spec]
       exact typeMap_eq_some f _ (hvis_j j)
     rw [limitOfChain_eval_pos hR δ hδ htf, typeMap_eq_some f L hvis]
     refine congrArg some (StageType.eq_of_forall_reduceType_eq hδ hcof fun i => ?_)
-    rw [StageType.reduceType_limitOfChain (hR.isReduceChain_choose htf) δ hδ i]
+    rw [StageType.reduceType_limitOfChain]
     -- compute the reduction of the restriction through `typeMap_reduceType_comm`
-    have h1 := typeMap_reduceType_comm (c i).2 (hδ i) f L
-    rw [StageType.reduceType_limitOfChain (hR.isReduceChain_choose ht) δ hδ i,
-      typeMap_eq_some f L hvis, Option.map_some] at h1
-    have h4 : (htf i).choose = ((ht i).choose).restrictFace f (hvis_j i) := by
-      have hcomb := ((htf i).choose_spec).symm.trans (hcons i t _ f (ht i).choose_spec)
-      exact Option.some_inj.mp (hcomb.trans (typeMap_eq_some f _ (hvis_j i)))
-    rw [h4]
-    exact Option.some_inj.mp ((typeMap_eq_some f _ (hvis_j i)).symm.trans h1)
+    have h1 := typeMap_reduceType_comm (by grind) (hδ i) f L
+    rw [StageType.reduceType_limitOfChain,
+      typeMap_eq_some f L hvis] at h1
+    have h4 : (htf i).choose = (ht i).choose.restrictFace f (hvis_j i) := by
+      have hcomb := (htf i).choose_spec.symm.trans (hcons i t _ f (ht i).choose_spec)
+      exact Option.some_inj.mp (by simp_all [typeMap_eq_some])
+    grind [typeMap_eq_some]
   · -- the face is invisible at every stage
     rw [typeMap_eq_none f L hvis]
     refine limitOfChain_eval_neg hR δ hδ fun hall => ?_
-    obtain ⟨q0, hq0⟩ := hall 0
+    obtain := hall 0
     have h0 := hcons 0 t _ f (ht 0).choose_spec
-    rw [hq0] at h0
-    have hvis0 : Finset.univ.image f ∈ ((ht 0).choose).scheme.scheme.plan := by
-      by_contra hno
-      exact Option.some_ne_none q0 (h0.trans (typeMap_eq_none f _ hno))
     exact hvis
-      ((StageType.limitOfChain_scheme_eq (hR.isReduceChain_choose ht) δ hδ 0).symm ▸ hvis0)
+      ((StageType.limitOfChain_scheme_eq (hR.isReduceChain_choose ht) δ hδ 0).symm ▸ by
+      by_contra hno
+      simp_all [typeMap_eq_none])
 
 /-- **Initial-segment covering passes to the limit** (clause (3)): the covering witness of any
 one stage is everywhere defined, hence defined at the limit. -/
-theorem IsReductChain.isInitialSegmentCovering_limit (hR : IsReductChain hc R)
-    (hcov : (R 0).IsInitialSegmentCovering) (δ : LimitStage) (hδ : ∀ i, c i ≤ δ) :
+theorem IsReductChain.isInitialSegmentCovering_limit (hR)
+    (hcov : (R 0).IsInitialSegmentCovering) (δ hδ) :
     (limitOfChain hc R hR δ hδ).IsInitialSegmentCovering := by
   intro n t
   obtain ⟨k, s, hst, hsome⟩ := hcov t
@@ -490,28 +430,25 @@ theorem IsReductChain.isInitialSegmentCovering_limit (hR : IsReductChain hc R)
 of the chain is everywhere defined; the limit label of the extended tuple reduces at stage `i`
 to the stage-`i` witness, so any family closed under "reduction lands in `U`" is realized at
 the limit.  The coface condition is exact parent consistency of the limit. -/
-theorem IsReductChain.realizesSome_limit (hR : IsReductChain hc R) {δ : LimitStage}
-    {hδ : ∀ i, c i ≤ δ}
+theorem IsReductChain.realizesSome_limit (hR) {δ hδ}
     (hcons : (limitOfChain hc R hR δ hδ).IsExactParentConsistent)
-    {n : ℕ} {t : Fin n ↪ M} {p : S δ.1 n}
-    (hpt : (limitOfChain hc R hR δ hδ).eval t = some p) (i : ℕ)
-    {U : Set (S (c i).1 (n + 1))} {U' : Set (S δ.1 (n + 1))}
-    (hU : ∀ q' : S δ.1 (n + 1), reduceType (c i).2 (hδ i) q' ∈ U → q' ∈ U')
+    {n t} {p : S δ.1 n}
+    (hpt : (limitOfChain hc R hR δ hδ).eval t = some p) (i)
+    {U U'}
+    (hU : ∀ q' : S δ.1 _, reduceType (c i).2 (hδ i) q' ∈ U → q' ∈ U')
     (h : (R i).RealizesSome t (reduceType (c i).2 (hδ i) p) U) :
     RealizesSome (limitOfChain hc R hR δ hδ) t p U' := by
   obtain ⟨y, hy, q, hqU, hqc, hq⟩ := h
-  have hts : ∀ j, ∃ q', (R j).eval (snoc t y hy) = some q' :=
+  have hts :=
     hR.forall_exists_of_eval_eq_some hq
-  have hq' : (limitOfChain hc R hR δ hδ).eval (snoc t y hy)
-      = some (StageType.limitOfChain (hR.isReduceChain_choose hts) δ hδ) :=
+  have hq' :=
     limitOfChain_eval_pos hR δ hδ hts
-  have hred : reduceType (c i).2 (hδ i)
+  have hred : reduceType (by grind) (hδ i)
       (StageType.limitOfChain (hR.isReduceChain_choose hts) δ hδ) = q := by
-    rw [StageType.reduceType_limitOfChain (hR.isReduceChain_choose hts) δ hδ i]
-    exact Option.some_inj.mp ((hts i).choose_spec.symm.trans hq)
-  refine ⟨y, hy, StageType.limitOfChain (hR.isReduceChain_choose hts) δ hδ,
-    hU _ (by rw [hred]; exact hqU), ?_, hq'⟩
-  exact isCoface_of_consistent hcons hpt hq'
+    rw [StageType.reduceType_limitOfChain]
+    grind
+  exact ⟨y, hy, StageType.limitOfChain _ δ hδ,
+    by grind, isCoface_of_consistent hcons hpt hq', hq'⟩
 
 /-- **Modelhood passes to the limit of a coherent chain of models** whose stages are cofinal
 in `δ`: every clause of Def. 3.2.1 is a bounded request — one tuple, finitely many cells, at
@@ -525,73 +462,48 @@ theorem IsModel.limitOfChain (hc : Monotone c) {R : ∀ i, KnightRealization (c 
     (hR : IsReductChain hc R) (hmod : ∀ i, (R i).IsModel) (δ : LimitStage)
     (hδ : ∀ i, c i ≤ δ) (hcof : ∀ γ : Ordinal.{0}, γ < δ.1 → ∃ i, γ < (c i).1) :
     IsModel (KnightRealization.limitOfChain hc R hR δ hδ) := by
-  have hcons : (KnightRealization.limitOfChain hc R hR δ hδ).IsExactParentConsistent :=
-    hR.isExactParentConsistent_limit (fun i => (hmod i).consistent) δ hδ hcof
+  have hcons :=
+    hR.isExactParentConsistent_limit (by grind [consistent]) δ hδ hcof
   refine ⟨(hmod 0).nonempty, hcons,
-    hR.isInitialSegmentCovering_limit (hmod 0).covering δ hδ, ?_, ?_, ?_, ?_⟩
+    hR.isInitialSegmentCovering_limit (hmod 0).covering δ hδ, ?_, ?_, ?_⟩
   · -- (4)(a)(i) generalised saturation: scheme-only request, served at stage 0
     intro n t p hp' D hD
     obtain ⟨ht, rfl⟩ := hR.exists_eq_limit hp'
     set L := StageType.limitOfChain (hR.isReduceChain_choose ht) δ hδ with hLdef
     have hred := StageType.reduceType_limitOfChain (hR.isReduceChain_choose ht) δ hδ 0
-    have heval : (R 0).eval t = some (reduceType (c 0).2 (hδ 0) L) := by
-      rw [hred]; exact (ht 0).choose_spec
-    have hD0 : ExtendsDomain (reduceType (c 0).2 (hδ 0) L) D := ⟨hD.visible, hD.restrict⟩
-    exact hR.realizesSome_limit hcons (limitOfChain_eval_pos hR δ hδ ht) 0
-      (fun q' hq' => hq') ((hmod 0).genSat t _ heval D hD0)
-  · -- (4)(a)(ii) prescribed `−∞`-pattern: served at a label-fixing stage
-    intro n t p hp' D hD q' hq' hext
-    obtain ⟨ht, rfl⟩ := hR.exists_eq_limit hp'
-    set L := StageType.limitOfChain (hR.isReduceChain_choose ht) δ hδ with hLdef
-    obtain ⟨i₀, hi₀⟩ := StageType.exists_truncExt_label_id hc hcof L
-    have hred := StageType.reduceType_limitOfChain (hR.isReduceChain_choose ht) δ hδ i₀
-    have heval : (R i₀).eval t = some (reduceType (c i₀).2 (hδ i₀) L) := by
-      rw [hred]; exact (ht i₀).choose_spec
-    have hD0 : ExtendsDomain (reduceType (c i₀).2 (hδ i₀) L) D := ⟨hD.visible, hD.restrict⟩
-    have hext0 : ∀ d, q' (hD0.cellOf d) = (reduceType (c i₀).2 (hδ i₀) L).label d := by
-      intro d
-      change q' (hD0.cellOf d) = truncExt (c i₀).1 (L.label d)
-      rw [hi₀ d]
-      exact hext d
-    refine hR.realizesSome_limit hcons (limitOfChain_eval_pos hR δ hδ ht) i₀ ?_
-      ((hmod i₀).bottomPattern t _ heval D hD0 q' hq' hext0)
-    rintro q'' ⟨hsch, hpat⟩
-    refine ⟨hsch, fun Θ => ?_⟩
-    exact truncExt_eq_bot_iff.symm.trans (hpat Θ)
+    have hD0 : ExtendsDomain (reduceType (by grind) (hδ 0) L) D := ⟨hD.visible, hD.restrict⟩
+    exact hR.realizesSome_limit hcons (by assumption) 0
+      (fun q' hq' => hq') ((hmod 0).genSat t _ (by
+      grind) D hD0)
   · -- (4)(b) uniformity: served at a stage above `γ`, where the band `[γ, γ+ω)` is fixed
     intro n t p hp' γ hγ hγδ
     obtain ⟨ht, rfl⟩ := hR.exists_eq_limit hp'
-    set L := StageType.limitOfChain (hR.isReduceChain_choose ht) δ hδ with hLdef
     obtain ⟨i₁, hi₁⟩ := hcof γ hγδ
     have hred := StageType.reduceType_limitOfChain (hR.isReduceChain_choose ht) δ hδ i₁
-    have heval : (R i₁).eval t = some (reduceType (c i₁).2 (hδ i₁) L) := by
-      rw [hred]; exact (ht i₁).choose_spec
-    refine hR.realizesSome_limit hcons (limitOfChain_eval_pos hR δ hδ ht) i₁ ?_
-      ((hmod i₁).uniformity t _ heval γ hγ hi₁)
+    refine hR.realizesSome_limit hcons (by assumption) i₁ ?_
+      ((hmod i₁).uniformity t _ (by
+      grind) γ hγ hi₁)
     rintro q'' ⟨Sig, h1, h2⟩
     have h1' : ofOrd γ ≤ truncExt (c i₁).1 (q''.label Sig) := h1
     have h2' : truncExt (c i₁).1 (q''.label Sig) < ofOrd (γ + Ordinal.omega0) := h2
     have hne : truncExt (c i₁).1 (q''.label Sig) ≠ ⊤ := ne_top_of_lt h2'
     have hlt : q''.label Sig < ofOrd (c i₁).1 := by
-      by_contra hle
-      exact hne (truncExt_eq_top_of_ge (not_lt.mp hle))
+      grind [truncExt_eq_top_of_ge]
     rw [truncExt_id_of_lt hlt] at h1' h2'
     exact ⟨Sig, h1', h2'⟩
   · -- (4)(c) high-grade dominance: served at a stage above `γ`; truncation only raises labels
     intro n t p hp' γ hγδ
     obtain ⟨ht, rfl⟩ := hR.exists_eq_limit hp'
-    set L := StageType.limitOfChain (hR.isReduceChain_choose ht) δ hδ with hLdef
     obtain ⟨i₁, hi₁⟩ := hcof γ hγδ
     have hred := StageType.reduceType_limitOfChain (hR.isReduceChain_choose ht) δ hδ i₁
-    have heval : (R i₁).eval t = some (reduceType (c i₁).2 (hδ i₁) L) := by
-      rw [hred]; exact (ht i₁).choose_spec
-    refine hR.realizesSome_limit hcons (limitOfChain_eval_pos hR δ hδ ht) i₁ ?_
-      ((hmod i₁).highGradeDominance t _ heval γ hi₁)
+    refine hR.realizesSome_limit hcons (by assumption) i₁ ?_
+      ((hmod i₁).highGradeDominance t _ (by
+      grind) γ hi₁)
     rintro q'' ⟨Sig, hg, hl⟩
     refine ⟨Sig, hg, ?_⟩
     have hl' : ofOrd γ < truncExt (c i₁).1 (q''.label Sig) := hl
     rcases lt_or_ge (q''.label Sig) (ofOrd (c i₁).1) with hlt | hge
-    · rwa [truncExt_id_of_lt hlt] at hl'
+    · grind [truncExt_id_of_lt]
     · exact lt_of_lt_of_le (ofOrd_lt_ofOrd.mpr hi₁) hge
 
 end KnightRealization

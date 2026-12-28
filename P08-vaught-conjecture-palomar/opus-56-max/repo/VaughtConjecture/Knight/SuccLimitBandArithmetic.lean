@@ -24,11 +24,10 @@ open Value
 multiples of `ω`. -/
 theorem add_omega0_le_of_lt_isSuccLimit {γ α : Ordinal.{0}} (hα : Order.IsSuccLimit α)
     (h : γ < α) : γ + Ordinal.omega0 ≤ α := by
-  obtain ⟨k, rfl⟩ : Ordinal.omega0 ∣ α :=
+  obtain ⟨k, rfl⟩ :=
     Ordinal.isSuccPrelimit_iff_omega0_dvd.mp hα.isSuccPrelimit
-  have h1 : limitPart γ < Ordinal.omega0 * k := (limitPart_le γ).trans_lt h
   rw [← decomposition γ, add_assoc, Ordinal.natCast_add_omega0, limitPart, ← Ordinal.mul_succ]
   exact mul_le_mul_right
-    (Order.succ_le_of_lt ((mul_lt_mul_iff_right₀ Ordinal.omega0_pos).mp h1)) _
+    (Order.succ_le_of_lt ((mul_lt_mul_iff_right₀ Ordinal.omega0_pos).mp ((limitPart_le γ).trans_lt h))) _
 
 end VaughtConjecture.Knight

@@ -5,7 +5,10 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.CoherentGradeCaps
+public import VaughtConjecture.Knight.FullScopeBountiful
+public import VaughtConjecture.Knight.RowReadback
+public import VaughtConjecture.Knight.FreeDiagonal
+public import VaughtConjecture.Knight.MixedGradeInterpolation
 
 /-! # Lawful projection from lawful grade-capped prefixes
 
@@ -27,24 +30,20 @@ variable {ι : Type*} [DecidableEq ι] {A : Finset ι} {D : CellScheme A}
 lawful grade prefix; availability also stays within that single grade. -/
 theorem respectsBelow (ha : Antitone H)
     (hp : ∀ j ≤ BJ.2, RespectsSemanticsBelow sem (BJ.1, j)
-      (fun d => min (ρ d.1) (H j))) :
-    RespectsSemanticsBelow sem BJ (fun d => min (ρ d.1) (H (D.grade d.1))) where
-  orderly d := (hp (D.grade d.1) d.2.2).orderly ⟨d.1, d.2.1, le_rfl⟩
+      fun d => min (ρ d.1) (H j)) :
+    RespectsSemanticsBelow sem BJ fun d => min (ρ d.1) (H (D.grade d.1)) where
+  orderly d := (hp _ d.2.2).orderly ⟨d.1, d.2.1, le_rfl⟩
   locality c := by
-    have ht := (hp (D.grade c.1) c.2.2).locality ⟨c.1, c.2.1, le_rfl⟩
-    refine transformsTo_congr rfl rfl ?_ ht
+    refine transformsTo_congr rfl rfl ?_ ((hp (D.grade c.1) c.2.2).locality ⟨c.1, c.2.1, le_rfl⟩)
     funext d
-    change min (min (ρ d.1) (H (D.grade c.1))) (min (ρ c.1) (H (D.grade c.1))) =
-      min (min (ρ d.1) (H (D.grade d.1))) (min (ρ c.1) (H (D.grade c.1)))
+    change min (min (ρ d.1) _) _ =
+      min (min (ρ d.1) (H (D.grade d.1))) _
     have hdc : H (D.grade c.1) ≤ H (D.grade d.1) := ha d.2.2
-    rw [min_min_min_comm, min_self, min_min_min_comm, min_eq_right hdc]
+    grind
   availability c e hs hg := by
-    obtain ⟨w, hw, hle⟩ := (hp (D.grade c.1) c.2.2).availability
+    obtain ⟨w, hw, hle⟩ := (hp _ c.2.2).availability
       ⟨c.1, c.2.1, le_rfl⟩ ⟨e.1, e.2.1, hg.symm.le⟩ hs hg
     refine ⟨⟨w.1, w.2.1, w.2.2.trans c.2.2⟩, hw, ?_⟩
-    have hgrade : D.grade w.1 = D.grade c.1 := (congrArg Prod.snd hw).trans hg.symm
-    change min (ρ c.1) (H (D.grade c.1)) ≤ min (ρ w.1) (H (D.grade w.1))
-    rw [hgrade]
-    exact hle
+    simp_all
 
 end VaughtConjecture.Knight.GradePrefixProjection

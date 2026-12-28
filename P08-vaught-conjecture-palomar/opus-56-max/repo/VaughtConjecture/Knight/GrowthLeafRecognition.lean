@@ -5,8 +5,7 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.GrowthPaddedSuccessor
-public import VaughtConjecture.Knight.GrowthFiniteReflection
+public import VaughtConjecture.Knight.PaddedNative
 public import VaughtConjecture.Knight.AmbientGradeCharts
 public import VaughtConjecture.Knight.SupportLadderBottomReflection
 
@@ -43,84 +42,38 @@ here. -/
 
 @[expose] public section
 
-set_option autoImplicit false
 
 namespace VaughtConjecture.Knight.GrowthLeafRecognition
 
-open Transform Value ExtOrd Growth GrowthHigherSources GrowthPaddedSuccessor
-open SupportLadderRows LadderScalarRendering SharpWitnessComposition
+open Transform Value ExtOrd Padded SupportLadderRows LadderScalarRendering SharpWitnessComposition
 
 noncomputable section
 
-theorem card_pos {ι : Type*} {A : Finset ι} (h : 2 ≤ A.card) : 0 < A.card := by omega
+variable {ι : Type*} [DecidableEq ι] {A B C : Finset ι} {R : Finset (Finset ι)} {m n J : ℕ}
+  {I : WholeDonorBoundary.Input A B C R m n J} (F : Source I)
 
-variable {ι : Type*} [DecidableEq ι] {A B C : Finset ι}
-  {R : Finset (Finset ι)} {m n J : ℕ}
-  (I : WholeDonorBoundary.Input A B C R m (n + 1) J)
-  (X : RelativeData I.right.scheme I.right.rows I.left.scheme I.left.rows)
-  (T : RootAttachment I.common I.commonLeft I.visibleLeft I.faceLeft
-    I.commonRight I.visibleRight I.faceRight X)
-  (hA : 2 ≤ A.card) (hB : B ⊂ A) (hC : C ⊂ A)
-
-local notation "Fld" => Field I.right.scheme I.left.scheme
-local notation "Ωc" => carrier I X T hA hB hC
-local notation "Occ" => CellScheme.below (carrier I X T hA hB hC) (A, 2)
-local notation "cellΩ" => CellScheme.cell (carrier I X T hA hB hC)
-local notation "gradeΩ" => CellScheme.grade (carrier I X T hA hB hC)
-local notation "Eρ" => Semantics.E (rows I X T hA hB hC)
-local notation "Rows" => rows I X T hA hB hC
-local notation "src" => source I X T hA hB hC
-local notation "Pt" => RelativeLadderLayer.Point (X := Fld) (Q := Catalogue X 1)
-local notation "ranks₁" => RelativeLadderLayer.ranks (fields X 1)
-local notation "rungs" => RelativeLadderLayer.rungs (X := Fld)
-local notation "ceil" => RecursiveRungRendering.ceiling Fld 2
-local notation "lowerΩ" => LadderWeightedSuccessor.Input.lower (input I X T hA hB hC)
-
+local notation "ranks₁" => RelativeLadderLayer.ranks (F.fields 1)
+local notation "rungs" => RelativeLadderLayer.rungs (X := F.Field)
 theorem rungs_pos : 0 < rungs := Nat.succ_pos _
 
-/-! ## Occurrences below `(A, 2)` -/
-
-/-! ## The finite maxima -/
-
-variable (p : CellScheme.below (carrier I X T hA hB hC) (A, 2) → ExtOrd)
-
 /-- Finite maxima commute with capping. -/
-theorem cap_sup {Y : Type*} [Fintype Y] (g : Y → ExtOrd) (h : ExtOrd) :
+theorem cap_sup {Y} [Fintype Y] (g : Y → ExtOrd) (h) :
     min (Finset.univ.sup g) h = Finset.univ.sup fun y => min (g y) h :=
   Finset.apply_sup_eq_sup_comp_of_linearOrder (fun x => min x h)
-    (fun _ _ hxy => min_le_min_right _ hxy) (min_bot_left _)
+    (fun _ _ hxy => by grind) rfl
 
-/-! ## The native rows on the padded base -/
-
-theorem rank_le_rungs (a : Catalogue X 1) (f : Fld) : ranks₁ a f ≤ rungs :=
-  (RelativeLadderLayer.rank_bound (fields X 1) a f).le
+theorem rank_le_rungs (a f) : ranks₁ a f ≤ rungs :=
+  (RelativeLadderLayer.rank_bound _ a f).le
 
 /-- The birth anchor's own shadow of `f` is indexed by the rank of `f`. -/
-theorem index_shadow_self (a : Catalogue X 1) (f : Fld) :
+theorem index_shadow_self (a f) :
     SupportLadderRows.index (H := rungs) ranks₁ a (shadow a f) = ranks₁ a f := by
-  change min (FiniteProfileControllers.cut rungs (ranks₁ a) (ranks₁ a)) (ranks₁ a f) = _
-  rw [FiniteProfileControllers.cut_refl]
-  exact min_eq_right (rank_le_rungs I X a f)
+  change min (FiniteProfileControllers.cut rungs _ (ranks₁ a)) (ranks₁ a f) = _
+  simp [FiniteProfileControllers.cut_refl, rank_le_rungs]
 
-/-! ## The ladder restriction of an arbitrary lawful section -/
-
-variable {p}
-
-/-! ## The maximal leaf chart -/
-
-/-- The catalogue is nonempty: the zero state is admitted and canonical. -/
-def zeroMember (j : ℕ) (hj : 1 ≤ j) : Catalogue X j :=
-  Growth.zeroMember X j hj
-
-/-! ## Recognition and finite bottom reflection -/
-
-section Chart
-
-variable {a : Catalogue X 2} {σ : ExtOrd → ExtOrd} (hσ : Witness (gTop 2) σ)
-
-include hσ
-
-end Chart
+/-- The catalogue is nonempty: the zero profile is admissible and canonical. -/
+def zeroMember (j) (hj : 1 ≤ j) : F.Anchor j :=
+  Source.normalized hj le_rfl (F.zero j) fun _ => bot_ne_top
 
 end
 end VaughtConjecture.Knight.GrowthLeafRecognition

@@ -43,81 +43,80 @@ local notation "G" => GrowthAttachedCarrier.donorFace C.scheme P Q e hvC hvP hC 
 
 theorem extendsDomain : ExtendsDomain C E :=
   ⟨GrowthAttachedCarrier.private_visible C.scheme P Q e hvC hvP hC hP X T hsmall,
-    GrowthAttachedCarrier.restrict_private C.scheme P Q e hvC hvP hC hP X T hsmall⟩
+    by simp [GrowthAttachedCarrier.restrict_private]⟩
 
-theorem private_cellOf (d : Cell C.scheme.scheme) :
+theorem private_cellOf (d) :
     (extendsDomain C P Q e hvC hvP hC hP X T hsmall).cellOf d = (F).map d :=
   GrowthAttachedCarrier.private_occurrence C.scheme P Q e hvC hvP hC hP X T hsmall d
 
 variable (L : W.ActualLabelling) {u : Fin J ↪ M}
 
 /-- Restriction compatibility retains the evaluated private face literally. -/
-theorem private_label {y : M} {hy : y ∉ Set.range u} {r : S α.1 (J + 1)}
+theorem private_label {y hy} {r : S α.1 _}
     (hr : r.scheme = E) (hco : IsCoface C r) (heval : W.eval (snoc u y hy) = some r)
     (d : Cell C.scheme.scheme) :
     L.label (snoc u y hy) r (SemScheme.castCell hr.symm ((F).map d)) = L.label u C d := by
   obtain ⟨Er, v, hb, hv⟩ := r
-  dsimp only at hr
+  dsimp at hr
   subst Er
-  rw [← private_cellOf C P Q e hvC hvP hC hP X T hsmall d]
-  exact L.mapCell heval (castSuccEmb_trans_snoc u y hy) hco d
+  rw [← private_cellOf]
+  exact L.mapCell heval (by simp) hco d
 
 /-- Physical readback applies to any lawful evaluator in the required bottom class. -/
 theorem correct_of_coface (hclass : InClass X.ZA (L.label u C))
-    {y : M} {hy : y ∉ Set.range u} {r : S α.1 (J + 1)}
+    {y hy r}
     (hr : r.scheme = E) (hco : IsCoface C r) (heval : W.eval (snoc u y hy) = some r) :
     X.req.Correct (X.req.sec (L.label u C))
-      (fun d => L.label (snoc u y hy) r (SemScheme.castCell hr.symm ((G).map d))) := by
-  exact GrowthCappedReadback.full_correct
+      fun d => L.label (snoc u y hy) r (SemScheme.castCell hr.symm ((G).map d)) := GrowthCappedReadback.full_correct
     (GrowthAttachedCarrier.boundary C.scheme P Q e hvC hvP hC hP) X T
-    (GrowthAttachedCarrier.height C.scheme P X hsmall)
-    (GrowthAttachedCarrier.donor_proper C.scheme P e X hsmall)
+    _
+    _
     GrowthAttachedCarrier.private_proper _ _ hsmall (by omega)
-    (respects_castCell hr (L.lawful heval)) (L.label u C) hclass (X.cap_ne_bot hclass)
+    (respects_castCell hr (L.lawful heval)) _ hclass (X.cap_ne_bot hclass)
     (private_label C P Q e hvC hvP hC hP X T hsmall L hr hco heval)
 
 /-- Realization is a clause of the original model, not a law of the evaluator. -/
 theorem exists_correct_coface (hM : W.IsModel) (hu : W.eval u = some C)
     (hclass : InClass X.ZA (L.label u C)) :
-    ∃ (y : M) (hy : y ∉ Set.range u) (r : S α.1 (J + 1)) (hr : r.scheme = E),
+    ∃ (y : M) (hy : y ∉ Set.range u) (r : S α.1 _) (hr : r.scheme = E),
       IsCoface C r ∧ W.eval (snoc u y hy) = some r ∧
       X.req.Correct (X.req.sec (L.label u C))
-        (fun d => L.label (snoc u y hy) r (SemScheme.castCell hr.symm ((G).map d))) := by
+        fun d => L.label (snoc u y hy) r (SemScheme.castCell hr.symm ((G).map d)) := by
   obtain ⟨y, hy, r, hr, hco, hev⟩ := hM.genSat u C hu E
-    (extendsDomain C P Q e hvC hvP hC hP X T hsmall)
+    (by simp [extendsDomain])
   exact ⟨y, hy, r, hr, hco, hev,
     correct_of_coface C P Q e hvC hvP hC hP X T hsmall L hclass hr hco hev⟩
 
-theorem donor_restriction {r : S α.1 (J + 1)} (hr : r.scheme = E) :
-    ∃ s : S α.1 (n + 1), ∃ hs : typeMap (onePointProj e) r = some s,
+theorem donor_restriction {r} (hr : r.scheme = E) :
+    ∃ s : S α.1 _, ∃ hs : typeMap (onePointProj e) r = some s,
       ∃ he : s.scheme = P, ∀ d,
         mapCell hs (SemScheme.castCell he.symm d) = SemScheme.castCell hr.symm ((G).map d) :=
-  exists_restriction_with_map (onePointProj e)
-    (GrowthAttachedCarrier.donor_visible C.scheme P Q e hvC hvP hC hP X T hsmall)
+  exists_restriction_with_map _
+    _
     (GrowthAttachedCarrier.restrict_donor C.scheme P Q e hvC hvP hC hP X T hsmall)
-    (G).map (GrowthAttachedCarrier.donor_occurrence C.scheme P Q e hvC hvP hC hP X T hsmall) hr
+    _ (by simp [GrowthAttachedCarrier.donor_occurrence]) hr
 
 include Q hvC hvP hC hP T hsmall in
 /-- The same fresh point realizes the donor; its evaluated labels satisfy the
 request relation. This is not realization of a preselected labelling. -/
 theorem exists_correct_donor (hM : W.IsModel) (hu : W.eval u = some C)
     (hclass : InClass X.ZA (L.label u C)) :
-    ∃ (y : M) (_hy : y ∉ Set.range u) (hyRoot : y ∉ Set.range (e.trans u))
-      (s : S α.1 (n + 1)), W.eval (snoc (e.trans u) y hyRoot) = some s ∧
+    ∃ (y : M) (_hy : y ∉ Set.range u) (hyRoot : y ∉ Set.range _)
+      (s : S α.1 _), W.eval (snoc _ y hyRoot) = some s ∧
       ∃ hs : s.scheme = P,
         X.req.Correct (X.req.sec (L.label u C))
-          (fun d => L.label (snoc (e.trans u) y hyRoot) s (SemScheme.castCell hs.symm d)) := by
+          fun d => L.label (snoc (e.trans u) y hyRoot) s (SemScheme.castCell hs.symm d) := by
   obtain ⟨y, hy, r, hr, _, hev, hc⟩ :=
     exists_correct_coface C P Q e hvC hvP hC hP X T hsmall L hM hu hclass
   obtain ⟨s, hs, he, hmap⟩ := donor_restriction C P Q e hvC hvP hC hP X T hsmall hr
   obtain ⟨hyRoot, htup, heval⟩ := restrict_actual_extension hM.consistent e rfl hy hev hs
-  have hval (d : Cell P.scheme) :
-      L.label (snoc (e.trans u) y hyRoot) s (SemScheme.castCell he.symm d) =
+  have hval (d ) :
+      L.label (snoc _ y hyRoot) s (SemScheme.castCell he.symm d) =
         L.label (snoc u y hy) r (SemScheme.castCell hr.symm ((G).map d)) := by
-    rw [← hmap d]
+    rw [← hmap]
     exact (L.mapCell hev htup hs _).symm
   refine ⟨y, hy, hyRoot, s, heval, he, ?_⟩
-  simpa only [hval] using hc
+  simp_all
 
 end
 end VaughtConjecture.Knight.GrowthCarrierEvaluation

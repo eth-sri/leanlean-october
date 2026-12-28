@@ -5,7 +5,8 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.FullRowLifting
+public import VaughtConjecture.Knight.SourceBlockLocalityTransport
+public import Mathlib.Data.Fintype.Lattice
 
 /-! # Interpolating a finite table of self-visible values
 
@@ -106,8 +107,5 @@ theorem orderInterpolate_read {E r : X → ExtOrd}
     · exact le_top
 
 end Interpolation
-
-variable {ι : Type*} [DecidableEq ι] {A : Finset ι} {D : CellScheme A}
-  {sem : Semantics D} {BJ : Finset ι × ℕ}
 
 end VaughtConjecture.Knight.FullRowLifting

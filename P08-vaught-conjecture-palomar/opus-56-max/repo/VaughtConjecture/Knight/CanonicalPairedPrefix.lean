@@ -37,25 +37,23 @@ theorem cut_le_next_slot {j B : ℕ} {S : Finset Ordinal.{0}}
   let U := S.filter (fun a => h ≤ a)
   have hU : U.Nonempty := by
     obtain ⟨a, ha, hh⟩ := hu
-    exact ⟨a, Finset.mem_filter.mpr ⟨ha, hh⟩⟩
+    exact ⟨a, by grind⟩
   obtain ⟨a, haU, hmin⟩ := U.exists_min_image id hU
   have ha := (Finset.mem_filter.mp haU).1
-  have hha : h ≤ a := (Finset.mem_filter.mp haU).2
+  have hha : h ≤ a := by grind
   have he : a = codeOrd j S a := (ofOrd_inj.mp (hc a ha)).symm
   by_cases hk : key j S a < h
   · have hr : PairedSlotEncoding.rank j S a < lowerGroups j S h := by
       apply Finset.card_lt_card
-      apply (Finset.ssubset_iff_of_subset (fun x hx =>
-        Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hx).1,
-          (Finset.mem_filter.mp hx).2.trans hk⟩)).mpr
+      apply (Finset.ssubset_iff_of_subset (by grind)).mpr
       exact ⟨key j S a, Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ ha, hk⟩,
         by simp⟩
     have hb : block j S a ≤ 2 * lowerGroups j S h + 1 := by
       unfold block
-      split_ifs <;> omega
+      grind
     apply hha.trans
     rw [he]
-    exact add_le_add (by gcongr) (Nat.cast_le.mpr (offset_le j S a))
+    exact add_le_add (by gcongr) (by simp [offset_le])
   · have hf : (PairedSlotEncoding.keys j S).filter (· < key j S a) =
         (PairedSlotEncoding.keys j S).filter (· < h) := by
       ext x
@@ -68,24 +66,21 @@ theorem cut_le_next_slot {j B : ℕ} {S : Finset Ordinal.{0}}
           exact hxa.not_ge (key_mono j S (not_lt.mp hn))
         have hbh : b < h := by
           by_contra hn
-          exact hba.not_ge (hmin b (Finset.mem_filter.mpr ⟨hb, not_lt.mp hn⟩))
-        exact ⟨Finset.mem_image_of_mem _ hb, (key_le j S b).trans_lt hbh⟩
-      · rintro ⟨hx, hxh⟩
-        exact ⟨hx, hxh.trans_le (not_lt.mp hk)⟩
+          exact hba.not_ge (hmin b (by grind))
+        grind [key_le]
+      grind
     have hr : PairedSlotEncoding.rank j S a = lowerGroups j S h := congrArg Finset.card hf
     by_cases ho : Orbit j S a
     · obtain ⟨b, hb, hbj, hba⟩ := ho.2
       have hhb : h ≤ b := by
-        apply (not_lt.mp hk).trans
-        simpa only [key, ite_eq_left ho, ← hba] using limitPart_le b
-      have hab := hmin b (Finset.mem_filter.mpr ⟨hb, hhb⟩)
+        grind [key, limitPart_le]
+      have hab := hmin b (by grind)
       have haj : finitePart a < j :=
         (finitePart_le_of_le_of_limitPart_eq hab hba.symm).trans_lt hbj
       have hB : B ≤ 2 * lowerGroups j S h + 1 := by
         by_contra hn
         have hblock : block j S a ≤ B := by
-          simp only [block, ite_eq_left ho, hr]
-          omega
+          grind [block]
         have hsmall : a < h := by
           rw [he]
           apply lt_of_lt_of_le
@@ -97,16 +92,16 @@ theorem cut_le_next_slot {j B : ℕ} {S : Finset Ordinal.{0}}
     · have hh : codeOrd j S a =
           Ordinal.omega0 * (2 * lowerGroups j S h + 1 : ℕ) + j := by
         simp only [codeOrd, block, offset, ite_eq_right ho, hr]
-      exact hha.trans_eq (he.trans hh)
+      grind
 
 section Profile
 variable {X : Type*} [Fintype X]
 
-theorem fixed_values {j : ℕ} {p : X → ExtOrd}
+theorem fixed_values {j} {p : X → ExtOrd}
     (hc : normalize j p = p) : ∀ a ∈ values p, encode j (values p) a = ofOrd a := by
   intro a ha
   obtain ⟨d, hd⟩ := mem_values.mp ha
-  exact (normalize_ofOrd hd).symm.trans ((congrFun hc d).trans hd)
+  exact (normalize_ofOrd hd).symm.trans (by simp_all)
 
 theorem normalize_upper {j B : ℕ} {p q : X → ExtOrd}
     (hc : normalize j p = p) (hp : ∀ d, p d ≠ ⊤)
@@ -116,23 +111,21 @@ theorem normalize_upper {j B : ℕ} {p q : X → ExtOrd}
     ofOrd (Ordinal.omega0 * B + j) ≤ normalize j q d := by
   classical
   let h := Ordinal.omega0 * B + j
-  have hv : j ≤ finitePart h := by simp only [h, finitePart_mul_add, le_refl]
+  have hv : j ≤ finitePart h := by grind [finitePart_mul_add]
   have hpref := keys_prefix hv (values_prefix hag)
   have hl : lowerGroups j (values p) h = lowerGroups j (values q) h :=
     congrArg Finset.card hpref
   have hpd : ofOrd h ≤ p d := by
-    have he := hag d
-    rw [min_eq_right hd] at he
-    exact (min_eq_right_iff.mp he)
+    grind
   have hu : ∃ a ∈ values p, h ≤ a := by
     rcases ExtOrd.cases (p d) with hb | ht | ⟨a, ha⟩
-    · exact (ofOrd_ne_bot h (le_bot_iff.mp (hb ▸ hpd))).elim
-    · exact (hp d ht).elim
-    · exact ⟨a, mem_values.mpr ⟨d, ha⟩, ofOrd_le_ofOrd.mp (ha ▸ hpd)⟩
+    · simp_all
+    · grind
+    · exact ⟨a, mem_values.mpr (by grind), by simp_all⟩
   have hbound := cut_le_next_slot (B := B) (fixed_values hc) hu
   rw [hl] at hbound
   rcases ExtOrd.cases (q d) with hb | ht | ⟨a, ha⟩
-  · exact (ofOrd_ne_bot h (le_bot_iff.mp (hb ▸ hd))).elim
+  · simp_all
   · simp only [PairedSlotEncoding.normalize, ht, le_top]
   · have haS : a ∈ values q := mem_values.mpr ⟨d, ha⟩
     have hha : h ≤ a := ofOrd_le_ofOrd.mp (ha ▸ hd)
@@ -140,7 +133,7 @@ theorem normalize_upper {j B : ℕ} {p q : X → ExtOrd}
     · have ho : Orbit j (values q) a := by
         by_contra hn
         simp only [key, ite_eq_right hn] at hk
-        exact hk.not_ge hha
+        grind
       obtain ⟨b, hbS, hbj, hba⟩ := ho.2
       have hbh : b < h := invisible_lt_cut hbj hv (by
         simpa only [key, ite_eq_left ho, ← hba] using hk)
@@ -190,19 +183,15 @@ theorem normalize_upper {j B : ℕ} {p q : X → ExtOrd}
 
 /-- Relative normalization retains the entire original cut, not only the
 coordinates strictly below it. The ambient must be a proper canonical fixed point. -/
-theorem normalize_cap {j B : ℕ} {p q : X → ExtOrd}
+theorem normalize_cap {j B : ℕ} {p q}
     (hc : normalize j p = p) (hp : ∀ d, p d ≠ ⊤)
     (hag : ∀ d, min (p d) (ofOrd (Ordinal.omega0 * B + j)) =
       min (q d) (ofOrd (Ordinal.omega0 * B + j))) (d : X) :
     min (normalize j q d) (ofOrd (Ordinal.omega0 * B + j)) =
       min (p d) (ofOrd (Ordinal.omega0 * B + j)) := by
   by_cases hd : p d < ofOrd (Ordinal.omega0 * B + j)
-  · rw [← normalize_prefix (by simp only [finitePart_mul_add, le_refl]) hag d hd, hc]
-  · have hqd : ofOrd (Ordinal.omega0 * B + j) ≤ q d := by
-      have he := hag d
-      rw [min_eq_right (not_lt.mp hd)] at he
-      exact min_eq_right_iff.mp he.symm
-    rw [min_eq_right (normalize_upper hc hp hag d hqd), min_eq_right (not_lt.mp hd)]
+  · rw [← normalize_prefix (by simp [finitePart_mul_add]) hag d hd, hc]
+  grind [min_eq_right, normalize_upper]
 
 end Profile
 end

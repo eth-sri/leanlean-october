@@ -5,7 +5,8 @@ Authors: Cameron Freer
 -/
 module
 
-public import InfinitaryLogic.Lomega1omega.Operations
+public import InfinitaryLogic.Lomega1omega.Semantics
+public import InfinitaryLogic.Util
 
 /-!
 # Atomic Diagrams for Relational Languages
@@ -50,20 +51,6 @@ inductive AtomicIdx (L : Language.{u, v}) (n : ℕ) : Type max u v where
 
 namespace AtomicIdx
 
-/-- Countable instance for AtomicIdx. -/
-instance [Countable (Σ l, L.Relations l)] : Countable (L.AtomicIdx n) := by
-  have (l : ℕ) : Countable (L.Relations l) :=
-    Function.Injective.countable (f := fun R => (⟨l, R⟩ : Σ l, L.Relations l))
-      (fun _ _ h => by injection h)
-  have : Countable (Σ l, L.Relations l × (Fin l → Fin n)) := inferInstance
-  apply Countable.of_equiv (Fin n × Fin n ⊕ (Σ l, L.Relations l × (Fin l → Fin n)))
-  exact {
-    toFun := fun | .inl ⟨i, j⟩ => .eq i j | .inr ⟨_, R, f⟩ => .rel R f
-    invFun := fun | .eq i j => .inl ⟨i, j⟩ | .rel R f => .inr ⟨_, R, f⟩
-    left_inv := fun | .inl ⟨_, _⟩ => rfl | .inr ⟨_, _, _⟩ => rfl
-    right_inv := fun | .eq _ _ => rfl | .rel _ _ => rfl
-  }
-
 omit [L.IsRelational] in
 /-- Evaluates whether an atomic formula indexed by `idx` holds for a tuple `a`. -/
 def holds (idx : L.AtomicIdx n) (a : Fin n → M) : Prop :=
@@ -90,47 +77,6 @@ theorem holds_comp_eq_holds_pushforward {m : ℕ} (idx : L.AtomicIdx m)
 
 end AtomicIdx
 
-/-- Builds an atomic formula from an index. The formula uses free variables for the tuple. -/
-def atomicFormula (idx : L.AtomicIdx n) : L.BoundedFormula (Fin n) 0 :=
-  match idx with
-  | .eq i j => Term.equal (Term.var i) (Term.var j)
-  | .rel R f => R.formula fun k => Term.var (f k)
-
-/-- The atomic formula as an Lω₁ω formula. -/
-def atomicFormulaω (idx : L.AtomicIdx n) : L.BoundedFormulaω (Fin n) 0 :=
-  (atomicFormula idx).toLω
-
-omit [L.IsRelational] in
-@[simp]
-theorem realize_atomicFormula (idx : L.AtomicIdx n) (a : Fin n → M) :
-    (atomicFormula idx).Realize a Fin.elim0 ↔ idx.holds a := by
-  cases idx with
-  | eq i j => simp [atomicFormula, AtomicIdx.holds, Term.equal, Term.realize]
-  | rel R f =>
-    simp only [atomicFormula, AtomicIdx.holds, Relations.formula, BoundedFormula.realize_rel]
-    refine iff_of_eq (congrArg (Structure.RelMap R) ?_)
-    funext i
-    simp
-
-omit [L.IsRelational] in
-@[simp]
-theorem realize_atomicFormulaω (idx : L.AtomicIdx n) (a : Fin n → M) :
-    (atomicFormulaω idx).Realize a Fin.elim0 ↔ idx.holds a := by
-  simp [atomicFormulaω, BoundedFormula.realize_toLω, realize_atomicFormula]
-
-/-- The atomic diagram of a tuple: the conjunction over all atomic indices of either the
-atomic formula or its negation, depending on whether it holds. -/
-noncomputable def atomicDiagram [Countable (Σ l, L.Relations l)] (a : Fin n → M) :
-    L.Formulaω (Fin n) := by
-  classical
-  haveI (l : ℕ) : Countable (L.Relations l) :=
-    Function.Injective.countable (f := fun R => (⟨l, R⟩ : Σ l, L.Relations l))
-      (fun _ _ h => by injection h)
-  haveI : Countable (L.AtomicIdx n) := inferInstance
-  haveI : Encodable (L.AtomicIdx n) := Encodable.ofCountable _
-  exact BoundedFormulaω.einf fun idx : L.AtomicIdx n =>
-    if idx.holds a then atomicFormulaω idx else (atomicFormulaω idx).not
-
 omit [L.IsRelational] in
 /-- Two tuples have the same atomic type if they satisfy exactly the same atomic formulas.
 
@@ -143,59 +89,6 @@ def SameAtomicType {N : Type w'} [L.Structure N] (a : Fin n → M) (b : Fin n �
   ∀ idx : L.AtomicIdx n, idx.holds a ↔ idx.holds b
 
 omit [L.IsRelational] in
-/-- The correspondence between atomic diagrams and same atomic type. -/
-theorem sameAtomicType_iff_realize_atomicDiagram [Countable (Σ l, L.Relations l)]
-    {N : Type w'} [L.Structure N] (a : Fin n → M) (b : Fin n → N) :
-    SameAtomicType (L := L) (M := M) (N := N) a b ↔
-      Formulaω.Realize (atomicDiagram (L := L) (M := M) a) b := by
-  classical
-  -- keep the formula-level interface intact: unfolding `Formulaω.Realize` would expose the raw
-  -- ℕ-indexed `iInf` semantics and lose the `AtomicIdx` index type
-  simp only [atomicDiagram, Formulaω.realize_einf]
-  constructor
-  · intro h idx
-    specialize h idx
-    by_cases ha : idx.holds a
-    · simp only [ha, ↓reduceIte]
-      exact (realize_atomicFormulaω (M := N) idx b).mpr (h.mp ha)
-    · simp only [ha, ↓reduceIte, Formulaω.realize_not]
-      exact fun hb => ha (h.mpr ((realize_atomicFormulaω (M := N) idx b).mp hb))
-  · intro h idx
-    have hidx := h idx
-    constructor
-    · intro ha
-      simp only [ha, ↓reduceIte] at hidx
-      exact (realize_atomicFormulaω (M := N) idx b).mp hidx
-    · intro hb
-      by_contra ha
-      simp only [ha, ↓reduceIte, Formulaω.realize_not] at hidx
-      exact hidx ((realize_atomicFormulaω (M := N) idx b).mpr hb)
-
-omit [L.IsRelational] in
-/-- Same atomic type is reflexive. -/
-@[refl]
-theorem SameAtomicType.refl (a : Fin n → M) : SameAtomicType (L := L) (M := M) (N := M) a a :=
-  fun _ => Iff.rfl
-
-omit [L.IsRelational] in
-/-- Same atomic type is symmetric. -/
-@[symm]
-theorem SameAtomicType.symm {N : Type w'} [L.Structure N]
-    {a : Fin n → M} {b : Fin n → N} (h : SameAtomicType (L := L) (M := M) (N := N) a b) :
-    SameAtomicType (L := L) (M := N) (N := M) b a :=
-  fun idx => (h idx).symm
-
-omit [L.IsRelational] in
-/-- Same atomic type is transitive. -/
-@[trans]
-theorem SameAtomicType.trans {N P : Type*} [L.Structure N] [L.Structure P]
-    {a : Fin n → M} {b : Fin n → N} {c : Fin n → P}
-    (hab : SameAtomicType (L := L) (M := M) (N := N) a b)
-    (hbc : SameAtomicType (L := L) (M := N) (N := P) b c) :
-    SameAtomicType (L := L) (M := M) (N := P) a c :=
-  fun idx => (hab idx).trans (hbc idx)
-
-omit [L.IsRelational] in
 /-- Same atomic type is preserved under relabeling.
 If `SameAtomicType a b` and `σ : Fin m → Fin n`, then `SameAtomicType (a ∘ σ) (b ∘ σ)`. -/
 theorem SameAtomicType.relabel {N : Type w'} [L.Structure N] {n m : ℕ}
@@ -205,29 +98,6 @@ theorem SameAtomicType.relabel {N : Type w'} [L.Structure N] {n m : ℕ}
   -- Use holds_comp_eq_holds_pushforward to relate to the original tuples
   rw [AtomicIdx.holds_comp_eq_holds_pushforward, AtomicIdx.holds_comp_eq_holds_pushforward]
   exact h (idx.pushforward σ)
-
-/-- Atomic types are transported along isomorphisms.
-
-The explicit universe list preserves the positional universe order the lemma had before its
-relocation, so explicit instantiations keep working. -/
-theorem SameAtomicType.map_equiv.{v₀, u₀, w₀, w₀', u_1, u_2} {L : Language.{u₀, v₀}}
-    {M : Type w₀} [L.Structure M] {N : Type w₀'} [L.Structure N] {M' : Type u_1} {N' : Type u_2}
-    [L.Structure M'] [L.Structure N']
-    (e : M ≃[L] M') (e' : N ≃[L] N') {n : ℕ} {a : Fin n → M} {b : Fin n → N} :
-    SameAtomicType (L := L) (⇑e ∘ a) (⇑e' ∘ b) ↔ SameAtomicType (L := L) a b := by
-  constructor <;> intro h idx <;> have hidx := h idx <;> cases idx with
-  | eq i j =>
-    simp only [AtomicIdx.holds, Function.comp] at hidx ⊢
-    first
-    | exact ⟨fun hij => e'.injective (hidx.mp (congrArg e hij)),
-        fun hij => e.injective (hidx.mpr (congrArg e' hij))⟩
-    | exact ⟨fun hij => congrArg e' (hidx.mp (e.injective hij)),
-        fun hij => congrArg e (hidx.mpr (e'.injective hij))⟩
-  | rel R f =>
-    simp only [AtomicIdx.holds] at hidx ⊢
-    first
-    | rwa [Function.comp_assoc, Function.comp_assoc, e.map_rel, e'.map_rel] at hidx
-    | rwa [Function.comp_assoc, Function.comp_assoc, e.map_rel, e'.map_rel]
 
 end Language
 

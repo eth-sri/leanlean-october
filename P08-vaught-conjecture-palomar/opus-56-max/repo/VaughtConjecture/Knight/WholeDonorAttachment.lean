@@ -27,61 +27,33 @@ abbrev privateScope : Finset (Fin (N + 1)) := Finset.univ.image Fin.castSuccEmb
 abbrev donorScope : Finset (Fin (N + 1)) := Finset.univ.image (onePointProj e)
 abbrev rootScope : Finset (Fin (N + 1)) := Finset.univ.image (e.trans Fin.castSuccEmb)
 
-theorem donor_card : (donorScope e).card = n + 1 := by
-  rw [donorScope, Finset.card_image_of_injective _ (onePointProj e).injective]
-  exact Finset.card_fin (n + 1)
+theorem fresh_private : Fin.last N ∉ privateScope := by
+  simp
 
-theorem fresh_private : Fin.last N ∉ privateScope (N := N) := by
-  rw [privateScope, image_castSuccEmb_univ]
-  exact Finset.notMem_erase _ _
-
-theorem root_private : rootScope e ⊆ privateScope (N := N) := by
+theorem root_private : rootScope e ⊆ privateScope := by
   intro x hx
-  obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-  exact Finset.mem_image_of_mem _ (Finset.mem_univ (e i))
+  aesop
 
 theorem root_left_image : (Finset.univ.image e).image Fin.castSuccEmb = rootScope e := by
-  rw [Finset.image_image]
-  rfl
+  aesop
 
 theorem root_right_image :
-    (Finset.univ.image (Fin.castSuccEmb : Fin n ↪ Fin (n + 1))).image (onePointProj e) =
+    (Finset.univ.image Fin.castSuccEmb).image (onePointProj e) =
       rootScope e := by
   rw [Finset.image_image]
-  congr 1
-  funext i
-  exact onePointProj_castSucc e i
+  aesop
 
 theorem commute : e.trans Fin.castSuccEmb = Fin.castSuccEmb.trans (onePointProj e) := by
-  apply Function.Embedding.ext
-  intro i
-  exact (onePointProj_castSucc e i).symm
+  aesop
 
-theorem intersection : privateScope (N := N) ∩ donorScope e = rootScope e := by
-  rw [donorScope, univ_image_onePointProj]
-  ext x
-  simp only [Finset.mem_inter, Finset.mem_union, Finset.mem_singleton]
-  constructor
-  · rintro ⟨hp, hr | rfl⟩
-    · exact hr
-    · exact (fresh_private hp).elim
-  · intro hr
-    exact ⟨root_private e hr, Or.inl hr⟩
-
-theorem union : (Finset.univ : Finset (Fin (N + 1))) = privateScope ∪ donorScope e := by
-  rw [donorScope, univ_image_onePointProj, ← Finset.union_assoc,
-    Finset.union_eq_left.mpr (root_private e)]
-  exact image_castSuccEmb_union_last.symm
+theorem intersection : privateScope ∩ donorScope e = rootScope e := by
+  grind [univ_image_onePointProj, fresh_private, root_private]
 
 theorem private_proper : privateScope (N := N) ≠ Finset.univ := by
-  intro he
-  exact fresh_private (he.symm ▸ Finset.mem_univ (Fin.last N))
+  grind [fresh_private]
 
-theorem donor_proper (h : n + 1 < N) : donorScope e ≠ Finset.univ := by
-  intro he
-  have hc := donor_card e
-  rw [he, Finset.card_fin] at hc
-  omega
+theorem donor_proper (h : n < N) : donorScope e ≠ Finset.univ := by
+  grind [Finset.card_fin]
 
 section Plans
 variable {a b c : ℕ} (D : SemScheme b) (Q : SemScheme a)
@@ -93,16 +65,9 @@ include he in
 theorem pushed_root_plan :
     Plan.restrictPlan (D.scheme.plan.image (Finset.image g)) (Finset.univ.image (f.trans g)) =
       Q.scheme.plan.image (Finset.image (f.trans g)) := by
-  have hc : (Finset.univ.image f).image g = Finset.univ.image (f.trans g) := by
-    rw [Finset.image_image]; rfl
-  rw [← hc, restrictPlan_image, ← image_restrictFace_plan D.scheme f hf]
-  have hp := congrArg (fun S : SemScheme a => S.scheme.plan) he
-  change ((D.restrictFace f hf).scheme.plan.image (Finset.image f)).image (Finset.image g) = _
-  rw [hp, Finset.image_image]
-  congr 1
-  funext V
-  simp only [Function.comp_apply, Finset.image_image]
-  rfl
+  rw [← show (Finset.univ.image f).image g = Finset.univ.image _ by
+    aesop, restrictPlan_image, ← image_restrictFace_plan D.scheme f hf]
+  aesop
 end Plans
 
 variable (P : SemScheme N) (D : SemScheme (n + 1)) (Q : SemScheme n)
@@ -111,31 +76,21 @@ variable (hd : Finset.univ.image Fin.castSuccEmb ∈ D.scheme.plan)
 variable (hpr : P.restrictFace e hp = Q) (hdr : D.restrictFace Fin.castSuccEmb hd = Q)
 
 include hpr hdr in
-theorem exists_plan : ∃ R : Finset (Finset (Fin (N + 1))),
+theorem exists_plan : ∃ R : Finset _,
     Plan.IsPlan Finset.univ R ∧ privateScope ∈ R ∧
     Plan.restrictPlan R privateScope = P.scheme.plan.image (Finset.image Fin.castSuccEmb) ∧
     donorScope e ∈ R ∧
     Plan.restrictPlan R (donorScope e) = D.scheme.plan.image (Finset.image (onePointProj e)) := by
   have hP := Plan.isPlan_image Fin.castSuccEmb P.scheme.isPlan
   have hroot : rootScope e ∈ P.scheme.plan.image (Finset.image Fin.castSuccEmb) :=
-    Finset.mem_image.mpr ⟨_, hp, root_left_image e⟩
-  have hD : Plan.IsPlan (rootScope e ∪ {Fin.last N})
-      (D.scheme.plan.image (Finset.image (onePointProj e))) := by
-    rw [← univ_image_onePointProj]
-    exact Plan.isPlan_image _ D.scheme.isPlan
+    by grind [root_left_image]
   have hrootD : rootScope e ∈ D.scheme.plan.image (Finset.image (onePointProj e)) :=
-    Finset.mem_image.mpr ⟨_, hd, root_right_image e⟩
-  have heq : Plan.restrictPlan (D.scheme.plan.image (Finset.image (onePointProj e)))
-      (rootScope e) =
-      Plan.restrictPlan (P.scheme.plan.image (Finset.image Fin.castSuccEmb)) (rootScope e) := by
+    by grind [root_right_image]
+  obtain :=
+    hP.attach_one_over_face hroot fresh_private (by grind [univ_image_onePointProj, Plan.isPlan_image, D.scheme.isPlan]) hrootD (by
     rw [pushed_root_plan P Q e Fin.castSuccEmb hp hpr, commute e]
-    simpa only [← commute e] using
-      pushed_root_plan D Q Fin.castSuccEmb (onePointProj e) hd hdr
-  obtain ⟨R, hr, hleft, hl, hright, hr'⟩ :=
-    hP.attach_one_over_face hroot fresh_private hD hrootD heq
-  rw [image_castSuccEmb_union_last] at hr
-  rw [← univ_image_onePointProj] at hright hr'
-  exact ⟨R, hr, hleft, hl, hright, hr'⟩
+    grind [commute, pushed_root_plan])
+  grind [image_castSuccEmb_union_last, univ_image_onePointProj]
 
 def plan : Finset (Finset (Fin (N + 1))) := Classical.choose (exists_plan e P D Q hp hd hpr hdr)
 
@@ -147,30 +102,6 @@ theorem plan_spec : Plan.IsPlan Finset.univ (plan e P D Q hp hd hpr hdr) ∧
     Plan.restrictPlan (plan e P D Q hp hd hpr hdr) (donorScope e) =
       D.scheme.plan.image (Finset.image (onePointProj e)) :=
   Classical.choose_spec (exists_plan e P D Q hp hd hpr hdr)
-
-/-- The ordered whole-input boundary with the requested literal placements. -/
-def input : WholeDonorBoundary.Input Finset.univ privateScope (donorScope e)
-    (plan e P D Q hp hd hpr hdr) n N (n + 1) where
-  isPlan := (plan_spec e P D Q hp hd hpr hdr).1
-  left := P
-  right := D
-  common := Q
-  placeLeft := Fin.castSuccEmb
-  placeRight := onePointProj e
-  imageLeft := rfl
-  imageRight := rfl
-  commonLeft := e
-  commonRight := Fin.castSuccEmb
-  visibleLeft := hp
-  visibleRight := hd
-  faceLeft := hpr
-  faceRight := hdr
-  commute := commute e
-  intersection := (root_left_image e).trans (intersection e).symm
-  planLeft := (plan_spec e P D Q hp hd hpr hdr).2.2.1
-  planRight := (plan_spec e P D Q hp hd hpr hdr).2.2.2.2
-
-local notation "I" => input e P D Q hp hd hpr hdr
 
 end
 end VaughtConjecture.Knight.WholeDonorAttachment

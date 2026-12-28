@@ -29,38 +29,34 @@ open Classical in
 /-- Install the constructed present section, preserving all still-future fields. -/
 def completeAt (a : Cell P.scheme → ExtOrd)
     (u : P.scheme.below (effC n j) → ExtOrd) (d : Cell P.scheme) : ExtOrd :=
-  if hd : GradedLe (P.scheme.cell d) (effC n j) then u ⟨d, hd⟩ else a d
+  if hd : GradedLe .. then u ⟨d, hd⟩ else a d
 
-theorem completeAt_present (a : Cell P.scheme → ExtOrd)
-    (u : P.scheme.below (effC n j) → ExtOrd) (d : P.scheme.below (effC n j)) :
+theorem completeAt_present (a u) (d : P.scheme.below (effC n j)) :
     completeAt a u d.1 = u d := by
   unfold completeAt
-  rw [dite_eq_left d.2]
+  rw [dite_eq_left]
   rfl
 
-theorem completeAt_future (a : Cell P.scheme → ExtOrd)
-    (u : P.scheme.below (effC n j) → ExtOrd) (d : Cell P.scheme)
+theorem completeAt_future (a)
+    (u : P.scheme.below (effC n j) → ExtOrd) (d)
     (hd : j < P.scheme.grade d) : completeAt a u d = a d := by
   unfold completeAt
-  rw [dite_eq_right (fun h => (not_le.mpr hd) (h.2.trans (min_le_left _ _)))]
+  rw [dite_eq_right fun h => (not_le.mpr hd) (h.2.trans (min_le_left ..))]
 
-theorem completeAt_respects (a : Cell P.scheme → ExtOrd)
-    {u : P.scheme.below (effC n j) → ExtOrd}
+theorem completeAt_respects (a)
+    {u}
     (hu : RespectsSemanticsBelow P.rows (effC n j) u) :
-    RespectsSemanticsBelow P.rows (effC n j) (fun d => completeAt a u d.1) := by
-  have h : (fun d : P.scheme.below (effC n j) => completeAt a u d.1) = u :=
+    RespectsSemanticsBelow P.rows (effC n j) fun d => completeAt a u d.1 := by
+  have h :=
     funext (completeAt_present a u)
-  rw [h]; exact hu
+  grind
 
 /-- Every field, not just present fields, retains its original comparison-cap reading. -/
-theorem completeAt_cap (a : Cell P.scheme → ExtOrd)
-    {u : P.scheme.below (effC n j) → ExtOrd} {γ : ExtOrd}
-    (hcap : ∀ d, min (u d) γ = min (a d.1) γ) (d : Cell P.scheme) :
+theorem completeAt_cap (a)
+    {u : P.scheme.below (effC n j) → ExtOrd} {γ}
+    (hcap : ∀ d, min (u d) γ = min (a d.1) γ) (d) :
     min (completeAt a u d) γ = min (a d) γ := by
-  unfold completeAt
-  split_ifs with hd
-  · exact hcap ⟨d, hd⟩
-  · rfl
+  grind [completeAt]
 
 section Barrier
 
@@ -71,31 +67,25 @@ open Classical in
 def nonTopMax (T : F → Prop) (a : F → ExtOrd) : ExtOrd :=
   (Finset.univ.filter fun d => ¬ T d).sup a
 
-theorem le_nonTopMax {T : F → Prop} (a : F → ExtOrd) {d : F} (hd : ¬ T d) :
+theorem le_nonTopMax {T} (a) {d : F} (hd : ¬ T d) :
     a d ≤ nonTopMax T a := by
   classical
-  exact Finset.le_sup (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd⟩)
+  exact Finset.le_sup (by grind)
 
 /-- Activation after clipping the cutoff pins all old non-top fields literally.
 There is no exception for future fields or fields above the LOW threshold. -/
-theorem clipped_activation {T : F → Prop} {a a' : F → ExtOrd} {b γ : ExtOrd}
+theorem clipped_activation {T} {a a' : F → ExtOrd} {b γ}
     (hcap : ∀ d, min (a' d) γ = min (a d) γ)
     (hactive : nonTopMax T a' < min b γ) :
     (∀ d, ¬ T d → a' d = a d) ∧ nonTopMax T a' = nonTopMax T a ∧
       nonTopMax T a < b := by
   classical
-  have hfix : ∀ d, ¬ T d → a' d = a d := by
-    intro d hd
-    exact (eq_of_capAgree_of_lt (hcap d)
-      (((le_nonTopMax a' hd).trans_lt hactive).trans_le (min_le_right _ _))).symm
-  have hM : nonTopMax T a' = nonTopMax T a := by
-    apply Finset.sup_congr rfl
-    intro d hd
-    exact hfix d (Finset.mem_filter.mp hd).2
-  exact ⟨hfix, hM, hM ▸ hactive.trans_le (min_le_left _ _)⟩
+  have hfix d := fun hd => (eq_of_capAgree_of_lt (hcap d)
+      (((le_nonTopMax a' hd).trans_lt hactive).trans_le (by simp))).symm
+  grind [nonTopMax, Finset.sup_congr]
 
 theorem clipped_cutoff_cap (b γ : ExtOrd) : min (min b γ) γ = min b γ := by
-  rw [min_assoc, min_self]
+  simp
 
 end Barrier
 end

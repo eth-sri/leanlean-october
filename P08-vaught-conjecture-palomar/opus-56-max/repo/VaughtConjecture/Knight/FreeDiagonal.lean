@@ -5,7 +5,7 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.ControllerPrefixFamily
+public import VaughtConjecture.Knight.SlackCutPasting
 public import VaughtConjecture.Knight.WitnessAlgebra
 
 /-! # A free diagonal beyond a finite source inventory
@@ -30,9 +30,9 @@ namespace FreeDiagonal
 
 /-- With the normalized suppressor, clipping the shifter at a visible value preserves
 the full witness. This is not an assertion about arbitrary suppressors. -/
-theorem clip_witness {τ : ExtOrd → ExtOrd} {K : ℕ} {C : ExtOrd}
+theorem clip_witness {τ K C}
     (hτ : Witness (gTop K) τ) (hC : SelfVis K C) :
-    Witness (gTop K) (fun x => min (τ x) C) where
+    Witness (gTop K) fun x => min (τ x) C where
   anti := hτ.anti
   vis := hτ.vis
   bot := by rw [hτ.bot, min_bot_left]
@@ -40,18 +40,15 @@ theorem clip_witness {τ : ExtOrd → ExtOrd} {K : ℕ} {C : ExtOrd}
   clause5 := by
     intro x k hact i hi
     by_cases hk : k ≤ K
-    · have hm : Monotone (fun a => extVisibilityReplace a k i) := fun _ _ h => evr_mono h hi
-      rw [hτ.clause5 x k (by rw [gTop_of_le hk]; exact le_top) i hi,
+    · have hm : Monotone _ := fun _ _ h => evr_mono h hi
+      rw [hτ.clause5 x k (by simp_all [gTop_of_le]) i hi,
         hm.map_min, evr_eq_self_of_selfVis (hC.mono hk)]
-    · rw [gTop_of_gt (not_le.mp hk)] at hact
-      by_cases hCb : C = ⊥
-      · simp only [hCb, min_bot_right, extVisibilityReplace_bot]
-      · have hxb : τ x = ⊥ := by
-          rcases le_total (τ x) C with h | h
-          · rwa [min_eq_left h, le_bot_iff] at hact
-          · exact False.elim (hCb (le_bot_iff.mp (by rwa [min_eq_right h] at hact)))
-        rw [hτ.clause5 x k (by rw [hxb]; exact bot_le) i hi, hxb,
-          extVisibilityReplace_bot, min_bot_left, extVisibilityReplace_bot]
+    rw [gTop_of_gt (not_le.mp hk)] at hact
+    by_cases C = ⊥
+    · simp_all
+    rw [hτ.clause5 x k (by simp_all) i hi, show τ x = ⊥ by
+      grind,
+      extVisibilityReplace_bot, min_bot_left, extVisibilityReplace_bot]
 
 end FreeDiagonal
 

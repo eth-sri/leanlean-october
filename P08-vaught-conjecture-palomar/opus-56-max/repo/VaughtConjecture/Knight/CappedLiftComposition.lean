@@ -5,8 +5,12 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.CoatomBoundaryExtension
-public import VaughtConjecture.Knight.SameScopeBountiful
+public import VaughtConjecture.Knight.NormalForm
+public import VaughtConjecture.Knight.Reduction
+public import VaughtConjecture.Knight.VisibilityAlgebra
+public import VaughtConjecture.Knight.Domain
+public import VaughtConjecture.Knight.CappedLifting
+public import VaughtConjecture.Knight.FullScopeBountiful
 
 /-! # Composition of literal original-cap lifting clauses
 
@@ -23,10 +27,10 @@ variable {ι : Type*} [DecidableEq ι] {A : Finset ι} {D : CellScheme A}
 
 
 /-- Raise only the target grade after a proved same-grade scope lift. -/
-theorem CappedLift.raise_target {B C : Finset ι} {i j : ℕ}
+theorem CappedLift.raise_target {B C i j}
     {h : B ⊆ C} (hl : CappedLift sem (show GradedLe (B, i) (C, i) from ⟨h, le_rfl⟩))
     (hij : i ≤ j) : CappedLift sem (show GradedLe (B, i) (C, j) from ⟨h, hij⟩) :=
-  hl.comp (hJK := show GradedLe (C, i) (C, j) from ⟨Finset.Subset.refl _, hij⟩)
-    (bountiful_same_scope sem (B := C) (i := i) (j := j) ⟨Finset.Subset.refl _, hij⟩)
+  hl.comp
+    (bountiful_same_scope sem (i := i) (j := j) ⟨Finset.Subset.refl _, hij⟩)
 
 end VaughtConjecture.Knight.CoatomBoundaryExtension

@@ -36,26 +36,11 @@ namespace State
 def profile (S : State DA DQ) : Field DA DQ → ExtOrd :=
   Sum.elim S.privateValues S.donorValues
 
-/-- Recover both complete vectors, including fields above the current cutoff. -/
-def ofProfile (a : Field DA DQ → ExtOrd) : State DA DQ :=
-  ⟨fun d => a (.inl d), fun d => a (.inr d)⟩
-
-@[simp] theorem ofProfile_profile (S : State DA DQ) : ofProfile S.profile = S := rfl
-
-@[simp] theorem profile_ofProfile (a : Field DA DQ → ExtOrd) :
-    (ofProfile a).profile = a := by
-  funext f
-  cases f <;> rfl
-
-theorem profile_injective : Function.Injective (profile (DA := DA) (DQ := DQ)) := by
-  intro S T h
-  simpa only [ofProfile_profile] using congrArg ofProfile h
-
 def map (σ : ExtOrd → ExtOrd) (S : State DA DQ) : State DA DQ :=
   ⟨σ ∘ S.privateValues, σ ∘ S.donorValues⟩
 
-theorem profile_map (σ : ExtOrd → ExtOrd) (S : State DA DQ) (f : Field DA DQ) :
-    (S.map σ).profile f = σ (S.profile f) := by cases f <;> rfl
+theorem profile_map (σ) (S : State DA DQ) (f) :
+    (S.map σ).profile f = σ (S.profile f) := by aesop
 
 def CapEq (γ : ExtOrd) (S T : State DA DQ) : Prop :=
   ∀ f, min (T.profile f) γ = min (S.profile f) γ
@@ -66,15 +51,15 @@ variable (X : RelativeData DA semA DQ semQ)
 
 /-- Complete root agreement is retained independently of relation activation.
 The private and donor vectors include all future occurrences. -/
-structure Admitted (j : ℕ) (S : State DA DQ) : Prop where
-  private_lawful : RespectsSemanticsBelow semA (A, j) (fun d => S.privateValues d.1)
-  donor_lawful : RespectsSemanticsBelow semQ (Q, j) (fun d => S.donorValues d.1)
+structure Admitted (j) (S : State DA DQ) : Prop where
+  private_lawful : RespectsSemanticsBelow semA (A, j) fun d => S.privateValues d.1
+  donor_lawful : RespectsSemanticsBelow semQ (Q, j) fun d => S.donorValues d.1
   visible : ∀ f, SelfVis 1 (S.profile f)
   shared : ∀ d : DQ.below X.root, S.donorValues d.1 = S.privateValues (X.κ d).1
   correct : X.req.N ≤ j → InClass X.ZA S.privateValues →
     X.req.Correct (X.req.sec S.privateValues) S.donorValues
 
-theorem Admitted.down {i j : ℕ} {S : State DA DQ} (hS : Admitted X j S) (hij : i ≤ j) :
+theorem Admitted.down {i j S} (hS : Admitted X j S) (hij : i ≤ j) :
     Admitted X i S where
   private_lawful := RespectsSemanticsBelow.mono
     (CI := (A, i)) (BJ := (A, j)) ⟨Finset.Subset.refl _, hij⟩ hS.private_lawful
@@ -86,48 +71,47 @@ theorem Admitted.down {i j : ℕ} {S : State DA DQ} (hS : Admitted X j S) (hij :
 
 def zero : State DA DQ := ⟨fun _ => ⊥, fun _ => ⊥⟩
 
-theorem zero_admitted (j : ℕ) : Admitted X j (zero (DA := DA) (DQ := DQ)) where
-  private_lawful := respectsBelow_bot semA (A, j)
-  donor_lawful := respectsBelow_bot semQ (Q, j)
-  visible f := by cases f <;> exact selfVis_bot _
+theorem zero_admitted (j) : Admitted X j zero where
+  private_lawful := respectsBelow_bot semA _
+  donor_lawful := respectsBelow_bot semQ _
+  visible f := by aesop
   shared _ := rfl
   correct _ hc := (X.C_notin ((hc X.req.capCell).mp rfl)).elim
 
-def capAt {j : ℕ} (hj : X.req.N ≤ j) (d : DA.below (DA.cell X.req.C)) :
+def capAt {j} (hj : X.req.N ≤ j) (d : DA.below (DA.cell X.req.C)) :
     DA.below (A, j) :=
   ⟨d.1, DA.isPlan.subset_of_mem (DA.scope_mem_plan d.1),
     d.2.2.trans (X.grade_C.le.trans hj)⟩
 
-theorem zeroAbove_cap {j : ℕ} (hj : X.req.N ≤ j)
-    (p : DA.below (A, j) → ExtOrd) (d : DA.below (DA.cell X.req.C)) :
+theorem zeroAbove_cap {j} (hj : X.req.N ≤ j)
+    (p d) :
     CellScheme.zeroAbove p d.1 = p (capAt X hj d) :=
   CellScheme.zeroAbove_low p (capAt X hj d)
 
-theorem zeroAbove_capEq {j : ℕ} {p q : DA.below (A, j) → ExtOrd} {γ : ExtOrd}
-    (h : ∀ d, min (p d) γ = min (q d) γ) (d : Cell DA) :
+theorem zeroAbove_capEq {j} {p q : DA.below (A, j) → ExtOrd} {γ}
+    (h : ∀ d, min (p d) γ = min (q d) γ) (d) :
     min (CellScheme.zeroAbove p d) γ = min (CellScheme.zeroAbove q d) γ := by
   by_cases hd : DA.grade d ≤ j
   · exact (congrArg (min · γ) (CellScheme.zeroAbove_low p
-      ⟨d, DA.isPlan.subset_of_mem (DA.scope_mem_plan d), hd⟩)).trans
+      _)).trans
       ((h _).trans (congrArg (min · γ) (CellScheme.zeroAbove_low q
         ⟨d, DA.isPlan.subset_of_mem (DA.scope_mem_plan d), hd⟩)).symm)
-  · rw [CellScheme.zeroAbove_high p hd, CellScheme.zeroAbove_high q hd]
+  grind [CellScheme.zeroAbove_high]
 
 /-- Restore the future bookkeeping coordinates after the temporary zero tail. -/
-def complete {j : ℕ} (u : Cell DA → ExtOrd) (p : DA.below (A, j) → ExtOrd)
+def complete {j} (u : Cell DA → ExtOrd) (p : DA.below (A, j) → ExtOrd)
     (d : Cell DA) : ExtOrd :=
   if hd : DA.grade d ≤ j then
     p ⟨d, DA.isPlan.subset_of_mem (DA.scope_mem_plan d), hd⟩ else u d
 
-theorem complete_present {j : ℕ} (u : Cell DA → ExtOrd)
-    (p : DA.below (A, j) → ExtOrd) (d : DA.below (A, j)) : complete u p d.1 = p d := by
+theorem complete_present {j} (u p) (d : DA.below (A, j)) : complete u p d.1 = p d := by
   have hd : DA.grade d.1 ≤ j := d.2.2
   rw [complete, dite_eq_left hd]
   rfl
 
-theorem complete_future {j : ℕ} (u : Cell DA → ExtOrd)
-    (p : DA.below (A, j) → ExtOrd) (d : Cell DA) (hd : j < DA.grade d) :
-    complete u p d = u d := by rw [complete, dite_eq_right (not_le.mpr hd)]
+theorem complete_future {j} (u)
+    (p : DA.below (A, j) → ExtOrd) (d) (hd : j < DA.grade d) :
+    complete u p d = u d := by grind [complete]
 
 /-- All-cap active private repair on the actual full-scope grade cutoff.
 Neither the replacement donor nor its correctness is an input. Future private
@@ -160,7 +144,7 @@ theorem private_repair {j : ℕ} (hj : X.req.N ≤ j) {S : State DA DQ}
   let T : State DA DQ := ⟨complete S.privateValues p, v⟩
   have hcapread (d : DA.below (DA.cell X.req.C)) :
       T.privateValues d.1 = CellScheme.zeroAbove p d.1 :=
-    (complete_present S.privateValues p (capAt X hj d)).trans (zeroAbove_cap X hj p d).symm
+    by grind [complete_present, capAt, zeroAbove_cap]
   refine ⟨T, ?_, complete_present S.privateValues p, ?_, complete_future S.privateValues p⟩
   · refine ⟨?_, hv.2.1.toBelow _, ?_, ?_, ?_⟩
     · simpa only [T, complete_present] using hp
@@ -173,7 +157,7 @@ theorem private_repair {j : ℕ} (hj : X.req.N ≤ j) {S : State DA DQ}
             (hp.orderly ⟨d, DA.isPlan.subset_of_mem (DA.scope_mem_plan d), hd⟩).symm
           change SelfVis 1 (complete S.privateValues p d)
           rw [complete_present S.privateValues p
-            ⟨d, DA.isPlan.subset_of_mem (DA.scope_mem_plan d), hd⟩]
+            ⟨d, by grind, hd⟩]
           exact hpv.mono (DA.grade_pos d)
         · rw [show T.profile (.inl d) = S.profile (.inl d) from
             complete_future S.privateValues p d (not_le.mp hd)]
@@ -182,7 +166,7 @@ theorem private_repair {j : ℕ} (hj : X.req.N ≤ j) {S : State DA DQ}
         have hd : SelfVis (DQ.grade d) (v d) := (hv.2.1.orderly d).symm
         exact hd.mono (DQ.grade_pos d)
     · intro d
-      exact (hv.2.2.1 d).trans (hcapread (X.κ d)).symm
+      exact (hv.2.2.1 d).trans (by grind)
     · intro _ hc
       have hc' : InClass X.ZA (CellScheme.zeroAbove p) := by
         intro d

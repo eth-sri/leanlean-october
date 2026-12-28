@@ -100,8 +100,7 @@ theorem CellScheme.isEmpty_cell_fin0 (C : CellScheme (ι := Fin 0) Finset.univ) 
   ⟨fun d => by
     have h1 := C.grade_pos d
     have h2 := C.grade_le_card_scope d
-    rw [Finset.card_eq_zero.mpr (Finset.eq_empty_of_isEmpty _)] at h2
-    omega⟩
+    simp_all [Finset.eq_empty_of_isEmpty]⟩
 
 end Below
 
@@ -110,7 +109,7 @@ end Below
 /-- Every domain on `Fin (n+1)` has a labelling respecting its rows (no stage bound): the row
 of a full-grade cell `Σ ∈ D^{A,|A|}`, which respects `E⟨A,|A|⟩ = E` by consistency
 (the untruncated half of Prop. 4.3.24, `StageType.ofScheme`). -/
-theorem SemScheme.exists_respectsSemantics {n : ℕ} (D : SemScheme (n + 1)) :
+theorem SemScheme.exists_respectsSemantics {n} (D : SemScheme (n + 1)) :
     ∃ q : Cell D.scheme → ExtOrd, RespectsSemantics D.rows q :=
   -- Existence alone needs neither a full-grade owner nor consistency.
   ⟨_, RespectsSemantics.bot _⟩
@@ -126,19 +125,11 @@ respecting the rows of `D` (no stage bound on `q'`): labels `truncExt α ∘ q'`
 respect by `RespectsSemantics.truncate` (Lemma 3.1.3, reduction half).  `StageType.ofScheme`
 is the instance at the row of a full-grade cell. -/
 noncomputable def ofRespects (hα : Order.IsSuccLimit α) (D : SemScheme n)
-    (q' : Cell D.scheme → ExtOrd) (hq' : RespectsSemantics D.rows q') : S α n where
+    (q') (hq' : RespectsSemantics D.rows q') : S α n where
   scheme := D
-  label d := truncExt α (q' d)
+  label d := truncExt α _
   label_bound _ := truncExt_bound α _
   respects := hq'.truncate hα
-
-@[simp] theorem ofRespects_scheme (hα : Order.IsSuccLimit α) (D : SemScheme n)
-    (q' : Cell D.scheme → ExtOrd) (hq' : RespectsSemantics D.rows q') :
-    (ofRespects hα D q' hq').scheme = D := rfl
-
-@[simp] theorem ofRespects_label (hα : Order.IsSuccLimit α) (D : SemScheme n)
-    (q' : Cell D.scheme → ExtOrd) (hq' : RespectsSemantics D.rows q') (d : Cell D.scheme) :
-    (ofRespects hα D q' hq').label d = truncExt α (q' d) := rfl
 
 /-- **Truncation does not disturb the face.**  If `q'` respects the rows of an extension domain
 `D` of `dom p` and extends `p.label` along the cell map of the initial face (`hD.cellOf`),
@@ -146,22 +137,21 @@ then the reduction of `q'` to stage `α` is a coface of `p`: its restriction to 
 face has the scheme `D⟨n,n⟩ = dom p` (`hD.restrict`) and the labels `truncExt α ∘ p.label =
 p.label`, since the labels of `p` are already strictly bounded at `α` (`truncExt_id_of_bound`).
 -/
-theorem isCoface_ofRespects (hα : Order.IsSuccLimit α) {p : S α n} {D : SemScheme (n + 1)}
-    (hD : ExtendsDomain p D) {q' : Cell D.scheme → ExtOrd} (hq' : RespectsSemantics D.rows q')
+theorem isCoface_ofRespects (hα) {p : S α n} {D}
+    (hD : ExtendsDomain p D) {q'} (hq')
     (hext : ∀ d, q' (hD.cellOf d) = p.label d) : IsCoface p (ofRespects hα D q' hq') := by
   obtain ⟨Ps, pl, pb, pr⟩ := p
   obtain ⟨hvis, hres⟩ := hD
-  dsimp only at hres ⊢
+  dsimp at hres ⊢
   subst hres
   unfold IsCoface
-  rw [typeMap_eq_some _ _ hvis]
-  congr 1
+  rw [typeMap_eq_some]
+  congr
   refine StageType.ext rfl (heq_of_eq (funext fun c => ?_))
   have h := hext c
   change truncExt α (q' (toCell D.scheme Fin.castSuccEmb hvis c)) = pl c
   change q' (toCell D.scheme Fin.castSuccEmb hvis c) = pl c at h
-  rw [h]
-  exact truncExt_id_of_bound (pb c)
+  grind [truncExt_id_of_bound]
 
 /-! ### The core: bountifulness across the initial face at a self-visible cutoff `γ` -/
 
@@ -178,70 +168,60 @@ face has no cells and `q'' = q'`.
 `exists_respects_extends` (B4) is the case `γ = ⊥`, where both premises are automatic;
 `exists_respects_extends_of_truncated` (`Knight/ReductModel.lean`, #101) is the case
 `γ = n + 1`, where the conclusion is `⊥`-pattern agreement. -/
-theorem exists_respects_extends_capped {p : S α n} {D : SemScheme (n + 1)}
-    (hD : ExtendsDomain p D) {q' : Cell D.scheme → ExtOrd} (hq' : RespectsSemantics D.rows q')
-    {γ : ExtOrd} (hγ : extVisibilityReplace γ (n + 1) (n + 1) = γ)
+theorem exists_respects_extends_capped {p : S α n} {D}
+    (hD : ExtendsDomain p D) {q'} (hq' : RespectsSemantics D.rows q')
+    {γ} (hγ : extVisibilityReplace γ (n + 1) (n + 1) = γ)
     (hcap : ∀ d, min (q' (hD.cellOf d)) γ = min (p.label d) γ) :
     ∃ q'' : Cell D.scheme → ExtOrd, RespectsSemantics D.rows q'' ∧
       (∀ d, min (q'' d) γ = min (q' d) γ) ∧ ∀ d, q'' (hD.cellOf d) = p.label d := by
   obtain ⟨Ps, pl, pb, pr⟩ := p
   obtain ⟨hvis, hres⟩ := hD
-  dsimp only at hres hcap ⊢
+  dsimp at hres hcap ⊢
   subst hres
   cases n with
   | zero =>
-    exact ⟨q', hq', fun _ => rfl, fun d => ((CellScheme.isEmpty_cell_fin0 _).false d).elim⟩
+    exact ⟨q', hq', by simp, fun d => ((CellScheme.isEmpty_cell_fin0 _).false d).elim⟩
   | succ m =>
     -- the old face `C = ι[m+1]` and the two graded pairs `⟨C, m+1⟩ ≺ ⟨m+2, m+2⟩` of `P̂`
-    set CI : Finset (Fin (m + 2)) × ℕ := (Finset.univ.image Fin.castSuccEmb, m + 1) with hCIdef
-    set BJ : Finset (Fin (m + 2)) × ℕ := (Finset.univ, m + 2) with hBJdef
+    set CI := (Finset.univ.image Fin.castSuccEmb, m + 1) with hCIdef
+    set BJ : Finset (Fin _) × ℕ := (Finset.univ, m + 2) with hBJdef
     have hCI : CI ∈ Plan.gradedPlan D.scheme.plan :=
       Plan.mem_gradedPlan.mpr ⟨hvis, Nat.succ_pos _, by
-        change m + 1 ≤ (Finset.univ.image Fin.castSuccEmb).card
-        rw [Finset.card_image_of_injective _ Fin.castSuccEmb.injective, Finset.card_univ,
-          Fintype.card_fin]⟩
-    have hBJ : BJ ∈ Plan.gradedPlan D.scheme.plan := univ_succ_mem_gradedPlan D.scheme
+        grind [Finset.card_image_of_injective, Fintype.card_fin]⟩
+    have hBJ := univ_succ_mem_gradedPlan D.scheme
     have hle : GradedLe CI BJ := ⟨Finset.subset_univ _, Nat.le_succ _⟩
-    have hne : CI ≠ BJ := fun h => by
-      have := congrArg Prod.snd h
-      simp [hCIdef, hBJdef] at this
+    have hne : CI ≠ BJ := by grind
     -- the lower set `D⟨C, m+1⟩` is the domain of `p`
-    have hpush : pushGraded Fin.castSuccEmb ((Finset.univ : Finset (Fin (m + 1))), m + 1) = CI :=
+    have hpush : pushGraded Fin.castSuccEmb (Finset.univ, m + 1) = CI :=
       rfl
     -- `p.label` on `D⟨C, m+1⟩`, respecting `E⟨C, m+1⟩`
-    let pC : D.scheme.below CI → ExtOrd :=
+    let pC :=
       (fun d => pl d.1) ∘ (belowEquiv D.scheme Fin.castSuccEmb hvis hpush).symm
-    have hpC : RespectsSemanticsBelow D.rows CI pC :=
-      (pr.toBelow (Finset.univ, m + 1)).of_restrictFace hpush
+    have hpC :=
+      (pr.toBelow _).of_restrictFace hpush
     -- the capped-agreement premise, transported to `D⟨C, m+1⟩`
-    have hcapC : ∀ d : D.scheme.below CI,
-        min (q' (CellScheme.below.mono hle d).1) γ = min (pC d) γ := by
+    obtain ⟨q'', hq'', hq''γ, hq''p⟩ := D.bountiful CI BJ hCI hBJ hle hne pC _ γ
+      hpC (hq'.toBelow BJ) hγ (by
       intro d
       have h := hcap ((belowEquiv D.scheme Fin.castSuccEmb hvis hpush).symm d).1
       change min (q' (toCell D.scheme Fin.castSuccEmb hvis
         ((belowEquiv D.scheme Fin.castSuccEmb hvis hpush).symm d).1)) γ =
-        min (pl ((belowEquiv D.scheme Fin.castSuccEmb hvis hpush).symm d).1) γ at h
-      rw [toCell_belowEquiv_symm_val] at h
-      exact h
-    -- bountifulness at `γ`
-    obtain ⟨q'', hq'', hq''γ, hq''p⟩ := D.bountiful CI BJ hCI hBJ hle hne pC (fun d => q' d.1) γ
-      hpC (hq'.toBelow BJ) hγ hcapC
-    have hall : ∀ d : Cell D.scheme, GradedLe (D.scheme.cell d) BJ :=
+        min _ γ at h
+      rwa [toCell_belowEquiv_symm_val] at h)
+    have hall :=
       gradedLe_univ_succ D.scheme
-    refine ⟨fun d => q'' ⟨d, hall d⟩, hq''.toRespects hall, fun d => hq''γ ⟨d, hall d⟩,
+    refine ⟨fun d => q'' _, hq''.toRespects hall, by grind,
       fun c => ?_⟩
     change Cell (D.scheme.restrictFace Fin.castSuccEmb hvis) at c
     -- the old cell `c`, as a cell of `D⟨C, m+1⟩`
-    have hc : GradedLe (D.scheme.cell (toCell D.scheme Fin.castSuccEmb hvis c)) CI :=
+    have hc : GradedLe _ CI :=
       (gradedLe_cell_pushGraded_iff D.scheme Fin.castSuccEmb hvis c).mp
-        (gradedLe_univ_succ (D.scheme.restrictFace Fin.castSuccEmb hvis) c)
-    change q'' ⟨toCell D.scheme Fin.castSuccEmb hvis c, hall _⟩ = pl c
-    calc q'' ⟨toCell D.scheme Fin.castSuccEmb hvis c, hall _⟩
-        = q'' (CellScheme.below.mono hle ⟨toCell D.scheme Fin.castSuccEmb hvis c, hc⟩) := rfl
+        (gradedLe_univ_succ _ c)
+    calc q'' _
+        = q'' (CellScheme.below.mono hle _) := rfl
       _ = pC ⟨toCell D.scheme Fin.castSuccEmb hvis c, hc⟩ := hq''p _
       _ = pl c := by
-        change pl ((belowEquiv D.scheme Fin.castSuccEmb hvis hpush).symm
-          ⟨toCell D.scheme Fin.castSuccEmb hvis c, hc⟩).1 = pl c
+        change pl _ = pl c
         rw [belowEquiv_symm_mk]
 
 /-! ### Bountifulness at `γ = ⊥`: a respecting labelling of `D` extending `p` -/
@@ -254,13 +234,13 @@ with `p.label` on the cells of the old face: take any respecting labelling `q₀
 premise is `extVisibilityReplace_bot` and the capped-agreement premise
 `(q₀ ∧ ⊥) ↾ D⟨C,m+1⟩ = p ∧ ⊥` is automatic (both sides are `⊥`); the conclusion
 `q' ∧ ⊥ = q₀ ∧ ⊥` is vacuous and is discarded, and `q' ↾ dom p = p` is literal agreement. -/
-theorem exists_respects_extends {p : S α n} {D : SemScheme (n + 1)} (hD : ExtendsDomain p D) :
+theorem exists_respects_extends {p : S α n} {D} (hD : ExtendsDomain p D) :
     ∃ q' : Cell D.scheme → ExtOrd,
       RespectsSemantics D.rows q' ∧ ∀ d, q' (hD.cellOf d) = p.label d := by
   obtain ⟨q₀, hq₀⟩ := D.exists_respectsSemantics
-  obtain ⟨q', hq', -, hext⟩ := exists_respects_extends_capped hD hq₀
-    (extVisibilityReplace_bot _ _) (fun d => by rw [min_eq_right bot_le, min_eq_right bot_le])
-  exact ⟨q', hq', hext⟩
+  obtain := exists_respects_extends_capped hD hq₀
+    rfl fun d => by rw [min_eq_right bot_le, min_eq_right bot_le]
+  grind
 
 /-! ### Cofaces over a given extension domain, and the (a)-families -/
 
@@ -268,23 +248,10 @@ theorem exists_respects_extends {p : S α n} {D : SemScheme (n + 1)} (hD : Exten
 bountifulness alone): at a limit stage `α`, every extension domain `D` of `dom p`
 (`ExtendsDomain p D`) carries a coface of `p`.  Built from `exists_respects_extends`
 (bountifulness at `γ = ⊥`) and `isCoface_ofRespects` (truncation to `α`). -/
-theorem exists_coface_of_extendsDomain (hα : Order.IsSuccLimit α) (p : S α n)
-    (D : SemScheme (n + 1)) (hD : ExtendsDomain p D) :
+theorem exists_coface_of_extendsDomain (hα : Order.IsSuccLimit α) (p D) (hD : ExtendsDomain p D) :
     ∃ q : S α (n + 1), q.scheme = D ∧ IsCoface p q := by
   obtain ⟨q', hq', hext⟩ := exists_respects_extends hD
   exact ⟨ofRespects hα D q' hq', rfl, isCoface_ofRespects hα hD hq' hext⟩
-
-/-- **Def. 3.2.1(4)(a)(ii) is never vacuous**: for `D` an extension domain of `dom p` and `q'`
-a labelling of `D` respecting its rows (no stage bound) and extending `p` along the cell map
-of the initial face, the prescribed-`−∞`-pattern family `BottomPatternFamily D q'` contains a
-coface of `p` — the reduction of `q'` itself: `truncExt α` preserves and reflects `⊥`
-(`truncExt_eq_bot_iff`), so the `−∞`-pattern on `D^{≤ n}` is that of `q'`, and it fixes `p`
-on the face (`isCoface_ofRespects`). -/
-theorem bottomPatternFamily_nonempty (hα : Order.IsSuccLimit α) {p : S α n}
-    {D : SemScheme (n + 1)} (hD : ExtendsDomain p D) (q' : Cell D.scheme → ExtOrd)
-    (hq' : RespectsSemantics D.rows q') (hext : ∀ d, q' (hD.cellOf d) = p.label d) :
-    ∃ q ∈ BottomPatternFamily (α := α) D q', IsCoface p q :=
-  ⟨ofRespects hα D q' hq', ⟨rfl, fun _ => truncExt_eq_bot_iff⟩, isCoface_ofRespects hα hD hq' hext⟩
 
 end StageType
 

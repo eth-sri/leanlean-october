@@ -5,10 +5,43 @@ Authors: Cameron Freer
 -/
 module
 
-public import InfinitaryLogic.ModelTheory.MorleyCounting
-public import InfinitaryLogic.Conditional.GandyHarrington
-public import InfinitaryLogic.Conditional.MorleyPerfect
-public import VaughtConjecture.Spectrum.RankCount
+public import InfinitaryLogic.Lomega1omega.Theory
+public import InfinitaryLogic.Scott.BackAndForth
+public import InfinitaryLogic.Util
+public import InfinitaryLogic.Lomega1omega.Semantics
+public import Mathlib.SetTheory.Cardinal.Aleph
+public import PalomarProof.Infinitary.Semantics
+public import Mathlib.Logic.Encodable.Basic
+public import Mathlib.Logic.Embedding.Basic
+public import Mathlib.SetTheory.Ordinal.Family
+public import Mathlib.SetTheory.Cardinal.Regular
+public import InfinitaryLogic.Karp.PotentialIso
+public import InfinitaryLogic.Scott.AtomicDiagram
+public import Mathlib.ModelTheory.PartialEquiv
+public import InfinitaryLogic.OrdinalUtil
+public import InfinitaryLogic.Descriptive.SatisfactionBorelOn
+public import InfinitaryLogic.Descriptive.Polish
+public import InfinitaryLogic.Descriptive.SatisfactionBorel
+public import InfinitaryLogic.Descriptive.StructureIsoSetoid
+public import Mathlib.SetTheory.Cardinal.Continuum
+public import InfinitaryLogic.Descriptive.StructureSpace
+public import Mathlib.GroupTheory.Perm.Basic
+public import Mathlib.Topology.MetricSpace.CantorScheme
+public import Mathlib.Topology.MetricSpace.Perfect
+public import Mathlib.Topology.MetricSpace.Polish
+public import Mathlib.Topology.DerivedSet
+public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import Mathlib.Topology.GDelta.Basic
+public import Mathlib.Topology.Baire.Lemmas
+public import Mathlib.Topology.Baire.CompleteMetrizable
+public import Mathlib.Topology.Baire.BaireMeasurable
+public import Mathlib.Topology.Bases
+public import Mathlib.Data.List.GetD
+public import Mathlib.Topology.MetricSpace.PiNat
+public import Mathlib.Topology.Baire.LocallyCompactRegular
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-! # The countable spectrum of an `L_{ω₁,ω}` sentence
 
@@ -50,13 +83,8 @@ universe u v w
 
 variable {L : Language.{u, v}} [L.IsRelational] [Countable (Σ l, L.Relations l)]
 
-/-- The standard `I(φ, ℵ₀)`: isomorphism classes of `ℕ`-models of `φ` (models of cardinality
-exactly `ℵ₀`). -/
-noncomputable def natModelSpectrum (φ : L.Sentenceω) : Cardinal :=
-  #(Quotient (isoSetoid φ))
-
 /-- `φ` has no finite models (every `Fin n` tier of coded models is empty). -/
 def HasNoFiniteModels (φ : L.Sentenceω) : Prop :=
-  ∀ n : ℕ, ModelsOfOn (α := Fin n) φ = ∅
+  ∀ n , ModelsOfOn (α := Fin n) φ = ∅
 
 end VaughtConjecture.Spectrum

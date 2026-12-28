@@ -58,59 +58,57 @@ theorem consistent (hd : semD.IsConsistent) (he : semE.IsConsistent) : (sem).IsC
   intro c
   rcases covered D E w R hR hD hE c with ⟨c, rfl⟩ | ⟨c, rfl⟩
   · exact (leftFace D E w R hR hD hE semD semE hc).consistent_at hd c
-  · exact (rightFace D E w R hR hD hE semD semE hc).consistent_at he c
+  exact (rightFace D E w R hR hD hE semD semE hc).consistent_at he c
 
 theorem coded (hd : semD.IsCoded) (he : semE.IsCoded) : (sem).IsCoded := by
   intro c d
   rcases covered D E w R hR hD hE c with ⟨c, rfl⟩ | ⟨c, rfl⟩
   · exact (leftFace D E w R hR hD hE semD semE hc).coded_at hd c d
-  · exact (rightFace D E w R hR hD hE semD semE hc).coded_at he c d
+  exact (rightFace D E w R hR hD hE semD semE hc).coded_at he c d
 
 /-- There are no additional cross-face lawfulness conditions on the proper
 boundary: every locality and availability target is inherited. -/
-theorem respects_iff (p : Cell K → ExtOrd) : RespectsSemantics sem p ↔
+theorem respects_iff (p) : RespectsSemantics sem p ↔
     RespectsSemantics semD (p ∘ l) ∧ RespectsSemantics semE (p ∘ r) := by
   constructor
   · intro hp
     exact ⟨(leftFace D E w R hR hD hE semD semE hc).restrict hp,
       (rightFace D E w R hR hD hE semD semE hc).restrict hp⟩
-  · rintro ⟨hpD, hpE⟩
-    constructor
-    · intro c
-      rcases covered D E w R hR hD hE c with ⟨c, rfl⟩ | ⟨c, rfl⟩
-      · change p (l c) = extVisibilityReplace (p (l c))
-          ((K).cell (l c)).2 ((K).cell (l c)).2
-        rw [left_index]
-        exact hpD.orderly c
-      · change p (r c) = extVisibilityReplace (p (r c))
-          ((K).cell (r c)).2 ((K).cell (r c)).2
-        rw [right_index]
-        exact hpE.orderly c
-    · intro c
-      rcases covered D E w R hR hD hE c with ⟨c, rfl⟩ | ⟨c, rfl⟩
-      · exact (leftFace D E w R hR hD hE semD semE hc).locality_of_restrict hpD c
-      · exact (rightFace D E w R hR hD hE semD semE hc).locality_of_restrict hpE c
-    · intro c e hs hg
-      rcases covered D E w R hR hD hE e with ⟨e, rfl⟩ | ⟨e, rfl⟩
-      · exact (leftFace D E w R hR hD hE semD semE hc).availability_at hpD c e hs hg
-      · exact (rightFace D E w R hR hD hE semD semE hc).availability_at hpE c e hs hg
+  rintro ⟨hpD, hpE⟩
+  constructor
+  · intro c
+    rcases covered D E w R hR hD hE c with ⟨c, rfl⟩ | ⟨c, rfl⟩
+    · change p _ = extVisibilityReplace _
+        ((K).cell _).2 ((K).cell _).2
+      rw [left_index]
+      exact hpD.orderly c
+    change p _ = extVisibilityReplace _
+      ((K).cell _).2 ((K).cell _).2
+    rw [right_index]
+    exact hpE.orderly c
+  · intro c
+    rcases covered D E w R hR hD hE c with ⟨c, rfl⟩ | ⟨c, rfl⟩
+    · exact (leftFace D E w R hR hD hE semD semE hc).locality_of_restrict hpD c
+    exact (rightFace D E w R hR hD hE semD semE hc).locality_of_restrict hpE c
+  intro c e hs hg
+  rcases covered D E w R hR hD hE e with ⟨e, rfl⟩ | ⟨e, rfl⟩
+  · exact (leftFace D E w R hR hD hE semD semE hc).availability_at hpD c e hs hg
+  exact (rightFace D E w R hR hD hE semD semE hc).availability_at hpE c e hs hg
 
 noncomputable def paste (p : Cell D → ExtOrd) (q : Cell E → ExtOrd) : Cell K → ExtOrd :=
   ProfileFaceUnion.paste w.g p q ∘ (enumeration D E w).symm
 
-theorem paste_left (p : Cell D → ExtOrd) (q : Cell E → ExtOrd) (d : Cell D) :
+theorem paste_left (p q d) :
     paste D E w R hR hD hE p q (l d) = p d := by
   change ProfileFaceUnion.paste w.g p q ((enumeration D E w).symm
-    (enumeration D E w (ProfileFaceUnion.left w.g d))) = p d
-  rw [Equiv.symm_apply_apply]
-  rfl
+    (enumeration D E w _)) = p d
+  aesop
 
-theorem paste_right (p : Cell D → ExtOrd) (q : Cell E → ExtOrd)
-    (h : ∀ i, p (w.f i) = q (w.g i)) (e : Cell E) :
+theorem paste_right (p q)
+    (h : ∀ i, p (w.f i) = q (w.g i)) (e) :
     paste D E w R hR hD hE p q (r e) = q e := by
   change ProfileFaceUnion.paste w.g p q ((enumeration D E w).symm
-    (enumeration D E w (ProfileFaceUnion.right w.f w.g e))) = q e
-  rw [Equiv.symm_apply_apply]
-  exact ProfileFaceUnion.paste_right w.f w.g h e
+    (enumeration D E w _)) = q e
+  grind [ProfileFaceUnion.paste_right]
 
 end VaughtConjecture.Knight.OrderedFaceBoundarySemantics

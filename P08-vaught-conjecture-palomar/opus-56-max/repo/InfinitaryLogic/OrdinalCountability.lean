@@ -91,29 +91,23 @@ variable {X : Type u}
 monotonicity of `D` is assumed; the limit hypothesis is necessary. -/
 theorem compl_countable_of_loss (D : Ordinal.{0} → Set X) (h0 : D 0 = Set.univ)
     (hsucc : ∀ ξ, ξ < Ordinal.omega 1 → (D ξ \ D (ξ + 1)).Countable)
-    (hlim : ∀ l, Order.IsSuccLimit l → l < Ordinal.omega 1 → (⋂ ξ < l, D ξ) ⊆ D l) :
+    (hlim : ∀ l, Order.IsSuccLimit l → l < Ordinal.omega 1 → ⋂ ξ < l, D ξ ⊆ D l) :
     ∀ β, β < Ordinal.omega 1 → (D β)ᶜ.Countable := by
   intro β
   induction β using WellFoundedLT.induction with
   | _ β ih =>
     intro hβ
     rcases Ordinal.zero_or_succ_or_isSuccLimit β with rfl | ⟨ξ, rfl⟩ | hl
-    · rw [h0, Set.compl_univ]
-      exact Set.countable_empty
-    · have hξ : ξ < Ordinal.omega 1 := lt_trans (Order.lt_succ ξ) hβ
+    · simp_all
+    · have hξ := lt_trans (Order.lt_succ ξ) hβ
       refine ((ih ξ (Order.lt_succ ξ) hξ).union (hsucc ξ hξ)).mono fun x hx => ?_
-      rw [Order.succ_eq_add_one] at hx
-      by_cases hxξ : x ∈ D ξ
-      · exact Or.inr ⟨hxξ, hx⟩
-      · exact Or.inl hxξ
-    · refine (Set.Countable.biUnion (setCountable_Iio_of_lt_omega1 β hβ) fun ξ hξ =>
-        ih ξ hξ (lt_trans hξ hβ)).mono fun x hx => ?_
-      by_contra hall
-      apply hx
-      apply hlim β hl hβ
-      refine Set.mem_iInter₂.mpr fun ξ hξ => ?_
-      by_contra hxξ
-      exact hall (Set.mem_iUnion₂.mpr ⟨ξ, hξ, hxξ⟩)
+      grind [Order.succ_eq_add_one]
+    refine (Set.Countable.biUnion (setCountable_Iio_of_lt_omega1 β hβ) fun ξ hξ =>
+      ih ξ hξ (by grind)).mono fun x hx => ?_
+    by_contra
+    apply hx
+    apply hlim β hl hβ
+    simp_all
 
 /-! ### Exhaustion by domains: cardinality exactly `ℵ₁` -/
 
@@ -157,52 +151,8 @@ Scott theory enters there, through the isolation hypothesis only.
 
 The separation bounds were offered for upstreaming by a consumer of this library. -/
 
-section Separation
-
-variable {F : Type v}
-
-end Separation
-
 /-! ### Rank tails -/
 
-/-- The **tails** of a rank: `rankTail r η = {x | η ≤ r x}`, the points of rank at least `η`. -/
-def rankTail (r : X → Ordinal.{0}) (η : Ordinal.{0}) : Set X := {x | η ≤ r x}
-
-/-- Membership in a rank tail: `x ∈ rankTail r η` iff `η ≤ r x`. -/
-@[simp]
-theorem mem_rankTail {r : X → Ordinal.{0}} {η : Ordinal.{0}} {x : X} :
-    x ∈ rankTail r η ↔ η ≤ r x :=
-  Iff.rfl
-
-section RankTail
-
-variable (r : X → Ordinal.{0})
-
-/-- Every point has rank at least `0`. -/
-@[simp]
-theorem rankTail_zero : rankTail r 0 = Set.univ :=
-  Set.eq_univ_of_forall fun _ ↦ mem_rankTail.2 zero_le
-
-/-- The complement of a tail is a strict initial segment of ranks. -/
-@[simp]
-theorem compl_rankTail (η : Ordinal.{0}) : (rankTail r η)ᶜ = {x | r x < η} := by
-  ext x; simp
-
-variable (hr : ∀ x, r x < Ordinal.omega 1)
-    (hfib : ∀ α < Ordinal.omega 1, Countable {x // r x = α})
-include hr hfib
-
-end RankTail
-
 /-! ### The least level of a cover -/
-
-section Cover
-
-variable (Q : Ordinal.{0} → Set X)
-
-variable (hcover : (⋃ α < Ordinal.omega 1, Q α) = Set.univ)
-include hcover
-
-end Cover
 
 end InfinitaryLogic

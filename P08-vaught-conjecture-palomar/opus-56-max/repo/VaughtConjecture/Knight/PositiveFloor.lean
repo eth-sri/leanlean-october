@@ -6,10 +6,34 @@ Authors: Cameron Freer
 module
 
 public import VaughtConjecture.Knight.SourceBlockLocalityTransport
-public import VaughtConjecture.Knight.OrbitBlock
+public import VaughtConjecture.Knight.FullScopeBountiful
+public import VaughtConjecture.Knight.RowReadback
+public import VaughtConjecture.Knight.FreeDiagonal
+public import VaughtConjecture.Knight.MixedGradeInterpolation
+public import VaughtConjecture.Knight.RequestFaceIdentification
 public import VaughtConjecture.Knight.CoupledGradeOne
+public import VaughtConjecture.Knight.MixedRows
+public import VaughtConjecture.Knight.CountedRecoding
+public import VaughtConjecture.Knight.RowCorrectness
+public import VaughtConjecture.Knight.PositiveNormalization
+public import VaughtConjecture.Knight.Value
+public import VaughtConjecture.Knight.Terminal
+public import VaughtConjecture.Knight.Reduction
+public import VaughtConjecture.Knight.SuccLimitBandArithmetic
+public import VaughtConjecture.Knight.NormalForm
 public import VaughtConjecture.Knight.RelativeLiftData
-public import VaughtConjecture.Knight.GradeTwoCodedBountiful
+public import VaughtConjecture.Knight.BlockInterpolation
+public import VaughtConjecture.Knight.WitnessAlgebra
+public import VaughtConjecture.Knight.Semantics
+public import VaughtConjecture.Knight.VisibilityAlgebra
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import VaughtConjecture.Knight.FullScopeZeroExtension
+
+
+
+
+
+
 
 /-! # The common visible positive floor, and bottom-reflecting transport on long rows
 
@@ -43,16 +67,14 @@ variable {ι : Type*} [DecidableEq ι] {A : Finset ι} {D : CellScheme A} {sem :
 
 /-- **Bottom-reflecting transport**: a bounded replacement-commuting, bottom-reflecting scalar
 image of a lawful section is lawful on the unchanged rows. -/
-theorem map_respects_of_bottom_reflecting {BJ : Finset ι × ℕ} {r : D.below BJ → ExtOrd}
-    (hr : RespectsSemanticsBelow sem BJ r) {K : ℕ} (hK : ∀ d : D.below BJ, D.grade d.1 ≤ K)
-    {ν : ExtOrd → ExtOrd} (hν : BoundedMap K ν) (hrefl : ∀ x, ν x = ⊥ → x = ⊥) :
-    RespectsSemanticsBelow sem BJ (fun d => ν (r d)) := by
+theorem map_respects_of_bottom_reflecting {BJ r}
+    (hr : RespectsSemanticsBelow sem BJ r) {K} (hK : ∀ d : D.below BJ, D.grade d.1 ≤ K)
+    {ν} (hν : BoundedMap K ν) (hrefl : ∀ x, ν x = ⊥ → x = ⊥) :
+    RespectsSemanticsBelow sem BJ fun d => ν (r d) := by
   refine (map_respects_iff_rowBlockBottom hr hK hν).mpr ?_
   intro c d e hb hz
   have h0 := rowBlockBottom_of_respects hr c d e hb
-  change min (ν (r (CellScheme.below.incl c d))) (ν (r c)) = ⊥ at hz
-  change min (ν (r (CellScheme.below.incl c e))) (ν (r c)) = ⊥
   rw [← hν.mono.map_min] at hz ⊢
-  rw [h0 (hrefl _ hz), hν.bot]
+  grind
 
 end VaughtConjecture.Knight

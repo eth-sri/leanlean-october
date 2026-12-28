@@ -23,19 +23,4 @@ open TypeTower FirstOrder Language
 `isoClassEquiv`; no second equivalence relation is introduced. -/
 abbrev Classes := Quotient knightModelSetoid
 
-/-- Infinitary truth descends to isomorphism classes by ordinary isomorphism
-invariance of satisfaction. -/
-def realizes (φ : knightLang.Sentenceω) : Classes → Prop :=
-  Quotient.lift (fun R : KnightNatModel =>
-    @Sentenceω.Realize knightLang φ ℕ (structureOf R.1)) (by
-      intro R S h
-      obtain ⟨e⟩ := knightModelSetoid_r_iff.mp h
-      exact propext (@LomegaEquiv.of_equiv knightLang ℕ ℕ
-        (structureOf R.1) (structureOf S.1)
-        (KnightRealization.IsIso.structureOfEquiv e.2) φ))
-
-@[simp] theorem realizes_mk (φ : knightLang.Sentenceω) (R : KnightNatModel) :
-    realizes φ (Quotient.mk knightModelSetoid R) ↔
-      @Sentenceω.Realize knightLang φ ℕ (structureOf R.1) := Iff.rfl
-
 end VaughtConjecture.Knight.StoppingRankFiltration

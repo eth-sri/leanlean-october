@@ -6,6 +6,7 @@ Authors: Cameron Freer
 module
 
 public import VaughtConjecture.Knight.CapReceivingModel
+public import VaughtConjecture.Knight.ActualOccurrence
 
 /-! # Complete positive-root cap receiving using an actual positive chart
 
@@ -20,76 +21,47 @@ open TypeTower StageType KnightRealization Value ExtOrd CellScheme.restrictFace
 universe w
 variable {α : LimitStage} {M : Type w} {R : KnightRealization α M}
 
-/-- A single positive chart bootstraps empty-root receiving. -/
-theorem of_positive_chart (hcons : R.IsExactParentConsistent)
-    (hchart : ∃ (m : ℕ) (u : Fin (m + 1) ↪ M) (P : S α.1 (m + 1)), R.eval u = some P)
-    (hpos : ∀ {n : ℕ}, 0 < n → ∀ (t : Fin n ↪ M) (p : S α.1 n), R.eval t = some p →
-      ∀ q : S α.1 (n + 1), IsCoface p q →
-        ∀ δ : ExtOrd, ⊥ < δ → δ < ofOrd α.1 →
-          ∃ (y : M) (hy : y ∉ Set.range t) (r : S α.1 (n + 1)),
-            R.eval (snoc t y hy) = some r ∧ ∃ he : r.scheme = q.scheme,
-              ∀ d, min (r.label d) δ = min (q.label (SemScheme.castCell he d)) δ) :
-    FiniteCutReceiving R := by
-  intro n t p hp q hqp δ hδ hδα
-  cases n with
-  | succ n => exact hpos (Nat.succ_pos n) t p hp q hqp δ hδ hδα
-  | zero =>
-    obtain ⟨m, u, P, hP⟩ := hchart
-    obtain ⟨Q, hQP, hQq, _⟩ := exists_amalgam_point (CanonicalCoatomSupply.supply α.2)
-      m (Fin.last (m + 1)) P q
-    have hcof : IsCoface P Q := by
-      change typeMap Fin.castSuccEmb Q = some P
-      rw [castSuccEmb_eq_succAboveEmb_last]
-      exact hQP
-    obtain ⟨y, hy, r, hr, he, hcap⟩ := hpos (Nat.succ_pos m) u P hP Q hcof δ hδ hδα
-    obtain ⟨rs, rl, rb, rr⟩ := r
-    dsimp only at he
-    subst rs
-    let r : S α.1 (m + 2) := ⟨Q.scheme, rl, rb, rr⟩
-    let f := pointEmb (Fin.last (m + 1))
-    have hv : Finset.univ.image f ∈ Q.scheme.scheme.plan :=
-      (typeMap_isSome_iff f Q).mp (by rw [hQq]; rfl)
-    have heq : Q.restrictFace f hv = q :=
-      Option.some.inj ((typeMap_eq_some f Q hv).symm.trans hQq)
-    have hlabels : ∀ {a b : S α.1 1} (h : a = b) (d : Cell a.scheme.scheme),
-        a.label d = b.label (SemScheme.castCell (congrArg StageType.scheme h) d) := by
-      intro a b h d
-      cases h
-      rfl
-    have hy0 : y ∉ Set.range t := fun ⟨i, _⟩ => i.elim0
-    have htup : f.trans (snoc u y hy) = snoc t y hy0 := by
-      ext i
-      obtain rfl : i = Fin.last 0 := Subsingleton.elim _ _
-      change snoc u y hy (Fin.last (m + 1)) = snoc t y hy0 (Fin.last 0)
-      simp only [snoc_apply_last]
-    have hscheme := congrArg StageType.scheme heq
-    change (r.restrictFace f hv).scheme = q.scheme at hscheme
-    refine ⟨y, hy0, r.restrictFace f hv, ?_, hscheme, ?_⟩
-    · rw [← htup, hcons _ r f hr]
-      exact typeMap_eq_some f r hv
-    · intro d
-      exact (hcap (toCell Q.scheme.scheme f hv d)).trans
-        (congrArg (fun x => min x δ) (hlabels heq d))
+/-- Receiving over nonempty roots, up to any comparison of labels, bootstraps receiving over
+the empty root: a coface of the empty root extends to a coface of a realized chart. -/
+theorem exists_of_positive (hne : Nonempty M) (hcons : R.IsExactParentConsistent)
+    (hcover : R.IsInitialSegmentCovering) {g : ExtOrd → ExtOrd}
+    (hpos : ∀ {n}, 0 < n → ∀ (t) (p : S α.1 n), R.eval t = some p →
+      ∀ q : S α.1 _, IsCoface p q → ∃ (y : M) (hy : y ∉ Set.range t) (r : S α.1 _),
+        R.eval (snoc t y hy) = some r ∧ ∃ he : r.scheme = q.scheme,
+          ∀ d, g (r.label d) = g (q.label (SemScheme.castCell he d))) {n} (t)
+    (p : S α.1 n) (hp : R.eval t = some p) (q) (hq : IsCoface p q) :
+    ∃ (y : M) (hy : y ∉ Set.range t) (r : S α.1 _), R.eval (snoc t y hy) = some r ∧
+      ∃ he : r.scheme = q.scheme, ∀ d, g (r.label d) = g (q.label (SemScheme.castCell he d)) := by
+  obtain _ | n := n
+  swap
+  · grind
+  obtain ⟨x⟩ := hne
+  obtain ⟨k, u, _, hu⟩ := hcover ⟨fun _ : Fin 1 => x, fun a b _ => by omega⟩
+  obtain ⟨P, hP⟩ := Option.isSome_iff_exists.mp hu
+  have hk : 0 < 1 + k := by omega
+  obtain ⟨Q, hQ, hQq, -⟩ := FixedHeight.exists_coface α.2 hk P .ofIsEmpty p
+    (FixedHeight.typeMap_zero ..) q hq
+  obtain ⟨y, hy, r, hr, he, hcap⟩ := hpos hk u P hP Q hQ
+  obtain ⟨s, hs, hsq, hsl⟩ := exists_restriction_with_map _
+    _ (congrArg scheme (restrictFace_eq_of_typeMap_eq_some hQq)) _
+    (fun _ => rfl) he
+  obtain ⟨hy', -, hev⟩ := restrict_actual_extension hcons .ofIsEmpty
+    (Function.Embedding.ext fun i => i.elim0) hy hr hs
+  exact ⟨y, hy', s, hev, hsq, fun d => (congrArg g (label_mapCell hs d).symm).trans ((hcap _).trans
+    (congrArg g ((congrArg (fun x => Q.label _)
+      (hsl (SemScheme.castCell hsq d))).trans (label_mapCell hQq _))))⟩
 
 /-- Nonemptiness and covering supply the positive chart, without a model request clause. -/
 theorem of_positive (hne : Nonempty M) (hcons : R.IsExactParentConsistent)
     (hcover : R.IsInitialSegmentCovering)
-    (hpos : ∀ {n : ℕ}, 0 < n → ∀ (t : Fin n ↪ M) (p : S α.1 n), R.eval t = some p →
-      ∀ q : S α.1 (n + 1), IsCoface p q →
+    (hpos : ∀ {n}, 0 < n → ∀ (t) (p : S α.1 n), R.eval t = some p →
+      ∀ q : S α.1 _, IsCoface p q →
         ∀ δ : ExtOrd, ⊥ < δ → δ < ofOrd α.1 →
-          ∃ (y : M) (hy : y ∉ Set.range t) (r : S α.1 (n + 1)),
+          ∃ (y : M) (hy : y ∉ Set.range t) (r : S α.1 _),
             R.eval (snoc t y hy) = some r ∧ ∃ he : r.scheme = q.scheme,
               ∀ d, min (r.label d) δ = min (q.label (SemScheme.castCell he d)) δ) :
-    FiniteCutReceiving R := by
-  refine of_positive_chart hcons ?_ hpos
-  obtain ⟨x⟩ := hne
-  let t : Fin 1 ↪ M := ⟨fun _ => x, fun a b _ => Subsingleton.elim a b⟩
-  obtain ⟨k, u, _, hu⟩ := hcover t
-  obtain ⟨P, hP⟩ := Option.isSome_iff_exists.mp hu
-  refine ⟨k, ?_⟩
-  have hh : ∃ (u : Fin (1 + k) ↪ M) (P : S α.1 (1 + k)), R.eval u = some P :=
-    ⟨u, P, hP⟩
-  rw [Nat.add_comm 1 k] at hh
-  exact hh
+    FiniteCutReceiving R := fun t p hp q hq δ hδ hδα =>
+  exists_of_positive (g := (min · δ)) hne hcons hcover
+    (fun hn t p hp q hq => hpos hn t p hp q hq δ hδ hδα) t p hp q hq
 
 end VaughtConjecture.Knight.FiniteCutReceiving

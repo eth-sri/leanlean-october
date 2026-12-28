@@ -29,48 +29,43 @@ noncomputable def zeroAbove (q : D.below (A, K) → ExtOrd) (d : Cell D) : ExtOr
   if hd : D.grade d ≤ K then
     q ⟨d, D.isPlan.subset_of_mem (D.scope_mem_plan d), hd⟩ else ⊥
 
-theorem zeroAbove_low (q : D.below (A, K) → ExtOrd) (d : D.below (A, K)) :
+theorem zeroAbove_low (q) (d : D.below (A, K)) :
     zeroAbove q d.1 = q d := by
   have hd : D.grade d.1 ≤ K := d.2.2
   rw [zeroAbove, dite_of_pos hd]
   rfl
 
-theorem zeroAbove_high (q : D.below (A, K) → ExtOrd) {d : Cell D} (hd : ¬ D.grade d ≤ K) :
-    zeroAbove q d = ⊥ := by rw [zeroAbove, dite_of_neg hd]
+theorem zeroAbove_high (q : D.below (A, K) → ExtOrd) {d} (hd : ¬ D.grade d ≤ K) :
+    zeroAbove q d = ⊥ := by grind [zeroAbove]
 
 end CellScheme
 
 /-- Extending a respecting full-scope lower labelling by bottom preserves respect. -/
-theorem RespectsSemanticsBelow.zeroAbove {sem : Semantics D} {q : D.below (A, K) → ExtOrd}
+theorem RespectsSemanticsBelow.zeroAbove {sem : Semantics D} {q}
     (hq : RespectsSemanticsBelow sem (A, K) q) :
     RespectsSemantics sem (CellScheme.zeroAbove q) := by
-  have mem (d : Cell D) (hd : D.grade d ≤ K) : GradedLe (D.cell d) (A, K) :=
+  have mem (d ) (hd : D.grade d ≤ K) : GradedLe _ (A, K) :=
     ⟨D.isPlan.subset_of_mem (D.scope_mem_plan d), hd⟩
-  refine ⟨?_, ?_, ?_⟩
-  · intro d
-    by_cases hd : D.grade d ≤ K
-    · rw [CellScheme.zeroAbove_low q ⟨d, mem d hd⟩]
-      exact hq.orderly ⟨d, mem d hd⟩
-    · rw [CellScheme.zeroAbove_high q hd]
-      exact (extVisibilityReplace_bot _ _).symm
-  · intro Sig
+  exact ⟨by
+    intro d
+    by_cases D.grade d ≤ K
+    · rw [CellScheme.zeroAbove_low q ⟨d, by grind⟩]
+      exact hq.orderly _
+    simp_all [CellScheme.zeroAbove_high], by
+    intro Sig
     by_cases hSig : D.grade Sig ≤ K
-    · refine transformsTo_congr rfl rfl ?_ (hq.locality ⟨Sig, mem Sig hSig⟩)
+    · refine transformsTo_congr rfl rfl ?_ (hq.locality ⟨Sig, by grind⟩)
       funext d
-      rw [CellScheme.zeroAbove_low q ⟨Sig, mem Sig hSig⟩,
+      rw [CellScheme.zeroAbove_low q ⟨Sig, by grind⟩,
         CellScheme.zeroAbove_low q ⟨d.1, mem d.1 (d.2.2.trans hSig)⟩]
       rfl
-    · refine transformsTo_congr rfl rfl ?_ (TransformsTo.to_bot _)
-      funext d
-      rw [CellScheme.zeroAbove_high q hSig, min_eq_right bot_le]
-  · intro Sig Xi₀ hs hg
-    by_cases hSig : D.grade Sig ≤ K
-    · have hXi₀ : D.grade Xi₀ ≤ K := hg ▸ hSig
-      obtain ⟨Xi, hc, hle⟩ :=
-        hq.availability ⟨Sig, mem Sig hSig⟩ ⟨Xi₀, mem Xi₀ hXi₀⟩ hs hg
+    grind [TransformsTo.to_bot, CellScheme.zeroAbove_high], by
+    intro Sig Xi₀ hs hg
+    by_cases D.grade Sig ≤ K
+    · obtain ⟨Xi, hc, hle⟩ :=
+        hq.availability ⟨Sig, by grind⟩ ⟨Xi₀, by grind⟩ hs hg
       refine ⟨Xi.1, hc, ?_⟩
-      rw [CellScheme.zeroAbove_low q ⟨Sig, mem Sig hSig⟩, CellScheme.zeroAbove_low q Xi]
-      exact hle
-    · exact ⟨Xi₀, rfl, by rw [CellScheme.zeroAbove_high q hSig]; exact bot_le⟩
+      rwa [CellScheme.zeroAbove_low q ⟨Sig, by grind⟩, CellScheme.zeroAbove_low]
+    grind [CellScheme.zeroAbove_high]⟩
 
 end VaughtConjecture.Knight

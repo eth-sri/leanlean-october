@@ -6,7 +6,11 @@ Authors: Cameron Freer
 module
 
 public import VaughtConjecture.Knight.ScopeReplicationSemantics
-public import VaughtConjecture.Knight.CoatomBoundaryExtension
+public import VaughtConjecture.Knight.NormalForm
+public import VaughtConjecture.Knight.Reduction
+public import VaughtConjecture.Knight.VisibilityAlgebra
+public import VaughtConjecture.Knight.Domain
+public import VaughtConjecture.Knight.CappedLifting
 
 /-! # Whole-target section equivalence and all-coordinate lift transport
 
@@ -29,61 +33,53 @@ variable {ι : Type*} [DecidableEq ι] {A : Finset ι}
   (hcover : ∀ c : Cell D, D.scope c ≠ A → D.scope c ⊆ B ∨ D.scope c ⊆ C)
   (sem : Semantics D)
 
-def fullErase (j : ℕ) (d : (scheme D B C).below (A, j)) : D.below (A, j) :=
+def fullErase (j) (d : (scheme D B C).below (A, j)) : D.below (A, j) :=
   ⟨erase D B C d.1, D.isPlan.subset_of_mem (D.scope_mem_plan _),
     (erase_grade D B C d.1).le.trans d.2.2⟩
 
-def duplicate {j : ℕ} (p : D.below (A, j) → ExtOrd) : (scheme D B C).below (A, j) → ExtOrd :=
+def duplicate {j} (p : D.below (A, j) → ExtOrd) : (scheme D B C).below (A, j) → ExtOrd :=
   p ∘ fullErase D B C j
 
-theorem duplicate_lawful {j : ℕ} {p : D.below (A, j) → ExtOrd}
-    (hp : RespectsSemanticsBelow sem (A, j) p) :
+theorem duplicate_lawful {j p}
+    (hp : RespectsSemanticsBelow sem _ p) :
     RespectsSemanticsBelow (rows D B C hcover sem) (A, j) (duplicate D B C p) :=
-  duplicateBelow_respects D B C hcover sem (fun d => (fullErase D B C j d).2) hp
+  duplicateBelow_respects D B C hcover sem _ hp
 
 /-- Every auxiliary copy is retained individually, not reconstructed from
 field readouts or a selected profile. -/
-theorem duplicate_restrict {j : ℕ} {p : (scheme D B C).below (A, j) → ExtOrd}
-    (hp : RespectsSemanticsBelow (rows D B C hcover sem) (A, j) p) :
+theorem duplicate_restrict {j p}
+    (hp : RespectsSemanticsBelow (rows D B C hcover sem) _ p) :
     duplicate D B C (p ∘ oldBelow D B C (A, j)) = p := by
   funext d
-  apply (copy_eq D B C hcover sem hp d (oldBelow D B C (A, j) (fullErase D B C j d))
+  apply (copy_eq D B C hcover sem hp d _
     ?_ ?_).symm
   · change (scheme D B C).scope d.1 ⊆ (scheme D B C).scope (old D B C (erase D B C d.1))
-    simpa only [CellScheme.scope, old_index] using scope_le_erase D B C d.1
-  · exact (erase_old D B C (erase D B C d.1)).symm
+    grind [CellScheme.scope, old_index, scope_le_erase]
+  exact (erase_old D B C _).symm
 
 /-- A single-copy original-face lift gives a replicated full-target lift at
 the same external cap, bottom and top included. -/
-theorem lift_to_full {I : Finset ι × ℕ} {j : ℕ} (h : GradedLe I (A, j))
+theorem lift_to_full {I j} (h : GradedLe I (A, j))
     (hside : I.1 ⊆ B ∨ I.1 ⊆ C) (hl : CappedLift sem h) :
     CappedLift (rows D B C hcover sem) h := by
   intro p q γ hp hq hγ hag
   let p' := p ∘ oldBelow D B C I
-  let q' := q ∘ oldBelow D B C (A, j)
-  have hp' : RespectsSemanticsBelow sem I p' := restrict_respects D B C hcover sem hp
-  have hq' : RespectsSemanticsBelow sem (A, j) q' := restrict_respects D B C hcover sem hq
-  obtain ⟨r, hr, hcap, hread⟩ := hl p' q' γ hp' hq' hγ (fun d => hag (oldBelow D B C I d))
-  refine ⟨duplicate D B C r, duplicate_lawful D B C hcover sem hr, ?_, ?_⟩
+  let q' := q ∘ oldBelow D B C _
+  obtain ⟨r, hr, hcap, hread⟩ := hl p' q' γ (by grind [restrict_respects]) (by grind [restrict_respects]) hγ fun d => hag (oldBelow D B C I d)
+  refine ⟨duplicate D B C r, by grind [duplicate_lawful], ?_, ?_⟩
   · intro d
     have hc := hcap (fullErase D B C j d)
-    have he := congrFun (duplicate_restrict D B C hcover sem hq) d
-    exact hc.trans (congrArg (fun x => min x γ) he)
+    exact hc.trans (congrArg (fun x => min x γ) (congrFun (duplicate_restrict D B C hcover sem hq) d))
   · intro d
     rcases cases D B C d.1 with ⟨c, hc⟩ | ⟨a, ha⟩
-    · have hcI : GradedLe (D.cell c) I := by rw [← old_index D B C c, ← hc]; exact d.2
+    · have hcI : GradedLe (D.cell c) I := by grind [old_index]
       have he : oldBelow D B C I ⟨c, hcI⟩ = d := Subtype.ext hc.symm
       rw [← he]
-      change r (fullErase D B C j (CellScheme.below.mono h
-        (oldBelow D B C I ⟨c, hcI⟩))) = p' ⟨c, hcI⟩
-      have hf : fullErase D B C j (CellScheme.below.mono h
-          (oldBelow D B C I ⟨c, hcI⟩)) = CellScheme.below.mono h ⟨c, hcI⟩ :=
-        Subtype.ext (erase_old D B C c)
-      exact (congrArg r hf).trans (hread ⟨c, hcI⟩)
-    · have hs : a.1.1.1 ⊆ I.1 := by
+      exact (congrArg r (Subtype.ext (erase_old D B C c))).trans (hread _)
+    · have hs := by
         simpa only [ha, added_index] using d.2.1
       exact (hside.elim (fun hb => a.2.2.1.1 (hs.trans hb))
-        (fun hc => a.2.2.1.2 (hs.trans hc))).elim
+        fun hc => a.2.2.1.2 (hs.trans hc)).elim
 
 end
 end VaughtConjecture.Knight.ScopeReplicationLifting

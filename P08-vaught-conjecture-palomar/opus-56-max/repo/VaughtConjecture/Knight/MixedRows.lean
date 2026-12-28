@@ -5,10 +5,17 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.MixedOwnValues
-public import VaughtConjecture.Knight.CrossGradeRecoding
+public import VaughtConjecture.Knight.RequestFaceIdentification
+public import VaughtConjecture.Knight.CountedRecoding
+public import VaughtConjecture.Knight.RowReadback
+public import VaughtConjecture.Knight.BlockInterpolation
+public import VaughtConjecture.Knight.WitnessAlgebra
+public import VaughtConjecture.Knight.Semantics
+public import VaughtConjecture.Knight.Reduction
+public import VaughtConjecture.Knight.VisibilityAlgebra
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import VaughtConjecture.Knight.PartialSections
-public import VaughtConjecture.Knight.MixedIndexConstraints
+public import VaughtConjecture.Knight.CoupledGradeOne
 
 /-! # The mixed rows over the actual context: consistency from the recodings
 
@@ -49,12 +56,6 @@ open CellScheme.restrictFace (pushGraded)
 
 /-! ## The recoding at a grade, generically -/
 
-section Recode
-
-variable (l : ℕ) (S : Finset Ordinal.{0})
-
-end Recode
-
 /-! ## The inventory over the actual context -/
 
 section Inventory
@@ -94,9 +95,9 @@ variable (hn : ∀ i : Cell X, ¬ X.scope i ⊆ Finset.univ.image e)
 /-! ### The first bountifulness obligation: what the recoded rows force -/
 
 /-- The constantly-`⊥` labelling respects every semantics on every lower set. -/
-theorem respectsBelow_bot {ι₀ : Type*} [DecidableEq ι₀] {A₀ : Finset ι₀} {D₀ : CellScheme A₀}
-    (sem : Semantics D₀) (BJ : Finset ι₀ × ℕ) :
-    RespectsSemanticsBelow sem BJ (fun _ => (⊥ : ExtOrd)) :=
+theorem respectsBelow_bot {ι₀} [DecidableEq ι₀] {A₀ : Finset ι₀} {D₀ : CellScheme A₀}
+    (sem : Semantics D₀) (BJ) :
+    RespectsSemanticsBelow sem BJ fun _ => ⊥ :=
   RespectsSemanticsBelow.bot sem BJ
 
 end Inventory

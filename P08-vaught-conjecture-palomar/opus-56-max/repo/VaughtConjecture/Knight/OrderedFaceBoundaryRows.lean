@@ -41,61 +41,55 @@ local notation "r" => rightCell D E w R hR hD hE
 def Compatible : Prop :=
   ∀ i j, total semD (w.f i) (w.f j) = total semE (w.g i) (w.g j)
 
-theorem shared_cell (i : Fin k) : l (w.f i) = r (w.g i) :=
-  (overlap D E w R hR hD hE _ _).mpr ⟨i, rfl, rfl⟩
+theorem shared_cell (i) : l (w.f i) = r (w.g i) :=
+  by simp [overlap]
 
-theorem covered (c : Cell K) : (∃ d, l d = c) ∨ ∃ e, r e = c := by
+theorem covered (c) : (∃ d, l d = c) ∨ ∃ e, r e = c := by
   rcases ProfileFaceUnion.covered w.f w.g ((enumeration D E w).symm c) with
     ⟨d, hd⟩ | ⟨e, he⟩
-  · exact Or.inl ⟨d, (congrArg (enumeration D E w) hd).trans
-      ((enumeration D E w).apply_symm_apply c)⟩
-  · exact Or.inr ⟨e, (congrArg (enumeration D E w) he).trans
-      ((enumeration D E w).apply_symm_apply c)⟩
+  · exact Or.inl ⟨d, (congrArg _ hd).trans
+      (by grind)⟩
+  exact Or.inr ⟨e, (congrArg _ he).trans
+    (by grind)⟩
 
-theorem pushRow_shared (hc : Compatible D E w semD semE) (i : Fin k) :
+theorem pushRow_shared (hc : Compatible D E w semD semE) (i) :
     pushRow l semD (w.f i) = pushRow r semE (w.g i) := by
   funext z
   by_cases hz : GradedLe ((K).cell z) (D.cell (w.f i))
-  · have hzl : GradedLe ((K).cell z) ((K).cell (l (w.f i))) := by
-      rw [left_index]
-      exact hz
-    obtain ⟨d, hd⟩ := (leftBelow D E w R hR hD hE (w.f i)).surjective ⟨z, hzl⟩
+  · obtain ⟨d, hd⟩ := (leftBelow D E w R hR hD hE (w.f i)).surjective ⟨z, by
+      grind [left_index]⟩
     have he : l d.1 = z := congrArg Subtype.val hd
-    have hdc : D.scope d.1 ⊆ C := by
-      have hs := d.2.1
-      change D.scope d.1 ⊆ (D.cell (w.f i)).1 at hs
-      have hs' : (D.cell (w.f i)).1 ⊆ (E.cell (w.g i)).1 :=
-        subset_of_eq (congrArg Prod.fst (w.shared i))
-      exact hs.trans (hs'.trans (E.isPlan.subset_of_mem (E.scope_mem_plan _)))
+    have hdc := by
+      exact d.2.1.trans ((subset_of_eq (congrArg Prod.fst (w.shared i))).trans (E.isPlan.subset_of_mem (E.scope_mem_plan _)))
     obtain ⟨j, hj⟩ := w.left_exhaustive d.1 hdc
     rw [← he, ← hj, pushRow_at l (left_order D E w R hR hD hE).injective,
       shared_cell, pushRow_at r (right_order D E w R hR hD hE).injective]
     exact hc i j
-  · rw [pushRow_outside l (left_order D E w R hR hD hE).injective
-      (left_index D E w R hR hD hE) semD _ _ hz,
-      pushRow_outside r (right_order D E w R hR hD hE).injective
-      (right_index D E w R hR hD hE) semE]
-    rwa [← w.shared]
+  rw [pushRow_outside l (left_order D E w R hR hD hE).injective
+    (by grind [left_index]) semD _ _ hz,
+    pushRow_outside r (right_order D E w R hR hD hE).injective
+    (by grind [right_index]) semE]
+  rwa [← w.shared]
 
 noncomputable def table (c : Cell K) : Cell K → ExtOrd :=
   ProfileFaceUnion.paste w.g (pushRow l semD) (pushRow r semE)
     ((enumeration D E w).symm c)
 
-theorem table_left (c d : Cell D) : table D E w R hR hD hE semD semE (l c) (l d) =
+theorem table_left (c d) : table D E w R hR hD hE semD semE (l c) (l d) =
     total semD c d := by
-  change ProfileFaceUnion.paste w.g (pushRow l semD) (pushRow r semE)
+  change ProfileFaceUnion.paste w.g _ (pushRow r semE)
     ((enumeration D E w).symm
-    (enumeration D E w (ProfileFaceUnion.left w.g c))) (l d) = _
+    (enumeration D E w _)) _ = _
   rw [Equiv.symm_apply_apply]
   exact pushRow_at l (left_order D E w R hR hD hE).injective semD c d
 
-theorem table_right (hc : Compatible D E w semD semE) (c d : Cell E) :
+theorem table_right (hc : Compatible D E w semD semE) (c d) :
     table D E w R hR hD hE semD semE (r c) (r d) = total semE c d := by
-  change ProfileFaceUnion.paste w.g (pushRow l semD) (pushRow r semE)
+  change ProfileFaceUnion.paste w.g _ (pushRow r semE)
     ((enumeration D E w).symm
-    (enumeration D E w (ProfileFaceUnion.right w.f w.g c))) (r d) = _
+    (enumeration D E w _)) _ = _
   rw [Equiv.symm_apply_apply, ProfileFaceUnion.paste_right w.f w.g
-    (pushRow_shared D E w R hR hD hE semD semE hc)]
+    (by grind [pushRow_shared])]
   exact pushRow_at r (right_order D E w R hR hD hE).injective semE c d
 
 variable (hc : Compatible D E w semD semE)
@@ -107,30 +101,30 @@ theorem table_orderly (c : Cell K) (d : (K).below ((K).cell c)) :
         ((K).grade d.1) ((K).grade d.1) := by
   rcases covered D E w R hR hD hE c with ⟨c, rfl⟩ | ⟨c, rfl⟩
   · obtain ⟨e, rfl⟩ := (leftBelow D E w R hR hD hE c).surjective d
-    change table D E w R hR hD hE semD semE (l c) (l e.1) =
-      extVisibilityReplace (table D E w R hR hD hE semD semE (l c) (l e.1))
+    change table D E w R hR hD hE semD semE _ (l e.1) =
+      extVisibilityReplace (table D E w R hR hD hE semD semE _ (l e.1))
         ((K).cell (l e.1)).2 ((K).cell (l e.1)).2
     rw [table_left, total_below, left_index]
     exact semD.orderly c e
-  · obtain ⟨e, rfl⟩ := (rightBelow D E w R hR hD hE c).surjective d
-    change table D E w R hR hD hE semD semE (r c) (r e.1) =
-      extVisibilityReplace (table D E w R hR hD hE semD semE (r c) (r e.1))
-        ((K).cell (r e.1)).2 ((K).cell (r e.1)).2
-    rw [table_right D E w R hR hD hE semD semE hc, total_below, right_index]
-    exact semE.orderly c e
+  obtain ⟨e, rfl⟩ := (rightBelow D E w R hR hD hE c).surjective d
+  change table D E w R hR hD hE semD semE _ (r e.1) =
+    extVisibilityReplace (table D E w R hR hD hE semD semE _ (r e.1))
+      ((K).cell (r e.1)).2 ((K).cell (r e.1)).2
+  rw [table_right D E w R hR hD hE semD semE hc, total_below, right_index]
+  exact semE.orderly c e
 
 /-- Both rows are copied literally; the common rows agree by compatibility. -/
 noncomputable def rows : Semantics K where
   E c d := table D E w R hR hD hE semD semE c d.1
   orderly := table_orderly D E w R hR hD hE semD semE hc
 
-theorem rows_left (c : Cell D) (d : D.below (D.cell c)) :
-    (rows D E w R hR hD hE semD semE hc).E (l c) (leftBelow D E w R hR hD hE c d) =
+theorem rows_left (c d) :
+    (rows D E w R hR hD hE semD semE hc).E _ (leftBelow D E w R hR hD hE c d) =
       semD.E c d :=
   (table_left D E w R hR hD hE semD semE c d.1).trans (total_below semD c d)
 
-theorem rows_right (c : Cell E) (d : E.below (E.cell c)) :
-    (rows D E w R hR hD hE semD semE hc).E (r c) (rightBelow D E w R hR hD hE c d) =
+theorem rows_right (c d) :
+    (rows D E w R hR hD hE semD semE hc).E _ (rightBelow D E w R hR hD hE c d) =
       semE.E c d :=
   (table_right D E w R hR hD hE semD semE hc c d.1).trans (total_below semE c d)
 

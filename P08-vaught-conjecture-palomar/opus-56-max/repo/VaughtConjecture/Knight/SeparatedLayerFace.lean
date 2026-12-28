@@ -28,23 +28,6 @@ variable {ι : Type*} [DecidableEq ι] {A B : Finset ι}
     out.E (toCell D Q k hk hA (.inl c))
       (SeparatedSourceLayerCarrier.ownerEquiv D Q k hk hA hs c d) = sem.E c d)
 
-def face {E : CellScheme B} {old : Semantics E}
-    (F : ExactSemanticFace old sem) (hB : ¬ A ⊆ B) : ExactSemanticFace old out where
-  map := F.map.trans ⟨fun d => toCell D Q k hk hA (.inl d),
-    (old_order D Q k hk hA).injective⟩
-  index d := (cell_toCell D Q k hk hA (.inl (F.map d))).trans (F.index d)
-  exhaustive z hz := by
-    obtain ⟨x, rfl⟩ := (enumeration D Q k hk hA).surjective z
-    change ((scheme D Q k hk hA).cell (toCell D Q k hk hA x)).1 ⊆ B at hz
-    rw [cell_toCell] at hz
-    cases x with
-    | inl d =>
-      obtain ⟨e, rfl⟩ := F.exhaustive d hz
-      exact ⟨e, rfl⟩
-    | inr q => exact False.elim (hB hz)
-  row c d := (hrow (F.map c) ⟨F.map d.1, by rw [F.index, F.index]; exact d.2⟩).trans
-    (F.row c d)
-
 include hrow in
 theorem respects_iff (J : Finset ι × ℕ) (hJ : ¬ GradedLe (A, k) J)
     (p : D.below J → ExtOrd) :

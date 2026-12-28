@@ -6,6 +6,7 @@ Authors: Cameron Freer
 module
 
 public import VaughtConjecture.Knight.RelativeLiftData
+public import VaughtConjecture.Knight.BlockReading
 
 /-! # The finite block-relabelling witness
 
@@ -41,25 +42,6 @@ namespace VaughtConjecture.Knight
 open Transform Value ExtOrd SharpWitnessComposition
 
 /-! ## Limit arithmetic -/
-
-theorem limitPart_add_nat_of_limit {l : Ordinal.{0}} (hl : limitPart l = l) (n : ℕ) :
-    limitPart (l + n) = l := by
-  conv_lhs => rw [← hl]
-  rw [limitPart_limitPart_add_nat, hl]
-
-theorem finitePart_add_nat_of_limit {l : Ordinal.{0}} (hl : limitPart l = l) (n : ℕ) :
-    finitePart (l + n) = n := by
-  conv_lhs => rw [← hl]
-  rw [finitePart_limitPart_add_nat]
-
-/-- Below a larger limit, a limit plus any natural stays below. -/
-theorem add_nat_lt_of_lt_limit {l l' : Ordinal.{0}} (hl : limitPart l = l)
-    (hl' : limitPart l' = l') (h : l < l') (n : ℕ) : l + n < l' := by
-  have h1 : limitPart l < limitPart l' := by rw [hl, hl']; exact h
-  have h2 := limitPart_add_nat_le_of_lt h1 (n + 1)
-  rw [hl, hl'] at h2
-  refine lt_of_lt_of_le ?_ h2
-  exact (add_lt_add_iff_left l).mpr (Nat.cast_lt.mpr (Nat.lt_succ_self n))
 
 /-! ## Block codes -/
 

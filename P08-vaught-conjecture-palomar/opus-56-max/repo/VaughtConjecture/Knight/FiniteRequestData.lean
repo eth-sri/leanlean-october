@@ -38,8 +38,8 @@ keep the lane quarantined. -/
 variable {M : Type w}
 
 /-- Injective tuples on a countable carrier are countable. -/
-instance countable_emb [Countable M] (n : ℕ) : Countable (Fin n ↪ M) :=
-  Function.Injective.countable (f := fun f : Fin n ↪ M => (f : Fin n → M))
+instance countable_emb [Countable M] (n) : Countable (Fin n ↪ M) :=
+  Function.Injective.countable
     DFunLike.coe_injective
 
 /-- The ordinals strictly below a countable ordinal are countable. -/

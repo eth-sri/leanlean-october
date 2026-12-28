@@ -43,128 +43,106 @@ def piece (j : ℕ) (S : Finset Ordinal.{0}) (a : Ordinal.{0}) : ExtOrd → ExtO
     FiniteOrbitEmbedding.ray j (Ordinal.omega0 * block j S a) (limitPart a)
   else stepShifter (block j S a) ⊥ (ofOrd a)
 
-theorem piece_witness {j : ℕ} {S : Finset Ordinal.{0}} {a : Ordinal.{0}}
+theorem piece_witness {j S a}
     (ha : a ∈ S) : Witness (gTop j) (piece j S a) := by
   unfold piece
   split_ifs with ho
   · exact (FiniteOrbitEmbedding.ray_step j (limitPart_idem a)).normalizedWitness
-  · exact Witness.stepLimit j _ bot_le (selfVis_bot j)
-      (selfVis_ofOrd_iff.mpr (by
-        by_contra hn
-        exact ho (orbit_of_invisible ha (not_le.mp hn))))
+  exact Witness.stepLimit j _ bot_le rfl
+    (selfVis_ofOrd_iff.mpr (by grind [orbit_of_invisible]))
 
-theorem piece_le (j : ℕ) (S : Finset Ordinal.{0}) (a : Ordinal.{0}) (x : ExtOrd) :
+theorem piece_le (j S a x) :
     piece j S a x ≤ ofOrd (ceiling j S a) := by
   unfold piece ceiling
   split_ifs with ho
-  · exact FiniteOrbitEmbedding.ray_le _ _ _ _
-  · rcases ExtOrd.cases x with rfl | rfl | ⟨b, rfl⟩
-    · exact bot_le
-    · exact le_rfl
-    · change (if _ then _ else _) ≤ _
-      split_ifs <;> simp
+  · simp [FiniteOrbitEmbedding.ray_le]
+  rcases x.cases with rfl | rfl | ⟨b, rfl⟩
+  · exact bot_le
+  · rfl
+  change (if _ then _ else _) ≤ _
+  aesop
 
-theorem piece_at {j : ℕ} {S : Finset Ordinal.{0}} {a b : Ordinal.{0}}
+theorem piece_at {j S a b}
     (ha : a ∈ S) (hb : b ∈ S) (hk : key j S a = key j S b) :
     piece j S a (encode j S b) = ofOrd b := by
-  have hblock := block_eq_of_key_eq ha hb hk
   have ho := orbit_iff_of_key_eq ha hb hk
   by_cases hoa : Orbit j S a
   · have hob := ho.mp hoa
-    have hl : limitPart a = limitPart b := by
-      simpa only [key, ite_eq_left hoa, ite_eq_left hob] using hk
-    simp only [piece, ite_eq_left hoa, encode, offset, ite_eq_left hob, hblock]
-    rw [FiniteOrbitEmbedding.ray_at j (limitPart_mul_nat _) hob.1, hl,
+    simp [piece, ite_eq_left hoa, encode, offset, ite_eq_left hob, block_eq_of_key_eq ha hb hk]
+    rw [FiniteOrbitEmbedding.ray_at j (limitPart_mul_nat _) hob.1, show limitPart a = limitPart b by
+      grind [key],
       limitPart_add_finitePart]
-  · have hob : ¬ Orbit j S b := fun h => hoa (ho.mpr h)
-    have hab : a = b := by
-      simpa only [key, ite_eq_right hoa, ite_eq_right hob] using hk
-    simp only [piece, ite_eq_right hoa, hab]
-    apply stepShifter_of_ge
-    exact ofOrd_le_ofOrd.mpr le_self_add
+  simp [piece, ite_eq_right hoa, show a = b by
+    grind [key]]
+  apply stepShifter_of_ge
+  exact ofOrd_le_ofOrd.mpr le_self_add
 
-theorem piece_before {j : ℕ} {S : Finset Ordinal.{0}} {a b : Ordinal.{0}}
+theorem piece_before {j S a b}
     (ha : a ∈ S) (hk : key j S a < key j S b) :
     piece j S b (encode j S a) = ⊥ := by
   have hb := block_lt_of_key_lt ha hk
-  have hbo : (block j S a : Ordinal.{0}) < block j S b := Nat.cast_lt.mpr hb
   unfold piece
   split_ifs
-  · rw [encode, FiniteOrbitEmbedding.ray_ofOrd, limitPart_mul_add,
-      ite_eq_left (by simpa only [Nat.cast_zero, add_zero] using code_add_lt_mul hbo 0)]
-  · exact stepShifter_of_lt (ofOrd_ne_bot _)
-      (ofOrd_lt_ofOrd.mpr (code_add_lt_mul hbo _))
+  all_goals simp_all [encode, FiniteOrbitEmbedding.ray_ofOrd, limitPart_mul_add, code_add_lt_mul, stepShifter_of_lt]
 
 def occupied (j : ℕ) (S : Finset Ordinal.{0}) (x : ExtOrd) : ExtOrd :=
-  S.sup (fun a => piece j S a x)
+  S.sup fun a => piece j S a x
 
-theorem occupied_witness (j : ℕ) (S : Finset Ordinal.{0}) :
+theorem occupied_witness (j S) :
     Witness (gTop j) (occupied j S) :=
-  Witness.finset_sup (MixedGradeInterpolation.zero_witness j) S (fun _ ha => piece_witness ha)
+  Witness.finset_sup (MixedGradeInterpolation.zero_witness j) S (by grind [piece_witness])
 
-theorem occupied_encode {j : ℕ} {S : Finset Ordinal.{0}} {a : Ordinal.{0}}
+theorem occupied_encode {j S a}
     (ha : a ∈ S) : occupied j S (encode j S a) = ofOrd a := by
   apply le_antisymm
   · apply Finset.sup_le
     intro b hb
-    rcases lt_trichotomy (key j S b) (key j S a) with hk | hk | hk
+    rcases lt_trichotomy _ (key j S a) with hk | hk | hk
     · exact (piece_le j S b _).trans (ofOrd_le_ofOrd.mpr (ceiling_le_of_key_lt hk))
-    · exact (piece_at hb ha hk).le
-    · rw [piece_before ha hk]
-      exact bot_le
-  · rw [← piece_at ha ha rfl]
-    exact Finset.le_sup (f := fun b => piece j S b (encode j S a)) ha
+    all_goals simp_all [piece_at, piece_before]
+  rw [← piece_at ha ha rfl]
+  exact Finset.le_sup (f := fun b => piece j S b (encode j S a)) ha
 /-- The first source block not occupied by an earlier group. -/
 def gapStart (j : ℕ) (S : Finset Ordinal.{0}) (a : Ordinal.{0}) : ℕ :=
-  S.sup (fun b => if key j S b < key j S a then block j S b + 1 else 0)
+  S.sup fun b => if key j S b < key j S a then block j S b + 1 else 0
 
-theorem gapStart_le (j : ℕ) (S : Finset Ordinal.{0}) (a : Ordinal.{0}) :
+theorem gapStart_le (j S a) :
     gapStart j S a ≤ block j S a := by
   apply Finset.sup_le
   intro b hb
   split_ifs with hk
-  · exact block_lt_of_key_lt hb hk
-  · exact Nat.zero_le _
+  all_goals simp_all [block_lt_of_key_lt]
 
-theorem block_lt_gapStart {j : ℕ} {S : Finset Ordinal.{0}} {a b : Ordinal.{0}}
+theorem block_lt_gapStart {j S a b}
     (ha : a ∈ S) (hk : key j S a < key j S b) :
     block j S a < gapStart j S b := by
-  change block j S a + 1 ≤ gapStart j S b
   unfold gapStart
-  apply Finset.le_sup_of_le ha
-  simp only [ite_eq_left hk, le_refl]
+  aesop
 
 def gap (j : ℕ) (S : Finset Ordinal.{0}) (G : Finset ExtOrd)
     (a : Ordinal.{0}) : ExtOrd → ExtOrd :=
   stepShifter (gapStart j S a) ⊥ (RightFilledGap.floor G (ofOrd (key j S a)))
 
-theorem step_zero_le (n : ℕ) (c x : ExtOrd) : stepShifter n ⊥ c x ≤ c := by
-  rcases ExtOrd.cases x with rfl | rfl | ⟨b, rfl⟩
+theorem step_zero_le (n c x) : stepShifter n ⊥ c x ≤ c := by
+  rcases x.cases with rfl | rfl | ⟨b, rfl⟩
   · exact bot_le
-  · exact le_rfl
-  · change (if _ then _ else _) ≤ _
-    split_ifs <;> simp
+  · rfl
+  change (if _ then _ else _) ≤ _
+  aesop
 
-theorem gap_witness {j : ℕ} {S : Finset Ordinal.{0}} {G : Finset ExtOrd}
-    (hG : ∀ z ∈ G, SelfVis j z) (a : Ordinal.{0}) :
+theorem gap_witness {j S G}
+    (hG : ∀ z ∈ G, SelfVis j z) (a) :
     Witness (gTop j) (gap j S G a) := by
-  apply Witness.stepLimit j _ bot_le (selfVis_bot j)
-  rcases RightFilledGap.floor_eq_bot_or_mem G (ofOrd (key j S a)) with hb | hm
-  · rw [hb]; exact selfVis_bot j
-  · exact hG _ hm
+  apply Witness.stepLimit j _ bot_le rfl
+  grind [RightFilledGap.floor_eq_bot_or_mem, selfVis_bot]
 
-theorem gap_encode_le {j : ℕ} {S : Finset Ordinal.{0}} {G : Finset ExtOrd}
-    {a b : Ordinal.{0}} (ha : a ∈ S) :
+theorem gap_encode_le {j S G a b} (ha : a ∈ S) :
     gap j S G b (encode j S a) ≤ ofOrd a := by
   by_cases hk : key j S b ≤ key j S a
-  · exact (step_zero_le _ _ _).trans ((RightFilledGap.floor_le _ _).trans
-      (ofOrd_le_ofOrd.mpr (hk.trans (key_le j S a))))
-  · have hblock := block_lt_gapStart ha (not_le.mp hk)
-    have he : gap j S G b (encode j S a) = ⊥ :=
-      stepShifter_of_lt (ofOrd_ne_bot _)
-        (ofOrd_lt_ofOrd.mpr (code_add_lt_mul (Nat.cast_lt.mpr hblock) _))
-    rw [he]
-    exact bot_le
+  · exact (step_zero_le ..).trans ((RightFilledGap.floor_le ..).trans
+      (ofOrd_le_ofOrd.mpr (by grind [key_le])))
+  have hblock := block_lt_gapStart ha (not_le.mp hk)
+  simp_all [gap, encode, stepShifter_of_lt, code_add_lt_mul]
 
 def tailStart (j : ℕ) (S : Finset Ordinal.{0}) : ℕ := S.sup (block j S) + 1
 
@@ -172,173 +150,155 @@ def tailStart (j : ℕ) (S : Finset Ordinal.{0}) : ℕ := S.sup (block j S) + 1
 def decode (j : ℕ) (S : Finset Ordinal.{0}) (G : Finset ExtOrd)
     (C x : ExtOrd) : ExtOrd :=
   max (occupied j S x)
-    (max (S.sup (fun a => gap j S G a x)) (stepShifter (tailStart j S) ⊥ C x))
+    (max (S.sup fun a => gap j S G a x) (stepShifter (tailStart j S) ⊥ C x))
 
-theorem decode_witness {j : ℕ} {S : Finset Ordinal.{0}} {G : Finset ExtOrd} {C : ExtOrd}
+theorem decode_witness {j S G C}
     (hG : ∀ z ∈ G, SelfVis j z) (hC : SelfVis j C) :
     Witness (gTop j) (decode j S G C) :=
   (occupied_witness j S).max
     ((Witness.finset_sup (MixedGradeInterpolation.zero_witness j) S
-      (fun a _ => gap_witness hG a)).max
-      (Witness.stepLimit j _ bot_le (selfVis_bot j) hC))
+      (by grind [gap_witness])).max
+      (Witness.stepLimit j _ bot_le rfl hC))
 
-theorem decode_encode {j : ℕ} {S : Finset Ordinal.{0}} {G : Finset ExtOrd} {C : ExtOrd}
-    {a : Ordinal.{0}} (ha : a ∈ S) : decode j S G C (encode j S a) = ofOrd a := by
+theorem decode_encode {j S G C a} (ha : a ∈ S) : decode j S G C (encode j S a) = ofOrd a := by
   have htail : stepShifter (tailStart j S) ⊥ C (encode j S a) = ⊥ := by
     apply stepShifter_of_lt (ofOrd_ne_bot _)
     apply ofOrd_lt_ofOrd.mpr
     apply code_add_lt_mul
-    exact Nat.cast_lt.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := block j S) ha))
-  rw [decode, occupied_encode ha, htail, max_eq_left bot_le]
-  apply max_eq_left
-  apply Finset.sup_le
-  intro b _
-  exact gap_encode_le ha
+    exact Nat.cast_lt.mpr (Nat.lt_succ_of_le (by grind [Finset.le_sup]))
+  simp_all [decode, occupied_encode, gap_encode_le]
 
-theorem decode_gap_reaches {j : ℕ} {S : Finset Ordinal.{0}} {G : Finset ExtOrd}
-    {C x h : ExtOrd} {a : Ordinal.{0}}
+theorem decode_gap_reaches {j S G C x h a}
     (ha : a ∈ S) (hh : h ∈ G) (hfloor : h ≤ ofOrd (key j S a))
     (hx : ofOrd (Ordinal.omega0 * gapStart j S a) ≤ x) :
     h ≤ decode j S G C x := by
-  have hg : gap j S G a x = RightFilledGap.floor G (ofOrd (key j S a)) :=
+  have hg : gap j S G a x = RightFilledGap.floor G _ :=
     stepShifter_of_ge hx
   calc h ≤ gap j S G a x := hg ▸ RightFilledGap.le_floor hh hfloor
-    _ ≤ S.sup (fun b => gap j S G b x) := Finset.le_sup (f := fun b => gap j S G b x) ha
-    _ ≤ decode j S G C x := (le_max_left _ _).trans (le_max_right _ _)
+    _ ≤ S.sup _ := by grind [Finset.le_sup]
+    _ ≤ decode j S G C x := (le_max_left ..).trans (le_max_right ..)
 
-theorem decode_tail {j : ℕ} {S : Finset Ordinal.{0}} {G : Finset ExtOrd}
-    {C x : ExtOrd} (hx : ofOrd (Ordinal.omega0 * tailStart j S) ≤ x) :
+theorem decode_tail {j S G C x} (hx : ofOrd (Ordinal.omega0 * tailStart j S) ≤ x) :
     C ≤ decode j S G C x := by
-  have he := stepShifter_of_ge (c₀ := (⊥ : ExtOrd)) (c₁ := C) hx
-  rw [decode, he]
-  exact (le_max_right _ _).trans (le_max_right _ _)
+  grind [stepShifter_of_ge, decode]
 
-theorem ceiling_eq_replace {j : ℕ} {S : Finset Ordinal.{0}} {a : Ordinal.{0}}
+theorem ceiling_eq_replace {j S a}
     (ha : a ∈ S) : ofOrd (ceiling j S a) = extVisibilityReplace (ofOrd a) j j := by
   by_cases hf : finitePart a < j
-  · simp only [ceiling, ite_eq_left (orbit_of_invisible ha hf),
-      extVisibilityReplace_of_finitePart_lt hf]
-  · rw [extVisibilityReplace_of_le_finitePart (not_lt.mp hf)]
-    unfold ceiling
-    split_ifs with ho
-    · have he : finitePart a = j := le_antisymm ho.1 (not_lt.mp hf)
-      rw [← he, limitPart_add_finitePart]
-    · rfl
+  · grind [ceiling, orbit_of_invisible, extVisibilityReplace_of_finitePart_lt]
+  rw [extVisibilityReplace_of_le_finitePart (not_lt.mp hf)]
+  unfold ceiling
+  split_ifs with ho
+  · have he := le_antisymm ho.1 (not_lt.mp hf)
+    grind [limitPart_add_finitePart]
+  rfl
 
-theorem decode_le {j : ℕ} {S : Finset Ordinal.{0}} {G : Finset ExtOrd} {C : ExtOrd}
-    (hC : SelfVis j C) (hS : ∀ a ∈ S, ofOrd a ≤ C) (x : ExtOrd) :
+theorem decode_le {j S G C}
+    (hC : SelfVis j C) (hS : ∀ a ∈ S, ofOrd a ≤ C) (x) :
     decode j S G C x ≤ C := by
   apply max_le
   · apply Finset.sup_le
+    grind [piece_le, ceiling_eq_replace, extVisibilityReplace_le_of_le_selfVis]
+  apply max_le
+  · apply Finset.sup_le
     intro a ha
-    apply (piece_le j S a x).trans
-    rw [ceiling_eq_replace ha]
-    exact extVisibilityReplace_le_of_le_selfVis le_rfl hC (hS a ha)
-  · apply max_le
-    · apply Finset.sup_le
-      intro a ha
-      exact (step_zero_le _ _ _).trans ((RightFilledGap.floor_le _ _).trans
-        ((ofOrd_le_ofOrd.mpr (key_le j S a)).trans (hS a ha)))
-    · exact step_zero_le _ _ _
+    exact (step_zero_le ..).trans ((RightFilledGap.floor_le ..).trans
+      ((ofOrd_le_ofOrd.mpr (key_le j S a)).trans (by grind)))
+  simp [step_zero_le]
 
 section Profile
 variable {X : Type*} [Fintype X]
 
-theorem decode_normalize {j : ℕ} {p : X → ExtOrd} {G : Finset ExtOrd} {C : ExtOrd}
+theorem decode_normalize {j p G C}
     (hG : ∀ z ∈ G, SelfVis j z) (hC : SelfVis j C)
     (hp : ∀ d, p d ≠ ⊤) (d : X) :
     decode j (values p) G C (PairedSlotEncoding.normalize j p d) = p d := by
   rcases ExtOrd.cases (p d) with hb | ht | ⟨a, ha⟩
-  · simp only [PairedSlotEncoding.normalize, hb]
+  · simp [PairedSlotEncoding.normalize, hb]
     exact (decode_witness hG hC).bot
-  · exact (hp d ht).elim
-  · rw [normalize_ofOrd ha, ha]
-    exact decode_encode (mem_values.mpr ⟨d, ha⟩)
+  · grind
+  rw [normalize_ofOrd ha, ha]
+  exact decode_encode (mem_values.mpr (by grind))
 
 omit [Fintype X] in
-private theorem supported_max {K : ℕ} {G : Set ExtOrd} {p : X → ExtOrd} {a b : ExtOrd}
+private theorem supported_max {K G} {p : X → ExtOrd} {a b}
     (ha : OrbitPrefixSupport.Supported K G p a)
     (hb : OrbitPrefixSupport.Supported K G p b) :
     OrbitPrefixSupport.Supported K G p (max a b) := by
-  rcases le_total a b with h | h
-  · rwa [max_eq_right h]
-  · rwa [max_eq_left h]
+  grind
 
 omit [Fintype X] in
-private theorem supported_sup {I : Type*} (s : Finset I) {K : ℕ} {G : Set ExtOrd}
-    {p : X → ExtOrd} {f : I → ExtOrd}
+private theorem supported_sup {I} (s : Finset I) {K G}
+    {p : X → ExtOrd} {f}
     (hf : ∀ a ∈ s, OrbitPrefixSupport.Supported K G p (f a)) :
     OrbitPrefixSupport.Supported K G p (s.sup f) := by
   classical
-  apply Finset.sup_induction (p := OrbitPrefixSupport.Supported K G p)
+  apply Finset.sup_induction
   · exact Or.inl rfl
-  · intro a ha b hb
-    exact supported_max ha hb
-  · exact hf
+  all_goals grind
 
 omit [Fintype X] in
-private theorem supported_boundary {K : ℕ} {G : Set ExtOrd} {p : X → ExtOrd} (d : X) :
+private theorem supported_boundary {K G p} (d : X) :
     OrbitPrefixSupport.Supported K G p (p d) := by
-  rcases ExtOrd.cases (p d) with hb | ht | ⟨a, ha⟩
+  rcases ExtOrd.cases _ with hb | ht | ⟨a, ha⟩
   · exact Or.inl hb
-  · exact Or.inr (Or.inr ⟨d, K, le_rfl, by rw [ht, extVisibilityReplace_top]⟩)
-  · by_cases hk : finitePart a < K
-    · exact Or.inr (Or.inr ⟨d, finitePart a, hk.le, by
-        rw [ha, extVisibilityReplace_of_finitePart_lt hk, limitPart_add_finitePart]⟩)
-    · exact Or.inr (Or.inr ⟨d, K, le_rfl, by
-        rw [ha, extVisibilityReplace_of_le_finitePart (not_lt.mp hk)]⟩)
+  · exact Or.inr (Or.inr ⟨d, K, le_rfl, by simp_all⟩)
+  by_cases hk : finitePart a < K
+  · exact Or.inr (Or.inr ⟨d, finitePart a, hk.le, by
+      grind [extVisibilityReplace_of_finitePart_lt, limitPart_add_finitePart]⟩)
+  exact Or.inr (Or.inr ⟨d, K, le_rfl, by
+    grind [extVisibilityReplace_of_le_finitePart]⟩)
 
-theorem piece_supported {j K : ℕ} {p : X → ExtOrd} {G : Set ExtOrd}
-    (hj : j ≤ K) {a : Ordinal.{0}} (ha : a ∈ values p) (x : ExtOrd) :
+theorem piece_supported {j K} {p : X → ExtOrd} {G}
+    (hj : j ≤ K) {a} (ha : a ∈ values p) (x) :
     OrbitPrefixSupport.Supported K G p (piece j (values p) a x) := by
   unfold piece
   split_ifs with ho
   · obtain ⟨b, hb, hbj, hba⟩ := ho.2
     obtain ⟨d, hd⟩ := mem_values.mp hb
-    have hs (i : ℕ) (hi : i ≤ j) :
+    have hs (i ) (hi : i ≤ j) :
         OrbitPrefixSupport.Supported K G p (ofOrd (limitPart a + i)) :=
       Or.inr (Or.inr ⟨d, i, hi.trans hj, by
-        rw [hd, extVisibilityReplace_of_finitePart_lt (hbj.trans_le hj), hba]⟩)
-    rcases ExtOrd.cases x with rfl | rfl | ⟨b, rfl⟩
+        grind [extVisibilityReplace_of_finitePart_lt]⟩)
+    rcases x.cases with rfl | rfl | ⟨b, rfl⟩
     · exact Or.inl rfl
-    · exact hs j le_rfl
-    · rw [FiniteOrbitEmbedding.ray_ofOrd]
-      split_ifs
-      · exact Or.inl rfl
-      · exact hs _ (min_le_right _ _)
-      · exact hs j le_rfl
-  · obtain ⟨d, hd⟩ := mem_values.mp ha
-    have hs : OrbitPrefixSupport.Supported K G p (ofOrd a) := hd ▸ supported_boundary d
-    rcases ExtOrd.cases x with rfl | rfl | ⟨b, rfl⟩
+    · aesop
+    rw [FiniteOrbitEmbedding.ray_ofOrd]
+    split_ifs
     · exact Or.inl rfl
-    · exact hs
-    · change OrbitPrefixSupport.Supported K G p (if _ then _ else _)
-      split_ifs <;> first | exact Or.inl rfl | exact hs
+    all_goals grind
+  obtain ⟨d, hd⟩ := mem_values.mp ha
+  have hs : OrbitPrefixSupport.Supported K G p (ofOrd a) := hd ▸ supported_boundary d
+  rcases x.cases with rfl | rfl | ⟨b, rfl⟩
+  · exact Or.inl rfl
+  · assumption
+  change OrbitPrefixSupport.Supported K G p (if _ then _ else _)
+  split_ifs <;> first | exact Or.inl rfl | assumption
 
 /-- Every output, not only the represented boundary values, has orbit support. -/
-theorem decode_supported {j K : ℕ} {p : X → ExtOrd} {G : Finset ExtOrd} {C : ExtOrd}
-    (hj : j ≤ K) (hC : C ∈ G) (x : ExtOrd) :
-    OrbitPrefixSupport.Supported K (G : Set ExtOrd) p (decode j (values p) G C x) := by
+theorem decode_supported {j K} {p : X → ExtOrd} {G : Finset ExtOrd} {C}
+    (hj : j ≤ K) (hC : C ∈ G) (x) :
+    OrbitPrefixSupport.Supported K G p (decode j (values p) G C x) := by
   apply supported_max
-  · exact supported_sup _ (fun a ha => piece_supported hj ha x)
-  · apply supported_max
-    · apply supported_sup
-      intro a _
-      have hs : OrbitPrefixSupport.Supported K (G : Set ExtOrd) p
-          (RightFilledGap.floor G (ofOrd (key j (values p) a))) := by
-        rcases RightFilledGap.floor_eq_bot_or_mem G _ with hb | hm
-        · exact Or.inl hb
-        · exact Or.inr (Or.inl hm)
-      rcases ExtOrd.cases x with rfl | rfl | ⟨b, rfl⟩
-      · exact Or.inl rfl
-      · exact hs
-      · change OrbitPrefixSupport.Supported K (G : Set ExtOrd) p (if _ then _ else _)
-        split_ifs <;> first | exact Or.inl rfl | exact hs
-    · rcases ExtOrd.cases x with rfl | rfl | ⟨b, rfl⟩
-      · exact Or.inl rfl
-      · exact Or.inr (Or.inl hC)
-      · change OrbitPrefixSupport.Supported K (G : Set ExtOrd) p (if _ then _ else _)
-        split_ifs <;> first | exact Or.inl rfl | exact Or.inr (Or.inl hC)
+  · exact supported_sup _ (by grind [piece_supported])
+  apply supported_max
+  · apply supported_sup
+    intro a _
+    have hs : OrbitPrefixSupport.Supported K G p
+        (RightFilledGap.floor G (ofOrd (key j (values p) a))) := by
+      rcases RightFilledGap.floor_eq_bot_or_mem G _ with hb | hm
+      · exact Or.inl hb
+      exact Or.inr (Or.inl hm)
+    rcases x.cases with rfl | rfl | ⟨b, rfl⟩
+    · exact Or.inl rfl
+    · assumption
+    change OrbitPrefixSupport.Supported K G p (if _ then _ else _)
+    split_ifs <;> first | exact Or.inl rfl | assumption
+  rcases x.cases with rfl | rfl | ⟨b, rfl⟩
+  · exact Or.inl rfl
+  · exact Or.inr (Or.inl hC)
+  change OrbitPrefixSupport.Supported K _ p (if _ then _ else _)
+  split_ifs <;> first | exact Or.inl rfl | exact Or.inr (Or.inl hC)
 
 end Profile
 

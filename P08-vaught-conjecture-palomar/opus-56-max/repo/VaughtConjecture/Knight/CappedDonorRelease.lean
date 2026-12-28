@@ -53,46 +53,40 @@ namespace CappedDonor
 namespace Ref
 
 variable {I : Type*} [Fintype I] {nP N J : ℕ} {P : SemScheme (nP + 1)} {C : SemScheme J}
-  {R : Ref I nP N J P C} {K : ℕ} (L : R.LowRef K)
+ {K : ℕ}
 
 namespace LowRef
 
 /-! ## The release shifter -/
 
 /-- The release shifter: the old witness capped at `γ` up to `h`, the old witness above. -/
-noncomputable def releaseShifter (τ : ExtOrd → ExtOrd) (h γ : ExtOrd) (x : ExtOrd) : ExtOrd :=
+noncomputable def releaseShifter (τ : ExtOrd → ExtOrd) (h γ x : ExtOrd) : ExtOrd :=
   if x ≤ h then min (τ x) γ else τ x
 
-omit L in
-theorem releaseShifter_of_le {τ : ExtOrd → ExtOrd} {h γ x : ExtOrd} (hx : x ≤ h) :
+
+theorem releaseShifter_of_le {τ h γ x} (hx : x ≤ h) :
     releaseShifter τ h γ x = min (τ x) γ := by
-  unfold releaseShifter; rw [ite_eq_left hx]
+  grind [releaseShifter]
 
-omit L in
-theorem releaseShifter_of_lt {τ : ExtOrd → ExtOrd} {h γ x : ExtOrd} (hx : h < x) :
+
+theorem releaseShifter_of_lt {τ h γ x} (hx : h < x) :
     releaseShifter τ h γ x = τ x := by
-  unfold releaseShifter; rw [ite_eq_right (not_le.mpr hx)]
+  grind [releaseShifter]
 
-omit L in
-theorem releaseShifter_eq_bot_iff {τ : ExtOrd → ExtOrd} {h γ : ExtOrd} (hγ : γ ≠ ⊥) (x : ExtOrd) :
+
+theorem releaseShifter_eq_bot_iff {τ h γ} (hγ : γ ≠ ⊥) (x) :
     releaseShifter τ h γ x = ⊥ ↔ τ x = ⊥ := by
-  unfold releaseShifter
-  split_ifs
-  · simp only [min_eq_bot, hγ, or_false]
-  · exact Iff.rfl
+  grind [releaseShifter]
 
-omit L in
-theorem releaseShifter_le {τ : ExtOrd → ExtOrd} (h γ x : ExtOrd) :
+
+theorem releaseShifter_le {τ} (h γ x) :
     releaseShifter τ h γ x ≤ τ x := by
-  unfold releaseShifter
-  split_ifs
-  · exact min_le_left _ _
-  · exact le_rfl
+  grind [releaseShifter]
 
-omit L in
+
 /-- The release shifter is a normalized witness through `K` whenever the old witness is, the
 split point `h` and the cap `γ` are `K`-visible and `γ` is positive. -/
-theorem releaseShifter_witness {τ : ExtOrd → ExtOrd} (hτ : Witness (gTop K) τ) {h γ : ExtOrd}
+theorem releaseShifter_witness {τ} (hτ : Witness (gTop K) τ) {h γ}
     (hh : SelfVis K h) (hγ : SelfVis K γ) (hγpos : γ ≠ ⊥) :
     Witness (gTop K) (releaseShifter τ h γ) where
   anti := hτ.anti
@@ -103,25 +97,23 @@ theorem releaseShifter_witness {τ : ExtOrd → ExtOrd} (hτ : Witness (gTop K) 
     by_cases hy : y ≤ h
     · rw [releaseShifter_of_le (hxy.trans hy), releaseShifter_of_le hy]
       exact min_le_min_right _ (hτ.mono hxy)
-    · rw [releaseShifter_of_lt (not_le.mp hy)]
-      exact (releaseShifter_le h γ x).trans (hτ.mono hxy)
+    rw [releaseShifter_of_lt (not_le.mp hy)]
+    exact (releaseShifter_le h γ x).trans (hτ.mono hxy)
   clause5 := by
     intro x kk hle i hi
     by_cases hkk : kk ≤ K
-    · have h1 : τ (extVisibilityReplace x kk i) = extVisibilityReplace (τ x) kk i :=
-        hτ.clause5 x kk (by rw [gTop_of_le hkk]; exact le_top) i hi
+    · have h1 :=
+        hτ.clause5 x kk (by simp_all [gTop_of_le]) i hi
       by_cases hx : x ≤ h
-      · rw [releaseShifter_of_le hx, releaseShifter_of_le (evr_le_of_le_selfVis hh hkk hi hx), h1,
-          evr_min_of_selfVis hγ hkk hi]
-      · rw [releaseShifter_of_lt (not_le.mp hx),
-          releaseShifter_of_lt (lt_evr_of_selfVis_lt (hh.mono hkk) (not_le.mp hx)), h1]
-    · rw [gTop_of_gt (not_le.mp hkk), le_bot_iff] at hle
-      have hx : τ x = ⊥ := (releaseShifter_eq_bot_iff hγpos x).mp hle
-      have h1 : τ (extVisibilityReplace x kk i) = ⊥ := by
-        rw [hτ.clause5 x kk (by rw [gTop_of_gt (not_le.mp hkk), hx]) i hi, hx,
-          extVisibilityReplace_bot]
-      rw [hle, extVisibilityReplace_bot]
-      exact (releaseShifter_eq_bot_iff hγpos _).mpr h1
+      · grind [releaseShifter_of_le, evr_le_of_le_selfVis, evr_min_of_selfVis]
+      rw [releaseShifter_of_lt (not_le.mp hx),
+        releaseShifter_of_lt (lt_evr_of_selfVis_lt (hh.mono hkk) (not_le.mp hx)), h1]
+    rw [gTop_of_gt (not_le.mp hkk), le_bot_iff] at hle
+    have hx : τ x = ⊥ := by grind [releaseShifter_eq_bot_iff]
+    have h1 : τ (extVisibilityReplace x kk i) = ⊥ := by
+      rw [hτ.clause5 x kk (by simp_all) i hi, hx,
+        extVisibilityReplace_bot]
+    grind [extVisibilityReplace_bot, releaseShifter_eq_bot_iff]
 
 /-! ## Geometry of the owner's lower domain at a cutoff -/
 

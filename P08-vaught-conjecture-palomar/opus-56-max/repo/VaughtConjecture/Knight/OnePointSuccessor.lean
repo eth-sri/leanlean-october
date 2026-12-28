@@ -42,48 +42,37 @@ open Transform Value ExtOrd
 /-! ### The constant-off-bottom shifter -/
 
 /-- The shifter sending `⊥` to `⊥` and every other label to the constant `c`. -/
-noncomputable def constNonbot (c : ExtOrd) (x : ExtOrd) : ExtOrd :=
+noncomputable def constNonbot (c x : ExtOrd) : ExtOrd :=
   if x = ⊥ then ⊥ else c
 
-@[simp] theorem constNonbot_bot (c : ExtOrd) : constNonbot c ⊥ = ⊥ := by
-  simp [constNonbot]
+@[simp] theorem constNonbot_bot (c) : constNonbot c ⊥ = ⊥ := by
+  rfl
 
-@[simp] theorem constNonbot_ofOrd (c : ExtOrd) (x : Ordinal) :
+@[simp] theorem constNonbot_ofOrd (c x) :
     constNonbot c (ofOrd x) = c := by
-  simp [constNonbot]
+  rfl
 
-theorem monotone_constNonbot (c : ExtOrd) : Monotone (constNonbot c) := by
+theorem monotone_constNonbot (c) : Monotone (constNonbot c) := by
   intro x y hxy
-  by_cases hx : x = ⊥
-  · rw [hx, constNonbot_bot]
-    exact bot_le
-  have hy : y ≠ ⊥ := by
-    intro hy
-    apply hx
-    exact le_bot_iff.mp (hy ▸ hxy)
-  simp [constNonbot, hx, hy]
+  grind [bot_le, constNonbot]
 
 /-- `constNonbot c` is a `K`-step shifter whenever `c ≠ ⊥` is self-visible at `K`: it is
 constant on every block, and its `⊥`-fiber is `{⊥}`. -/
-theorem isStepShifter_constNonbot {K : ℕ} {c : ExtOrd}
+theorem isStepShifter_constNonbot {K c}
     (hc0 : c ≠ ⊥) (hc : extVisibilityReplace c K K = c) :
     IsStepShifter K (constNonbot c) where
   map_bot := constNonbot_bot c
   mono := monotone_constNonbot c
   selfVis x k hk _ := by
-    by_cases hx : x = ⊥
-    · simp [hx]
-    rw [show constNonbot c x = c by simp [constNonbot, hx]]
-    exact extVisReplace_self_of_le hc hk
-  blockwise _ := Or.inr ⟨c, hc, fun i _ => by simp⟩
+    grind [constNonbot, extVisReplace_self_of_le]
+  blockwise _ := Or.inr (by aesop)
   bot_blocks _ _ _ hbot := by
-    rw [constNonbot_ofOrd] at hbot
-    exact absurd hbot hc0
+    assumption
 
 /-! ### Arity one: every cell has grade `1`, and there is one graded pair -/
 
 /-- On a scheme over `Fin 1` every cell has grade `1`. -/
-theorem grade_eq_one_of_fin_one (D : CellScheme (ι := Fin 1) Finset.univ) (d : Cell D) :
+theorem grade_eq_one_of_fin_one (D : CellScheme (ι := Fin 1) Finset.univ) (d) :
     D.grade d = 1 := by
   have hpos := D.grade_pos d
   have hscope := D.grade_le_card_scope d
@@ -93,27 +82,20 @@ theorem grade_eq_one_of_fin_one (D : CellScheme (ι := Fin 1) Finset.univ) (d : 
 /-- The graded plan of a plan on `Fin 1` has a single member, `(univ, 1)`. -/
 theorem gradedPair_unique_fin_one
     (D : CellScheme (ι := Fin 1) Finset.univ)
-    {X Y : Finset (Fin 1) × ℕ}
+    {X Y}
     (hX : X ∈ Plan.gradedPlan D.plan) (hY : Y ∈ Plan.gradedPlan D.plan) : X = Y := by
   rcases X with ⟨BX, jX⟩
   rcases Y with ⟨BY, jY⟩
   obtain ⟨_, hjX0, hjXB⟩ := Plan.mem_gradedPlan.mp hX
   obtain ⟨_, hjY0, hjYB⟩ := Plan.mem_gradedPlan.mp hY
-  change 0 < jX at hjX0
   change jX ≤ BX.card at hjXB
-  change 0 < jY at hjY0
-  change jY ≤ BY.card at hjYB
-  have hcX : BX.card ≤ 1 := Finset.card_le_univ BX
-  have hcY : BY.card ≤ 1 := Finset.card_le_univ BY
-  have hjX : jX = 1 := by omega
-  have hjY : jY = 1 := by omega
+  have hcX : BX.card ≤ 1 := BX.card_le_univ
   have hBXcard : BX.card = 1 := by omega
-  have hBYcard : BY.card = 1 := by omega
   have hBXeq : BX = Finset.univ :=
-    Finset.eq_of_subset_of_card_le (Finset.subset_univ _) (by simp [hBXcard])
+    Finset.eq_of_subset_of_card_le (Finset.subset_univ _) (by simp_all)
   have hBYeq : BY = Finset.univ :=
-    Finset.eq_of_subset_of_card_le (Finset.subset_univ _) (by simp [hBYcard])
-  rw [hBXeq, hBYeq, hjX, hjY]
+    Finset.eq_of_subset_of_card_le (Finset.subset_univ _) (by grind)
+  grind
 
 /-! ### The domain: constant row `1` on the arity-one mute scheme -/
 
@@ -121,22 +103,16 @@ theorem gradedPair_unique_fin_one
 theorem one_selfVisible :
     extVisibilityReplace (ofOrd (1 : ℕ)) 1 1 = ofOrd (1 : ℕ) := by
   rw [extVisibilityReplace_self_iff]
-  refine Or.inr (Or.inr ⟨((1 : ℕ) : Ordinal), rfl, ?_⟩)
-  have h := finitePart_limitPart_add_nat (0 : Ordinal) 1
-  have hzero : limitPart (0 : Ordinal) = 0 := by simp [limitPart]
-  rw [hzero, zero_add] at h
-  exact h.symm.le
+  refine Or.inr (Or.inr ⟨(1 : ), rfl, ?_⟩)
+  have h := finitePart_limitPart_add_nat 0 1
+  simp_all [limitPart]
 
 /-- The semantics on the arity-one mute scheme whose every row is the constant `1`. -/
 noncomputable def successorOneSemantics :
     Semantics (SemScheme.muteChain 1).scheme where
-  E := fun _ _ => ofOrd (1 : ℕ)
+  E := fun _ _ => ofOrd (1 : )
   orderly _ d := by
-    change ofOrd (1 : ℕ) = extVisibilityReplace (ofOrd (1 : ℕ))
-      ((SemScheme.muteChain 1).scheme.grade d.1)
-      ((SemScheme.muteChain 1).scheme.grade d.1)
-    rw [grade_eq_one_of_fin_one (D := (SemScheme.muteChain 1).scheme) d.1]
-    exact one_selfVisible.symm
+    grind [grade_eq_one_of_fin_one, one_selfVisible.symm]
 
 /-- The constant-`1` rows are consistent: each row respects the restricted semantics by the
 reflexive transform, with availability at the cell itself. -/
@@ -145,12 +121,9 @@ theorem successorOneSemantics_consistent : successorOneSemantics.IsConsistent :=
   refine
     { orderly := successorOneSemantics.orderly Sig
       locality := fun d => by
-        change TransformsTo _ (fun _ => ofOrd (1 : ℕ))
-          (fun _ => min (ofOrd (1 : ℕ)) (ofOrd (1 : ℕ)))
-        simpa using
-          (TransformsTo.refl (grade := fun x : (SemScheme.muteChain 1).scheme.below
-            ((SemScheme.muteChain 1).scheme.cell d.1) =>
-              (SemScheme.muteChain 1).scheme.grade x.1) (fun _ => ofOrd (1 : ℕ)))
+        change TransformsTo _ (fun _ => ofOrd _)
+          fun _ => min (ofOrd _) (ofOrd _)
+        simp [TransformsTo.refl]
       availability := fun _ e _ _ => ⟨e, rfl, le_rfl⟩ }
 
 /-- The arity-one domain with constant row `1`: coded, consistent, bountiful (vacuously —
@@ -159,7 +132,7 @@ noncomputable def successorOneSemScheme : SemScheme 1 where
   scheme := (SemScheme.muteChain 1).scheme
   rows := successorOneSemantics
   rows_coded _ _ := by
-    change ExtOrd.IsCodedLabel _ (ofOrd (1 : ℕ))
+    change ExtOrd.IsCodedLabel _ (ofOrd _)
     exact Or.inr ⟨0, 1, by omega, by simp⟩
   consistent := successorOneSemantics_consistent
   bountiful _ _ hCI hBJ _ hne _ _ _ _ _ _ _ :=
@@ -169,59 +142,48 @@ noncomputable def successorOneSemScheme : SemScheme 1 where
 /-! ### The labelling `γ + 1` -/
 
 /-- Every successor label is self-visible at grade `1`: its finite part is at least `1`. -/
-theorem successor_selfVisible (γ : Ordinal) :
+theorem successor_selfVisible (γ) :
     extVisibilityReplace (ofOrd (γ + 1)) 1 1 = ofOrd (γ + 1) := by
   rw [extVisibilityReplace_self_iff]
   refine Or.inr (Or.inr ⟨γ + 1, rfl, ?_⟩)
   have hfp : finitePart (γ + 1) = finitePart γ + 1 := by
-    have hdecomp : γ + 1 = (limitPart γ + (finitePart γ : Ordinal)) + 1 :=
-      congrArg (fun x : Ordinal => x + 1) (decomposition γ).symm
-    have hcast : (finitePart γ : Ordinal) + 1 = ((finitePart γ + 1 : ℕ) : Ordinal) := by simp
-    have hnormal : γ + 1 = limitPart γ + ((finitePart γ + 1 : ℕ) : Ordinal) := by
-      rw [hdecomp, add_assoc, hcast]
-    rw [hnormal, finitePart_limitPart_add_nat]
-  rw [hfp]
-  exact Nat.le_add_left 1 _
+    have hnormal : γ + 1 = limitPart γ + (finitePart γ + 1 : ) := by
+      rw [show γ + 1 = limitPart γ + finitePart γ + 1 by grind [decomposition], add_assoc, show finitePart γ + 1 = ((finitePart γ + 1 : ) : Ordinal) by simp]
+    grind [finitePart_limitPart_add_nat]
+  omega
 
 /-- The constant labelling `γ + 1` respects the constant-`1` semantics: orderliness by
 self-visibility, locality by the step shifter `constNonbot (γ + 1)` at threshold `1`,
 availability at the cell itself. -/
-theorem successorOneLabel_respects (γ : Ordinal) :
-    RespectsSemantics successorOneSemantics (fun _ => ofOrd (γ + 1)) where
+theorem successorOneLabel_respects (γ) :
+    RespectsSemantics successorOneSemantics fun _ => ofOrd (γ + 1) where
   orderly _ := by
-    rw [grade_eq_one_of_fin_one]
-    exact (successor_selfVisible γ).symm
+    grind [grade_eq_one_of_fin_one, successor_selfVisible]
   locality Sig := by
-    have hgrade : ∀ d : (SemScheme.muteChain 1).scheme.below
-        ((SemScheme.muteChain 1).scheme.cell Sig),
-        (SemScheme.muteChain 1).scheme.grade d.1 ≤ 1 := fun _ => by
-      rw [grade_eq_one_of_fin_one]
     simpa [successorOneSemantics] using
-      (isStepShifter_constNonbot (K := 1)
-        (c := ofOrd (γ + 1)) (ofOrd_ne_bot _) (successor_selfVisible γ)).transformsTo
-          hgrade (fun _ => ofOrd (1 : ℕ))
-  availability _ Xi _ _ := ⟨Xi, rfl, le_rfl⟩
+      (isStepShifter_constNonbot (ofOrd_ne_bot _) (successor_selfVisible γ)).transformsTo
+          (by simp [grade_eq_one_of_fin_one]) fun _ => ofOrd 1
+  availability _ Xi _ _ := by grind
 
 /-- **The successor-labelled one-point type** (Lemma 4.2.2, second clause): for `γ + 1 < α`,
 the stage type on `successorOneSemScheme` with every cell labelled `γ + 1`. -/
-noncomputable def successorOneType (α γ : Ordinal) (hγ : γ + 1 < α) : S α 1 where
+noncomputable def successorOneType (α γ) (hγ : γ + 1 < α) : S α 1 where
   scheme := successorOneSemScheme
-  label := fun _ => ofOrd (γ + 1)
+  label := fun _ => ofOrd _
   label_bound _ := Or.inl (ofOrd_lt_ofOrd.mpr hγ)
   respects := successorOneLabel_respects γ
 
 /-- For `γ + 1 < α` there is a one-point type with a cell labelled `γ + 1` (the cell exists by
 completeness at the graded pair `(univ, 1)`). -/
-theorem exists_successorOneType {α γ : Ordinal} (hγ : γ + 1 < α) :
+theorem exists_successorOneType {α γ} (hγ : γ + 1 < α) :
     ∃ (r : S α 1) (Sig : Cell r.scheme.scheme), r.label Sig = ofOrd (γ + 1) := by
   let r := successorOneType α γ hγ
-  have hcomplete := r.scheme.complete (Finset.univ, 1)
+  obtain ⟨Sig, -⟩ := r.scheme.complete (Finset.univ, 1)
     (Plan.mem_gradedPlan.mpr ⟨r.scheme.scheme.isPlan.domain_mem, by omega, by simp⟩)
-  obtain ⟨Sig, -⟩ := hcomplete
   exact ⟨r, Sig, rfl⟩
 
 /-- At a limit stage, every `γ < α` has a one-point type with a cell labelled `γ + 1`. -/
-theorem exists_successorOneType_of_lt {α γ : Ordinal} (hα : Order.IsSuccLimit α)
+theorem exists_successorOneType_of_lt {α γ} (hα : Order.IsSuccLimit α)
     (hγ : γ < α) :
     ∃ (r : S α 1) (Sig : Cell r.scheme.scheme), r.label Sig = ofOrd (γ + 1) :=
   exists_successorOneType (hα.add_one_lt hγ)

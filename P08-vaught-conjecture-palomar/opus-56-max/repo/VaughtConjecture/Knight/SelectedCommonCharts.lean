@@ -54,21 +54,21 @@ variable {A₁ : KnightRealization α M₁} {A₂ : KnightRealization α M₂}
 selection may repeat or omit coordinates, and its image need not be a visible face. -/
 def selectedChartFamily (Good : CommonChartNode (A₁ := A₁) (A₂ := A₂) → Prop) :
     Set (Σ n : ℕ, (Fin n → M₁) × (Fin n → M₂)) :=
-  {x | ∃ nd, Good nd ∧ ∃ σ : Fin x.1 → Fin nd.arity,
+  {x | ∃ nd, Good nd ∧ ∃ σ ,
     nd.tuple₁ ∘ σ = x.2.1 ∧ nd.tuple₂ ∘ σ = x.2.2}
 
 /-- A good chart's own tuple pair is selected, by the identity selection. -/
-theorem node_mem_selectedChartFamily {Good : CommonChartNode (A₁ := A₁) (A₂ := A₂) → Prop}
+theorem node_mem_selectedChartFamily {Good}
     {nd : CommonChartNode (A₁ := A₁) (A₂ := A₂)} (hnd : Good nd) :
-    (⟨nd.arity, ⇑nd.tuple₁, ⇑nd.tuple₂⟩ : Σ n : ℕ, (Fin n → M₁) × (Fin n → M₂)) ∈
+    ⟨nd.arity, ⇑nd.tuple₁, ⇑nd.tuple₂⟩ ∈
       selectedChartFamily Good :=
   ⟨nd, hnd, id, rfl, rfl⟩
 
 /-- The empty pair is selected from any good chart, by the empty selection. -/
 theorem selectedChartFamily_empty_mem
-    {Good : CommonChartNode (A₁ := A₁) (A₂ := A₂) → Prop}
+    {Good}
     {nd : CommonChartNode (A₁ := A₁) (A₂ := A₂)} (hnd : Good nd) :
-    (⟨0, Fin.elim0, Fin.elim0⟩ : Σ n : ℕ, (Fin n → M₁) × (Fin n → M₂)) ∈
+    ⟨0, Fin.elim0, Fin.elim0⟩ ∈
       selectedChartFamily Good :=
   ⟨nd, hnd, Fin.elim0, funext fun i => i.elim0, funext fun i => i.elim0⟩
 
@@ -81,40 +81,35 @@ theorem selectedChartFamily_commonChart
 
 /-- One good extension of a containing chart selects the pair enlarged by any coordinate of the
 next chart: the old selection is pushed forward along the extension embedding. -/
-theorem snoc_mem_selectedChartFamily {Good : CommonChartNode (A₁ := A₁) (A₂ := A₂) → Prop}
+theorem snoc_mem_selectedChartFamily {Good}
     {x : Σ n : ℕ, (Fin n → M₁) × (Fin n → M₂)} {nd : CommonChartNode (A₁ := A₁) (A₂ := A₂)}
-    {z : M₁ ⊕ M₂} (d : GoodCommonChartExtension Good nd z) {σ : Fin x.1 → Fin nd.arity}
+    {z} (d : GoodCommonChartExtension Good nd z) {σ}
     (hσ₁ : nd.tuple₁ ∘ σ = x.2.1) (hσ₂ : nd.tuple₂ ∘ σ = x.2.2)
-    (j : Fin d.extension.next.arity) :
-    (⟨x.1 + 1, Fin.snoc x.2.1 (d.extension.next.tuple₁ j),
-      Fin.snoc x.2.2 (d.extension.next.tuple₂ j)⟩ :
-        Σ n : ℕ, (Fin n → M₁) × (Fin n → M₂)) ∈ selectedChartFamily Good := by
-  refine ⟨d.extension.next, d.good_next, Fin.snoc (d.extension.emb ∘ σ) j, ?_, ?_⟩
-  · rw [Fin.comp_snoc, ← hσ₁, ← d.extension.trans₁]
-    rfl
-  · rw [Fin.comp_snoc, ← hσ₂, ← d.extension.trans₂]
-    rfl
+    (j) :
+    ⟨x.1 + 1, Fin.snoc x.2.1 (d.extension.next.tuple₁ j),
+      Fin.snoc x.2.2 (d.extension.next.tuple₂ j)⟩ ∈ selectedChartFamily Good := ⟨d.extension.next, d.good_next, Fin.snoc (d.extension.emb ∘ σ) j, by
+    rw [Fin.comp_snoc, ← hσ₁, ← d.extension.trans₁]
+    rfl, by
+    rw [Fin.comp_snoc, ← hσ₂, ← d.extension.trans₂]
+    rfl⟩
 
 /-- Forth: the restricted supply at the good containing chart absorbs the requested point. -/
-theorem selectedChartFamily_forth {Good : CommonChartNode (A₁ := A₁) (A₂ := A₂) → Prop}
+theorem selectedChartFamily_forth {Good}
     (supply : RestrictedCommonChartStepSupply (A₁ := A₁) (A₂ := A₂) Good) :
     ∀ x ∈ selectedChartFamily Good, ∀ m : M₁, ∃ n' : M₂,
-      (⟨x.1 + 1, Fin.snoc x.2.1 m, Fin.snoc x.2.2 n'⟩ :
-        Σ n : ℕ, (Fin n → M₁) × (Fin n → M₂)) ∈ selectedChartFamily Good := by
+      ⟨x.1 + 1, Fin.snoc x.2.1 m, Fin.snoc x.2.2 n'⟩ ∈ selectedChartFamily Good := by
   rintro x ⟨nd, hnd, σ, hσ₁, hσ₂⟩ m
-  obtain ⟨d⟩ := supply nd hnd (Sum.inl m)
-  obtain ⟨j, hj⟩ := d.extension.serves_left m rfl
-  rw [← hj]
-  exact ⟨_, snoc_mem_selectedChartFamily d hσ₁ hσ₂ j⟩
+  obtain ⟨d⟩ := supply nd hnd _
+  obtain := d.extension.serves_left m rfl
+  grind [snoc_mem_selectedChartFamily]
 
 /-- Back: the restricted supply at the good containing chart absorbs the requested point. -/
-theorem selectedChartFamily_back {Good : CommonChartNode (A₁ := A₁) (A₂ := A₂) → Prop}
+theorem selectedChartFamily_back {Good}
     (supply : RestrictedCommonChartStepSupply (A₁ := A₁) (A₂ := A₂) Good) :
     ∀ x ∈ selectedChartFamily Good, ∀ n' : M₂, ∃ m : M₁,
-      (⟨x.1 + 1, Fin.snoc x.2.1 m, Fin.snoc x.2.2 n'⟩ :
-        Σ n : ℕ, (Fin n → M₁) × (Fin n → M₂)) ∈ selectedChartFamily Good := by
+      ⟨x.1 + 1, Fin.snoc x.2.1 m, Fin.snoc x.2.2 n'⟩ ∈ selectedChartFamily Good := by
   rintro x ⟨nd, hnd, σ, hσ₁, hσ₂⟩ n'
-  obtain ⟨d⟩ := supply nd hnd (Sum.inr n')
+  obtain ⟨d⟩ := supply nd hnd _
   obtain ⟨j, hj⟩ := d.extension.serves_right n' rfl
   rw [← hj]
   exact ⟨_, snoc_mem_selectedChartFamily d hσ₁ hσ₂ j⟩
@@ -131,12 +126,11 @@ literally. The selected family is already a potential isomorphism, so no fair ch
 is built; `Good` need not be closed under restrictions, and the carriers may be empty. -/
 theorem exists_iso_of_selectedCommonCharts [Countable M₁] [Countable M₂]
     (hA₁ : A₁.IsExactParentConsistent) (hA₂ : A₂.IsExactParentConsistent)
-    (Good : CommonChartNode (A₁ := A₁) (A₂ := A₂) → Prop)
-    (seed : CommonChartNode (A₁ := A₁) (A₂ := A₂))
+    (Good seed)
     (seed_good : Good seed)
     (supply : RestrictedCommonChartStepSupply (A₁ := A₁) (A₂ := A₂) Good) :
     ∃ e : A₁.Iso A₂, ∀ i, e.1 (seed.tuple₁ i) = seed.tuple₂ i :=
-  exists_iso_of_commonCharts_mem hA₁ hA₂ (selectedChartFamily Good)
+  exists_iso_of_commonCharts_mem hA₁ hA₂ _
     (selectedChartFamily_empty_mem seed_good) (selectedChartFamily_commonChart Good)
     (selectedChartFamily_forth supply) (selectedChartFamily_back supply)
     (node_mem_selectedChartFamily seed_good)

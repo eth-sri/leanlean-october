@@ -39,16 +39,16 @@ variable {ι : Type*} [DecidableEq ι] {A : Finset ι} {D : CellScheme A}
   {sem : Semantics D} {BJ : Finset ι × ℕ} {q : D.below BJ → ExtOrd}
 
 /-- A normalized witness at a controller dominating its own grade. -/
-structure Chart (sem : Semantics D) (BJ : Finset ι × ℕ) (q : D.below BJ → ExtOrd)
-    (k : ℕ) where
+structure Chart (sem : Semantics D) (BJ) (q : D.below BJ → ExtOrd)
+    (k) where
   owner : D.below BJ
   index : D.cell owner.1 = (BJ.1, k)
   dominates : ∀ d : D.below BJ, D.grade d.1 = k → q d ≤ q owner
   shift : ExtOrd → ExtOrd
   witness : Witness (gTop k) shift
   bounded : ∀ x, shift x ≤ q owner
-  read : ∀ d : D.below (D.cell owner.1),
-    shift (sem.E owner.1 d) = min (q (CellScheme.below.incl owner d)) (q owner)
+  read : ∀ d : D.below _,
+    shift (sem.E owner.1 d) = min (q (owner.incl d)) (q owner)
 
 namespace Chart
 
@@ -60,60 +60,46 @@ theorem grade : D.grade C.owner.1 = k := congrArg Prod.snd C.index
 def occurrence (d : D.below BJ) (hd : D.grade d.1 ≤ k) : D.below (D.cell C.owner.1) :=
   ⟨d.1, by rw [C.index]; exact ⟨d.2.1, hd⟩⟩
 
-theorem read_capped (d : D.below BJ) (hd : D.grade d.1 ≤ k) :
+theorem read_capped (d hd) :
     C.shift (sem.E C.owner.1 (C.occurrence d hd)) = min (q d) (q C.owner) :=
-  C.read (C.occurrence d hd)
+  C.read _
 
 /-- Exact readback on the owner's grade, including all its sibling controllers. -/
-theorem read_grade (d : D.below BJ) (hd : D.grade d.1 = k) :
+theorem read_grade (d) (hd : D.grade d.1 = k) :
     C.shift (sem.E C.owner.1 (C.occurrence d hd.le)) = q d := by
   rw [C.read_capped, min_eq_left (C.dominates d hd)]
-
-/-- If this grade's maximum reaches the external cap, its one witness recovers
-the externally capped labels at every lower grade as well. -/
-theorem read_under_cap {γ : ExtOrd} (hactive : γ ≤ q C.owner)
-    (d : D.below BJ) (hd : D.grade d.1 ≤ k) :
-    min (C.shift (sem.E C.owner.1 (C.occurrence d hd))) γ = min (q d) γ := by
-  rw [C.read_capped, min_assoc, min_eq_right hactive]
 
 end Chart
 
 /-- One full-scope controller suffices to make the maximizing set nonempty.
 Availability, not a cross-grade domination assumption, supplies the final bound. -/
-theorem exists_maximizer (hq : RespectsSemanticsBelow sem BJ q) {k : ℕ}
+theorem exists_maximizer (hq : RespectsSemanticsBelow sem BJ q) {k}
     (hfull : ∃ c : D.below BJ, D.cell c.1 = (BJ.1, k)) :
     ∃ c : D.below BJ, D.cell c.1 = (BJ.1, k) ∧
       ∀ d : D.below BJ, D.grade d.1 = k → q d ≤ q c := by
   classical
   let _ := Fintype.ofFinite (D.below BJ)
-  let s := Finset.univ.filter (fun c : D.below BJ => D.cell c.1 = (BJ.1, k))
-  have hs : s.Nonempty := by
+  let s := Finset.univ.filter fun c : D.below BJ => D.cell c.1 = (BJ.1, k)
+  obtain ⟨c, hc, hmax⟩ := Finset.exists_max_image s q (by
     obtain ⟨c, hc⟩ := hfull
-    exact ⟨c, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc⟩⟩
-  obtain ⟨c, hc, hmax⟩ := Finset.exists_max_image s q hs
-  have hci : D.cell c.1 = (BJ.1, k) := (Finset.mem_filter.mp hc).2
+    exact ⟨c, by grind⟩)
+  have hci : D.cell c.1 = (BJ.1, k) := by grind
   refine ⟨c, hci, ?_⟩
   intro d hd
-  have hscope : D.scope d.1 ⊆ D.scope c.1 := by
+  obtain := hq.availability d c (by
     change D.scope d.1 ⊆ (D.cell c.1).1
     rw [hci]
-    exact d.2.1
-  have hgrade : D.grade d.1 = D.grade c.1 := hd.trans (congrArg Prod.snd hci).symm
-  obtain ⟨e, he, hde⟩ := hq.availability d c hscope hgrade
-  exact hde.trans (hmax e (Finset.mem_filter.mpr ⟨Finset.mem_univ _, he.trans hci⟩))
+    exact d.2.1) (by simp_all)
+  grind
 
 /-- Extract an actual bounded faithful witness; bottom and literal top need no exclusion. -/
-theorem exists_chart (hq : RespectsSemanticsBelow sem BJ q) {k : ℕ}
+theorem exists_chart (hq : RespectsSemanticsBelow sem BJ q) {k}
     (hfull : ∃ c : D.below BJ, D.cell c.1 = (BJ.1, k)) :
     Nonempty (Chart sem BJ q k) := by
   obtain ⟨c, hc, hmax⟩ := exists_maximizer hq hfull
-  let self : D.below (D.cell c.1) := ⟨c.1, GradedLe.refl _⟩
-  let p : D.below (D.cell c.1) → ExtOrd := fun d => q (CellScheme.below.incl c d)
-  have hm : ∀ d : D.below (D.cell c.1), D.grade d.1 ≤ D.grade self.1 := fun d => d.2.2
-  have hv : SelfVis (D.grade self.1) (p self) := (hq.orderly c).symm
-  obtain ⟨τ, hτ, hb, hr⟩ := exists_bounded_exact_capped_witness hm hv (hq.locality c)
-  have hg : D.grade self.1 = k := congrArg Prod.snd hc
-  exact ⟨⟨c, hc, hmax, τ, hg ▸ hτ, hb, hr⟩⟩
+  let self : D.below _ := ⟨c.1, GradedLe.refl _⟩
+  obtain ⟨τ, hτ, hb, hr⟩ := exists_bounded_exact_capped_witness (fun d => d.2.2 : ∀ d : D.below _, D.grade d.1 ≤ D.grade self.1) (hq.orderly c).symm (hq.locality c)
+  exact ⟨⟨c, hc, hmax, τ, by grind, hb, hr⟩⟩
 
 /-! ## Exact cap-preservation obligations -/
 
@@ -123,33 +109,16 @@ theorem eq_of_cap_below {a b γ : ExtOrd} (h : min a γ = min b γ) (hb : b < γ
   have ha : a < γ := (min_lt_iff.mp (h.trans_lt hb)).resolve_right (lt_irrefl γ)
   rwa [min_eq_left ha.le] at h
 
-theorem cap_reaches_iff {a b γ : ExtOrd} (h : min a γ = min b γ) : γ ≤ a ↔ γ ≤ b := by
-  constructor
-  · intro ha
-    apply min_eq_right_iff.mp
-    exact h.symm.trans (min_eq_right ha)
-  · intro hb
-    apply min_eq_right_iff.mp
-    exact h.trans (min_eq_right hb)
-
 /-- Source-side cap agreement transfers through a monotone shifter once the
 image of the source cap reaches the output cap. Bottom reflection is unnecessary
 for this equation; no preservation of respect is asserted. -/
-theorem map_cap_agreement {τ : ExtOrd → ExtOrd} (hτ : Monotone τ)
+theorem map_cap_agreement {τ} (hτ : Monotone τ)
     {a b δ γ : ExtOrd} (hab : min a δ = min b δ) (hγ : γ ≤ τ δ) :
     min (τ a) γ = min (τ b) γ := by
   calc
-    min (τ a) γ = min (τ (min a δ)) γ := by
+    min _ γ = min (τ _) γ := by
       rw [hτ.map_min, min_assoc, min_eq_right hγ]
-    _ = min (τ (min b δ)) γ := by rw [hab]
-    _ = min (τ b) γ := by rw [hτ.map_min, min_assoc, min_eq_right hγ]
-
-variable {q' : D.below BJ → ExtOrd} {γ : ExtOrd}
-
-namespace Chart
-
-variable {k : ℕ} (C : Chart sem BJ q k)
-
-end Chart
+    _ = min (τ (min b δ)) γ := by grind
+    _ = min _ γ := by rw [hτ.map_min, min_assoc, min_eq_right hγ]
 
 end VaughtConjecture.Knight.AmbientGradeCharts

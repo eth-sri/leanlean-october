@@ -26,17 +26,17 @@ variable {M : Type w} {α : LimitStage} (W : KnightRealization α M)
 compatibility. No saturation, modelhood or stage bound is required of the evaluator. -/
 structure ActualLabelling where
   label : {n : ℕ} → (Fin n ↪ M) → (p : S α.1 n) → Cell p.scheme.scheme → ExtOrd
-  lawful : ∀ {n : ℕ} {u : Fin n ↪ M} {p : S α.1 n}, W.eval u = some p →
+  lawful : ∀ {n u} {p : S α.1 n}, W.eval u = some p →
     RespectsSemantics p.scheme.rows (label u p)
-  mapCell : ∀ {n m : ℕ} {u : Fin n ↪ M} {p : S α.1 n}
-    {v : Fin m ↪ M} {q : S α.1 m} (_hv : W.eval v = some q)
-    {f : Fin n ↪ Fin m} (_hfu : f.trans v = u) (hpq : typeMap f q = some p)
-    (d : Cell p.scheme.scheme), label v q (StageType.mapCell hpq d) = label u p d
+  mapCell : ∀ {n m u} {p : S α.1 n}
+    {v} {q : S α.1 m} (_hv : W.eval v = some q)
+    {f} (_hfu : f.trans v = u) (hpq : typeMap f q = some p)
+    (d), label v q (StageType.mapCell hpq d) = label u p d
 
 /-- The original labels are an evaluator without any model hypothesis. -/
 def actualLabelling : W.ActualLabelling where
   label _ p := p.label
   lawful := by intro n u p _; exact p.respects
-  mapCell := by intro n m u p v q _ f _ hpq d; exact StageType.label_mapCell hpq d
+  mapCell := by simp [StageType.label_mapCell]
 
 end VaughtConjecture.Knight.KnightRealization

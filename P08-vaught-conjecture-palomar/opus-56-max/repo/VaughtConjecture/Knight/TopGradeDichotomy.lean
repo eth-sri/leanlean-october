@@ -39,13 +39,13 @@ theorem KnightRealization.hasTopGradeGrowth_or_coinitial_constant
   let := labelledExt_isDirectedOrder hcons hcov
   rcases DirectedNat.eventually_constant_or_tendsto
       (f := fun x : R.LabelledExt => x.type.topGrade)
-      (fun _ _ h => LabelledExt.topGrade_mono h) with ⟨K, hK⟩ | hg
-  · exact Or.inr ⟨K, (isCoinitial_iff_eventually hcons hcov _).mpr hK⟩
-  · left
-    intro K x
-    obtain ⟨y, hy⟩ := Filter.tendsto_atTop_atTop.mp hg (K + 1)
-    obtain ⟨z, hxz, hyz⟩ := exists_ge_ge x y
-    exact ⟨z, hy z hyz, hxz⟩
+      fun _ _ h => LabelledExt.topGrade_mono h with ⟨K, hK⟩ | hg
+  · exact Or.inr ⟨K, by simp_all [isCoinitial_iff_eventually]⟩
+  left
+  intro K x
+  obtain ⟨y, hy⟩ := Filter.tendsto_atTop_atTop.mp hg _
+  obtain := exists_ge_ge x y
+  aesop
 
 /-- Model-facing compatibility wrapper. -/
 theorem KnightRealization.IsModel.hasTopGradeGrowth_or_coinitial_constant

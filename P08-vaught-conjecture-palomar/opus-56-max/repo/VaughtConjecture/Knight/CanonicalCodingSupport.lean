@@ -5,7 +5,26 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.CanonicalRecursiveSemantics
+public import VaughtConjecture.Knight.HighLayerBountiful
+public import VaughtConjecture.Knight.GradeCutLayerRows
+public import VaughtConjecture.Knight.CanonicalFieldLayer
+public import VaughtConjecture.Knight.SeparatedSourceLayerCarrier
+public import VaughtConjecture.Knight.PairedSlotComparison
+public import VaughtConjecture.Knight.NormalForm
+public import VaughtConjecture.Knight.Reduction
+public import VaughtConjecture.Knight.VisibilityAlgebra
+public import VaughtConjecture.Knight.Domain
+public import VaughtConjecture.Knight.CappedLifting
+public import VaughtConjecture.Knight.PairedCoupledSections
+public import VaughtConjecture.Knight.SourcePrefixLayer
+public import VaughtConjecture.Knight.SourceBlockLocalityTransport
+public import VaughtConjecture.Knight.AmbientGradeCharts
+public import VaughtConjecture.Knight.CanonicalPairedInverse
+public import VaughtConjecture.Knight.RowFactorization
+public import VaughtConjecture.Knight.ScopedSourcePrefixLayer
+public import VaughtConjecture.Knight.GradeSplice
+public import VaughtConjecture.Knight.WitnessSplice
+public import VaughtConjecture.Knight.EffectiveGradeLifting
 
 /-! # Coding from finite canonical fields and supported orbits
 
@@ -20,56 +39,38 @@ namespace VaughtConjecture.Knight.CanonicalCodingSupport
 open Transform Value ExtOrd PairedSlotComparison SourcePrefixRows
 noncomputable section
 
-theorem at_grade {i j : ℕ} {x : ExtOrd} (he : i = j) (hx : IsCodedLabel i x) :
-    IsCodedLabel j x := he ▸ hx
-
-theorem replacement {k i : ℕ} {x : ExtOrd} (hx : IsCodedLabel k x) (hi : i ≤ k) :
+theorem replacement {k i x} (hx : x.IsCodedLabel k) (hi : i ≤ k) :
     IsCodedLabel k (extVisibilityReplace x k i) := by
   rcases hx with rfl | ⟨b, j, hj, rfl⟩
   · exact Or.inl rfl
-  · by_cases h : j < k
-    · rw [extVisibilityReplace_ofOrd, visibilityReplace,
-        ite_eq_left (by rwa [finitePart_mul_add]), ordinalReplace, limitPart_mul_add]
-      exact Or.inr ⟨b, i, hi.trans (Nat.le_succ k), rfl⟩
-    · rw [extVisibilityReplace_of_le_finitePart (by
-        rw [finitePart_mul_add]; exact le_of_not_gt h)]
-      exact Or.inr ⟨b, j, hj, rfl⟩
+  by_cases j < k
+  · rw [extVisibilityReplace_ofOrd, visibilityReplace,
+      ite_eq_left (by rwa [finitePart_mul_add]), ordinalReplace, limitPart_mul_add]
+    exact Or.inr (by grind)
+  rw [extVisibilityReplace_of_le_finitePart (by grind [finitePart_mul_add])]
+  exact Or.inr (by grind)
 
-theorem supported {X : Type*} {k : ℕ} {G : Set ExtOrd} {p : X → ExtOrd}
+theorem supported {X k G} {p : X → ExtOrd}
     (hG : ∀ x ∈ G, IsCodedLabel k x) (hp : ∀ d, IsCodedLabel k (p d))
-    {x : ExtOrd} (hx : OrbitPrefixSupport.Supported k G p x) : IsCodedLabel k x := by
+    {x} (hx : OrbitPrefixSupport.Supported k G p x) : x.IsCodedLabel k := by
   rcases hx with rfl | hx | ⟨d, i, hi, rfl⟩
   · exact Or.inl rfl
-  · exact hG _ hx
-  · exact replacement (hp d) hi
+  all_goals grind [replacement]
 
-theorem grid (k B : ℕ) {x : ExtOrd} (hx : x ∈ sourceGrid k B) : IsCodedLabel k x := by
+theorem grid (k B) {x} (hx : x ∈ sourceGrid k B) : x.IsCodedLabel k := by
   rcases Finset.mem_insert.mp hx with rfl | hx
   · exact Or.inl rfl
-  · obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp hx
-    exact Or.inr ⟨b, k, Nat.le_succ k, rfl⟩
-
-theorem field {ι X : Type*} [DecidableEq ι] [Fintype X]
-    {A : Finset ι} {D : CellScheme A} (sem : Semantics D) (k : ℕ) (occ : Cell D → X)
-    (q : CanonicalFieldLayer.Profile sem k X occ) (d : X) : IsCodedLabel k (q.val d) := by
-  rcases mem_codedAlphabet_iff.mp (CanonicalPairedProfiles.inventory_coded X k q.property.2 d)
-    with hb | ⟨b, i, _, hi, he⟩
-  · exact Or.inl hb
-  · exact Or.inr ⟨b, i, hi, he⟩
+  exact Or.inr (by grind)
 
 variable {ι : Type*} [DecidableEq ι] {A : Finset ι}
 
-theorem gradeCut {D : CellScheme A} (sem : Semantics D) (k : ℕ) (hc : sem.IsCoded) :
-    (GradeCutBoundary.rows D k sem).IsCoded := fun _ _ => hc _ _
-
 /-- Coding transport over an appended layer uses the actual inherited row
 equivalences; no consistency or catalogue equivalence is substituted. -/
-theorem layer (D : CellScheme A) (Q : Type*) [Fintype Q]
-    (k : ℕ) (hk : 0 < k) (hA : k ≤ A.card)
-    (hs : ∀ d : Cell D, ¬ GradedLe (A, k) (D.cell d))
-    (sem : Semantics D) (out : Semantics (SourceLayerCarrier.scheme D Q k hk hA))
+theorem layer (D : CellScheme A) (Q) [Fintype Q]
+    (k hk hA hs)
+    (sem : Semantics D) (out : Semantics _)
     (hc : sem.IsCoded)
-    (hold : ∀ c d, out.E (SourceLayerCarrier.toCell D Q k hk hA (.inl c))
+    (hold : ∀ c d, out.E _
       (SeparatedSourceLayerCarrier.ownerEquiv D Q k hk hA hs c d) = sem.E c d)
     (hnew : ∀ q d, IsCodedLabel k
       (out.E (SourceLayerCarrier.toCell D Q k hk hA (.inr q)) d)) : out.IsCoded := by

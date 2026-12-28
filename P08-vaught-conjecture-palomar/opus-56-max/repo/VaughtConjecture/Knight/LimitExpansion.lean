@@ -31,40 +31,35 @@ universe w
 variable {M : Type w}
 
 /-- **Expansion to a countable limit block** from expansions to every lower block. -/
-theorem exists_model_at_limit_of_forall_lt {l : Ordinal.{0}} (hlim : Order.IsSuccLimit l)
-    (hl : l < (aleph 1).ord) {R : KnightRealization (blockStage 0) M}
-    (h : ∀ ξ, ξ < l → ∃ W : KnightRealization (blockStage ξ) M,
+theorem exists_model_at_limit_of_forall_lt {l} (hlim : Order.IsSuccLimit l)
+    (hl : l < (aleph 1).ord) {R : KnightRealization _ M}
+    (h : ∀ ξ, ξ < l → ∃ W : KnightRealization _ M,
       W.IsModel ∧ W.reduct (blockStage_zero_le ξ) = R) :
-    ∃ W : KnightRealization (blockStage l) M,
+    ∃ W : KnightRealization _ M,
       W.IsModel ∧ W.reduct (blockStage_zero_le l) = R := by
-  have h0 : (0 : Ordinal.{0}) < l := hlim.pos
-  obtain ⟨g, hg1, hg2⟩ := exists_nat_enum_lt hl h0
-  have hcs_lt : ∀ n, cofSeq 0 g n < l := cofSeq_lt h0 hg1
-  have hmono : Monotone (cofSeq 0 g) := cofSeq_monotone 0 g
-  let bases (n : ℕ) : PartialExpansion.Domain
-      (zero_le : (0 : Ordinal.{0}) ≤ cofSeq 0 g n) M :=
+  obtain ⟨g, hg1, hg2⟩ := exists_nat_enum_lt hl hlim.pos
+  have hcs_lt := cofSeq_lt hlim.pos hg1
+  have hmono := cofSeq_monotone 0 g
+  let bases (n ) : PartialExpansion.Domain
+      zero_le M :=
     ⟨R, h _ (hcs_lt n)⟩
-  let W (n : ℕ) := PartialExpansion.value _ (bases n)
-  have hWm (n : ℕ) : (W n).IsModel := PartialExpansion.isModel _ (bases n)
-  have hWr (n : ℕ) : (W n).reduct (blockStage_zero_le (cofSeq 0 g n)) = R :=
-    PartialExpansion.reduct_value _ (bases n)
-  have hc : Monotone fun n => blockStage (cofSeq 0 g n) := fun i j h =>
+  let W (n ) := PartialExpansion.value _ (bases n)
+  have hWm (n ) := PartialExpansion.isModel _ (bases n)
+  have hWr (n ) : (W n).reduct (by grind) = R :=
+    by aesop
+  have hc : Monotone fun n => blockStage _ := fun i j h =>
     blockStage_mono (hmono h)
-  have hchain : IsReductChain hc W := by
-    intro i j h
-    exact PartialExpansion.coherent zero_le (hmono h) (bases j) (bases i) rfl
-  have hδ : ∀ i, blockStage (cofSeq 0 g i) ≤ blockStage l := fun i =>
-    blockStage_mono (hcs_lt i).le
-  have hcof : ∀ γ : Ordinal.{0}, γ < (blockStage l).1 →
-      ∃ i, γ < (blockStage (cofSeq 0 g i)).1 := fun γ hγ =>
-    exists_lt_blockStage_of_cofinal hlim (fun ξ hξ => lt_cofSeq hlim hg2 hξ) hγ
-  refine ⟨limitOfChain hc W hchain (blockStage l) hδ,
-    IsModel.limitOfChain hc hchain hWm (blockStage l) hδ hcof, ?_⟩
-  calc (limitOfChain hc W hchain (blockStage l) hδ).reduct (blockStage_zero_le l)
-      = ((limitOfChain hc W hchain (blockStage l) hδ).reduct
-          (hδ 0)).reduct (blockStage_zero_le (cofSeq 0 g 0)) := by
+  have hchain : IsReductChain hc W := fun i j h => PartialExpansion.coherent zero_le (hmono h) _ _ rfl
+  have hδ i : blockStage (cofSeq 0 g i) ≤ blockStage l := blockStage_mono (by grind)
+  have hcof γ : γ < (blockStage l).1 →
+      ∃ i, γ < (blockStage (cofSeq 0 g i)).1 := exists_lt_blockStage_of_cofinal hlim fun ξ hξ => lt_cofSeq hlim hg2 hξ
+  refine ⟨limitOfChain hc W hchain _ hδ,
+    by grind [IsModel.limitOfChain], ?_⟩
+  calc (limitOfChain hc W hchain _ hδ).reduct _
+      = ((limitOfChain hc W hchain _ hδ).reduct
+          (hδ 0)).reduct (blockStage_zero_le _) := by
         rw [Realization.reduct_reduct]
-    _ = (W 0).reduct (blockStage_zero_le (cofSeq 0 g 0)) := by
+    _ = (W 0).reduct _ := by
         rw [reduct_limitOfChain]
     _ = R := hWr 0
 

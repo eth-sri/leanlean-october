@@ -64,14 +64,14 @@ variable {L : Language.{u, v}} [L.IsRelational]
 
 /-- An `L`-structure on `ℕ` is `L`-isomorphic, by the identity, to the decoding of its code
 (`StructureSpace.ofStructure`): relation-wise the two agree (`toStructure_ofStructure`). -/
-def ofStructureEquiv (inst : L.Structure ℕ) :
+def ofStructureEquiv (inst) :
     @Language.Equiv L ℕ ℕ inst (StructureSpace.ofStructure inst).toStructure :=
   @Language.Equiv.mk L ℕ ℕ inst (StructureSpace.ofStructure inst).toStructure (Equiv.refl ℕ)
-    (fun f => isEmptyElim f) (fun R xs => StructureSpace.toStructure_ofStructure inst R xs)
+    (by simp) fun R xs => StructureSpace.toStructure_ofStructure inst R xs
 
 /-- A sentence holds in the decoding of the code of a structure on `ℕ` iff it holds in the
 structure. -/
-theorem realize_toStructure_ofStructure (inst : L.Structure ℕ) (φ : L.Sentenceω) :
+theorem realize_toStructure_ofStructure (inst φ) :
     @Sentenceω.Realize L φ ℕ (StructureSpace.ofStructure inst).toStructure ↔
       @Sentenceω.Realize L φ ℕ inst :=
   (@LomegaEquiv.of_equiv L ℕ ℕ inst (StructureSpace.ofStructure inst).toStructure
@@ -92,42 +92,42 @@ theorem IsKnightModel.isIso_toRealization {instM : knightLang.Structure M}
     (e : M ≃[knightLang] N) :
     (toRealization M).IsIso (toRealization N) e.toEquiv := by
   intro n t
-  have key : ∀ p : S Ordinal.omega0 n,
-      Holds p ⇑(t.trans e.toEquiv.toEmbedding) ↔ Holds p ⇑t := fun p =>
-    StrongHomClass.map_rel e p ⇑t
+  have key p : Holds p ⇑(t.trans e.toEquiv.toEmbedding) ↔ Holds p _ := StrongHomClass.map_rel e p _
   cases h : (toRealization M).eval t with
   | none =>
-    rw [toRealization_eval_eq_none_iff] at h ⊢
-    exact fun p hp => h p ((key p).mp hp)
+    grind [toRealization_eval_eq_none_iff]
   | some p =>
     exact (hN.eval_eq_some_iff _ p).mpr ((key p).mpr ((hM.eval_eq_some_iff t p).mp h))
 
 /-- **Realizations to structures.**  An isomorphism of realizations is an `L`-isomorphism of
 their structures (no model hypothesis needed). -/
-def KnightRealization.IsIso.structureOfEquiv {R : KnightRealization omegaStage M}
-    {R' : KnightRealization omegaStage N} {e : M ≃ N} (h : R.IsIso R' e) :
+def KnightRealization.IsIso.structureOfEquiv {R R' e} (h : R.IsIso R' e) :
     @Language.Equiv knightLang M N (structureOf R) (structureOf R') :=
-  @Language.Equiv.mk knightLang M N (structureOf R) (structureOf R') e (fun f => isEmptyElim f)
+  @Language.Equiv.mk knightLang M N (structureOf R) (structureOf R') e (by simp_all)
     fun {n} p xs => by
-      change (∃ hi : Function.Injective (⇑e ∘ xs), R'.eval ⟨⇑e ∘ xs, hi⟩ = some p) ↔
-        ∃ hi : Function.Injective xs, R.eval ⟨xs, hi⟩ = some p
       constructor
       · rintro ⟨hi, hp⟩
-        exact ⟨hi.of_comp, (h ⟨xs, hi.of_comp⟩).symm.trans hp⟩
-      · rintro ⟨hi, hp⟩
-        exact ⟨e.injective.comp hi, (h ⟨xs, hi⟩).trans hp⟩
+        exact ⟨hi.of_comp, (h _).symm.trans hp⟩
+      rintro ⟨hi, hp⟩
+      exact ⟨e.injective.comp hi, (h _).trans hp⟩
 
 /-- Under `T`, the structure of the realization of `M` is `L`-isomorphic to `M` by the identity
 (`holds_structureOf_toRealization`). -/
 def IsKnightModel.structureOfToRealizationEquiv {inst : knightLang.Structure M}
     (h : IsKnightModel M) :
     @Language.Equiv knightLang M M (structureOf (toRealization M)) inst :=
-  @Language.Equiv.mk knightLang M M (structureOf (toRealization M)) inst (Equiv.refl M)
-    (fun f => isEmptyElim f) fun p xs => (holds_structureOf_toRealization h p xs).symm
+  @Language.Equiv.mk knightLang M M (structureOf _) inst (Equiv.refl M)
+    (by simp_all) fun p xs => (holds_structureOf_toRealization h p xs).symm
 
 end Transfer
 
 /-! ### `ℕ`-carrier models of `S^ω` up to isomorphism, and the bijection with `I(T, ℵ₀)` -/
+
+/-- The structure of the realization of a model of the sentence is the given structure. -/
+theorem IsKnightModel.structureOf_toRealization {M : Type w} {inst : knightLang.Structure M}
+    (h : IsKnightModel M) : structureOf (toRealization M) = inst :=
+  Structure.ext (funext fun _ => funext fun f => isEmptyElim f) (funext fun _ => funext fun p =>
+    funext fun xs => propext (holds_structureOf_toRealization h p xs))
 
 /-- The models of `S^ω` on the carrier `ℕ`. -/
 abbrev KnightNatModel : Type 1 := {R : KnightRealization omegaStage ℕ // R.IsModel}
@@ -137,7 +137,7 @@ back to the models. -/
 noncomputable def knightModelSetoid : Setoid KnightNatModel :=
   (Realization.isoSetoid knightTower omegaStage ℕ).comap Subtype.val
 
-theorem knightModelSetoid_r_iff {R R' : KnightNatModel} :
+theorem knightModelSetoid_r_iff {R R'} :
     knightModelSetoid.r R R' ↔ Nonempty (R.1.Iso R'.1) := Iff.rfl
 
 /-- A coded `ℕ`-model of `T` decodes to a structure satisfying the clauses of `T`. -/
@@ -151,8 +151,8 @@ noncomputable def realizationOfCode (c : ModelsOf knightSentence) : KnightNatMod
 
 /-- The structure of a model of `S^ω` on `ℕ`, coded: a coded `ℕ`-model of `T`. -/
 noncomputable def codeOfModel (R : KnightNatModel) : ModelsOf knightSentence :=
-  ⟨StructureSpace.ofStructure (structureOf R.1),
-    (realize_toStructure_ofStructure (structureOf R.1) knightSentence).mpr
+  ⟨StructureSpace.ofStructure _,
+    (realize_toStructure_ofStructure _ knightSentence).mpr
       R.2.realize_knightSentence⟩
 
 /-- The decoded structure of the code of an `ℕ`-model of `S^ω` (isomorphic to `structureOf R.1`
@@ -161,7 +161,7 @@ noncomputable abbrev codeStructure (R : KnightNatModel) : knightLang.Structure �
   (StructureSpace.ofStructure (structureOf R.1)).toStructure
 
 /-- `realizationOfCode` respects isomorphism. -/
-theorem realizationOfCode_rel {c₁ c₂ : ModelsOf knightSentence}
+theorem realizationOfCode_rel {c₁ c₂}
     (h : (isoSetoid knightSentence).r c₁ c₂) :
     knightModelSetoid.r (realizationOfCode c₁) (realizationOfCode c₂) := by
   obtain ⟨e⟩ := isoSetoid_r_iff.mp h
@@ -169,17 +169,15 @@ theorem realizationOfCode_rel {c₁ c₂ : ModelsOf knightSentence}
     (isKnightModel_of_mem c₁).isIso_toRealization (isKnightModel_of_mem c₂) e⟩⟩
 
 /-- `codeOfModel` respects isomorphism. -/
-theorem codeOfModel_rel {R R' : KnightNatModel} (h : knightModelSetoid.r R R') :
+theorem codeOfModel_rel {R R'} (h : knightModelSetoid.r R R') :
     (isoSetoid knightSentence).r (codeOfModel R) (codeOfModel R') := by
   obtain ⟨⟨e, he⟩⟩ := h
-  refine isoSetoid_r_iff.mpr ⟨?_⟩
-  -- code R ≃ structureOf R ≃ structureOf R' ≃ code R'
-  exact @Language.Equiv.comp knightLang ℕ ℕ (codeStructure R) (structureOf R'.1) ℕ
-    (codeStructure R') (ofStructureEquiv (structureOf R'.1))
+  exact isoSetoid_r_iff.mpr ⟨@Language.Equiv.comp knightLang ℕ ℕ (codeStructure R) (structureOf R'.1) ℕ
+    (codeStructure R') (ofStructureEquiv _)
     (@Language.Equiv.comp knightLang ℕ ℕ (codeStructure R) (structureOf R.1) ℕ
       (structureOf R'.1) (KnightRealization.IsIso.structureOfEquiv he)
       (@Language.Equiv.symm knightLang ℕ ℕ (structureOf R.1) (codeStructure R)
-        (ofStructureEquiv (structureOf R.1))))
+        (ofStructureEquiv _)))⟩
 
 /-- Isomorphism classes of coded `ℕ`-models of `T` to isomorphism classes of `ℕ`-models of
 `S^ω`. -/
@@ -201,13 +199,11 @@ noncomputable def isoClassEquiv :
   invFun := classOfModel
   left_inv := by
     refine Quotient.ind fun c => Quotient.sound ?_
-    refine isoSetoid_r_iff.mpr ⟨?_⟩
-    -- code (structureOf (toRealization c)) ≃ structureOf (toRealization c) ≃ c
-    exact @Language.Equiv.comp knightLang ℕ ℕ (codeStructure (realizationOfCode c))
-      (structureOf (@toRealization ℕ c.1.toStructure)) ℕ c.1.toStructure
+    exact isoSetoid_r_iff.mpr ⟨@Language.Equiv.comp knightLang ℕ ℕ (codeStructure _)
+      (structureOf _) ℕ c.1.toStructure
       (isKnightModel_of_mem c).structureOfToRealizationEquiv
-      (@Language.Equiv.symm knightLang ℕ ℕ (structureOf (@toRealization ℕ c.1.toStructure))
-        (codeStructure (realizationOfCode c)) (ofStructureEquiv _))
+      (@Language.Equiv.symm knightLang ℕ ℕ (structureOf _)
+        (codeStructure _) (ofStructureEquiv _))⟩
   right_inv := by
     refine Quotient.ind fun R => Quotient.sound ?_
     refine ⟨⟨Equiv.refl ℕ, fun t => ?_⟩⟩
@@ -216,22 +212,8 @@ noncomputable def isoClassEquiv :
       R.2.isKnightModel
       (@Language.Equiv.symm knightLang ℕ ℕ (structureOf R.1) (codeStructure R)
         (ofStructureEquiv _))) t
-    rw [toRealization_structureOf_eval] at h
-    exact h
-
-/-- **`I(T, ℵ₀)` is the number of models of `S^ω` on `ℕ` up to isomorphism** (the transfer
-#61 consumes).  Both sides live in `Cardinal.{1}` (`knightLang : Language.{0, 1}`;
-`S ω n : Type 1`); no universe lifts are involved. -/
-theorem natModelSpectrum_knightSentence :
-    natModelSpectrum knightSentence = #(Quotient knightModelSetoid) :=
-  mk_congr isoClassEquiv
+    rwa [toRealization_structureOf_eval] at h
 
 /-! ### All countable carriers, through `codeModel` -/
-
-section Coded
-
-variable {M N : Type} [Countable M] [Countable N]
-
-end Coded
 
 end VaughtConjecture.Knight

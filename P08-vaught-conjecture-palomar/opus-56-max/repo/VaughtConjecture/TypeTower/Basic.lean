@@ -232,10 +232,6 @@ The four predicates above take their leading `â„•` binders strict-implicitly (`â
 dot-notation projections elaborate (with plain implicit binders Lean eagerly instantiates the
 metavariables and the projections fail).  One `example` per predicate, as tests only. -/
 
-section DotNotationTests
-
-end DotNotationTests
-
 /-! ### Isomorphisms of realizations
 
 A bijection of carriers is an isomorphism of realizations when it transports labels: the label

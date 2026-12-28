@@ -20,11 +20,11 @@ variable {Λ : Type v} [Preorder Λ] {T : TypeTower.{u} Λ} {α : Λ} {M : Type 
 
 /-- Preservation of every defined evaluation. -/
 def Extends (A B : T.Realization α M) : Prop :=
-  ∀ ⦃n : ℕ⦄ (t : Fin n ↪ M) (p : T.Ty α n), A.eval t = some p → B.eval t = some p
+  ∀ ⦃n ⦄ (t ) (p : T.Ty α n), A.eval t = some p → B.eval t = some p
 
 theorem Extends.refl (A : T.Realization α M) : A.Extends A := fun _ _ _ h => h
 
 theorem Extends.trans {A B C : T.Realization α M} (h : A.Extends B) (h' : B.Extends C) :
-    A.Extends C := fun _ t p hp => h' t p (h t p hp)
+    A.Extends C := fun _ t p hp => by aesop
 
 end VaughtConjecture.TypeTower.Realization

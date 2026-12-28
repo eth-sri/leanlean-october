@@ -57,7 +57,7 @@ theorem exists_release {j : ℕ} (hj : K ≤ j)
   have hE := C.consistent L.c
   have hcapL : SelfVis (C.scheme.cell L.c).2 (w₀ L.cL) := by
     change SelfVis (C.scheme.grade L.c) (w₀ L.cL)
-    rw [L.c_grade]; exact hLvis
+    rw [L.c_grade]; assumption
   have ht : RespectsSemanticsBelow C.rows (C.scheme.cell L.c)
       (fun d => τ (C.rows.E L.c d)) := by
     have heq : (fun d : L.Dom => τ (C.rows.E L.c d)) =
@@ -73,14 +73,9 @@ theorem exists_release {j : ℕ} (hj : K ≤ j)
   have hwr : w L.r = γ := by
     change releaseShifter τ L.h γ (C.rows.E L.c L.r) = _
     rw [releaseShifter_of_le L.srcE_r_le_h, hread]
-    exact min_eq_right (le_min hγr hγL.le)
+    grind
   have hwcap : ∀ d, min (w d) γ = min (w₀ d) γ := by
-    intro d
-    change min (releaseShifter τ L.h γ (C.rows.E L.c d)) γ = _
-    unfold releaseShifter
-    split_ifs
-    · rw [hread, min_assoc, min_self, min_assoc, min_eq_right hγL.le]
-    · rw [hread, min_assoc, min_eq_right hγL.le]
+    grind [releaseShifter]
   have hfaceLe : GradedLe (faceIndex A K) (C.scheme.cell L.c) :=
     ⟨hAc, (min_le_right _ _).trans_eq L.c_grade.symm⟩
   have hwface : ∀ a : C.scheme.below (faceIndex A K),
@@ -89,15 +84,10 @@ theorem exists_release {j : ℕ} (hj : K ≤ j)
     intro a
     change releaseShifter τ L.h γ (C.rows.E L.c (CellScheme.below.mono hfaceLe a)) = _
     by_cases hat : T a.1
-    · have hlt : L.h < C.rows.E L.c (CellScheme.below.mono hfaceLe a) :=
-        hgap a (a.2.trans hfaceLe) hat
-      rw [releaseShifter_of_lt hlt, hread]
+    · grind [CellScheme.below.mono, releaseShifter_of_lt]
     · have hlt : w₀ (CellScheme.below.mono hfaceLe a) < γ :=
         hshield (CellScheme.below.mono (faceIndex_mono A hj) a) hat
-      unfold releaseShifter
-      split_ifs
-      · rw [hread, min_eq_left ((min_le_left _ _).trans hlt.le)]
-      · rw [hread]
+      grind
   have hrest : ∃ w' : L.Dom → ExtOrd,
       RespectsSemanticsBelow C.rows (C.scheme.cell L.c) w' ∧
       (∀ d, min (w' d) (w₀ L.cL) = min (w d) (w₀ L.cL)) ∧
@@ -106,25 +96,15 @@ theorem exists_release {j : ℕ} (hj : K ≤ j)
     by_cases hk : 0 < min A.card K
     · apply C.bountiful.extend (faceIndex_mem hA hk) (C.scheme.cell_mem L.c)
         hfaceLe (hw₀.mono hfaceLe) hw hcapL
-      intro a
-      rw [hwface, min_assoc, min_self]
-    · exact ⟨w, hw, fun _ => rfl, fun a => (faceIndex_absent hk a).elim⟩
+      grind
+    · exact ⟨w, hw, by simp, fun a => (faceIndex_absent hk a).elim⟩
   obtain ⟨w', hw', hcap', hface'⟩ := hrest
   have hw'r : w' L.r = γ := by
-    have h := hcap' L.r
-    rw [hwr, min_eq_left hγL.le] at h
-    exact eq_of_capAgree_of_lt (x := γ) (by rw [min_eq_left hγL.le]; exact h.symm) hγL
+    grind
   have hw'c : w₀ L.cL ≤ w' L.cL := by
-    have h := hcap' L.cL
-    rw [hwc, min_self] at h
-    exact h.symm ▸ min_le_left _ _
+    grind
   have hw'cap : ∀ d, min (w' d) γ = min (w₀ d) γ := by
-    intro d
-    calc min (w' d) γ = min (min (w' d) (w₀ L.cL)) γ := by
-            rw [min_assoc, min_eq_right hγL.le]
-      _ = min (min (w d) (w₀ L.cL)) γ := by rw [hcap' d]
-      _ = min (w d) γ := by rw [min_assoc, min_eq_right hγL.le]
-      _ = min (w₀ d) γ := hwcap d
+    grind
   obtain ⟨v', hv', hcap, hlow⟩ := C.bountiful.extend (C.scheme.cell_mem L.c)
     (effC_mem (L.K_pos.trans_le hj) (L.K_pos.trans_le L.K_le))
     (L.domLe hj) hw' hv hγ (fun d => (hw'cap d).symm)
@@ -137,15 +117,14 @@ theorem exists_release {j : ℕ} (hj : K ≤ j)
       change L.lowD hj v' (CellScheme.below.mono hfaceLe aK) =
         L.lowD hj v (CellScheme.below.mono hfaceLe aK)
       rw [hlowD]
-      exact hface' aK
-    · exact eq_of_capAgree_of_lt (hcap _).symm (hshield a fun ht => hK (htop a ht))
+      grind
+    grind
   · change L.lowD hj v' L.r = γ
     rw [hlowD, hw'r]
   · change L.lowD hj v L.cL ≤ L.lowD hj v' L.cL
-    rw [hlowD]; exact hw'c
+    rw [hlowD]; assumption
   · unfold eC
     rw [hlowD]
-    unfold e
-    rw [hw'r, evr_eq_self_of_selfVis hγK, min_eq_right (hγL.le.trans hw'c)]
+    grind [e]
 
 end VaughtConjecture.Knight.LowOnly.SourceGap

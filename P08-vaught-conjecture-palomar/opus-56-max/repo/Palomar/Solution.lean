@@ -135,16 +135,13 @@ theorem independent_challenge :
   refine ⟨knightRelations, knightLang.countable_relations, knightSentence, ?_, ?_, ?_⟩
   · change Cardinal.mk (Quotient (modelSetoid knightRelations knightSentence)) = _
     rw [knight_modelSetoid_eq]
-    exact ExpansionDomainEndpoint.natModelSpectrum_eq_aleph_one
+    exact ExpansionDomainEndpoint.mk_isoClasses
   · intro n c hc
     have hmem : c ∈ ModelsOfOn (α := Fin n) knightSentence := hc
     rw [hasNoFiniteModels_knightSentence n] at hmem
     exact hmem
   · rintro ⟨P, hne, hperfect, hmodels, hanti⟩
-    apply ExpansionDomainEndpoint.isThinOnNatModels
-    refine ⟨P, hperfect, hne, hmodels, ?_⟩
-    intro c hc d hd hcd
-    by_contra hne
-    exact hanti c hc d hd hne ((isomorphic_iff_library c d).mpr hcd)
+    obtain ⟨c, hc, d, hd, hcd, h⟩ := ExpansionDomainEndpoint.exists_iso_of_perfect hperfect hne hmodels
+    exact hanti c hc d hd hcd ((isomorphic_iff_library c d).mpr h)
 
 end PalomarChallenge

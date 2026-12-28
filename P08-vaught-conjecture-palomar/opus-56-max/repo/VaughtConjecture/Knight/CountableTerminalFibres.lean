@@ -22,6 +22,6 @@ open Cardinal
 quotient-local chain route and any alternative route (e.g. a failure-rooted receiver) land
 here. -/
 def CountableTerminalFibres : Prop :=
-  ∀ ρ : Ordinal.{0}, ρ < (Cardinal.aleph 1).ord → #(TerminalClass ρ) ≤ Cardinal.aleph0
+  ∀ ρ , ρ < (Cardinal.aleph 1).ord → #(TerminalClass ρ) ≤ Cardinal.aleph0
 
 end VaughtConjecture.Knight

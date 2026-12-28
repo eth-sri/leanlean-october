@@ -22,8 +22,7 @@ covering it, make the family countable. -/
 theorem countable_of_cover {ι κ : Type*} [Countable κ] (P : κ → ι → Prop)
     (hsub : ∀ c i j, P c i → P c j → i = j) (hcover : ∀ i, ∃ c, P c i) : Countable ι := by
   choose c hc using hcover
-  refine Function.Injective.countable (f := c) fun i j h => hsub (c i) i j (hc i) ?_
-  rw [h]
-  exact hc j
+  refine Function.Injective.countable (f := c) fun i j h => hsub _ i j (hc i) ?_
+  grind
 
 end VaughtConjecture.CountableCover

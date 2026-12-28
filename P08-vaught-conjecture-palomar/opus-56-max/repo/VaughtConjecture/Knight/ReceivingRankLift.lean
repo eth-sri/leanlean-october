@@ -5,7 +5,11 @@ Authors: Cameron Freer
 -/
 module
 
-public import VaughtConjecture.Knight.ReceivingCutDecoder
+public import VaughtConjecture.Knight.SupportLadderRows
+public import VaughtConjecture.Knight.ReceivingCatalogueIncidences
+public import VaughtConjecture.Knight.FullScopeBountiful
+public import VaughtConjecture.Knight.VisibleOrderInterpolation
+public import VaughtConjecture.Knight.PairedSlotEncoding
 
 /-! # Literal lower readback by a cap-preserving rank table
 

@@ -51,13 +51,13 @@ variable (L : Language.{u, v})
 /-- An infinitary bounded formula of `L_{∞ω}`, with infinitary conjunctions and disjunctions
 branching over the fixed carrier `ι`, free variables indexed by `α`, and `n` additional bound
 variables available. -/
-inductive BoundedFormulaInf (ι : Type uι) (α : Type u') : ℕ → Type (max u v u' uι) where
+inductive BoundedFormulaInf (ι : Type uι) (α : Type u') : ℕ → Type (max u v u' uι)
   /-- The false formula. -/
   | falsum {n} : BoundedFormulaInf ι α n
   /-- Equality of two terms. -/
   | equal {n} (t₁ t₂ : L.Term (α ⊕ Fin n)) : BoundedFormulaInf ι α n
   /-- A relation symbol applied to terms. -/
-  | rel {n l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
+  | rel {n l} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
       BoundedFormulaInf ι α n
   /-- Implication. -/
   | imp {n} (φ ψ : BoundedFormulaInf ι α n) : BoundedFormulaInf ι α n
@@ -70,7 +70,7 @@ inductive BoundedFormulaInf (ι : Type uι) (α : Type u') : ℕ → Type (max u
 
 /-- A bounded formula of `L_{ω₁ω}`: the definitional `ι := ℕ` specialization of
 `BoundedFormulaInf`. Its universe is exactly that of the finitary `BoundedFormula`. -/
-abbrev BoundedFormulaω (α : Type u') (n : ℕ) := L.BoundedFormulaInf ℕ α n
+abbrev BoundedFormulaω (α : Type u') (n) := L.BoundedFormulaInf ℕ α n
 
 /-- An `L_{∞ω}` formula: a bounded formula with no free bound variables. -/
 abbrev FormulaInf (ι : Type uι) (α : Type u') := L.BoundedFormulaInf ι α 0
@@ -109,9 +109,6 @@ instance : Bot (L.BoundedFormulaInf ι α n) :=
 instance : Top (L.BoundedFormulaInf ι α n) :=
   ⟨BoundedFormulaInf.verum⟩
 
-instance : Inhabited (L.BoundedFormulaInf ι α n) :=
-  ⟨⊥⟩
-
 /-- Existential quantification over the last bound variable. -/
 @[match_pattern]
 protected def ex (φ : L.BoundedFormulaInf ι α (n + 1)) : L.BoundedFormulaInf ι α n :=
@@ -123,27 +120,7 @@ def alls : ∀ {n}, L.BoundedFormulaInf ι α n → L.FormulaInf ι α
   | 0, φ => φ
   | _ + 1, φ => φ.all.alls
 
-/-- Places existential quantifiers on all in-scope bound variables of an infinitary bounded
-formula (mirrors the finitary `BoundedFormula.exs`). -/
-def exs : ∀ {n}, L.BoundedFormulaInf ι α n → L.FormulaInf ι α
-  | 0, φ => φ
-  | _ + 1, φ => φ.ex.exs
-
 end BoundedFormulaInf
-
-namespace BoundedFormula
-
-/-- The embedding of finitary bounded formulas into the infinitary syntax. Since finitary
-formulas have no infinitary nodes, the target carrier is arbitrary: there is one embedding for
-all carriers and universes, rather than an embedding into `L_{ω₁ω}` followed by a lift. -/
-def toInf : ∀ {n}, L.BoundedFormula α n → L.BoundedFormulaInf ι α n
-  | _, .falsum => .falsum
-  | _, .equal t₁ t₂ => .equal t₁ t₂
-  | _, .rel R ts => .rel R ts
-  | _, .imp φ ψ => (toInf φ).imp (toInf ψ)
-  | _, .all φ => (toInf φ).all
-
-end BoundedFormula
 
 end Language
 

@@ -6,8 +6,7 @@ Authors: Cameron Freer
 module
 
 public import VaughtConjecture.Knight.FiniteCoverReceivingCore
-public import VaughtConjecture.Knight.CanonicalCoatomFiniteSupply
-public import VaughtConjecture.Knight.CoatomFaceLift
+public import VaughtConjecture.Knight.CofaceSupply
 
 /-! # Finite-cut receiving supplies the old model requests
 
@@ -39,65 +38,44 @@ The bottom-pattern source still has no stage bound. -/
 theorem isModel (hFC : FiniteCutReceiving R) (hne : Nonempty M)
     (hcons : R.IsExactParentConsistent) (hcover : R.IsInitialSegmentCovering) :
     R.IsModel := by
-  refine ⟨hne, hcons, hcover, ?_, ?_, ?_, ?_⟩
+  refine ⟨hne, hcons, hcover, ?_, ?_, ?_⟩
   · intro n t p ht D hD
     obtain ⟨q, hqD, hqp⟩ := exists_coface_of_extendsDomain α.2 p D hD
-    obtain ⟨y, hy, r, hr, he, _⟩ := hFC t p ht q hqp (ofOrd 0)
+    obtain ⟨y, hy, r, hr, he, _⟩ := hFC t p ht q hqp _
       (bot_lt_ofOrd _) (ofOrd_lt_ofOrd.mpr α.2.bot_lt)
     exact ⟨y, hy, r, he.trans hqD, isCoface_of_consistent hcons ht hr, hr⟩
-  · intro n t p ht D hD l hl hext
-    obtain ⟨q, ⟨hqD, hpat⟩, hqp⟩ := bottomPatternFamily_nonempty α.2 hD l hl hext
-    obtain ⟨y, hy, r, hr, he, hcap⟩ := hFC t p ht q hqp (ofOrd 0)
-      (bot_lt_ofOrd _) (ofOrd_lt_ofOrd.mpr α.2.bot_lt)
-    refine ⟨y, hy, r, ⟨he.trans hqD, ?_⟩, isCoface_of_consistent hcons ht hr, hr⟩
-    intro d
-    have hc := hcap (SemScheme.castCell (he.trans hqD).symm d.val)
-    have hb : r.label (SemScheme.castCell (he.trans hqD).symm d.val) = ⊥ ↔
-        q.label (SemScheme.castCell hqD.symm d.val) = ⊥ := by
-      have hh := congrArg (fun x : ExtOrd => x = ⊥) hc
-      simp only [min_eq_bot, ofOrd_ne_bot, or_false] at hh
-      exact Iff.of_eq hh
-    exact hb.trans (hpat d)
   · intro n t p ht γ hγ hγα
     obtain ⟨q, ⟨d, hlo, hhi⟩, hqp⟩ :=
-      FixedHeight.exists_uniformity_coface (CanonicalCoatomSupply.supply α.2) p γ hγ hγα
-    obtain ⟨a, ha⟩ : ∃ a : Ordinal.{0}, q.label d = ofOrd a := by
+      FixedHeight.exists_uniformity_coface p hγα
+    obtain ⟨a, ha⟩ : ∃ a , q.label d = ofOrd a := by
       rcases ExtOrd.cases (q.label d) with hb | ht | h
-      · rw [hb] at hlo
-        exact False.elim ((not_le_of_gt (bot_lt_ofOrd γ)) hlo)
-      · rw [ht] at hhi
-        exact False.elim ((not_lt_of_ge le_top) hhi)
-      · exact h
+      all_goals grind
     have haα : a < α.1 := ofOrd_lt_ofOrd.mp
-      ((q.label_bound d).resolve_right (by rw [ha]; exact ofOrd_ne_top _) |> fun h => ha ▸ h)
-    obtain ⟨y, hy, r, hr, he, hcap⟩ := hFC t p ht q hqp (ofOrd (a + 1))
+      ((q.label_bound d).resolve_right (by simp_all) |> fun h => by grind)
+    obtain ⟨y, hy, r, hr, he, hcap⟩ := hFC t p ht q hqp (ofOrd _)
       (bot_lt_ofOrd _) (ofOrd_lt_ofOrd.mpr (α.2.succ_lt haα))
     have hd : r.label (SemScheme.castCell he.symm d) = q.label d :=
-      eq_of_cap_lt (hcap _) (by rw [ha, ofOrd_lt_ofOrd]; exact Order.lt_succ a)
+      eq_of_cap_lt (hcap _) (by simp_all)
     refine ⟨y, hy, r, ⟨SemScheme.castCell he.symm d, ?_, ?_⟩,
       isCoface_of_consistent hcons ht hr, hr⟩
-    · rwa [hd]
-    · rwa [hd]
+    all_goals grind
   · intro n t p ht γ hγα
     obtain ⟨q, ⟨d, hgrade, hhigh⟩, hqp⟩ :=
-      FixedHeight.exists_highGrade_coface (CanonicalCoatomSupply.supply α.2) p γ hγα
-    obtain ⟨y, hy, r, hr, he, hcap⟩ := hFC t p ht q hqp (ofOrd (γ + 1))
+      FixedHeight.exists_highGrade_coface p hγα
+    obtain ⟨y, hy, r, hr, he, hcap⟩ := hFC t p ht q hqp (ofOrd _)
       (bot_lt_ofOrd _) (ofOrd_lt_ofOrd.mpr (α.2.succ_lt hγα))
     refine ⟨y, hy, r, ⟨SemScheme.castCell he.symm d, ?_, ?_⟩,
       isCoface_of_consistent hcons ht hr, hr⟩
-    · have hgcast : ∀ {X Y : SemScheme (n + 1)} (e : X = Y) (d : Cell X.scheme),
+    · have hgcast : ∀ {X Y : SemScheme (n + 1)} (e ) (d : Cell X.scheme),
           Y.scheme.grade (SemScheme.castCell e d) = X.scheme.grade d := by
-        intro X Y e d
-        cases e
-        rfl
-      exact (hgcast he.symm d).trans hgrade
+        aesop
+      grind
     · have hc := hcap (SemScheme.castCell he.symm d)
       have hh : ofOrd γ < min (q.label d) (ofOrd (γ + 1)) :=
-        lt_min hhigh (ofOrd_lt_ofOrd.mpr (Order.lt_succ γ))
-      change min (r.label (SemScheme.castCell he.symm d)) (ofOrd (γ + 1)) =
+        by simp_all
+      change min _ (ofOrd _) =
         min (q.label d) (ofOrd (γ + 1)) at hc
-      rw [← hc] at hh
-      exact hh.trans_le (min_le_left _ _)
+      grind
 
 end FiniteCutReceiving
 end VaughtConjecture.Knight

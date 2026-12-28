@@ -28,48 +28,31 @@ namespace VaughtConjecture.Knight
 
 open CellScheme.restrictFace
 
-/-- Labels transport along an equality of stage types. -/
-theorem StageType.label_castCell {α : Ordinal.{0}} {n : ℕ} {X Y : S α n} (h : X = Y)
-    (c : Cell X.scheme.scheme) :
-    Y.label (SemScheme.castCell (congrArg StageType.scheme h) c) = X.label c := by
-  subst h; rfl
-
 namespace CappedDonor
 
 /-- Transport of a lower set along an equality of domains. -/
-def castBelow {n : ℕ} {X Y : SemScheme n} (h : X = Y) (BJ : Finset (Fin n) × ℕ) :
+def castBelow {n} {X Y : SemScheme n} (h : X = Y) (BJ) :
     X.scheme.below BJ ≃ Y.scheme.below BJ :=
-  Equiv.cast (congrArg (fun Z : SemScheme n => Z.scheme.below BJ) h)
+  Equiv.cast (by grind)
 
-theorem castBelow_val {n : ℕ} {X Y : SemScheme n} (h : X = Y) (BJ : Finset (Fin n) × ℕ)
-    (d : X.scheme.below BJ) : (castBelow h BJ d).1 = SemScheme.castCell h d.1 := by
-  subst h; rfl
+theorem castBelow_val {n} {X Y : SemScheme n} (h : X = Y) (BJ d) : (castBelow h BJ d).1 = SemScheme.castCell h d.1 := by
+  aesop
 
-theorem castBelow_castBelow_symm {n : ℕ} {X Y : SemScheme n} (h : X = Y)
-    (BJ : Finset (Fin n) × ℕ) (d : Y.scheme.below BJ) :
+theorem castBelow_castBelow_symm {n} {X Y : SemScheme n} (h : X = Y)
+    (BJ d) :
     castBelow h BJ (castBelow h.symm BJ d) = d := by
-  subst h; rfl
-
-theorem castBelow_symm_castBelow {n : ℕ} {X Y : SemScheme n} (h : X = Y)
-    (BJ : Finset (Fin n) × ℕ) (d : X.scheme.below BJ) :
-    castBelow h.symm BJ (castBelow h BJ d) = d := by
-  subst h; rfl
-
-theorem castBelow_symm {n : ℕ} {X Y : SemScheme n} (h : X = Y) (BJ : Finset (Fin n) × ℕ) :
-    (castBelow h BJ).symm = castBelow h.symm BJ := by
-  subst h; rfl
+  aesop
 
 /-- Restricted lawfulness transports along an equality of domains. -/
-theorem castBelow_respects {n : ℕ} {X Y : SemScheme n} (h : X = Y) (BJ : Finset (Fin n) × ℕ)
-    (r : Y.scheme.below BJ → ExtOrd) :
+theorem castBelow_respects {n} {X Y : SemScheme n} (h BJ r) :
     RespectsSemanticsBelow Y.rows BJ r ↔
-      RespectsSemanticsBelow X.rows BJ (fun d => r (castBelow h BJ d)) := by
-  subst h; exact Iff.rfl
+      RespectsSemanticsBelow X.rows BJ fun d => r (castBelow h BJ d) := by
+  aesop
 
 /-- Transport of a cell along an equality of domains keeps its grade. -/
-theorem castCell_grade {n : ℕ} {X Y : SemScheme n} (h : X = Y) (c : Cell X.scheme) :
+theorem castCell_grade {n} {X Y : SemScheme n} (h c) :
     Y.scheme.grade (SemScheme.castCell h c) = X.scheme.grade c := by
-  subst h; rfl
+  aesop
 
 section CommonFace
 
@@ -83,116 +66,99 @@ variable {n nP J : ℕ} {P : SemScheme (nP + 1)} {C : SemScheme J} {F : SemSchem
 noncomputable abbrev bP :
     (P.restrictFace fP hvP).scheme.below (Finset.univ, KA) ≃
       P.scheme.below (Finset.univ.image fP, KA) :=
-  belowEquiv P.scheme fP hvP (BJ' := (Finset.univ, KA)) (BJ := (Finset.univ.image fP, KA)) rfl
+  belowEquiv P.scheme fP hvP rfl
 
 /-- The face bijection on the private side. -/
 noncomputable abbrev bC :
     (C.restrictFace fC hvC).scheme.below (Finset.univ, KA) ≃
       C.scheme.below (Finset.univ.image fC, KA) :=
-  belowEquiv C.scheme fC hvC (BJ' := (Finset.univ, KA)) (BJ := (Finset.univ.image fC, KA)) rfl
+  belowEquiv C.scheme fC hvC rfl
 
 /-- **The identification of the two copies of a literally common face**: through the common
 restriction `F`, along the bijections `belowEquiv` of the face restrictions. -/
 noncomputable def commonFace :
     P.scheme.below (Finset.univ.image fP, KA) ≃ C.scheme.below (Finset.univ.image fC, KA) :=
   (bP fP hvP KA).symm.trans
-    ((castBelow hP (Finset.univ, KA)).trans
-      ((castBelow hC.symm (Finset.univ, KA)).trans (bC fC hvC KA)))
+    ((castBelow hP _).trans
+      ((castBelow hC.symm _).trans (bC fC hvC KA)))
 
-theorem commonFace_apply (a : P.scheme.below (Finset.univ.image fP, KA)) :
+theorem commonFace_apply (a) :
     commonFace fP hvP hP fC hvC hC KA a =
-      bC fC hvC KA (castBelow hC.symm (Finset.univ, KA)
-        (castBelow hP (Finset.univ, KA) ((bP fP hvP KA).symm a))) := rfl
+      bC fC hvC KA (castBelow hC.symm _
+        (castBelow hP _ ((bP fP hvP KA).symm a))) := rfl
 
-theorem commonFace_symm_apply (e : C.scheme.below (Finset.univ.image fC, KA)) :
+theorem commonFace_symm_apply (e) :
     (commonFace fP hvP hP fC hvC hC KA).symm e =
-      bP fP hvP KA (castBelow hP.symm (Finset.univ, KA)
-        (castBelow hC (Finset.univ, KA) ((bC fC hvC KA).symm e))) := by
-  simp only [commonFace, Equiv.symm_trans_apply, Equiv.symm_symm, castBelow_symm]
+      bP fP hvP KA (castBelow hP.symm _
+        (castBelow hC _ ((bC fC hvC KA).symm e))) := by
+  rfl
 
 /-- The underlying cell of the identification. -/
-theorem commonFace_val (a : P.scheme.below (Finset.univ.image fP, KA)) :
+theorem commonFace_val (a) :
     (commonFace fP hvP hP fC hvC hC KA a).1 =
       toCell C.scheme fC hvC (SemScheme.castCell hC.symm (SemScheme.castCell hP
         ((bP fP hvP KA).symm a).1)) := by
-  change (toCell C.scheme fC hvC (castBelow hC.symm (Finset.univ, KA)
-    (castBelow hP (Finset.univ, KA) ((bP fP hvP KA).symm a))).1) = _
-  rw [castBelow_val, castBelow_val]
+  change toCell C.scheme fC hvC _ = _
+  simp [castBelow_val]
 
 /-- The identification preserves grades. -/
-theorem commonFace_grade (a : P.scheme.below (Finset.univ.image fP, KA)) :
+theorem commonFace_grade (a) :
     C.scheme.grade (commonFace fP hvP hP fC hvC hC KA a).1 = P.scheme.grade a.1 := by
   rw [commonFace_val]
-  change (C.restrictFace fC hvC).scheme.grade (SemScheme.castCell hC.symm
-    (SemScheme.castCell hP ((bP fP hvP KA).symm a).1)) = _
+  change (C.restrictFace fC hvC).scheme.grade _ = _
   rw [castCell_grade, castCell_grade]
   exact congrArg P.scheme.grade (toCell_belowEquiv_symm_val P.scheme fP hvP
-    (BJ' := (Finset.univ, KA)) (BJ := (Finset.univ.image fP, KA)) rfl a)
+    (BJ' := (Finset.univ, KA)) rfl a)
 
 /-- The identifications at two grades agree on a common cell. -/
-theorem commonFace_val_congr {KA' : ℕ} (a : P.scheme.below (Finset.univ.image fP, KA))
-    (a' : P.scheme.below (Finset.univ.image fP, KA')) (h : a.1 = a'.1) :
+theorem commonFace_val_congr {KA'} (a a') (h : a.1 = a'.1) :
     (commonFace fP hvP hP fC hvC hC KA a).1 = (commonFace fP hvP hP fC hvC hC KA' a').1 := by
   have e1 : toCell P.scheme fP hvP ((bP fP hvP KA).symm a).1 = a.1 :=
-    toCell_belowEquiv_symm_val P.scheme fP hvP (BJ' := (Finset.univ, KA))
-      (BJ := (Finset.univ.image fP, KA)) rfl a
+    toCell_belowEquiv_symm_val P.scheme fP hvP (BJ' := (Finset.univ, KA)) rfl a
   have e2 : toCell P.scheme fP hvP ((bP fP hvP KA').symm a').1 = a'.1 :=
-    toCell_belowEquiv_symm_val P.scheme fP hvP (BJ' := (Finset.univ, KA'))
-      (BJ := (Finset.univ.image fP, KA')) rfl a'
-  have e : ((bP fP hvP KA).symm a).1 = ((bP fP hvP KA').symm a').1 :=
-    toCell_injective P.scheme fP hvP (e1.trans (h.trans e2.symm))
-  rw [commonFace_val, commonFace_val, e]
+    toCell_belowEquiv_symm_val P.scheme fP hvP (BJ' := (Finset.univ, KA')) rfl a'
+  grind [toCell_injective, commonFace_val]
 
 /-- **Restricted lawfulness transports along the identification**, in both directions. -/
-theorem commonFace_respects (r : C.scheme.below (Finset.univ.image fC, KA) → ExtOrd) :
-    RespectsSemanticsBelow C.rows (Finset.univ.image fC, KA) r ↔
-      RespectsSemanticsBelow P.rows (Finset.univ.image fP, KA)
-        (fun a => r (commonFace fP hvP hP fC hvC hC KA a)) := by
+theorem commonFace_respects (r) :
+    RespectsSemanticsBelow C.rows _ r ↔
+      RespectsSemanticsBelow P.rows _
+        fun a => r (commonFace fP hvP hP fC hvC hC KA a) := by
   constructor
   · intro hr
-    have h1 := hr.restrictFace (f := fC) (hr := hvC) (BJ' := (Finset.univ, KA)) rfl
-    have h2 := (castBelow_respects hC.symm (Finset.univ, KA) _).mp h1
-    have h3 := (castBelow_respects hP (Finset.univ, KA) _).mp h2
-    have h4 := h3.of_restrictFace (f := fP) (hr := hvP) (BJ' := (Finset.univ, KA)) rfl
-    exact h4
+    have h2 := (castBelow_respects hC.symm _ _).mp (hr.restrictFace (hr := hvC) (BJ' := (Finset.univ, KA)) rfl)
+    have h3 := (castBelow_respects hP _ _).mp h2
+    have h4 := h3.of_restrictFace rfl
+    assumption
   · intro hr
-    have h1 : RespectsSemanticsBelow (P.restrictFace fP hvP).rows (Finset.univ, KA)
-        (fun d => r (commonFace fP hvP hP fC hvC hC KA (bP fP hvP KA d))) :=
-      hr.restrictFace (f := fP) (hr := hvP) (BJ' := (Finset.univ, KA)) rfl
-    have e1 : (fun d => r (commonFace fP hvP hP fC hvC hC KA (bP fP hvP KA
-        (castBelow hP.symm (Finset.univ, KA) (castBelow hP (Finset.univ, KA) d))))) =
-        fun d => r (commonFace fP hvP hP fC hvC hC KA (bP fP hvP KA d)) :=
-      funext fun d => by rw [castBelow_symm_castBelow]
-    have h2 : RespectsSemanticsBelow F.rows (Finset.univ, KA)
-        (fun d => r (commonFace fP hvP hP fC hvC hC KA
-          (bP fP hvP KA (castBelow hP.symm (Finset.univ, KA) d)))) := by
-      refine (castBelow_respects hP (Finset.univ, KA) _).mpr ?_
-      rw [e1]
-      exact h1
-    have e2 : (fun d => r (commonFace fP hvP hP fC hvC hC KA (bP fP hvP KA
-        (castBelow hP.symm (Finset.univ, KA) (castBelow hC (Finset.univ, KA)
-          (castBelow hC.symm (Finset.univ, KA) d)))))) =
+    have h1 :=
+      hr.restrictFace (hr := hvP) (BJ' := (Finset.univ, KA)) rfl
+    have h2 : RespectsSemanticsBelow F.rows _
         fun d => r (commonFace fP hvP hP fC hvC hC KA
-          (bP fP hvP KA (castBelow hP.symm (Finset.univ, KA) d))) :=
-      funext fun d => by rw [castBelow_castBelow_symm]
-    have h3 : RespectsSemanticsBelow (C.restrictFace fC hvC).rows (Finset.univ, KA)
-        (fun d => r (commonFace fP hvP hP fC hvC hC KA (bP fP hvP KA
-          (castBelow hP.symm (Finset.univ, KA) (castBelow hC (Finset.univ, KA) d))))) := by
-      refine (castBelow_respects hC.symm (Finset.univ, KA) _).mpr ?_
-      rw [e2]
-      exact h2
-    have h4 : RespectsSemanticsBelow C.rows (Finset.univ.image fC, KA)
-        (fun e => r (commonFace fP hvP hP fC hvC hC KA (bP fP hvP KA
-          (castBelow hP.symm (Finset.univ, KA) (castBelow hC (Finset.univ, KA)
-            ((bC fC hvC KA).symm e)))))) :=
-      h3.of_restrictFace (f := fC) (hr := hvC) (BJ' := (Finset.univ, KA)) rfl
+          (bP fP hvP KA (castBelow hP.symm _ d))) := by
+      aesop
+    have e2 : (fun d => r (commonFace fP hvP hP fC hvC hC KA (bP fP hvP KA
+        (castBelow hP.symm _ (castBelow hC _
+          (castBelow hC.symm _ d)))))) =
+        fun d => r (commonFace fP hvP hP fC hvC hC KA
+          (bP fP hvP KA (castBelow hP.symm _ d))) :=
+      by simp_all [castBelow_castBelow_symm]
+    have h3 : RespectsSemanticsBelow (C.restrictFace fC hvC).rows _
+        fun d => r (commonFace fP hvP hP fC hvC hC KA (bP fP hvP KA
+          (castBelow hP.symm _ (castBelow hC _ d)))) := by
+      refine (castBelow_respects hC.symm ..).mpr ?_
+      grind
+    have h4 : RespectsSemanticsBelow C.rows _
+        fun e => r (commonFace fP hvP hP fC hvC hC KA (bP fP hvP KA
+          (castBelow hP.symm _ (castBelow hC _
+            ((bC fC hvC KA).symm e))))) :=
+      h3.of_restrictFace rfl
     have he : (fun e => r (commonFace fP hvP hP fC hvC hC KA (bP fP hvP KA
-        (castBelow hP.symm (Finset.univ, KA) (castBelow hC (Finset.univ, KA)
+        (castBelow hP.symm _ (castBelow hC _
           ((bC fC hvC KA).symm e)))))) = r := by
       funext e
       rw [← commonFace_symm_apply fP hvP hP fC hvC hC KA e, Equiv.apply_symm_apply]
-    rw [← he]
-    exact h4
+    grind
 
 end CommonFace
 

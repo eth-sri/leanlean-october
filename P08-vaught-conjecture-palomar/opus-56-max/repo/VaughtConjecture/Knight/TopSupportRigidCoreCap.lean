@@ -59,27 +59,26 @@ variable {α : LimitStage} {M : Type w} {R : KnightRealization α M}
 /-- **A finite globally top-rigid core**: on every actual finite cover of `B` (a realized tuple
 `C` with `B` as the coordinate face `e`), every admissible top support of the cover's type that
 contains every top cell of the face `e` is the whole top set. -/
-def RigidCore (R : KnightRealization α M) {k : ℕ} (B : Fin k ↪ M) : Prop :=
-  ∀ {m : ℕ} (C : Fin m ↪ M) (c : S α.1 m), R.eval C = some c →
+def RigidCore (R : KnightRealization α M) {k} (B : Fin k ↪ M) : Prop :=
+  ∀ {m } (C ) (c : S α.1 m), R.eval C = some c →
     ∀ (e : Fin k ↪ Fin m), e.trans C = B →
-      ∀ H : Set (Cell c.scheme.scheme), Admissible c.scheme.rows c.label H →
-        (∀ x : Cell c.scheme.scheme, c.scheme.scheme.scope x ⊆ Finset.univ.image e →
+      ∀ H , Admissible c.scheme.rows c.label H →
+        (∀ x , c.scheme.scheme.scope x ⊆ Finset.univ.image e →
           c.label x = ⊤ → x ∈ H) →
         H = topSet c.label
 
 /-- **The residual acquisition**: a root that is not a globally rigid core has an actual finite
 cover with a proper admissible top support containing the root's tops. -/
-theorem exists_flexible_cover_of_not_rigidCore {k : ℕ} {B : Fin k ↪ M} (h : ¬ RigidCore R B) :
+theorem exists_flexible_cover_of_not_rigidCore {k B} (h : ¬ RigidCore R B) :
     ∃ (m : ℕ) (C : Fin m ↪ M) (c : S α.1 m), R.eval C = some c ∧
       ∃ (e : Fin k ↪ Fin m), e.trans C = B ∧
-        ∃ H : Set (Cell c.scheme.scheme), Admissible c.scheme.rows c.label H ∧
+        ∃ H : Set _, Admissible c.scheme.rows c.label H ∧
           (∀ x : Cell c.scheme.scheme, c.scheme.scheme.scope x ⊆ Finset.univ.image e →
             c.label x = ⊤ → x ∈ H) ∧ H ≠ topSet c.label := by
-  by_contra hcon
+  by_contra
   apply h
   intro m C c hc e he H hH htops
-  by_contra hne
-  exact hcon ⟨m, C, c, hc, e, he, H, hH, htops, hne⟩
+  grind
 
 /-! ## Classification of models with globally rigid cores -/
 
@@ -89,7 +88,7 @@ variable {M₁ M₂ : Type w} {R₁ : KnightRealization α M₁} {R₂ : KnightR
 
 /-- The chart invariant: both cores are coordinate faces of the common chart, at the same
 coordinates. -/
-def CoreChart {k : ℕ} (B₁ : Fin k ↪ M₁) (B₂ : Fin k ↪ M₂)
+def CoreChart {k} (B₁ : Fin k ↪ M₁) (B₂ : Fin k ↪ M₂)
     (nd : CommonChartNode (A₁ := R₁) (A₂ := R₂)) : Prop :=
   ∃ e : Fin k ↪ Fin nd.arity, e.trans nd.tuple₁ = B₁ ∧ e.trans nd.tuple₂ = B₂
 
@@ -98,7 +97,7 @@ def swapNode (nd : CommonChartNode (A₁ := R₁) (A₂ := R₂)) :
     CommonChartNode (A₁ := R₂) (A₂ := R₁) :=
   ⟨nd.arity, nd.tuple₂, nd.tuple₁, nd.type, nd.eval₂, nd.eval₁⟩
 
-theorem coreChart_swapNode {k : ℕ} {B₁ : Fin k ↪ M₁} {B₂ : Fin k ↪ M₂}
+theorem coreChart_swapNode {k B₁} {B₂ : Fin k ↪ M₂}
     {nd : CommonChartNode (A₁ := R₁) (A₂ := R₂)} (h : CoreChart B₁ B₂ nd) :
     CoreChart B₂ B₁ (swapNode nd) := by
   obtain ⟨e, h₁, h₂⟩ := h
@@ -120,18 +119,18 @@ theorem exists_step_left_of_receiving (hcons₁ : R₁.IsExactParentConsistent) 
   by_cases hx : x ∈ Set.range nd.tuple₁
   · obtain ⟨i, hi⟩ := hx
     exact ⟨nd, Function.Embedding.refl _, Function.Embedding.refl_trans _,
-      Function.Embedding.refl_trans _, ⟨i, hi⟩, e, he₁, he₂⟩
+      Function.Embedding.refl_trans _, by grind, e, he₁, he₂⟩
   -- cover `nd.tuple₁ ⌢ x` in the first model
   obtain ⟨j, s, hs, hsome⟩ := hcov₁ (snoc nd.tuple₁ x hx)
   obtain ⟨P, hP⟩ := Option.isSome_iff_exists.mp hsome
   set f : Fin nd.arity ↪ Fin (nd.arity + 1 + j) := Fin.castSuccEmb.trans (Fin.castAddEmb j)
     with hfdef
   have hfs : f.trans s = nd.tuple₁ := by
-    rw [hfdef, Function.Embedding.trans_assoc, hs, castSuccEmb_trans_snoc]
+    grind [Function.Embedding.trans_assoc, castSuccEmb_trans_snoc]
   have hfP : typeMap f P = some nd.type := by
     have h := hcons₁ s P f hP
     rw [hfs, nd.eval₁] at h
-    exact h.symm
+    aesop
   -- receive the cover's type over the second side, above every proper label
   obtain ⟨δ, hδbot, hδα, hδgt⟩ := exists_proper_cutoff P
   obtain ⟨u, Q', hfu, hu, h, hagree⟩ := FiniteCoverReceiving.finiteCoverReceiving_of_receiving
@@ -140,12 +139,12 @@ theorem exists_step_left_of_receiving (hcons₁ : R₁.IsExactParentConsistent) 
   let Q'' : Cell P.scheme.scheme → ExtOrd := fun d => Q'.label (SemScheme.castCell h.symm d)
   have hQ'' : RespectsSemantics P.scheme.rows Q'' := respects_castCell h Q'.respects
   let T' : S α.1 (nd.arity + 1 + j) := ⟨P.scheme, Q'', fun d => Q'.label_bound _, hQ''⟩
-  have hT' : Q' = T' := StageType.eq_of_label h (fun _ => rfl)
+  have hT' : Q' = T' := StageType.eq_of_label h (by grind)
   have hoff : ∀ d, P.label d ≠ ⊤ → Q'' d = P.label d := fun d hd =>
-    label_eq_of_agree h hagree d (hδgt d hd)
+    label_eq_of_agree h hagree d (by grind)
   -- the chart is received literally: both types restrict to `nd.type` along `f`
   have hvf : Finset.univ.image f ∈ P.scheme.scheme.plan :=
-    (typeMap_isSome_iff f P).mp (by rw [hfP]; rfl)
+    (by grind [typeMap_isSome_iff])
   have hsP : P.scheme.restrictFace f hvf = nd.type.scheme :=
     congrArg StageType.scheme (Option.some.inj ((typeMap_eq_some f P hvf).symm.trans hfP))
   have hPr := (typeMap_eq_some_iff_labels f P nd.type hvf hsP).mp hfP
@@ -155,7 +154,7 @@ theorem exists_step_left_of_receiving (hcons₁ : R₁.IsExactParentConsistent) 
     exact h.symm
   have hQr := (typeMap_eq_some_iff_labels f T' nd.type hvf hsP).mp hT'f
   have hroot : ∀ i, Q'' (toCell P.scheme.scheme f hvf i) =
-      P.label (toCell P.scheme.scheme f hvf i) := fun i => (hQr i).trans (hPr i).symm
+      P.label (toCell P.scheme.scheme f hvf i) := by grind
   -- rigidity of the first model's core on the cover `s`
   set e' : Fin k ↪ Fin (nd.arity + 1 + j) := e.trans f with he'def
   have he's : e'.trans s = B₁ := by rw [he'def, Function.Embedding.trans_assoc, hfs, he₁]
@@ -184,20 +183,20 @@ theorem exists_step_left_of_receiving (hcons₁ : R₁.IsExactParentConsistent) 
 theorem restrictedStepSupply_of_receiving (hcons₁ : R₁.IsExactParentConsistent) (hcov₁ :
     R₁.IsInitialSegmentCovering)
     (hFC₁ : FiniteCutReceiving R₁) (hcons₂ : R₂.IsExactParentConsistent)
-    (hcov₂ : R₂.IsInitialSegmentCovering) (hFC₂ : FiniteCutReceiving R₂) {k : ℕ} {B₁ : Fin k ↪ M₁}
+    (hcov₂ : R₂.IsInitialSegmentCovering) (hFC₂ : FiniteCutReceiving R₂) {k B₁}
     {B₂ : Fin k ↪ M₂} (r₁ : RigidCore R₁ B₁) (r₂ : RigidCore R₂ B₂) :
     RestrictedCommonChartStepSupply (A₁ := R₁) (A₂ := R₂) (CoreChart B₁ B₂) := by
   intro nd hnd z
   rcases z with x | y
   · obtain ⟨next, emb, h₁, h₂, hx, hgood⟩ := exists_step_left_of_receiving hcons₁ hcov₁ hcons₂
       hFC₂ r₁ nd hnd x
-    exact ⟨⟨⟨next, emb, h₁, h₂, fun _ hx' => (Sum.inl.inj hx') ▸ hx,
-      fun _ hy => absurd hy Sum.inl_ne_inr⟩, hgood⟩⟩
-  · obtain ⟨next, emb, h₁, h₂, hy, hgood⟩ :=
-      exists_step_left_of_receiving hcons₂ hcov₂ hcons₁ hFC₁ r₂ (swapNode nd) (coreChart_swapNode
-        hnd) y
-    exact ⟨⟨⟨swapNode next, emb, h₂, h₁, fun _ hx => absurd hx Sum.inr_ne_inl,
-      fun _ hy' => (Sum.inr.inj hy') ▸ hy⟩, coreChart_swapNode hgood⟩⟩
+    exact ⟨⟨⟨next, emb, h₁, h₂, by grind,
+      by simp⟩, hgood⟩⟩
+  obtain ⟨next, emb, h₁, h₂, hy, hgood⟩ :=
+    exists_step_left_of_receiving hcons₂ hcov₂ hcons₁ hFC₁ r₂ _ (coreChart_swapNode
+      hnd) y
+  exact ⟨⟨⟨swapNode next, emb, h₂, h₁, by simp,
+    fun _ hy' => Sum.inr.inj hy' ▸ hy⟩, coreChart_swapNode hgood⟩⟩
 
 /-- **Root-preserving classification**: two countable models at the same stage with globally
 rigid cores of the same finite type are isomorphic by an isomorphism carrying one core onto the
@@ -205,22 +204,20 @@ other coordinatewise. -/
 theorem exists_iso_of_rigidCores_of_receiving [Countable M₁] [Countable M₂] [Nonempty M₁]
     [Nonempty M₂] (hcons₁ : R₁.IsExactParentConsistent) (hcov₁ : R₁.IsInitialSegmentCovering)
     (hFC₁ : FiniteCutReceiving R₁) (hcons₂ : R₂.IsExactParentConsistent)
-    (hcov₂ : R₂.IsInitialSegmentCovering) (hFC₂ : FiniteCutReceiving R₂) {k : ℕ} {B₁ : Fin k ↪ M₁}
-      {B₂ : Fin k ↪ M₂} {b : S α.1 k}
+    (hcov₂ : R₂.IsInitialSegmentCovering) (hFC₂ : FiniteCutReceiving R₂) {k B₁ B₂} {b : S α.1 k}
     (h₁ : R₁.eval B₁ = some b) (h₂ : R₂.eval B₂ = some b) (r₁ : RigidCore R₁ B₁)
     (r₂ : RigidCore R₂ B₂) : ∃ e : R₁.Iso R₂, ∀ i, e.1 (B₁ i) = B₂ i :=
   exists_iso_of_restrictedCommonChartStepSupply hcons₁ hcons₂ (CoreChart B₁ B₂)
     ⟨k, B₁, B₂, b, h₁, h₂⟩
     ⟨Function.Embedding.refl _, Function.Embedding.refl_trans _, Function.Embedding.refl_trans _⟩
-    (restrictedStepSupply_of_receiving hcons₁ hcov₁ hFC₁ hcons₂ hcov₂ hFC₂ r₁ r₂)
+    (by grind [restrictedStepSupply_of_receiving])
 
 /-- **Classification**: two countable models at the same stage with globally rigid cores of the
 same finite type are isomorphic. -/
 theorem nonempty_iso_of_rigidCores_of_receiving [Countable M₁] [Countable M₂] [Nonempty M₁]
     [Nonempty M₂] (hcons₁ : R₁.IsExactParentConsistent) (hcov₁ : R₁.IsInitialSegmentCovering)
     (hFC₁ : FiniteCutReceiving R₁) (hcons₂ : R₂.IsExactParentConsistent)
-    (hcov₂ : R₂.IsInitialSegmentCovering) (hFC₂ : FiniteCutReceiving R₂) {k : ℕ} {B₁ : Fin k ↪ M₁}
-      {B₂ : Fin k ↪ M₂} {b : S α.1 k}
+    (hcov₂ : R₂.IsInitialSegmentCovering) (hFC₂ : FiniteCutReceiving R₂) {k B₁ B₂} {b : S α.1 k}
     (h₁ : R₁.eval B₁ = some b) (h₂ : R₂.eval B₂ = some b) (r₁ : RigidCore R₁ B₁)
     (r₂ : RigidCore R₂ B₂) : Nonempty (R₁.Iso R₂) :=
   let ⟨e, _⟩ := exists_iso_of_rigidCores_of_receiving hcons₁ hcov₁ hFC₁ hcons₂ hcov₂ hFC₂ h₁ h₂ r₁

@@ -116,47 +116,39 @@ theorem exists_common_tuple {M : Type w} {n m : ℕ} (t : Fin n ↪ M) (s : Fin 
   classical
   set B : Finset M := Finset.univ.image s \ Finset.univ.image t with hBdef
   have hBt : ∀ b ∈ B, b ∉ Set.range t := by
-    rintro b hb ⟨j, hj⟩
-    exact (Finset.mem_sdiff.mp hb).2 (Finset.mem_image.mpr ⟨j, Finset.mem_univ _, hj⟩)
+    grind
   let e : Fin B.card → M := fun j => (B.equivFin.symm j : M)
   have he : Function.Injective e := fun i j hij =>
-    B.equivFin.symm.injective (Subtype.coe_injective hij)
+    by aesop
   have hte : ∀ (a : Fin n) (b : Fin B.card), t a ≠ e b := by
-    intro a b hab
-    exact hBt _ (B.equivFin.symm b).2 ⟨a, hab⟩
+    grind
   have hwinj : Function.Injective (Fin.append (⇑t) e) := by
     intro i j hij
     induction i using Fin.addCases with
     | left i₁ =>
       induction j using Fin.addCases with
       | left j₁ =>
-        rw [Fin.append_left, Fin.append_left] at hij
-        exact congrArg (Fin.castAdd B.card) (t.injective hij)
+        simp_all
       | right j₁ =>
-        rw [Fin.append_left, Fin.append_right] at hij
-        exact absurd hij (hte i₁ j₁)
+        simp_all
     | right i₁ =>
       induction j using Fin.addCases with
       | left j₁ =>
-        rw [Fin.append_right, Fin.append_left] at hij
-        exact absurd hij.symm (hte j₁ i₁)
+        grind [Fin.append_right, Fin.append_left]
       | right j₁ =>
-        rw [Fin.append_right, Fin.append_right] at hij
-        exact congrArg (Fin.natAdd n) (he hij)
+        aesop
   let w : Fin (n + B.card) ↪ M := ⟨Fin.append (⇑t) e, hwinj⟩
-  have hw_left : ∀ j : Fin n, w (Fin.castAdd B.card j) = t j := fun j =>
-    Fin.append_left (⇑t) e j
-  have hw_right : ∀ j : Fin B.card, w (Fin.natAdd n j) = e j := fun j =>
-    Fin.append_right (⇑t) e j
+  have hw_left : ∀ j : Fin n, w (Fin.castAdd B.card j) = t j := by aesop
+  have hw_right : ∀ j : Fin B.card, w (Fin.natAdd n j) = e j := by aesop
   have hmem : ∀ i : Fin m, (¬ ∃ j, t j = s i) → s i ∈ B := by
     intro i hi
-    refine Finset.mem_sdiff.mpr ⟨Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩, ?_⟩
+    refine Finset.mem_sdiff.mpr ⟨by simp, ?_⟩
     intro hmem'
     obtain ⟨j, -, hj⟩ := Finset.mem_image.mp hmem'
-    exact hi ⟨j, hj⟩
+    exact by grind
   obtain ⟨g0, hg0⟩ : ∃ g0 : Fin m → Fin (n + B.card), ∀ i, w (g0 i) = s i := by
     refine ⟨fun i => if h : ∃ j, t j = s i then Fin.castAdd B.card h.choose
-      else Fin.natAdd n (B.equivFin ⟨s i, hmem i h⟩), fun i => ?_⟩
+      else Fin.natAdd n (B.equivFin ⟨s i, by grind⟩), fun i => ?_⟩
     dsimp only
     by_cases h : ∃ j, t j = s i
     · rw [dite_eq_left h, hw_left]
@@ -182,20 +174,15 @@ restriction preserves the `∞`-label and the grade of a witnessing top cell
 (`label_mapCell`, `grade_mapCell`), and availability (Def. 2.5.4(2)) + completeness
 (Def. 2.5.15) then produce a full-scope `∞`-cell of the same grade in `q`
 (`grade_mem_topGrades`). -/
-theorem topGrade_le_of_typeMap_eq_some {q : S α n} {p : S α m} {f : Fin m ↪ Fin n}
+theorem topGrade_le_of_typeMap_eq_some {q : S α n} {p : S α m} {f}
     (h : typeMap f q = some p) : p.topGrade ≤ q.topGrade := by
   by_cases hne : p.topGrades.Nonempty
   · obtain ⟨Θ, hsc, hgr, htop⟩ : p.topGrade ∈ p.topGrades :=
       Nat.sSup_mem hne p.topGrades_bddAbove
-    have hmem : p.topGrade ∈ q.topGrades := by
-      have hlab : q.label (mapCell h Θ) = ⊤ := by rw [label_mapCell h Θ, htop]
-      have hmem' := grade_mem_topGrades hlab
-      rwa [grade_mapCell h Θ, hgr] at hmem'
-    exact le_csSup q.topGrades_bddAbove hmem
-  · rw [Set.not_nonempty_iff_eq_empty] at hne
-    unfold topGrade
-    rw [hne]
-    simp [csSup_empty]
+    exact le_csSup q.topGrades_bddAbove (by
+      have hmem' := grade_mem_topGrades (show q.label (mapCell h Θ) = ⊤ by grind [label_mapCell])
+      grind [grade_mapCell])
+  simp_all [Set.not_nonempty_iff_eq_empty, topGrade]
 
 end StageType
 
@@ -230,27 +217,23 @@ tuple onto a sub-tuple of `y`'s and `typeMap` along it carries `y`'s label onto 
 is the paper's inclusion of labelled finite subsets, and the common-extension shape
 `StabilizesTo` quantifies with.  A preorder, not a partial order: mutually comparable covers
 are permutations of one another, not equal. -/
-instance : Preorder (LabelledExt R) where
-  le x y := ∃ f : Fin x.arity ↪ Fin y.arity,
+instance : Preorder R.LabelledExt where
+  le x y := ∃ f ,
     f.trans y.tuple = x.tuple ∧ typeMap f y.type = some x.type
   le_refl x := ⟨Function.Embedding.refl _, Function.Embedding.refl_trans _, typeMap_refl _⟩
   le_trans x y z := by
     rintro ⟨f, hft, hfp⟩ ⟨g, hgt, hgp⟩
     refine ⟨f.trans g, ?_, ?_⟩
-    · rw [Function.Embedding.trans_assoc, hgt, hft]
-    · rw [← typeMap_trans f g z.type y.type hgp]
-      exact hfp
+    all_goals grind [Function.Embedding.trans_assoc, typeMap_trans]
 
 /-- `K^p` is weakly increasing along the labelled-cover order. -/
-theorem topGrade_mono {x y : LabelledExt R} (h : x ≤ y) :
+theorem topGrade_mono {x y : R.LabelledExt} (h : x ≤ y) :
     x.type.topGrade ≤ y.type.topGrade := by
   obtain ⟨f, -, hpq⟩ := h
   exact topGrade_le_of_typeMap_eq_some hpq
 
 /-- The principal **tail** above a labelled cover: all labelled covers extending it. -/
-def tail (x : LabelledExt R) : Set (LabelledExt R) := {y | x ≤ y}
-
-@[simp] theorem mem_tail {x y : LabelledExt R} : y ∈ x.tail ↔ x ≤ y := Iff.rfl
+def tail (x : R.LabelledExt) : Set R.LabelledExt := {y | x ≤ y}
 
 end LabelledExt
 
@@ -264,26 +247,23 @@ cover there is a labelled cover containing any prescribed tuple.  *Concatenate*
 existential-closure clause is consulted, and no coface is manufactured: the larger cover is
 one of the realization's own. -/
 theorem exists_labelledExt_le (hcons : R.IsExactParentConsistent)
-    (hcov : R.IsInitialSegmentCovering) (x : R.LabelledExt) {m : ℕ} (s : Fin m ↪ M) :
+    (hcov : R.IsInitialSegmentCovering) (x) {m} (s) :
     ∃ y : R.LabelledExt, x ≤ y ∧ ∃ g : Fin m ↪ Fin y.arity, g.trans y.tuple = s := by
   obtain ⟨k, w, g0, hwt, hws⟩ := exists_common_tuple x.tuple s
   obtain ⟨k', u, hu, husome⟩ := hcov w
   obtain ⟨q, hq⟩ := Option.isSome_iff_exists.mp husome
   have htuple : ((Fin.castAddEmb k).trans (Fin.castAddEmb k')).trans u = x.tuple := by
-    rw [Function.Embedding.trans_assoc, hu]
-    exact hwt
-  have htype : typeMap ((Fin.castAddEmb k).trans (Fin.castAddEmb k')) q = some x.type := by
+    aesop
+  refine ⟨⟨_, u, q, hq⟩, ⟨(Fin.castAddEmb k).trans _, htuple, by
     have h := hcons u q ((Fin.castAddEmb k).trans (Fin.castAddEmb k')) hq
     rw [htuple, x.eval_eq] at h
-    exact h.symm
-  refine ⟨⟨_, u, q, hq⟩, ⟨(Fin.castAddEmb k).trans (Fin.castAddEmb k'), htuple, htype⟩,
+    aesop⟩,
     g0.trans (Fin.castAddEmb k'), ?_⟩
-  rw [Function.Embedding.trans_assoc, hu]
-  exact hws
+  aesop
 
 /-- Convenience wrapper of `exists_labelledExt_le` for a full model. -/
-theorem IsModel.exists_labelledExt_le (hR : R.IsModel) (x : R.LabelledExt) {m : ℕ}
-    (s : Fin m ↪ M) :
+theorem IsModel.exists_labelledExt_le (hR : R.IsModel) (x) {m}
+    (s) :
     ∃ y : R.LabelledExt, x ≤ y ∧ ∃ g : Fin m ↪ Fin y.arity, g.trans y.tuple = s :=
   KnightRealization.exists_labelledExt_le hR.consistent hR.covering x s
 
@@ -292,13 +272,13 @@ suffice): any two labelled covers have a common labelled extension.  Cor. 5.3.8'
 "amalgamation" citation is replaced by this theorem; no §4.3, no `ExtendsDomain`, no
 producer. -/
 theorem directed_labelledExt (hcons : R.IsExactParentConsistent)
-    (hcov : R.IsInitialSegmentCovering) (x y : R.LabelledExt) :
+    (hcov : R.IsInitialSegmentCovering) (x y) :
     ∃ z : R.LabelledExt, x ≤ z ∧ y ≤ z := by
   obtain ⟨z, hxz, g, hg⟩ := exists_labelledExt_le hcons hcov x y.tuple
   refine ⟨z, hxz, g, hg, ?_⟩
   have h := hcons z.tuple z.type g z.eval_eq
   rw [hg, y.eval_eq] at h
-  exact h.symm
+  simp_all
 
 /-- A covering realization has labelled covers (clause (3) alone suffices: it labels an
 extension of the empty tuple). -/
@@ -314,7 +294,7 @@ theorem nonempty_labelledExt (hcov : R.IsInitialSegmentCovering) : Nonempty R.La
 with quantification over arbitrary tuples, `isDominating_iff` — the form
 `StabilizesTo` uses). -/
 def IsDominating (D : Set R.LabelledExt) : Prop :=
-  ∀ x : R.LabelledExt, ∃ y ∈ D, x ≤ y
+  ∀ x , ∃ y ∈ D, x ≤ y
 
 /-- A set of labelled covers is **coinitial** when above every labelled cover it contains a
 whole principal tail (Cor. 5.3.8's "coinitial set"): every cover has an extension past which
@@ -337,57 +317,16 @@ theorem isCoinitial_iff_eventually (hcons : R.IsExactParentConsistent)
   let := labelledExt_isDirectedOrder hcons hcov
   constructor
   · intro h
-    obtain ⟨y, _, hy⟩ := h (Classical.arbitrary R.LabelledExt)
-    exact Filter.eventually_atTop.mpr ⟨y, hy⟩
-  · intro h x
-    obtain ⟨y, hy⟩ := Filter.eventually_atTop.mp h
-    obtain ⟨z, hxz, hyz⟩ := exists_ge_ge x y
-    exact ⟨z, hxz, fun w hw => hy w (hyz.trans hw)⟩
+    obtain := h (Classical.arbitrary R.LabelledExt)
+    aesop
+  intro h x
+  obtain ⟨y, hy⟩ := Filter.eventually_atTop.mp h
+  obtain ⟨z, hxz, hyz⟩ := exists_ge_ge x y
+  exact ⟨z, hxz, fun w hw => hy w (hyz.trans hw)⟩
 
 /-! ### Finite intersections of coinitial tails -/
 
 /-! ### The stabilization sets of Def. 5.3.9 on the poset -/
-
-/-- The **stabilization set** of a cell: the labelled covers extending `x` on which the
-transported cell has provisional value `γ` (relationally, `IsProvisionalValue` — no chooser).
-This is Def. 5.3.9's value set as a subset of the labelled-cover poset; `StabilizesTo` says
-exactly that it is dominating (`stabilizesTo_iff_isDominating`).  Every member lies
-above `x` by construction. -/
-def stableSet (x : R.LabelledExt) (Xi : Cell x.type.scheme.scheme) (γ : ExtOrd) :
-    Set R.LabelledExt :=
-  {y | ∃ (f : Fin x.arity ↪ Fin y.arity) (_ : f.trans y.tuple = x.tuple)
-    (hpq : typeMap f y.type = some x.type),
-    y.type.IsProvisionalValue (mapCell hpq Xi) γ}
-
-/-- **Def. 5.3.9's dominating form is poset domination** (minimal hypotheses — clauses (2)
-and (3) suffice): the provisional values of `Ξ` stabilize to `γ` over `x` (`StabilizesTo`,
-quantifying over arbitrary tuples) iff the stabilization set is dominating in the
-labelled-cover poset.  This pins the ambient poset of the §5.3 arguments once: the coinitial
-upgrade (headline 2) and tail intersections (headline 3) then apply to these sets as soon as
-the Lemma 5.3.7 ratchet instance lands. -/
-theorem stabilizesTo_iff_isDominating (hcons : R.IsExactParentConsistent)
-    (hcov : R.IsInitialSegmentCovering) (x : R.LabelledExt)
-    (Xi : Cell x.type.scheme.scheme) (γ : ExtOrd) :
-    R.StabilizesTo x.tuple x.type Xi γ ↔ IsDominating (stableSet x Xi γ) := by
-  constructor
-  · intro H x'
-    obtain ⟨m', u, g, f, q, hpq, hq, hgu, hfu, hval⟩ := H x'.tuple
-    refine ⟨⟨_, u, q, hq⟩, ⟨f, hfu, hpq, hval⟩, g, hgu, ?_⟩
-    have h := hcons u q g hq
-    rw [hgu, x'.eval_eq] at h
-    exact h.symm
-  · intro hD m s
-    obtain ⟨k, u₀, hu₀, husome⟩ := hcov s
-    obtain ⟨q₀, hq₀⟩ := Option.isSome_iff_exists.mp husome
-    obtain ⟨z, hzD, e, he, -⟩ := hD ⟨_, u₀, q₀, hq₀⟩
-    have he' : e.trans z.tuple = u₀ := he
-    obtain ⟨f, hf, hpq, hval⟩ := hzD
-    refine ⟨z.arity, z.tuple, (Fin.castAddEmb k).trans e, f, z.type, hpq, z.eval_eq, ?_,
-      hf, hval⟩
-    rw [Function.Embedding.trans_assoc, he']
-    exact hu₀
-
-/-! ### Top-grade growth -/
 
 /-- The **growth set** at threshold `K`: the labelled covers whose label has top grade
 (Def. 5.3.1's `K^p`) strictly above `K`.  Upward closed by `topGrade_mono`. -/
@@ -400,7 +339,7 @@ alternative branch — `K^q` eventually constant — is Case 1 of Lemma 5.3.10 (
 needed); the split between them is classical control flow in the consumer (#51 boundary 3),
 never a theorem-milestone here. -/
 def HasTopGradeGrowth (R : KnightRealization α M) : Prop :=
-  ∀ K : ℕ, IsDominating (R.growthSet K)
+  ∀ K , IsDominating (R.growthSet K)
 
 end KnightRealization
 

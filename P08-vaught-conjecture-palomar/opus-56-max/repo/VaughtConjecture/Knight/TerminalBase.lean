@@ -6,7 +6,8 @@ Authors: Cameron Freer
 module
 
 public import VaughtConjecture.Knight.SpectrumAssembly
-public import VaughtConjecture.Knight.BlockGeometry
+public import VaughtConjecture.Knight.BlockStages
+public import VaughtConjecture.Knight.Rank
 public import VaughtConjecture.Knight.NoTop
 
 /-! # Terminal models: the low-level definitions
@@ -25,12 +26,12 @@ open TypeTower KnightRealization Cardinal
 
 /-- The terminal models at block `ρ` on `ℕ`. -/
 abbrev TerminalModel (ρ : Ordinal.{0}) : Type 1 :=
-  {W : KnightRealization (blockStage ρ) ℕ //
+  {W : KnightRealization _ ℕ //
     W.IsModel ∧ W.NoProlongationToIn IsModelClass (blockStage_le_succ ρ)}
 
 /-- Terminal models up to isomorphism. -/
-noncomputable def terminalSetoid (ρ : Ordinal.{0}) : Setoid (TerminalModel ρ) :=
-  (Realization.isoSetoid knightTower (blockStage ρ) ℕ).comap Subtype.val
+noncomputable def terminalSetoid (ρ) : Setoid (TerminalModel ρ) :=
+  (Realization.isoSetoid knightTower _ ℕ).comap Subtype.val
 
 /-- **The terminal classes at block `ρ`.** -/
 abbrev TerminalClass (ρ : Ordinal.{0}) : Type 1 := Quotient (terminalSetoid ρ)
@@ -44,28 +45,26 @@ noncomputable def liftBlockZero (W₀ : KnightRealization (blockStage 0) ℕ) :
     KnightRealization omegaStage ℕ :=
   W₀.reduct omegaStage_le_blockStage_zero
 
-theorem liftBlockZero_reduct (R : KnightRealization omegaStage ℕ) :
+theorem liftBlockZero_reduct (R) :
     liftBlockZero (R.reduct blockStage_zero_le_omegaStage) = R := by
-  unfold liftBlockZero
-  rw [Realization.reduct_reduct]
-  exact Realization.reduct_refl R
+  simp [liftBlockZero, Realization.reduct_reduct, Realization.reduct_refl]
 
 /-- The counted model underlying a terminal model: reduct to block `0`, lifted. -/
-noncomputable def TerminalModel.toNatModel {ρ : Ordinal.{0}} (W : TerminalModel ρ) :
+noncomputable def TerminalModel.toNatModel {ρ} (W : TerminalModel ρ) :
     KnightNatModel :=
-  ⟨liftBlockZero (W.1.reduct (blockStage_zero_le ρ)),
+  ⟨liftBlockZero _,
     (W.2.1.reduct (blockStage_zero_le ρ)).reduct omegaStage_le_blockStage_zero⟩
 
 /-- Isomorphic terminal models have isomorphic underlying counted models. -/
-theorem TerminalModel.toNatModel_iso {ρ : Ordinal.{0}} {W W' : TerminalModel ρ}
+theorem TerminalModel.toNatModel_iso {ρ W W'}
     (h : (terminalSetoid ρ).r W W') : knightModelSetoid.r W.toNatModel W'.toNatModel := by
   obtain ⟨i⟩ := h
-  exact ⟨(i.reduct (blockStage_zero_le ρ)).reduct omegaStage_le_blockStage_zero⟩
+  exact ⟨(i.reduct _).reduct omegaStage_le_blockStage_zero⟩
 
 /-- **Reduct on classes**: the terminal classes at block `ρ` map to the counted classes. -/
-noncomputable def terminalToClass (ρ : Ordinal.{0}) :
+noncomputable def terminalToClass (ρ) :
     TerminalClass ρ → Quotient knightModelSetoid :=
-  Quotient.lift (fun W => Quotient.mk knightModelSetoid W.toNatModel)
-    (fun _ _ h => Quotient.sound (TerminalModel.toNatModel_iso h))
+  Quotient.lift _
+    fun _ _ h => Quotient.sound (TerminalModel.toNatModel_iso h)
 
 end VaughtConjecture.Knight

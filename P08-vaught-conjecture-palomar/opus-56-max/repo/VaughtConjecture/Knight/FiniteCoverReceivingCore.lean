@@ -8,7 +8,7 @@ module
 public import VaughtConjecture.Knight.FiniteCutReceiving
 public import VaughtConjecture.Knight.StageCappedRepair
 public import VaughtConjecture.Knight.GradeSplice
-public import VaughtConjecture.Knight.VisibleFaceOneStep
+public import VaughtConjecture.AmalgamationPlan.Plan
 public import VaughtConjecture.Knight.CapObservation
 
 /-! # Finite-cover receiving at one stage
@@ -60,11 +60,11 @@ theorem receive_cover_at_cap_of_receiving (hcons : R.IsExactParentConsistent)
     let e : Fin n ≃ Fin (n + 0) := Equiv.ofBijective f hbij
     let g : Fin (n + 0) ↪ Fin n := e.symm.toEmbedding
     have hfg : f.trans g = Function.Embedding.refl _ :=
-      Function.Embedding.ext fun i => e.symm_apply_apply i
+      by aesop
     have hgf : g.trans f = Function.Embedding.refl _ :=
       Function.Embedding.ext fun i => e.apply_symm_apply i
-    refine ⟨g.trans t, Q, ?_, ?_, rfl, fun _ => rfl⟩
-    · rw [← Function.Embedding.trans_assoc, hfg, Function.Embedding.refl_trans]
+    refine ⟨g.trans t, Q, ?_, ?_, rfl, by aesop⟩
+    · aesop
     · have h1 := hcons t p g ht
       rw [h1]
       change typeMap g p = some Q
@@ -73,25 +73,22 @@ theorem receive_cover_at_cap_of_receiving (hcons : R.IsExactParentConsistent)
     intro n m Q hγ f hcard t p hp ht
     -- a one-coordinate visible superface of `f`'s face
     have hvis : Finset.univ.image f ∈ Q.scheme.scheme.plan :=
-      (typeMap_isSome_iff f Q).mp (by rw [hp]; rfl)
+      by grind [typeMap_isSome_iff]
     have hcardF : (Finset.univ.image f).card = n := by
-      rw [Finset.card_image_of_injective _ f.injective, Finset.card_univ, Fintype.card_fin]
+      grind [Finset.card_image_of_injective, Fintype.card_fin]
     have hne : Finset.univ.image f ≠ (Finset.univ : Finset (Fin m)) := by
-      intro heq
-      rw [heq, Finset.card_univ, Fintype.card_fin] at hcardF
-      omega
+      grind [Fintype.card_fin]
     obtain ⟨C, hC, hsub, hcardC⟩ :=
       Q.scheme.scheme.isPlan.exists_visible_card_succ_superface hvis hne
     obtain ⟨c, hcC, hcF⟩ := Finset.exists_of_ssubset hsub
     have hcf : c ∉ Set.range f := by
-      rintro ⟨i, rfl⟩
-      exact hcF (Finset.mem_image_of_mem f (Finset.mem_univ i))
+      grind
     have himage : Finset.univ.image (snoc f c hcf) = C := by
       apply Finset.eq_of_subset_of_card_le
       · intro x hx
         obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
         induction i using Fin.lastCases with
-        | last => rw [snoc_apply_last]; exact hcC
+        | last => grind [snoc_apply_last]
         | cast j =>
           rw [snoc_apply_castSucc]
           exact hsub.subset (Finset.mem_image_of_mem f (Finset.mem_univ j))
@@ -127,25 +124,22 @@ theorem receive_cover_at_cap_of_receiving (hcons : R.IsExactParentConsistent)
 `Q` whose face `f` is `p` is received below any proper cutoff `δ` below the stage: an actual
 tuple `u` over `t` on `Q`'s exact scheme agrees with `Q` below `δ`.  No stage block is spent. -/
 theorem finiteCoverReceiving_of_receiving (hcons : R.IsExactParentConsistent)
-    (hFC : FiniteCutReceiving R) {n m : ℕ} (Q : S α.1 m) (f : Fin n ↪ Fin m)
-    (t : Fin n ↪ M) (p : S α.1 n) (hp : typeMap f Q = some p) (ht : R.eval t = some p)
-    (δ : ExtOrd) (hδbot : ⊥ < δ) (hδα : δ < ofOrd α.1) :
+    (hFC : FiniteCutReceiving R) {n m} (Q f t) (p : S α.1 n) (hp : typeMap f Q = some p) (ht : R.eval t = some p)
+    (δ) (hδbot : ⊥ < δ) (hδα : δ < ofOrd α.1) :
     ∃ (u : Fin m ↪ M) (Q' : S α.1 m), f.trans u = t ∧ R.eval u = some Q' ∧
       ∃ h : Q'.scheme = Q.scheme,
         ∀ d, min (Q'.label d) δ = min (Q.label (SemScheme.castCell h d)) δ := by
-  obtain ⟨ν, rfl, hν⟩ : ∃ ν : Ordinal.{0}, δ = ofOrd ν ∧ ν < α.1 := by
-    rcases ExtOrd.cases δ with rfl | rfl | ⟨ν, rfl⟩
-    · exact absurd hδbot (lt_irrefl _)
-    · exact absurd hδα (not_lt.mpr le_top)
-    · exact ⟨ν, rfl, ofOrd_lt_ofOrd.mp hδα⟩
+  obtain ⟨ν, rfl, hν⟩ : ∃ ν , δ = ofOrd ν ∧ ν < α.1 := by
+    rcases δ.cases with rfl | rfl | ⟨ν, rfl⟩
+    all_goals simp_all
   have hnm : n ≤ m := by
     have := Fintype.card_le_of_embedding f
-    simpa only [Fintype.card_fin] using this
+    simp_all
   obtain ⟨u, Q', hfu, hu, h, hagree⟩ :=
-    receive_cover_at_cap_of_receiving hcons hFC (γ := ofOrd (ν + m))
-    (bot_lt_ofOrd _) (ofOrd_lt_ofOrd.mpr (add_nat_lt_limitStage hν m)) (m - n) Q
+    receive_cover_at_cap_of_receiving hcons hFC
+    (bot_lt_ofOrd _) (by simp_all [add_nat_lt_limitStage]) (m - n) Q
     (selfVis_ofOrd_add_nat ν m) f (by omega) t p hp ht
   exact ⟨u, Q', hfu, hu, h, fun d => GradeTailRestoration.cap_below (hagree d)
-    (ofOrd_le_ofOrd.mpr (le_add_nat ν m))⟩
+    (by simp)⟩
 
 end VaughtConjecture.Knight.FiniteCoverReceiving

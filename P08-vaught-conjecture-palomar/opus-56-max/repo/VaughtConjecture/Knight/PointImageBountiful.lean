@@ -26,13 +26,11 @@ variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
 variable {B : Finset ι} {C : Finset κ} (D : CellScheme B) (e : ι ↪ κ)
 variable (he : B.image e = C) (sem : Semantics D)
 
-local notation "K" => pointImage D e he
-
-theorem respects_owner_iff (c : Cell D) (q : (K).below ((K).cell c) → ExtOrd) :
-    RespectsSemanticsBelow (rows D e he sem) ((K).cell c) q ↔
-      RespectsSemanticsBelow sem (D.cell c) (q ∘ belowEquiv D e he c) :=
-  respects_iff_of_equiv (belowEquiv D e he c).symm (fun _ => rfl)
-    (fun _ _ => Finset.image_subset_image_iff e.injective) (fun _ _ _ => rfl) q
+theorem respects_owner_iff (c q) :
+    RespectsSemanticsBelow (rows D e he sem) _ q ↔
+      RespectsSemanticsBelow sem _ (q ∘ belowEquiv D e he c) :=
+  respects_iff_of_equiv (belowEquiv D e he c).symm (by aesop)
+    (fun _ _ => Finset.image_subset_image_iff e.injective) (by aesop) q
 
 theorem bountiful (hD : D.IsComplete) (hb : sem.IsBountiful) :
     (rows D e he sem).IsBountiful := by
@@ -42,13 +40,10 @@ theorem bountiful (hD : D.IsComplete) (hb : sem.IsBountiful) :
   cases hc
   cases hd
   have h' := (below_iff D e he c d).mp h
-  have hne' : D.cell c ≠ D.cell d := by
-    intro heq
-    exact hne (congrArg (fun z : Finset ι × ℕ => (z.1.image e, z.2)) heq)
-  exact bountiful_of_equiv (sem' := rows D e he sem) (sem := sem) h h'
-    (belowEquiv D e he d).symm (belowEquiv D e he c).symm (fun _ => rfl)
-    (respects_owner_iff D e he sem d) (respects_owner_iff D e he sem c)
-    (hb (D.cell c) (D.cell d) (D.cell_mem c) (D.cell_mem d) h' hne') rfl
+  exact bountiful_of_equiv h h'
+    (belowEquiv D e he d).symm (belowEquiv D e he c).symm (by aesop)
+    (by grind [respects_owner_iff]) (by grind [respects_owner_iff])
+    (hb _ _ (D.cell_mem c) (D.cell_mem d) h' fun heq => hne (congrArg (fun z : Finset ι × ℕ => (z.1.image e, z.2)) heq)) rfl
     p a γ hp ha hγ hag
 
 end VaughtConjecture.Knight.PointImageSemantics
