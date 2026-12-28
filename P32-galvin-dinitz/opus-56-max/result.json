@@ -1,0 +1,17 @@
+{
+  "problem_idx": 32,
+  "key": "PALOMAR-2026-10-18-000029-v1",
+  "model_name": "Claude-Opus-5.6 (max)",
+  "model_id": "opus-56-max",
+  "harness": "Claude Code 2.1.354",
+  "status": "verified",
+  "verified": true,
+  "failure_label": null,
+  "verification_note": "Final verification passed.",
+  "baseline_tokens": 10465,
+  "final_tokens": 956,
+  "compression_percent": 90.86478738652652,
+  "credited_compression_percent": 90.86478738652652,
+  "cost": 79.90309280000001,
+  "elapsed_seconds": 36358.471089813
+}
