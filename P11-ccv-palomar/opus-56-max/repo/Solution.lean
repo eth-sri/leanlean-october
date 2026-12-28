@@ -1,8 +1,7 @@
 module
 
-public import NearlyMinimax.PaperMain
-public import NearlyMinimax.PaperLowSmoothness
-public import NearlyMinimax.PaperParametric
+public import NearlyMinimax.Part36
+public import NearlyMinimax.Part37
 
 public section
 
