@@ -1,29 +1,26 @@
-/-
-Copyright (c) 2026 Scott Armstrong and Amélie Loher. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
 module
 
-public import DOZZ.Statements.GMC.IsCenteredJointlyGaussian
+public import DOZZ.GMC.FieldChaosNegativePower
+public import DOZZ.Statements.Complex.ComplexPolydisc
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Independence.Basic
 
-/-! Joint Gaussianity of independent finite families on their product probability space. -/
+public section
 
-@[expose] public section
-
-open MeasureTheory ProbabilityTheory
-open scoped Distributions NNReal
+open MeasureTheory ProbabilityTheory Filter Topology
+open scoped ENNReal NNReal Distributions
 
 namespace DOZZ.Proofs
 
+/-- A field-chaos mass is finite almost surely under a bounded spatial weight. -/
+theorem centeredGaussianField_fieldChaosMass_ne_top_ae {Ω S : Type*} [MeasurableSpace Ω] [MeasurableSpace S] [Nonempty S] {P : Measure Ω} {Φ : Ω → S → ℝ} (hΦ : DOZZ.IsCenteredGaussianField P Φ) (ν : FiniteMeasure S) (h : S → ℝ≥0) (hh : Measurable h) (hhb : ∃ c , ∀ x, h x ≤ c) (γ : ℝ) :
+    ∀ᵐ ω ∂P, DOZZ.fieldChaosMass P Φ ν h γ ω ≠ ∞ := by
+  filter_upwards [centeredGaussianField_ae_integrable_weighted_wick Φ ν hΦ h hh hhb γ] with ω hω
+  grind [fieldChaosMass_eq_ofReal_normalized_integral, ENNReal.ofReal_ne_top]
+
 /-- Independent centered jointly Gaussian families form one centered jointly Gaussian family
 when concatenated on the product probability space. -/
-theorem independent_product_concat_isCenteredJointlyGaussian
-    {ΩX ΩY ι : Type*} [MeasurableSpace ΩX] [MeasurableSpace ΩY] [Fintype ι]
-    (PX : Measure ΩX) (PY : Measure ΩY)
-    (X : ΩX → ι → ℝ) (Y : ΩY → ι → ℝ)
-    (hX : IsCenteredJointlyGaussian PX X) (hY : IsCenteredJointlyGaussian PY Y) :
+theorem independent_product_concat_isCenteredJointlyGaussian {ΩX ΩY ι : Type*} [MeasurableSpace ΩX] [MeasurableSpace ΩY] [Fintype ι] {PX : Measure ΩX} {PY : Measure ΩY} {X : ΩX → ι → ℝ} {Y : ΩY → ι → ℝ} (hX : IsCenteredJointlyGaussian PX X) (hY : IsCenteredJointlyGaussian PY Y) :
     IsCenteredJointlyGaussian (PX.prod PY)
       (fun ω (i : Sum ι ι) => match i with
         | Sum.inl j => X ω.1 j
@@ -32,59 +29,42 @@ theorem independent_product_concat_isCenteredJointlyGaussian
   let Z : ΩX × ΩY → Sum ι ι → ℝ := fun ω i => match i with
     | Sum.inl j => X ω.1 j
     | Sum.inr j => Y ω.2 j
-  have : IsProbabilityMeasure PX := hX.1
-  have : IsProbabilityMeasure PY := hY.1
-  let hfst : MeasurePreserving Prod.fst (PX.prod PY) PX := measurePreserving_fst
-  let hsnd : MeasurePreserving Prod.snd (PX.prod PY) PY := measurePreserving_snd
+  have  := hX.1
+  have  := hY.1
   refine ⟨?_, ?_, ?_⟩
   · infer_instance
   · intro i
     cases i with
     | inl j =>
-        change AEMeasurable (fun ω : ΩX × ΩY => X ω.1 j) (PX.prod PY)
-        have hm : AEMeasurable (fun ω : ΩX × ΩY => X ω.1 j) (PX.prod PY) := by
-          have hm' : AEMeasurable (fun x : ΩX => X x j) ((PX.prod PY).map Prod.fst) := by
-            rw [hfst.map_eq]
-            exact hX.2.1 j
-          exact hm'.comp_measurable measurable_fst
-        exact hm
+        have hm' : AEMeasurable (fun x  => X x j) ((PX.prod PY).map Prod.fst) := by
+          rw [measurePreserving_fst.map_eq]
+          exact hX.2.1 j
+        fun_prop
     | inr j =>
-        change AEMeasurable (fun ω : ΩX × ΩY => Y ω.2 j) (PX.prod PY)
-        have hm : AEMeasurable (fun ω : ΩX × ΩY => Y ω.2 j) (PX.prod PY) := by
-          have hm' : AEMeasurable (fun y : ΩY => Y y j) ((PX.prod PY).map Prod.snd) := by
-            rw [hsnd.map_eq]
-            exact hY.2.1 j
-          exact hm'.comp_measurable measurable_snd
-        exact hm
+        have hm' : AEMeasurable (fun y  => Y y j) ((PX.prod PY).map Prod.snd) := by
+          rw [measurePreserving_snd.map_eq]
+          exact hY.2.1 j
+        fun_prop
   · intro a
-    let cX : ι → ℝ := fun i => a (Sum.inl i)
-    let cY : ι → ℝ := fun i => a (Sum.inr i)
-    let fX : ΩX → ℝ := fun ω => ∑ i, cX i * X ω i
-    let fY : ΩY → ℝ := fun ω => ∑ i, cY i * Y ω i
+    let cX (i : ι) := a (Sum.inl i)
+    let cY (i : ι) := a (Sum.inr i)
+    let fX (ω : ΩX) := ∑ i, cX i * X ω i
+    let fY (ω : ΩY) := ∑ i, cY i * Y ω i
     obtain ⟨hXmem, ⟨vX, hXmap⟩⟩ := hX.2.2 cX
     obtain ⟨hYmem, ⟨vY, hYmap⟩⟩ := hY.2.2 cY
-    have hXlaw : HasLaw fX (gaussianReal 0 vX) PX := ⟨hXmem.aemeasurable, hXmap⟩
-    have hYlaw : HasLaw fY (gaussianReal 0 vY) PY := ⟨hYmem.aemeasurable, hYmap⟩
-    have hXprod : HasLaw (fun ω : ΩX × ΩY => fX ω.1) (gaussianReal 0 vX) (PX.prod PY) :=
-      hXlaw.comp hfst.hasLaw
-    have hYprod : HasLaw (fun ω : ΩX × ΩY => fY ω.2) (gaussianReal 0 vY) (PX.prod PY) :=
-      hYlaw.comp hsnd.hasLaw
-    have hIndep : (fun ω : ΩX × ΩY => fX ω.1) ⟂ᵢ[PX.prod PY]
-        (fun ω => fY ω.2) :=
-      indepFun_prod₀ hXmem.aemeasurable hYmem.aemeasurable
-    have hSumLaw : HasLaw (fun ω : ΩX × ΩY => fX ω.1 + fY ω.2)
+    have hXlaw : HasLaw fX _ PX := ⟨hXmem.aemeasurable, hXmap⟩
+    have hYlaw : HasLaw fY _ PY := ⟨hYmem.aemeasurable, hYmap⟩
+    have hSumLaw : HasLaw (fun ω  => fX ω.1 + fY ω.2)
         (gaussianReal 0 (vX + vY)) (PX.prod PY) := by
       refine ⟨?_, ?_⟩
-      · exact (hXprod.aemeasurable.add hYprod.aemeasurable)
-      · convert gaussianReal_add_gaussianReal_of_indepFun hIndep hXprod hYprod using 1; simp
-    have hsum : (fun ω : ΩX × ΩY => ∑ i, a i * Z ω i) =
+      · fun_prop
+      · convert gaussianReal_add_gaussianReal_of_indepFun (indepFun_prod₀ hXmem.aemeasurable hYmem.aemeasurable) (hXlaw.comp measurePreserving_fst.hasLaw) (hYlaw.comp measurePreserving_snd.hasLaw) using 1; simp
+    have hsum : (fun ω  => ∑ i, a i * Z ω i) =
         fun ω => fX ω.1 + fY ω.2 := by
-      funext ω
-      simp [Z, cX, cY, fX, fY, Fintype.sum_sum_type]
+      simp [Z, cX, cY, fX, fY]
     refine ⟨?_, ⟨vX + vY, ?_⟩⟩
     · rw [hsum]
-      exact hSumLaw.memLp (ProbabilityTheory.memLp_id_gaussianReal (2 : ℝ≥0))
-    · rw [hsum]
-      exact hSumLaw.map_eq
+      exact hSumLaw.memLp (ProbabilityTheory.memLp_id_gaussianReal _)
+    grind [hSumLaw.map_eq]
 
 end DOZZ.Proofs

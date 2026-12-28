@@ -1,17 +1,10 @@
-/-
-Copyright (c) 2026 Scott Armstrong and Amélie Loher. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
 module
 
-public import DOZZ.Statements.GMC.GaussianCovariance
-public import DOZZ.Statements.GMC.IsCenteredJointlyGaussian
+public import DOZZ.Statements.Complex.ComplexPolydisc
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
-
-/-! Finite-dimensional Gaussian translation from the standard Gaussian density. -/
 
 public section
 
@@ -20,301 +13,185 @@ open scoped Distributions NNReal RealInnerProductSpace MatrixOrder Matrix.Norms.
 
 namespace DOZZ.Proofs
 
-lemma gaussianPDF_tilt (c x : ℝ) :
-    gaussianPDF 0 1 x * ENNReal.ofReal (Real.exp (c * x - c ^ 2 / 2)) = gaussianPDF c 1 x := by
+theorem gaussianReal_tilt (c : ℝ) :
+    (gaussianReal 0 1).withDensity (fun x => ENNReal.ofReal (Real.exp (c * x - c ^ 2 / 2))) = gaussianReal c 1 := by
+  rw [gaussianReal_of_var_ne_zero 0 (by norm_num), gaussianReal_of_var_ne_zero c (by norm_num), ← withDensity_mul volume (by fun_prop) (by fun_prop)]
+  congr 1
+  funext x
+  show gaussianPDF .. * ENNReal.ofReal _ = gaussianPDF ..
   unfold gaussianPDF gaussianPDFReal
-  rw [← ENNReal.ofReal_mul (by positivity : 0 ≤ (Real.sqrt (2 * Real.pi * (1 : ℝ≥0)))⁻¹ * Real.exp (-(x - 0) ^ 2 / (2 * (1 : ℝ≥0))))]
+  rw [← ENNReal.ofReal_mul (by positivity)]
   congr 1
   simp only [NNReal.coe_one]
   calc
     _ = (Real.sqrt (2 * Real.pi * (1 : ℝ)))⁻¹ * (Real.exp (-(x - 0) ^ 2 / (2 * 1)) * Real.exp (c * x - c ^ 2 / 2)) := by ring
     _ = (Real.sqrt (2 * Real.pi * (1 : ℝ)))⁻¹ * Real.exp (-(x - 0) ^ 2 / (2 * 1) + (c * x - c ^ 2 / 2)) := by rw [← Real.exp_add]
-    _ = (Real.sqrt (2 * Real.pi * (1 : ℝ)))⁻¹ * Real.exp (-(x - c) ^ 2 / (2 * 1)) := by congr 2; ring
+    _ = _ := by ring_nf
 
-lemma gaussianReal_tilt (c : ℝ) :
-    (gaussianReal 0 1).withDensity (fun x => ENNReal.ofReal (Real.exp (c * x - c ^ 2 / 2))) = gaussianReal c 1 := by
-  rw [gaussianReal_of_var_ne_zero 0 (by norm_num), gaussianReal_of_var_ne_zero c (by norm_num), ← withDensity_mul volume (measurable_gaussianPDF _ _) (by fun_prop)]
-  congr 1
-  funext x
-  exact gaussianPDF_tilt c x
-
-lemma lintegral_pi_prod_fin : ∀ n (α : Type*) [MeasurableSpace α]
+theorem lintegral_pi_prod_fin : ∀ n α [MeasurableSpace α]
     (μ : Measure α) [SigmaFinite μ] (f : Fin n → α → ENNReal),
     (∀ i, Measurable (f i)) →
     ∫⁻ x, ∏ i, f i (x i) ∂Measure.pi (fun _ : Fin n => μ) = ∏ i, ∫⁻ x, f i x ∂μ := by
   intro n
   induction n with
   | zero =>
-      intro α _ μ _ f hf
       simp
   | succ n ih =>
       intro α _ μ _ f hf
       let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => α) 0
-      let F : α × (Fin n → α) → ENNReal :=
-        fun y => f 0 y.1 * ∏ j, f j.succ (y.2 j)
-      have htail : Measurable (fun y : Fin n → α => ∏ j, f j.succ (y j)) := by
-        apply Finset.measurable_prod
-        intro j hj
-        exact (hf j.succ).comp (measurable_pi_apply j)
+      let F (y : α × (Fin n → α)) := f 0 y.1 * ∏ j, f j.succ (y.2 j)
       have hF : Measurable F := by
-        exact (hf 0).comp measurable_fst |>.mul (htail.comp measurable_snd)
-      calc
-        ∫⁻ x, ∏ i, f i (x i) ∂Measure.pi (fun _ : Fin (n + 1) => μ)
-            = ∫⁻ y, F y ∂μ.prod (Measure.pi (fun _ : Fin n => μ)) := by
-                calc
-                  _ = ∫⁻ x, F (e x) ∂Measure.pi (fun _ : Fin (n + 1) => μ) := by
-                        congr 1
-                        funext x
-                        simp [F, e, Fin.prod_univ_succ, Fin.tail]
-                  _ = _ := (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) => μ) 0).lintegral_map_equiv F e |>.symm
-        _ = (∫⁻ x, f 0 x ∂μ) * ∫⁻ y, ∏ j, f j.succ (y j) ∂Measure.pi (fun _ : Fin n => μ) := by
-              simpa only [F] using (lintegral_prod_mul
-                (f := fun x : α => f 0 x)
-                (g := fun y : Fin n → α => ∏ j, f j.succ (y j))
-                (hf 0).aemeasurable htail.aemeasurable)
-        _ = ∏ i, ∫⁻ x, f i x ∂μ := by
-              rw [ih α μ (fun j => f j.succ) (fun j => hf j.succ)]
-              rw [Fin.prod_univ_succ]
+        fun_prop
+      exact ((Eq.trans (by
+simp [F, e, Fin.prod_univ_succ, Fin.tail]) ((measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) => μ) 0).lintegral_map_equiv F e |>.symm)).trans (by
+simpa using (lintegral_prod_mul
+(f := fun x : α => f 0 x)
+(g := fun y : Fin n → α => ∏ j, f j.succ (y j))
+(by fun_prop) (show Measurable  fun y : Fin n → α => ∏ j, f j.succ (y j)  by fun_prop).aemeasurable))).trans (by simp_all [Fin.prod_univ_succ])
 
-lemma ennreal_exp_fin_sum {n : ℕ} (b : Fin n → ℝ) :
+theorem ennreal_exp_fin_sum {n : ℕ} (b : Fin n → ℝ) :
     ENNReal.ofReal (Real.exp (∑ i, b i)) = ∏ i, ENNReal.ofReal (Real.exp (b i)) := by
-  have h : ∀ s : Finset (Fin n),
-      ENNReal.ofReal (Real.exp (∑ i ∈ s, b i)) = ∏ i ∈ s, ENNReal.ofReal (Real.exp (b i)) := by
-    intro s
+  have h (s : Finset _) : ENNReal.ofReal (Real.exp (∑ i ∈ s, b i)) = ∏ i ∈ s, ENNReal.ofReal (Real.exp (b i)) := by
     induction s using Finset.induction_on with
     | empty => simp
     | @insert i s his ih =>
         simp only [Finset.sum_insert his, Finset.prod_insert his, Real.exp_add]
         rw [ENNReal.ofReal_mul (by positivity)]
-        rw [ih]
-  simpa using h Finset.univ
+        grind
+  grind
 
-lemma pi_gaussian_tilt {n : ℕ} (c : Fin n → ℝ) :
-    (Measure.pi (fun _ : Fin n => gaussianReal 0 1)).withDensity
-      (fun x => ENNReal.ofReal (Real.exp ((∑ i, c i * x i) - (∑ i, c i ^ 2) / 2))) =
-      Measure.pi (fun i => gaussianReal (c i) 1) := by
-  classical
-  let base : Fin n → Measure ℝ := fun _ => gaussianReal 0 1
-  let tilt : Fin n → ℝ → ENNReal := fun i x => ENNReal.ofReal (Real.exp (c i * x - c i ^ 2 / 2))
-  let density : (Fin n → ℝ) → ENNReal := fun x => ENNReal.ofReal (Real.exp ((∑ i, c i * x i) - (∑ i, c i ^ 2) / 2))
-  have hdensity (x : Fin n → ℝ) : density x = ∏ i, tilt i (x i) := by
-    dsimp [density, tilt]
-    have hsum : (∑ i, c i * x i) - (∑ i, c i ^ 2) / 2 = ∑ i, (c i * x i - c i ^ 2 / 2) := by
-      calc
-        _ = (∑ i, c i * x i) - ∑ i, c i ^ 2 / 2 := by rw [Finset.sum_div]
-        _ = ∑ i, (c i * x i - c i ^ 2 / 2) := by rw [Finset.sum_sub_distrib]
-    rw [hsum, ennreal_exp_fin_sum]
-  have htilt_meas (i : Fin n) : Measurable (tilt i) := by
-    dsimp [tilt]
-    fun_prop
-  have hrect : ∀ s : Fin n → Set ℝ, (∀ i, MeasurableSet (s i)) →
-      ((Measure.pi base).withDensity density) (Set.univ.pi s) =
-        ∏ i, (gaussianReal (c i) 1) (s i) := by
-    intro s hs
-    rw [withDensity_apply density (MeasurableSet.univ_pi hs)]
-    let f : (i : Fin n) → ℝ → ENNReal := fun i x => (s i).indicator (tilt i) x
-    have hf : ∀ i, Measurable (f i) := by
-      intro i
-      exact (htilt_meas i).indicator (hs i)
-    have hpoint (x : Fin n → ℝ) :
-        (Set.univ.pi s).indicator (fun x => ∏ i, tilt i (x i)) x = ∏ i, f i (x i) := by
-      by_cases hx : ∀ i, x i ∈ s i
-      · have hr : x ∈ Set.univ.pi s := Set.mem_univ_pi.mpr hx
-        simp [f, hr, hx]
-      · obtain ⟨i, hi⟩ := not_forall.mp hx
-        have hr : x ∉ Set.univ.pi s := by
-          intro h
-          exact hi ((Set.mem_univ_pi.mp h) i)
-        have hz : ∏ j, f j (x j) = 0 :=
-          Finset.prod_eq_zero (Finset.mem_univ i) (by simp [f, hi])
-        simp [f, hr, hz]
-    calc
-      _ = ∫⁻ x, (Set.univ.pi s).indicator (fun x => ∏ i, tilt i (x i)) x ∂Measure.pi base := by
-            rw [← lintegral_indicator (MeasurableSet.univ_pi hs)]
-            apply lintegral_congr_ae
-            have hd : density = fun x => ∏ i, tilt i (x i) := funext hdensity
-            exact ae_of_all _ (fun x => congrArg (fun g => (Set.univ.pi s).indicator g x) hd)
-      _ = ∫⁻ x, ∏ i, f i (x i) ∂Measure.pi base := by
-            congr 1
-            funext x
-            exact hpoint x
-      _ = ∏ i, ∫⁻ x, f i x ∂gaussianReal 0 1 := lintegral_pi_prod_fin n ℝ (gaussianReal 0 1) f hf
-      _ = ∏ i, gaussianReal (c i) 1 (s i) := by
-            apply Finset.prod_congr rfl
-            intro i hi
-            change ∫⁻ x, (s i).indicator (tilt i) x ∂gaussianReal 0 1 = _
-            rw [lintegral_indicator (hs i), ← withDensity_apply (tilt i) (hs i), gaussianReal_tilt]
-  refine (Measure.pi_eq (μ := fun i => gaussianReal (c i) 1) (μ' := (Measure.pi base).withDensity density) hrect).symm
+variable {E Ω : Type*} [NormedAddCommGroup E] [MeasurableSpace Ω] {ι : Type*}
+  [InnerProductSpace ℝ E] [Fintype ι] [FiniteDimensional ℝ E] [MeasurableSpace E] {P : Measure Ω}
+  [BorelSpace E] {Z : Ω → ι → ℝ} (hZ : DOZZ.IsCenteredJointlyGaussian P Z) {F : E → ENNReal}
 
-lemma stdGaussian_tilt {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (v : E)
-    (F : E → ENNReal) (hF : Measurable F) :
-    ∫⁻ z, ENNReal.ofReal (Real.exp (⟪v, z⟫ - ‖v‖ ^ 2 / 2)) * F z ∂(stdGaussian E) =
-      ∫⁻ z, F (z + v) ∂(stdGaussian E) := by
+theorem stdGaussian_tilt (v : E) (hF : Measurable F) :
+    ∫⁻ z, ENNReal.ofReal (Real.exp (⟪v, z⟫ - ‖v‖ ^ 2 / 2)) * F z ∂ stdGaussian E  =
+      ∫⁻ z, F (z + v) ∂ stdGaussian E  := by
   classical
   let b := stdOrthonormalBasis ℝ E
-  let B : (Fin (Module.finrank ℝ E) → ℝ) → E := fun x => ∑ i, x i • b i
-  let c : Fin (Module.finrank ℝ E) → ℝ := fun i => ⟪v, b i⟫
+  let B (x : Fin (Module.finrank ℝ E) → ℝ) := ∑ i, x i • b i
+  let c (i : Fin (Module.finrank ℝ E)) := ⟪v, b i⟫
   let base : Fin (Module.finrank ℝ E) → Measure ℝ := fun _ => gaussianReal 0 1
-  let density : (Fin (Module.finrank ℝ E) → ℝ) → ENNReal :=
-    fun x => ENNReal.ofReal (Real.exp ((∑ i, c i * x i) - (∑ i, c i ^ 2) / 2))
-  let shift : (Fin (Module.finrank ℝ E) → ℝ) → (Fin (Module.finrank ℝ E) → ℝ) :=
-    fun x i => x i + c i
+  let density (x : Fin (Module.finrank ℝ E) → ℝ) := ENNReal.ofReal (Real.exp ( ∑ i, c i * x i  - (∑ i, c i ^ 2) / 2))
+  let shift (x : Fin (Module.finrank ℝ E) → ℝ) (i : Fin (Module.finrank ℝ E)) := x i + c i
   have hB : Measurable B := by fun_prop
-  have hc (i : Fin (Module.finrank ℝ E)) : c i = ⟪b i, v⟫ := by
-    dsimp [c]
-    exact real_inner_comm _ _
-  have hnorm : ‖v‖ ^ 2 = ∑ i, c i ^ 2 := by
-    calc
-      ‖v‖ ^ 2 = ‖b.repr v‖ ^ 2 := by rw [← b.repr.norm_map v]
-      _ = ∑ i, (b.repr v).ofLp i ^ 2 := EuclideanSpace.real_norm_sq_eq _
-      _ = ∑ i, c i ^ 2 := by simp [c, OrthonormalBasis.repr_apply_apply, real_inner_comm]
-  have hinner (x : Fin (Module.finrank ℝ E) → ℝ) : ⟪v, B x⟫ = ∑ i, c i * x i := by
-    simp [B, c, inner_sum, real_inner_smul_right, mul_comm]
-  have hweight (x : Fin (Module.finrank ℝ E) → ℝ) :
+  have hc i : c i = _ := real_inner_comm ..
+  have hinner x : ⟪v, B x⟫ = ∑ i, c i * x i := by
+    grind [inner_sum, real_inner_smul_right]
+  have hweight x :
       ENNReal.ofReal (Real.exp (⟪v, B x⟫ - ‖v‖ ^ 2 / 2)) = density x := by
-    simp [density, hinner x, hnorm]
+    simp [density, hinner x, show ‖v‖ ^ 2 = ∑ i, c i ^ 2 by
+        calc
+          _ = ‖b.repr v‖ ^ 2 := by simp
+          _ = _ := (EuclideanSpace.real_norm_sq_eq _).trans (by grind [OrthonormalBasis.repr_apply_apply])]
   have hrepr : ∑ i, c i • b i = v := by
     simpa [hc] using b.sum_repr' v
-  have hBshift (x : Fin (Module.finrank ℝ E) → ℝ) : B (shift x) = B x + v := by
-    calc
-      B (shift x) = (∑ i, x i • b i) + ∑ i, c i • b i := by
-        dsimp [B, shift]
+  have hBshift x : B (shift x) = B x + v := by
+    simp_all [B, shift, add_smul, Finset.sum_add_distrib]
+  have htilt : (Measure.pi base).withDensity density = Measure.pi  fun i => gaussianReal (c i) 1  := by
+    classical
+    let tilt : Fin (Module.finrank ℝ E) → ℝ → ENNReal := fun i x => ENNReal.ofReal (Real.exp (c i * x - c i ^ 2 / 2))
+    let density (x : Fin (Module.finrank ℝ E) → ℝ) := ENNReal.ofReal (Real.exp ((∑ i, c i * x i) - (∑ i, c i ^ 2) / 2))
+    have hdensity x : density x = ∏ i, tilt i (x i) := by
+      dsimp [density, tilt]
+      rw [show (∑ i, c i * x i) - (∑ i, c i ^ 2) / 2 = ∑ i, (c i * x i - c i ^ 2 / 2) by
+          simp [Finset.sum_div], ennreal_exp_fin_sum]
+    refine (Measure.pi_eq   (by
+        intro s hs
+        rw [withDensity_apply density (MeasurableSet.univ_pi hs)]
+        let f : (i : Fin (Module.finrank ℝ E)) → ℝ → ENNReal := fun i => (s i).indicator (tilt i)
+        have hpoint x :
+            (Set.univ.pi s).indicator (fun x => ∏ i, tilt i (x i)) x = ∏ i, f i (x i) := by
+          by_cases hx : ∀ i, x i ∈ s i
+          · simp [f, hx]
+          · obtain ⟨i, hi⟩ := not_forall.mp hx
+            have hz : ∏ j, f j (x j) = 0 :=
+              Finset.prod_eq_zero (Finset.mem_univ i) (by simp [f, hi])
+            simp_all
         calc
-          ∑ i, (x i + c i) • b i = ∑ i, (x i • b i + c i • b i) := by
-            apply Finset.sum_congr rfl
-            intro i hi
-            rw [add_smul]
-          _ = (∑ i, x i • b i) + ∑ i, c i • b i := by rw [Finset.sum_add_distrib]
-      _ = B x + v := by rw [hrepr]
-  have htilt : (Measure.pi base).withDensity density = Measure.pi (fun i => gaussianReal (c i) 1) := by
-    simpa [base, density] using pi_gaussian_tilt c
-  have hshift_meas : Measurable shift := by fun_prop
-  have hshift : (Measure.pi base).map shift = Measure.pi (fun i => gaussianReal (c i) 1) := by
-    rw [Measure.pi_map_pi (f := fun i x => x + c i) (fun i => by fun_prop)]
-    simp_rw [base, gaussianReal_map_add_const]
-    simp only [zero_add]
+          _ = ∫⁻ x, (Set.univ.pi s).indicator (fun x => ∏ i, tilt i (x i)) x ∂Measure.pi (fun _ => gaussianReal 0 1) := by
+                rw [← lintegral_indicator (MeasurableSet.univ_pi hs)]
+                apply lintegral_congr_ae
+                have hd  := funext hdensity
+                simp_all
+          _ = _ := (Eq.trans (by grind) (lintegral_pi_prod_fin (Module.finrank ℝ E) ℝ (gaussianReal 0 1) f (by measurability))).trans (by grind [lintegral_indicator, withDensity_apply, gaussianReal_tilt]))).symm
   calc
-    ∫⁻ z, ENNReal.ofReal (Real.exp (⟪v, z⟫ - ‖v‖ ^ 2 / 2)) * F z ∂(stdGaussian E)
+    _ 
         = ∫⁻ x, ENNReal.ofReal (Real.exp (⟪v, B x⟫ - ‖v‖ ^ 2 / 2)) * F (B x)
             ∂Measure.pi base := by
               rw [stdGaussian_eq_map_pi_orthonormalBasis b]
-              exact lintegral_map (by fun_prop) hB
+              apply lintegral_map <;> fun_prop
     _ = ∫⁻ x, F (B x) ∂(Measure.pi base).withDensity density := by
-          rw [lintegral_withDensity_eq_lintegral_mul (Measure.pi base) (by fun_prop) (by fun_prop)]
-          apply lintegral_congr_ae
-          exact ae_of_all _ (fun x => by
-            change ENNReal.ofReal (Real.exp (⟪v, B x⟫ - ‖v‖ ^ 2 / 2)) * F (B x) = density x * F (B x)
-            rw [hweight x])
-    _ = ∫⁻ x, F (B x) ∂Measure.pi (fun i => gaussianReal (c i) 1) := by rw [htilt]
+          rw [lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
+          simp_all
+    _ = ∫⁻ x, F (B x) ∂Measure.pi  fun i => gaussianReal (c i) 1  := by grind
     _ = ∫⁻ x, F (B (shift x)) ∂Measure.pi base := by
-          rw [← hshift]
-          exact lintegral_map (hF.comp hB) hshift_meas
+          rw [← show (Measure.pi base).map shift = Measure.pi  _  by
+              rw [Measure.pi_map_pi (f := fun i x => x + c i) fun i => by fun_prop]
+              simp [base, gaussianReal_map_add_const]]
+          apply lintegral_map <;> fun_prop
     _ = ∫⁻ x, F (B x + v) ∂Measure.pi base := by
-          apply lintegral_congr_ae
-          exact ae_of_all _ (fun x => congrArg F (hBshift x))
-    _ = ∫⁻ z, F (z + v) ∂(stdGaussian E) := by
+          simp_all
+    _ = _  := by
           rw [stdGaussian_eq_map_pi_orthonormalBasis b]
           exact (lintegral_map (hF.comp (measurable_id.add_const v)) hB).symm
 
-lemma multivariateGaussian_tilt {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (S : Matrix ι ι ℝ) (hS : S.PosSemidef) (a : EuclideanSpace ℝ ι)
-    (F : EuclideanSpace ℝ ι → ENNReal) (hF : Measurable F) :
+theorem multivariateGaussian_tilt [DecidableEq ι] {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (a : EuclideanSpace ℝ ι) {F : EuclideanSpace ℝ ι → ENNReal} (hF : Measurable F) :
     ∫⁻ y, ENNReal.ofReal (Real.exp (⟪a, y⟫ - ⟪a, WithLp.toLp 2 (Matrix.mulVec S a.ofLp)⟫ / 2)) * F y
         ∂multivariateGaussian 0 S =
       ∫⁻ y, F (y + WithLp.toLp 2 (Matrix.mulVec S a.ofLp)) ∂multivariateGaussian 0 S := by
   classical
   let A : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι :=
     toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S)
-  let sh : EuclideanSpace ℝ ι := WithLp.toLp 2 (Matrix.mulVec S a.ofLp)
-  have hsqrt : IsSelfAdjoint (CFC.sqrt S) := (CFC.sqrt_nonneg S).isSelfAdjoint
-  have hAself : IsSelfAdjoint A := by
-    exact hsqrt.map (toEuclideanCLM (𝕜 := ℝ))
-  have hAinner (x z : EuclideanSpace ℝ ι) : ⟪x, A z⟫ = ⟪A x, z⟫ := by
-    calc
-      ⟪x, A z⟫ = ⟪A.adjoint x, z⟫ := (ContinuousLinearMap.adjoint_inner_left A z x).symm
-      _ = ⟪A x, z⟫ := by rw [hAself.adjoint_eq]
+  let sh  := WithLp.toLp 2 (Matrix.mulVec S a.ofLp)
+  have hAinner x z : ⟪x, A z⟫ = ⟪A x, z⟫ := (ContinuousLinearMap.adjoint_inner_left ..).symm.trans (by rw [((CFC.sqrt_nonneg S).isSelfAdjoint.map  toEuclideanCLM ).adjoint_eq])
   have hA2 : A (A a) = sh := by
     ext i
-    change (CFC.sqrt S *ᵥ (CFC.sqrt S *ᵥ a.ofLp)) i = (S *ᵥ a.ofLp) i
-    rw [Matrix.mulVec_mulVec, CFC.sqrt_mul_sqrt_self _ hS.nonneg]
-  have hnorm : ‖A a‖ ^ 2 = ⟪a, sh⟫ := by
-    calc
-      ‖A a‖ ^ 2 = ⟪A a, A a⟫ := (real_inner_self_eq_norm_sq (A a)).symm
-      _ = ⟪a, A (A a)⟫ := (hAinner a (A a)).symm
-      _ = ⟪a, sh⟫ := by rw [hA2]
-  have hshift (z : EuclideanSpace ℝ ι) : A (z + A a) = A z + sh := by
-    rw [map_add, hA2]
-  have hstd := stdGaussian_tilt (A a) (fun z => F (A z)) (hF.comp A.continuous.measurable)
+    change (_ *ᵥ  _ *ᵥ a.ofLp ) i = (S *ᵥ a.ofLp) i
+    simp [CFC.sqrt_mul_sqrt_self _ hS.nonneg]
+  have hnorm : ‖A a‖ ^ 2 = ⟪a, sh⟫ := (real_inner_self_eq_norm_sq _).symm.trans ((hAinner ..).symm.trans (by grind))
   calc
     ∫⁻ y, ENNReal.ofReal (Real.exp (⟪a, y⟫ - ⟪a, sh⟫ / 2)) * F y ∂multivariateGaussian 0 S
         = ∫⁻ z, ENNReal.ofReal (Real.exp (⟪a, A z⟫ - ⟪a, sh⟫ / 2)) * F (A z)
             ∂stdGaussian (EuclideanSpace ℝ ι) := by
               rw [multivariateGaussian]
-              simp only [zero_add]
-              exact lintegral_map (by fun_prop) A.continuous.measurable
-    _ = ∫⁻ z, ENNReal.ofReal (Real.exp (⟪A a, z⟫ - ‖A a‖ ^ 2 / 2)) * F (A z)
-            ∂stdGaussian (EuclideanSpace ℝ ι) := by
-              apply lintegral_congr_ae
-              exact ae_of_all _ (fun z => by
-                change ENNReal.ofReal (Real.exp (⟪a, A z⟫ - ⟪a, sh⟫ / 2)) * F (A z) =
-                  ENNReal.ofReal (Real.exp (⟪A a, z⟫ - ‖A a‖ ^ 2 / 2)) * F (A z)
-                rw [hAinner a z, hnorm])
-    _ = ∫⁻ z, F (A (z + A a)) ∂stdGaussian (EuclideanSpace ℝ ι) := hstd
-    _ = ∫⁻ z, F (A z + sh) ∂stdGaussian (EuclideanSpace ℝ ι) := by
-          apply lintegral_congr_ae
-          exact ae_of_all _ (fun z => congrArg F (hshift z))
+              simp
+              apply lintegral_map <;> fun_prop
+    _ = ∫⁻ z, F (A z + sh) ∂stdGaussian (EuclideanSpace ℝ ι) := (Eq.trans (by simp_all) (stdGaussian_tilt (A a) (hF.comp A.continuous.measurable))).trans (by simp_all)
     _ = ∫⁻ y, F (y + sh) ∂multivariateGaussian 0 S := by
           rw [multivariateGaussian]
-          simp only [zero_add]
-          exact (lintegral_map (μ := stdGaussian (EuclideanSpace ℝ ι))
+          simp
+          exact (lintegral_map 
             (hF.comp (measurable_id.add_const sh)) A.continuous.measurable).symm
 
+include hZ
 
-lemma coord_mean {Ω : Type*} [MeasurableSpace Ω] {ι : Type*} [Fintype ι]
-    (P : Measure Ω) (Z : Ω → ι → ℝ) (hZ : DOZZ.IsCenteredJointlyGaussian P Z)
-    (i : ι) [DecidableEq ι] : ∫ ω, Z ω i ∂P = 0 := by
+theorem coord_mean (i : ι) [DecidableEq ι] : ∫ ω, Z ω i ∂P = 0 := by
   let a : ι → ℝ := fun j => if j = i then 1 else 0
   obtain ⟨hmem, ⟨v, hmap⟩⟩ := hZ.2.2 a
   have hsum : (fun ω => ∑ j, a j * Z ω j) = fun ω => Z ω i := by
     funext ω
     simp [a]
-  have hmap' : P.map (fun ω => Z ω i) = gaussianReal 0 v := by
-    rw [← hsum, hmap]
-  have hIntId : Integrable (id : ℝ → ℝ) (P.map (fun ω => Z ω i)) := by
-    rw [hmap']
-    exact (memLp_id_gaussianReal (μ := 0) (v := v) 1).integrable (by norm_num)
   calc
-    ∫ ω, Z ω i ∂P = ∫ x, x ∂P.map (fun ω => Z ω i) := by
+    _ = ∫ x, x ∂P.map  fun ω => Z ω i  := by
       symm
-      exact integral_map (hZ.2.1 i) hIntId.aestronglyMeasurable
-    _ = ∫ x, x ∂gaussianReal 0 v := by rw [hmap']
+      exact integral_map (hZ.2.1 i) (by fun_prop)
+    _ = ∫ x, x ∂gaussianReal 0 v := by grind
     _ = 0 := by simp
 
-lemma coord_memLp {Ω : Type*} [MeasurableSpace Ω] {ι : Type*} [Fintype ι]
-    (P : Measure Ω) (Z : Ω → ι → ℝ) (hZ : DOZZ.IsCenteredJointlyGaussian P Z)
-    (i : ι) [DecidableEq ι] : MemLp (fun ω => Z ω i) 2 P := by
-  let a : ι → ℝ := fun j => if j = i then 1 else 0
-  have hm := (hZ.2.2 a).1
-  have heq : (fun ω => ∑ j, a j * Z ω j) = (fun ω => Z ω i) := by
-    funext ω
-    simp [a]
-  simpa [heq] using hm
-
-theorem represent {Ω : Type*} [MeasurableSpace Ω] {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (P : Measure Ω) (Z : Ω → ι → ℝ) (hZ : DOZZ.IsCenteredJointlyGaussian P Z) :
-    ∃ S : Matrix ι ι ℝ, S.PosSemidef ∧
+theorem represent [DecidableEq ι] :
+    ∃ S , S.PosSemidef ∧
       P.map (fun ω => WithLp.toLp 2 (Z ω)) = multivariateGaussian 0 S ∧
       ∀ i j, S i j = DOZZ.gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω j) := by
   classical
-  let : IsProbabilityMeasure P := hZ.1
+  let  := hZ.1
   let Y : Ω → EuclideanSpace ℝ ι := fun ω => WithLp.toLp 2 (Z ω)
   have hZae : AEMeasurable Z P := by
     apply AEMeasurable.of_eval
     intro i
     exact hZ.2.1 i
   have hYmeas : AEMeasurable Y P := by
-    exact (WithLp.measurable_toLp 2 (ι → ℝ)).aemeasurable.comp_aemeasurable hZae
+    fun_prop
   have hYgauss : IsGaussian (P.map Y) := by
     refine isGaussian_of_map_eq_gaussianReal ?_
     intro L
@@ -322,158 +199,102 @@ theorem represent {Ω : Type*} [MeasurableSpace Ω] {ι : Type*} [Fintype ι] [D
     have hlin : (fun ω => L (Y ω)) = fun ω => ∑ i, a i * Z ω i := by
       funext ω
       rw [← (EuclideanSpace.basisFun ι ℝ).sum_repr (Y ω)]
-      simp only [map_sum, map_smul, smul_eq_mul]
-      simp [a, Y, EuclideanSpace.basisFun_repr, mul_comm]
+      simp [a, Y, mul_comm]
     obtain ⟨_, ⟨v, hmap⟩⟩ := hZ.2.2 a
-    refine ⟨0, v, ?_⟩
-    calc
-      (P.map Y).map L = P.map (L ∘ Y) :=
-        AEMeasurable.map_map_of_aemeasurable L.continuous.measurable.aemeasurable hYmeas
-      _ = P.map (fun ω => ∑ i, a i * Z ω i) := by
-        congr 1
-      _ = gaussianReal 0 v := hmap
+    exact ⟨0, v, (AEMeasurable.map_map_of_aemeasurable L.continuous.measurable.aemeasurable hYmeas).trans (Eq.trans (by congr 1) hmap)⟩
   let μ := P.map Y
   let b := EuclideanSpace.basisFun ι ℝ
-  let S : Matrix ι ι ℝ := LinearMap.BilinForm.toMatrix b.toBasis (covarianceBilin μ).toBilinForm
-  have hIntCoords : ∀ i, MemLp (fun ω => Z ω i) 2 P := fun i => coord_memLp P Z hZ i
-  have hentry (i j : ι) : S i j = DOZZ.gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω j) := by
+  let S  := LinearMap.BilinForm.toMatrix b.toBasis (covarianceBilin μ).toBilinForm
+  have hIntCoords : ∀ i, MemLp (fun ω => Z ..) 2 P := fun i => (by
+      have hm := (hZ.2.2 fun j => if j = i then 1 else 0).1
+      measurability)
+  have hentry i j : S i j = DOZZ.gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω j) := by
     have hbase := covarianceBilin_apply_basisFun hIntCoords i j
     have hcentered := covariance_eq_sub (hIntCoords i) (hIntCoords j)
-    rw [coord_mean P Z hZ i, coord_mean P Z hZ j] at hcentered
-    calc
-      S i j = covarianceBilin μ (b i) (b j) := by
-        simp [S, LinearMap.BilinForm.toMatrix_apply]
-      _ = cov[fun ω => Z ω i, fun ω => Z ω j; P] := hbase
-      _ = DOZZ.gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω j) := by
-        rw [hcentered]
-        simp [DOZZ.gaussianCovariance]
+    rw [coord_mean hZ i, coord_mean hZ j] at hcentered
+    aesop
   have hS : S.PosSemidef := by
     rw [Matrix.posSemidef_iff_dotProduct_mulVec]
     constructor
     · ext i j
-      simp [S, LinearMap.BilinForm.toMatrix_apply, covarianceBilin_comm]
+      simp [S, covarianceBilin_comm]
     · intro x
-      have hp := (isPosSemidef_covarianceBilin (μ := μ)).nonneg (b.toBasis.equivFun.symm x)
       have heq : x ⬝ᵥ S *ᵥ x = covarianceBilin μ (b.toBasis.equivFun.symm x) (b.toBasis.equivFun.symm x) := by
         rw [LinearMap.BilinForm.dotProduct_toMatrix_mulVec]
         rfl
-      simp only [star_trivial]
-      rw [heq]
-      exact hp
-  have hmean : ∫ x, x ∂μ = 0 := by
-    have hIdInt : Integrable (id : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) μ := by
-      let : IsGaussian μ := hYgauss
-      exact ProbabilityTheory.IsGaussian.integrable_id
-    change ∫ x, (id x) ∂P.map Y = 0
-    rw [integral_map hYmeas hIdInt.aestronglyMeasurable]
-    have hIntY : Integrable Y P := by
-      apply Integrable.of_eval_piLp
-      intro i
-      simpa [Y] using (hIntCoords i).integrable (by norm_num)
-    ext i
-    have hp := (EuclideanSpace.proj i).integral_comp_comm hIntY
-    simp only [PiLp.proj_apply] at hp
-    change (∫ ω, Y ω ∂P).ofLp i = 0
-    rw [← hp]
-    simpa [Y] using coord_mean P Z hZ i
-  have hcov : covarianceBilin μ = covarianceBilin (multivariateGaussian 0 S) := by
-    ext x y
-    rw [covarianceBilin_multivariateGaussian hS]
-    have hx : (b.toBasis.repr x : ι → ℝ) = x.ofLp := by
-      funext i
-      rw [OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr]
-    have hy : (b.toBasis.repr y : ι → ℝ) = y.ofLp := by
-      funext i
-      rw [OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr]
-    calc
-      covarianceBilin μ x y = (b.toBasis.repr x) ⬝ᵥ S *ᵥ (b.toBasis.repr y) := by
-        simpa [S] using (LinearMap.BilinForm.apply_eq_dotProduct_toMatrix_mulVec
-          b.toBasis (covarianceBilin μ).toBilinForm x y)
-      _ = x.ofLp ⬝ᵥ S *ᵥ y.ofLp := by rw [hx, hy]
+      simp_all
   refine ⟨S, hS, ?_, hentry⟩
-  change μ = multivariateGaussian 0 S
-  let : IsGaussian μ := hYgauss
+  let  := hYgauss
   have hmean' : ∫ x, x ∂μ = ∫ x, x ∂multivariateGaussian 0 S := by
-    rw [hmean]
+    rw [show ∫ x, x ∂μ = 0 by
+        have hIdInt : Integrable id μ := by
+          let  := hYgauss
+          exact ProbabilityTheory.IsGaussian.integrable_id
+        change ∫ x, (id x) ∂P.map Y = 0
+        rw [integral_map hYmeas hIdInt.aestronglyMeasurable]
+        have hIntY : Integrable Y P := by
+          apply Integrable.of_eval_piLp
+          intro i
+          exact (hIntCoords i).integrable (by norm_num)
+        ext i
+        have hp := (EuclideanSpace.proj i).integral_comp_comm hIntY
+        simp at hp
+        change (∫ ω, Y ω ∂P).ofLp i = 0
+        rw [← hp]
+        exact coord_mean hZ i]
     simp
-  exact IsGaussian.ext hmean' hcov
+  exact IsGaussian.ext hmean' (by
+      ext x y
+      rw [covarianceBilin_multivariateGaussian hS]
+      exact (LinearMap.BilinForm.apply_eq_dotProduct_toMatrix_mulVec
+                                                                   b.toBasis _ ..).trans (by rfl))
 
 /-- Finite Cameron--Martin tilt, proved through the covariance square root and the standard
 Gaussian density identity. This proof also covers singular covariance matrices. -/
-theorem finite_gaussian_tilt
-    {Ω : Type*} [MeasurableSpace Ω] {ι : Type*} [Fintype ι]
-    (P : Measure Ω) (Z : Ω → ι → ℝ)
-    (hZ : DOZZ.IsCenteredJointlyGaussian P Z) (a : ι → ℝ)
-    (F : (ι → ℝ) → ℝ≥0∞) (hF : Measurable F) :
-    (∫⁻ ω,
+theorem finite_gaussian_tilt (a : ι → ℝ) (F : (ι → ℝ) → ℝ≥0∞) (hF : Measurable F) :
+     ∫⁻ ω,
       ENNReal.ofReal (Real.exp
-        ((∑ i, a i * Z ω i) -
+        ( ∑ i, a i * Z ω i  -
           (∑ i, ∑ j, a i * DOZZ.gaussianCovariance P (fun ω => Z ω i)
-            (fun ω => Z ω j) * a j) / 2)) * F (Z ω) ∂P) =
-    ∫⁻ ω, F (fun i => Z ω i +
-      ∑ j, DOZZ.gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω j) * a j) ∂P := by
+            (fun ω => Z ω j) * a j) / 2)) * F (Z ω) ∂P  =
+    ∫⁻ ω, F  fun i => Z ω i +
+      ∑ j, DOZZ.gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω j) * a j  ∂P := by
   classical
-  obtain ⟨S, hS, hLaw, hEntry⟩ := represent P Z hZ
-  let Y : Ω → EuclideanSpace ℝ ι := fun ω => WithLp.toLp 2 (Z ω)
-  let aE : EuclideanSpace ℝ ι := WithLp.toLp 2 a
-  let sh : EuclideanSpace ℝ ι := WithLp.toLp 2 (S *ᵥ a)
-  let F' : EuclideanSpace ℝ ι → ℝ≥0∞ := fun y => F y.ofLp
-  let weight : EuclideanSpace ℝ ι → ℝ≥0∞ := fun y =>
-    ENNReal.ofReal (Real.exp (⟪aE, y⟫ - ⟪aE, sh⟫ / 2)) * F' y
-  have hF' : Measurable F' := hF.comp (WithLp.measurable_ofLp 2 (ι → ℝ))
-  have hweight : Measurable weight := by
-    dsimp [weight]
-    fun_prop
+  obtain ⟨S, hS, hLaw, hEntry⟩ := represent hZ
+  let Y (ω : Ω) := WithLp.toLp 2 (Z ω)
+  let aE  := WithLp.toLp 2 a
+  let sh  := WithLp.toLp 2 (S *ᵥ a)
+  let F' (y : EuclideanSpace ℝ ι) := F y.ofLp
+  let weight (y : EuclideanSpace ℝ ι) := ENNReal.ofReal (Real.exp (⟪aE, y⟫ - ⟪aE, sh⟫ / 2)) * F' y
   have hY : AEMeasurable Y P := by
     have hZae : AEMeasurable Z P := by
       apply AEMeasurable.of_eval
       intro i
       exact hZ.2.1 i
-    exact (WithLp.measurable_toLp 2 (ι → ℝ)).aemeasurable.comp_aemeasurable hZae
-  have hlin (ω : Ω) : ⟪aE, Y ω⟫ = ∑ i, a i * Z ω i := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct]
-    simp [aE, Y, dotProduct, star_trivial, mul_comm]
+    fun_prop
+  have hlin ω : ⟪aE, Y ω⟫ = ∑ i, a i * Z ω i := by
+    simp [EuclideanSpace.inner_eq_star_dotProduct, aE, Y, dotProduct, mul_comm]
   have hquad : ⟪aE, sh⟫ = ∑ i, ∑ j, a i * S i j * a j := by
     rw [EuclideanSpace.inner_eq_star_dotProduct]
     simp only [aE, sh, star_trivial, dotProduct, Matrix.mulVec]
     apply Finset.sum_congr rfl
     intro i hi
     rw [Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro j hj
-    ring
+    grind
   have hvariance :
       ⟪aE, sh⟫ = ∑ i, ∑ j, a i * DOZZ.gaussianCovariance P
         (fun ω => Z ω i) (fun ω => Z ω j) * a j := by
-    rw [hquad]
-    simp_rw [hEntry]
-  have hshift (y : EuclideanSpace ℝ ι) :
-      F' (y + sh) = F (fun i => y.ofLp i +
-        ∑ j, DOZZ.gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω j) * a j) := by
-    change F ((y + sh).ofLp) = F _
+    grind
+  have hshift y :
+      F' (y + sh) = F  fun i => y.ofLp i +
+        ∑ j, DOZZ.gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω j) * a j  := by
     apply congrArg F
     funext i
-    simp [sh, Matrix.mulVec, hEntry, dotProduct, mul_comm]
+    simp [sh, Matrix.mulVec, hEntry, dotProduct]
   calc
-    _ = ∫⁻ ω, weight (Y ω) ∂P := by
-      apply lintegral_congr_ae
-      exact ae_of_all _ (fun ω => by
-        simp only [weight, F', Y]
-        rw [hlin, hvariance])
-    _ = ∫⁻ y, weight y ∂P.map Y := (lintegral_map' hweight.aemeasurable hY).symm
-    _ = ∫⁻ y, weight y ∂multivariateGaussian 0 S := by rw [hLaw]
-    _ = ∫⁻ y, F' (y + sh) ∂multivariateGaussian 0 S := by
-      dsimp [weight, F', aE, sh]
-      exact multivariateGaussian_tilt S hS (WithLp.toLp 2 a)
-        (fun y => F y.ofLp) (hF.comp (WithLp.measurable_ofLp 2 (ι → ℝ)))
-    _ = ∫⁻ y, F' (y + sh) ∂P.map Y := by rw [hLaw]
-    _ = ∫⁻ ω, F' (Y ω + sh) ∂P :=
-      lintegral_map' (hF'.comp (measurable_id.add_const sh)).aemeasurable hY
-    _ = ∫⁻ ω, F (fun i => Z ω i +
-        ∑ j, DOZZ.gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω j) * a j) ∂P := by
-      apply lintegral_congr_ae
-      exact ae_of_all _ (fun ω => by
-        simpa [Y] using hshift (Y ω))
-
+    _ = ∫⁻ y, weight y ∂multivariateGaussian 0 S := (Eq.trans (by grind) (lintegral_map' (show Measurable weight by fun_prop).aemeasurable hY).symm).trans (by grind)
+    _ = ∫⁻ y, F' (y + sh) ∂P.map Y := (multivariateGaussian_tilt hS (WithLp.toLp 2 a) (by fun_prop)).trans (by grind)
+    _ = ∫⁻ ω, F  fun i => Z ω i +
+        ∑ j, DOZZ.gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω j) * a j  ∂P := (lintegral_map' (by fun_prop) hY).trans (by grind)
 
 end DOZZ.Proofs

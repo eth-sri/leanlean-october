@@ -1,21 +1,76 @@
-/-
-Copyright (c) 2026 Scott Armstrong and Amélie Loher. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
 module
 
+public import DOZZ.Correlations.SeparatedTail.SingularMoment
+public import DOZZ.Correlations.Tails.WilliamsAuxiliaryLaw
+public import DOZZ.Statements.GMC.EquatorGFFGMCWeightedCutoffBound
+public import DOZZ.Statements.Complex.RealUpperTail
+public import DOZZ.GMC.SharpMoments.ReverseJensen
+public import DOZZ.GMC.SharpMoments.CoulombCutoffDefs
+public import DOZZ.Correlations.Tails.OffCenterMultiplier
+public import DOZZ.Correlations.Tails.IndependentProductLaw
+public import DOZZ.Correlations.Tails.MultiplierVariation
+public import Mathlib.MeasureTheory.Integral.MeanInequalities
+public import DOZZ.Brownian.LastExitShiftLaw
+public import DOZZ.Brownian.TwoSided.InverseMoments
+public import DOZZ.Brownian.Reflection.LastCut
+public import DOZZ.Statements.GMC.GmcRootedMeasure
+public import DOZZ.Statements.FourPoint.FourPointSExp
+public import DOZZ.Statements.Correlations.ComplexifyNCharges
+public import DOZZ.Correlations.Tails.FirstOrderSingularError
 public import DOZZ.Correlations.Tails.CopiedMultiplierParameter
 public import DOZZ.Correlations.Tails.ParameterIntegralLimit
 
-/-! Compact exponential tests for the correlated copied-pin parameter. -/
+@[expose] public noncomputable section
 
-@[expose] public section
-open MeasureTheory Set
+open MeasureTheory Metric Set ProbabilityTheory
+open scoped ENNReal NNReal
 
 namespace DOZZ.Proofs
 
+variable {Ω : Type*} (ω : Ω)
+
+/-- The literal extended-real insertion mass is dominated by the bare singular mass. -/
+theorem separatedTail_localSingularMass_le (M : Ω → Measure ℂ) (F : ℂ → ℝ) (z : ℂ) (γ α : ℝ) {S : ℝ≥0∞} (hS : S ≠ ⊤) (hF : ∀ x, ENNReal.ofReal (F x) ≤ S) :
+    localSingularMass M F z γ α ω ≤ S * weightedGmcBallMass γ (M ω) α z 1 := by
+  classical
+  unfold localSingularMass weightedGmcBallMass
+  rw [← lintegral_const_mul' S _ hS, ← lintegral_indicator measurableSet_ball]
+  apply lintegral_mono
+  intro x
+  by_cases hx : x ∈ ball z 1
+  · simpa only [hx, ite_true, Set.indicator_of_mem] using
+      mul_le_mul_left (hF x) ((ENNReal.ofReal ‖x-z‖).rpow (-γ*α))
+  simp_all
+
+/-- The first-order coefficient is absorbed by a pure exponential of the pin correction. -/
+theorem polynomial_pin_envelope_le {D d s : ℝ} (hD : 0 ≤ D) (hd : 0 ≤ d) (hs : 0 ≤ s) :
+    (d+s*(D+4))*Real.exp (D+4) ≤
+       (d+5*s)*Real.exp 4 *Real.exp (2*D) := by
+  have he  := Real.one_le_exp hD
+  have hDe : D ≤ Real.exp D := by linarith [Real.add_one_le_exp D]
+  have hc : d+s*(D+4) ≤ (d+5*s)*Real.exp D := by
+    nlinarith
+  exact (mul_le_mul_of_nonneg_right hc (Real.exp_nonneg _)).trans_eq (by
+          simp_rw [mul_assoc, ← Real.exp_add]
+          ring_nf)
+
+/-- Last-exit ordering implies ordering of the retained reflection masses. -/
+theorem reflection_cut_mass_le_of_last_exit_le (γ : ℝ) {c d : ℝ} {B : Ω → BrownianPath × BrownianPath} (Z : Ω → Measure ℝ) (hcd : negativeLastExitTime (B ω).2 c ≤ negativeLastExitTime (B ω).2 d) :
+    twoSidedReflectionCutMass γ c B Z ω ≤ twoSidedReflectionCutMass γ d B Z ω := by
+  have ht : (negativeLastExitTime .. : ℝ) ≤
+      (negativeLastExitTime .. : ℝ) := hcd
+  unfold twoSidedReflectionCutMass
+  apply lintegral_mono
+  intro s
+  beta_reduce
+  split_ifs with hc hd
+  · simp
+  · linarith
+  · positivity
+  positivity
+
 /-- Multiplying a compact test by a bounded continuous coefficient's exponential. -/
-noncomputable def exponentialParameterTest
+def exponentialParameterTest
     (f c : BoundedContinuousFunction ℂ ℝ) (t : ℝ) : BoundedContinuousFunction ℂ ℝ :=
   BoundedContinuousFunction.ofNormedAddCommGroup
     (fun x => f x * Real.exp (c x * t))
@@ -28,30 +83,5 @@ noncomputable def exponentialParameterTest
         rw [abs_mul]
         exact mul_le_mul_of_nonneg_right (by
           simpa only [Real.norm_eq_abs] using c.norm_coe_le_norm x) (abs_nonneg t)))
-
-theorem exponential_parameter_test_support
-    (f c : BoundedContinuousFunction ℂ ℝ) (t : ℝ) :
-    tsupport (exponentialParameterTest f c t : ℂ → ℝ) ⊆ tsupport (f : ℂ → ℝ) :=
-  tsupport_mul_subset_left
-
-theorem exponential_parameter_test_measurable
-    (f c : BoundedContinuousFunction ℂ ℝ) :
-    Measurable (fun p : ℝ × ℂ => exponentialParameterTest f c p.1 p.2) :=
-  (f.continuous.measurable.comp measurable_snd).mul
-    (((c.continuous.measurable.comp measurable_snd).mul measurable_fst).exp)
-
-/-- The parameter derivative is bounded by an exponential of the absolute pin difference. -/
-theorem exponential_parameter_test_lipschitz
-    (f c : BoundedContinuousFunction ℂ ℝ) (t u : ℝ) (h : |t-u| ≤ 1) (x : ℂ) :
-    |exponentialParameterTest f c t x - exponentialParameterTest f c u x| ≤
-      (‖f‖ * ‖c‖ * Real.exp (‖c‖ * (|t|+1))) * |t-u| := by
-  have hi := exp_parameter_increment (c x) 0 ‖c‖ t u (norm_nonneg _)
-    (by simpa only [Real.norm_eq_abs] using c.norm_coe_le_norm x) h
-  change |f x * Real.exp (c x * t) - f x * Real.exp (c x * u)| ≤ _
-  rw [← mul_sub, abs_mul]
-  simp only [add_zero, abs_zero] at hi
-  exact (mul_le_mul (by simpa only [Real.norm_eq_abs] using f.norm_coe_le_norm x)
-    hi (abs_nonneg _) (norm_nonneg _)).trans_eq (by ring)
-
 
 end DOZZ.Proofs

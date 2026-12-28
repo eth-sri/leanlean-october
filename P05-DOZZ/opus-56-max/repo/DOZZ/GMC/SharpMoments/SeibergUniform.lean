@@ -1,22 +1,17 @@
-/-
-Copyright (c) 2026 Scott Armstrong and Amélie Loher. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
 module
 
+public import DOZZ.GMC.SharpMoments.CutoffConvergence
 public import DOZZ.GMC.SharpMoments.SeibergMomentBound
-public import DOZZ.GMC.SharpMoments.WeightedTwoCenter
-public import DOZZ.GMC.SharpMoments.WeightedUniformGrid
+public import DOZZ.GMC.SharpMoments.CoulombCutoffDefs
+public import DOZZ.GMC.Moments.ExactScaleBallMass
+public import DOZZ.GMC.SharpMoments.ArbitraryCenter
+public import DOZZ.GMC.SharpMoments.WeightedLocalSufficiency
+public import DOZZ.GMC.SharpMoments.WeightedTransfer
+public import DOZZ.Statements.Complex.ComplexPolydisc
+public import DOZZ.Statements.Hypergeom.PlanarDifferenceKernel
+public import DOZZ.Statements.Complex.RealUpperTail
 
-/-! # Uniform higher moments of the Coulomb mass on compact parameter sets
-
-On a compact admissible set of roots and charges, the root separation, the root sizes, the charges
-and the slack below every threshold are uniformly controlled. A common exponent `(1 + η) s` keeps
-half of the slack, and the explicit piece bounds, the location transfer of weighted moments to the
-chart center and the finite charge grid give one bound for all parameters; nonpositive orders use
-one fixed exterior disk. -/
-
-@[expose] public section
+public section
 
 open MeasureTheory ProbabilityTheory Filter Topology
 open scoped ENNReal NNReal
@@ -27,33 +22,12 @@ namespace DOZZ.Proofs
 there. -/
 theorem eventually_le_of_isCompact_of_pos {X : Type*} [TopologicalSpace X] {S : Set X}
     (hS : IsCompact S) {f : X → ℝ} (hf : ContinuousOn f S) (hpos : ∀ x ∈ S, 0 < f x) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ x ∈ S, ε ≤ f x := by
+    ∀ᶠ ε in 𝓝[>] 0, ∀ x ∈ S, ε ≤ f x := by
   rcases S.eq_empty_or_nonempty with hS0 | hSne
-  · exact Eventually.of_forall fun ε x hx => by simp [hS0] at hx
+  · simp_all
   · obtain ⟨x0, hx0, hmin⟩ := hS.exists_isMinOn hSne hf
     filter_upwards [Ioo_mem_nhdsGT (hpos x0 hx0)] with ε hε x hx
     exact hε.2.le.trans (isMinOn_iff.mp hmin x hx)
-
-/-- The transfer constant is monotone in the order on a bounded range of positive orders. -/
-theorem transferConstant_le {γ R t tm : ℝ} (hR : 0 ≤ R) (ht : 0 < t) (htm : t ≤ tm) :
-    ENNReal.ofReal (Real.exp (γ ^ 2 * (2 * (Real.log 3 + 2 * Real.log (1 + R))) / 2 *
-        |t ^ 2 - t|)) * ENNReal.ofReal ((1 + R) ^ 4) ^ |t| ≤
-      ENNReal.ofReal (Real.exp (γ ^ 2 * (2 * (Real.log 3 + 2 * Real.log (1 + R))) / 2 *
-        (tm ^ 2 + tm))) * ENNReal.ofReal ((1 + R) ^ 4) ^ tm := by
-  have hc : 0 ≤ γ ^ 2 * (2 * (Real.log 3 + 2 * Real.log (1 + R))) / 2 := by
-    have h3 : 0 ≤ Real.log 3 := Real.log_nonneg (by norm_num)
-    have h1 : 0 ≤ Real.log (1 + R) := Real.log_nonneg (by linarith)
-    positivity
-  have habs : |t ^ 2 - t| ≤ tm ^ 2 + tm := by
-    calc |t ^ 2 - t| ≤ |t ^ 2| + |t| := abs_sub _ _
-      _ = t ^ 2 + t := by rw [abs_of_nonneg (sq_nonneg t), abs_of_pos ht]
-      _ ≤ tm ^ 2 + tm := by linarith only [pow_le_pow_left₀ ht.le htm 2, htm]
-  refine mul_le_mul' (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr
-    (mul_le_mul_of_nonneg_left habs hc))) ?_
-  rw [abs_of_pos ht]
-  refine ENNReal.rpow_le_rpow_of_exponent_le ?_ htm
-  rw [← ENNReal.ofReal_one]
-  exact ENNReal.ofReal_le_ofReal (one_le_pow₀ (by linarith))
 
 /-- A real power with base at least one is monotone in both the base and the exponent. -/
 theorem real_rpow_le_rpow_of_le_of_le {a b e f : ℝ} (ha : 1 ≤ a) (hab : a ≤ b) (he : 0 ≤ e)
@@ -63,12 +37,7 @@ theorem real_rpow_le_rpow_of_le_of_le {a b e f : ℝ} (ha : 1 ≤ a) (hab : a �
 
 /-- Positive moments of the Coulomb mass, uniformly over separated roots of bounded size, bounded
 charges and orders with a fixed slack below every threshold. -/
-theorem coulombMass_moment_uniform_pos
-    {Ω : Type*} [MeasurableSpace Ω]
-    (P : Measure Ω) (X : Ω → Distr) (hX : IsEquatorGFF P X)
-    (γ : ℝ) (hγ : 0 < γ) (hγ2 : γ < 2) (M : Ω → Measure ℂ) (hM : IsGMCOf P X γ M)
-    (N : ℕ) {δ : ℝ} (hδ : 0 < δ) (hδ8 : δ ≤ 1 / 8) {Rr : ℝ} (hRr1 : 1 ≤ Rr) {Zs A g : ℝ}
-    (hZs : 0 ≤ Zs) (hg : 0 < g) :
+theorem coulombMass_moment_uniform_pos {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Distr} (hX : IsEquatorGFF P X) {γ : ℝ} (hγ : 0 < γ) (hγ2 : γ < 2) {M : Ω → Measure ℂ} (hM : IsGMCOf P X γ M) (N : ℕ) {δ : ℝ} (hδ : 0 < δ) (hδ8 : δ ≤ 1 / 8) {Rr : ℝ} (hRr1 : 1 ≤ Rr) {Zs A g : ℝ} (hZs : 0 ≤ Zs) (hg : 0 < g) :
     ∃ K : ℝ≥0∞, K < ⊤ ∧ ∀ (z : Fin N → ℂ) (α : Fin N → ℝ) (αinf t : ℝ),
       (∀ j k, j ≠ k → 2 * δ ≤ ‖z j - z k‖) → ∑ j, ‖z j‖ ≤ Zs → (∀ j, 2 * ‖z j‖ ≤ Rr) →
       (∀ j, |α j| ≤ A) → |αinf| ≤ A → 0 < t → t + g ≤ 4 / γ ^ 2 →
@@ -81,10 +50,8 @@ theorem coulombMass_moment_uniform_pos
   set tm : ℝ := max (4 / γ ^ 2 - g) 0 with htm
   have htm0 : 0 ≤ tm := le_max_right _ _
   have htm4 : tm < 4 / γ ^ 2 := max_lt (by linarith) h4
-  obtain ⟨K1, hK1, hK1b⟩ := weightedGmcBallMoment_uniform_center P X hX γ hγ hγ2 M hM δ hδ hδ1 A
-    g hg
-  obtain ⟨K2, hK2, hK2b⟩ := weightedGmcBallMoment_uniform_center P X hX γ hγ hγ2 M hM (1 / Rr)
-    (by positivity) ((div_le_one hRr0).mpr hRr1) A g hg
+  obtain ⟨K1, hK1, hK1b⟩ := weightedGmcBallMoment_uniform_center γ hX hγ hδ1 hg hγ2 hM hδ A
+  obtain ⟨K2, hK2, hK2b⟩ := weightedGmcBallMoment_uniform_center γ hX hγ ((div_le_one hRr0).mpr hRr1) hg hγ2 hM (by positivity) A
   set R : ℝ := Zs + 1 with hR
   set Tm : ℝ≥0∞ := ENNReal.ofReal (Real.exp (γ ^ 2 * (2 * (Real.log 3 + 2 * Real.log (1 + R))) /
       2 * (tm ^ 2 + tm))) * ENNReal.ofReal ((1 + R) ^ 4) ^ tm with hTm
@@ -94,7 +61,7 @@ theorem coulombMass_moment_uniform_pos
   set cEm : ℝ≥0∞ := ENNReal.ofReal ((2 : ℝ) ^ (N * (γ * A))) with hcEm
   set MBm : ℝ≥0∞ := 1 + gmcMassMoment P M (Metric.closedBall 0 Rr) tm with hMBm
   have hMBmtop : MBm < ⊤ := ENNReal.add_lt_top.mpr ⟨ENNReal.one_lt_top,
-    gmc_bounded_moment_lt_top P X hX γ hγ hγ2 M hM _ Metric.isBounded_closedBall tm htm0 htm4⟩
+    gmc_bounded_moment_lt_top hX hγ hγ2 hM tm htm4 Metric.isBounded_closedBall htm0⟩
   have hfin : ∀ x : ℝ≥0∞, x ≠ ⊤ → x ^ tm < ⊤ := fun x hx =>
     ENNReal.rpow_lt_top_of_nonneg htm0 hx
   refine ⟨2 ^ tm * (2 ^ tm * (((N : ℝ≥0∞) + 1) ^ tm * (N * (cRm ^ tm * (Tm * K1))) +
@@ -118,10 +85,9 @@ theorem coulombMass_moment_uniform_pos
       _ = N * (γ * A) := by simp
   have hinf : |γ * αinf| ≤ γ * A := by
     rw [abs_mul, abs_of_pos hγ]
-    exact mul_le_mul_of_nonneg_left hαinfA hγ.le
+    gcongr
   have hS : ∑ j, |γ * α j| + |γ * αinf| ≤ E := by
-    rw [hE]
-    linarith only [hsumα, hinf]
+    linarith
   have hS0 : 0 ≤ ∑ j, |γ * α j| + |γ * αinf| :=
     add_nonneg (Finset.sum_nonneg fun j _ => abs_nonneg _) (abs_nonneg _)
   have hzsum0 : 0 ≤ ∑ j, ‖z j‖ := Finset.sum_nonneg fun j _ => norm_nonneg _
@@ -130,15 +96,14 @@ theorem coulombMass_moment_uniform_pos
   have hpow_le : ∀ {x y : ℝ≥0∞}, x ≤ y → 1 ≤ y → x ^ t ≤ y ^ tm := fun hxy hy =>
     (ENNReal.rpow_le_rpow hxy ht.le).trans (ENNReal.rpow_le_rpow_of_exponent_le hy htle)
   have hone_le : ∀ {r : ℝ}, 1 ≤ r → (1 : ℝ≥0∞) ≤ ENNReal.ofReal r := fun hr => by
-    rw [← ENNReal.ofReal_one]
-    exact ENNReal.ofReal_le_ofReal hr
+    simp_all
   have hcR : ENNReal.ofReal (((2 + 2 * ∑ j, ‖z j‖) / δ) ^ (∑ j, |γ * α j| + |γ * αinf|)) ^ t ≤
       cRm ^ tm := by
     refine hpow_le (ENNReal.ofReal_le_ofReal (real_rpow_le_rpow_of_le_of_le ?_ ?_ hS0 hS))
       (hone_le (Real.one_le_rpow ?_ (hS0.trans hS)))
     · rw [le_div_iff₀ hδ]
       linarith
-    · exact div_le_div_of_nonneg_right (by linarith) hδ.le
+    · gcongr
     · rw [le_div_iff₀ hδ]
       linarith
   have hcB : ENNReal.ofReal (((1 + Rr + ∑ j, ‖z j‖) / δ) ^ (∑ j, |γ * α j| + |γ * αinf|)) ^ t ≤
@@ -147,7 +112,7 @@ theorem coulombMass_moment_uniform_pos
       (hone_le (Real.one_le_rpow ?_ (hS0.trans hS)))
     · rw [le_div_iff₀ hδ]
       linarith
-    · exact div_le_div_of_nonneg_right (by linarith) hδ.le
+    · gcongr
     · rw [le_div_iff₀ hδ]
       linarith
   have hcE : ENNReal.ofReal ((2 : ℝ) ^ (∑ j, |γ * α j|)) ^ t ≤ cEm ^ tm :=
@@ -159,33 +124,57 @@ theorem coulombMass_moment_uniform_pos
     intro k
     have hzk : ‖z k‖ ≤ Zs := (Finset.single_le_sum (f := fun j => ‖z j‖)
       (fun j _ => norm_nonneg _) (Finset.mem_univ k)).trans hZsum
-    refine (weightedGmcBallMoment_le_transfer P X hX γ hγ hγ2 M hM (α k) (z k) 0 δ R hδ hδ8
-      (by linarith) (by linarith) (by rw [norm_zero, zero_add]; linarith) t ht htlt4).trans ?_
-    exact mul_le_mul' (transferConstant_le (by linarith) ht htle)
+    refine (show weightedGmcBallMoment P M γ (α k) (z k) δ t ≤ ENNReal.ofReal (Real.exp (γ ^ 2 * (2 * (Real.log 3 + 2 * Real.log (1 + R))) / 2 * |t ^ 2 - t|)) * ENNReal.ofReal ((1 + R) ^ 4) ^ |t| * weightedGmcBallMoment P M γ (α k) (0 : ℂ) δ t by
+        set T : ℝ≥0∞ := ENNReal.ofReal _ * ENNReal.ofReal _ ^ |t| with hT
+        have hmono : ∀ᵐ ω ∂P, Monotone fun N  => (∫⁻ x in Metric.ball (z k) δ,
+            (insertionTruncWeight γ (α k) N (x - (z k))) ∂M ω) ^ t := by
+          refine Eventually.of_forall fun ω m n hmn => ENNReal.rpow_le_rpow ?_ ht.le
+          apply lintegral_mono
+          intro x
+          simp only [coe_insertionTruncWeight]
+          exact insertionTruncWeightE_mono γ (α k) hmn
+        exact le_of_tendsto' (lintegral_tendsto_of_tendsto_of_monotone (fun N =>
+                (gmc_setLIntegral_aemeasurable hX hγ hγ2 hM (measurable_coe_nnreal_ennreal.comp ((measurable_insertionTruncWeight γ (α k) N).comp
+                    (measurable_id.sub_const (z k)))) Metric.isOpen_ball.measurableSet).pow_const t) hmono (Eventually.of_forall fun ω =>
+                                                                                      ((ENNReal.continuous_rpow_const ).tendsto _).comp
+                                                                                        (insertionTrunc_mass_tendsto γ (α k) (M ω) (z k) δ))) (by
+            intro N
+            refine (gmc_weighted_ball_moment_transfer hX hγ hγ2 (z k) hM δ hδ hδ8 R (measurable_insertionTruncWeight γ (α k) N) (insertionTruncWeight_le γ (α k) N) ht htlt4 (0 : ℂ) (by linarith) (by linarith) (by rw [norm_zero, zero_add]; linarith)).trans (mul_le_mul' le_rfl ?_)
+            apply lintegral_mono
+            intro ω
+            refine ENNReal.rpow_le_rpow ?_ ht.le
+            apply lintegral_mono
+            intro x
+            dsimp only
+            rw [coe_insertionTruncWeight]
+            exact insertionTruncWeightE_le_weight γ (α k) N)).trans ?_
+    exact mul_le_mul' (by
+        refine mul_le_mul' (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr
+          (mul_le_mul_of_nonneg_left (by
+            calc |t ^ 2 - t| ≤ t ^ 2 + t := (abs_sub _ _).trans_eq (by grind)
+              _ ≤ tm ^ 2 + tm := by gcongr) (by bound)))) ?_
+        rw [abs_of_pos ht]
+        refine ENNReal.rpow_le_rpow_of_exponent_le ?_ htle
+        rw [← ENNReal.ofReal_one]
+        exact ENNReal.ofReal_le_ofReal (one_le_pow₀ (by linarith)))
       (hK1b (α k) t (hαA k) ht htb (hti k))
   -- the bulk moment
   have hMB : gmcMassMoment P M (Metric.closedBall 0 Rr) t ≤ MBm := by
     have hm : AEMeasurable (fun ω => M ω (Metric.closedBall 0 Rr) ^ tm) P :=
       (gmc_set_mass_aemeasurable_of_isGMCOf P X hX γ hγ hγ2 M hM _
         Metric.isClosed_closedBall.measurableSet).pow_const tm
-    calc gmcMassMoment P M (Metric.closedBall 0 Rr) t
-        ≤ ∫⁻ ω, (1 + M ω (Metric.closedBall 0 Rr) ^ tm) ∂P :=
-          lintegral_mono fun ω => weightedGrid_ennreal_rpow_le_one_add_rpow _ ht htle
-      _ = MBm := by
-          rw [lintegral_add_left' aemeasurable_const, lintegral_const, measure_univ, mul_one]
-          rfl
+    exact (lintegral_mono fun ω => weightedGrid_ennreal_rpow_le_one_add_rpow _ ht htle).trans_eq (by
+            rw [lintegral_add_left' aemeasurable_const, lintegral_const, measure_univ, mul_one]
+            rfl)
   -- assemble
-  refine (coulombMass_moment_le_pieces P X hX γ hγ hγ2 M hM z α αinf hδ hδ1 hsep hRr1 hzRr t
-    ht).trans ?_
+  refine (coulombMass_moment_le_pieces hX hγ hγ2 hM hRr1 α αinf hδ hδ1 hsep hzRr ht).trans ?_
   have h2 : (2 : ℝ≥0∞) ^ t ≤ 2 ^ tm := ENNReal.rpow_le_rpow_of_exponent_le (by norm_num) htle
   have hN : (N : ℝ≥0∞) ^ t ≤ ((N : ℝ≥0∞) + 1) ^ tm :=
     hpow_le le_self_add le_add_self
   have hsumW : ∑ k, ENNReal.ofReal (((2 + 2 * ∑ j, ‖z j‖) / δ) ^
       (∑ j, |γ * α j| + |γ * αinf|)) ^ t * weightedGmcBallMoment P M γ (α k) (z k) δ t ≤
         N * (cRm ^ tm * (Tm * K1)) := by
-    calc _ ≤ ∑ _k : Fin N, cRm ^ tm * (Tm * K1) :=
-          Finset.sum_le_sum fun k _ => mul_le_mul' hcR (hW k)
-      _ = N * (cRm ^ tm * (Tm * K1)) := by simp
+    exact (Finset.sum_le_sum fun k _ => mul_le_mul' hcR (hW k)).trans_eq (by simp)
   exact mul_le_mul' h2 (add_le_add (mul_le_mul' h2 (add_le_add (mul_le_mul' hN hsumW)
     (mul_le_mul' hcB hMB))) (mul_le_mul' hcE (hK2b αinf t hαinfA ht htb htinf)))
 

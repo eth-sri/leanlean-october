@@ -1,93 +1,451 @@
-/-
-Copyright (c) 2026 Scott Armstrong and Amélie Loher. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
 module
 
-public import DOZZ.ShiftEquations.Residual.Joint
-public import DOZZ.Statements.Defs.DozzFormula
-public import DOZZ.Statements.Defs.IsUpsilon
-import DOZZ.ShiftEquations.Quotient.RemovablePeriodic
+public import Mathlib.Algebra.Group.Subgroup.Basic
+public import Mathlib.NumberTheory.Real.Irrational
+public import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
+public import DOZZ.Statements.FourPoint.GammaHalfMoment
+public import Mathlib.Analysis.Meromorphic.Basic
+public import Mathlib.Topology.DiscreteSubset
 import DOZZ.Complex.Basic
+import DOZZ.Brownian.Reflection.RtheorIdentification
+public import DOZZ.Statements.ShiftEquations.TwoPoleWindow
+import DOZZ.ShiftEquations.Strip.Representative
+import DOZZ.DOZZAlgebra.FormulaShiftB
+import DOZZ.DOZZAlgebra.FormulaShiftBinv
+public import DOZZ.ShiftEquations.Strip.CoulombBounds
+public import DOZZ.Statements.Hypergeom.PlanarDifferenceKernel
 import DOZZ.ShiftEquations.Shift.Reflection
+import DOZZ.Upsilon.ZeroStructure
+import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+public import DOZZ.Statements.Complex.ComplexPolydisc
 
-/-!
-# The quotient is constant on each slice
+public section
 
-For fixed `α₂, α₃` near `Q`, a joint representative `C` of `α₁ ↦ C(α₁, α₂, α₃)` with both shifts
-gives, through the removable-periodic quotient
-(`structureConstant_DOZZ_quotient_removable_periodic`), a factor `Ψ` with periods `γ` and `4/γ` and
-`Ψ D = C` off a discrete set. Since `γ²` is irrational the periods are dense, so `Ψ` is a constant
-`c`, and `C(t, α₂, α₃) = c D(t, α₂, α₃)` near every point of `(2η, Q)`.
--/
-
-@[expose] public section
-
-open MeasureTheory Filter Topology Set
+open Filter Set Topology Metric MeasureTheory
 
 namespace DOZZ.Proofs
 
-/-- The two periods `γ` and `4/γ` are incommensurable when `γ²` is irrational. -/
-theorem periods_irrational {γ : ℝ} (hγ : 0 < γ) (hγirr : Irrational (γ ^ 2)) :
-    ∀ q : ℚ, γ / (4 / γ) ≠ (q : ℝ) := by
-  intro q hq
-  apply hγirr
-  refine ⟨4 * q, ?_⟩
-  have h : γ / (4 / γ) = γ ^ 2 / 4 := by field_simp
-  rw [h] at hq
-  push_cast
+variable {a a' g b : ℝ} (ha : 0 < a) {b' : ℝ} {c : ℂ} (ha' : 0 < a') (hb : 0 < b) (hb' : 0 < b')
+  (hga : |g| < min a a')
+
+include ha ha' hga
+
+/-- The bounded walk for `g = i a - j a'` with `i, j` natural numbers. -/
+theorem boundedWalk_exists_of_nat (i j : ℕ) (hij : g = i * a - j * a') :
+    ∃ l : List ℝ, (∀ e ∈ l, e = a ∨ e = -a ∨ e = a' ∨ e = -a') ∧ l.sum = g ∧
+      ∀ k ≤ l.length, |(l.take k).sum| < a + a' := by
+  obtain ⟨h1, h2⟩ := abs_lt.1 hga
+  have hma : min a a' ≤ a := min_le_left _ _
+  have hma' : min a a' ≤ a' := min_le_right _ _
+  obtain ⟨l, hl, -, hsum, hk⟩ :=
+    (show ∀ (N i j : ℕ), i + j = N → ∀ s : ℝ, s + i * a - j * a' = g → g - a' < s → s ≤ g + a → ∃ l : List ℝ, (∀ e ∈ l, e = a ∨ e = -a ∨ e = a' ∨ e = -a') ∧ l.length = i + j ∧ s + l.sum = g ∧ ∀ k ≤ l.length, g - a' < s + (l.take k).sum ∧ s + (l.take k).sum ≤ g + a by
+      intro N
+      induction N with
+      | zero =>
+        simp_all
+      | succ N ih =>
+        intro i j hij s hs hlo hhi
+        by_cases hsg : s ≤ g
+        · obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := by
+            refine ⟨i - 1, ?_⟩
+            rcases Nat.eq_zero_or_pos i with rfl | hi
+            · exfalso
+              have hj : (0 : ℝ) < j := by exact_mod_cast (by omega : 0 < j)
+              push_cast at hs
+              nlinarith
+            grind
+          push_cast at hs
+          obtain ⟨l, hl, hlen, hsum, hk⟩ :=
+            ih i' j (by omega) (s + a) (by linarith) (by linarith) (by linarith)
+          refine ⟨a :: l, ?_, ?_, ?_, ?_⟩
+          · grind
+          · grind
+          · grind
+          · intro k hk'
+            rcases k with _ | k
+            · grind
+            grind
+        · obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := by
+            refine ⟨j - 1, ?_⟩
+            rcases Nat.eq_zero_or_pos j with rfl | hj
+            · exfalso
+              push_cast at hs
+              nlinarith
+            grind
+          push_cast at hs
+          obtain ⟨l, hl, hlen, hsum, hk⟩ :=
+            ih i j' (by omega) (s - a') (by linarith) (by linarith) (by linarith)
+          refine ⟨ -a'  :: l, ?_, ?_, ?_, ?_⟩
+          · grind
+          · grind
+          · grind
+          · intro k hk'
+            rcases k with _ | k
+            · grind
+            grind) _ i j rfl 0 (by linarith) (by linarith) (by linarith)
+  grind
+
+/-- The bounded walk for `g = m a + n a'` with `m ≥ 0 ≥ n` integers. -/
+theorem boundedWalk_exists_of_int {m n : ℤ} (hm : 0 ≤ m) (hn : n ≤ 0) (hmn : m * a + n * a' = g) :
+    ∃ l : List ℝ, (∀ e ∈ l, e = a ∨ e = -a ∨ e = a' ∨ e = -a') ∧ l.sum = g ∧
+      ∀ k ≤ l.length, |(l.take k).sum| < a + a' := by
+  obtain ⟨i, rfl⟩ := Int.eq_ofNat_of_zero_le hm
+  obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.2 hn)
+  obtain rfl : n = -j := by omega
+  refine boundedWalk_exists_of_nat ha ha' hga i j ?_
+  push_cast at hmn
   linarith
+
+/-- **Bounded walks.** A nonzero element `g` of the group generated by two positive reals, shorter
+than both, is a sum of steps `±a, ±a'` whose partial sums all stay shorter than `a + a'`. -/
+theorem exists_bounded_walk (hg : g ∈ AddSubgroup.closure  {a, a'} ) (hg0 : g ≠ 0) :
+    ∃ l : List ℝ, (∀ e ∈ l, e = a ∨ e = -a ∨ e = a' ∨ e = -a') ∧ l.sum = g ∧
+      ∀ k ≤ l.length, |(l.take k).sum| < a + a' := by
+  obtain ⟨m, n, hmn⟩ := AddSubgroup.mem_closure_pair.1 hg
+  rw [zsmul_eq_mul, zsmul_eq_mul] at hmn
+  rcases  show  1 ≤ m ∧ n ≤ -1  ∨  m ≤ -1 ∧ 1 ≤ n  by
+      obtain ⟨h1, h2⟩ := abs_lt.1 hga
+      have hma : min a a' ≤ a := min_le_left ..
+      have key (c : ℝ) (k : ℤ) : 0 < c →
+           k ≤ -1 ∧ k * c ≤ -c  ∨  k = 0 ∧ k * c = 0  ∨  1 ≤ k ∧ c ≤ k * c  := by
+        intro hc
+        rcases lt_trichotomy k 0 with hk | rfl | hk
+        · have : (k : ℝ) ≤ -1 := by exact_mod_cast (by omega : k ≤ -1)
+          exact Or.inl ⟨by omega, by nlinarith⟩
+        · simp
+        · have : (1 : ℝ) ≤ k := by exact_mod_cast (by omega : 1 ≤ k)
+          exact Or.inr (Or.inr ⟨by omega, by nlinarith⟩)
+      rcases key a m ha with ⟨hm, hxm⟩ | ⟨hm, hxm⟩ | ⟨hm, hxm⟩ <;>
+        rcases key a' n ha' with ⟨hn, hyn⟩ | ⟨hn, hyn⟩ | ⟨hn, hyn⟩
+      · grind
+      · grind
+      · grind
+      · grind
+      · grind
+      · grind
+      · grind
+      · grind
+      grind  with ⟨hm, hn⟩ | ⟨hm, hn⟩
+  · exact boundedWalk_exists_of_int ha ha' hga (by omega) (by omega) hmn
+  · obtain ⟨l, hl, hsum, hk⟩ := boundedWalk_exists_of_int (m := n) (n := m) ha' ha
+      (by rwa [min_comm]) (by omega) (by omega) (by linarith)
+    grind
+
+omit ha ha' hga
+
+/-- Near zero the positive part of the group generated by two incommensurable reals is
+infinite. -/
+theorem infinite_closure_pair_pos_lt {a a' ε : ℝ} (hirr : Irrational (a / a')) (hε : 0 < ε) :
+    {g  | g ∈ AddSubgroup.closure  {a, a'}  ∧ 0 < g ∧ g < ε}.Infinite := by
+  intro hfin
+  have hd  :=
+    dense_addSubgroupClosure_pair_iff.2 hirr
+  obtain ⟨x, hx, hx0, hxε⟩ := hd.exists_between hε
+  obtain ⟨m, hmT, hmin⟩ := Set.exists_min_image _ id hfin ⟨x, hx, hx0, hxε⟩
+  obtain ⟨y, hy, hy0, hym⟩ := hd.exists_between hmT.2.1
+  exact absurd (hmin y ⟨hy, hy0, hym.trans hmT.2.2⟩) (not_le.2 hym)
+
+/-- One shift law transports the discrepancy `C - c D` across a step. -/
+theorem shift_discrepancy_eq {C D : ℂ → ℂ} {K u B : ℂ} (hC : C (u + B) = K * C (u - B)) (hD : D (u + B) = K * D (u - B)) :
+    C (u + B) - c * D (u + B) = K * (C (u - B) - c * D (u - B)) := by
+  grind
+
+include hb hb'
+
+/-- **Propagation along a bounded walk.** If both shift laws hold with nonzero multipliers at every
+point of a horizontal segment through `x₀`, a nonzero discrepancy at `x₀` stays nonzero along a
+walk with steps `±2b, ±2b'` whose midpoints stay in the segment. -/
+theorem discrepancy_ne_zero_along_walk {C D K₁ K₂ : ℂ → ℂ} {ρ : ℝ} {x₀ : ℂ} (hgood : ∀ m , m.im = x₀.im → |m.re - x₀.re| ≤ ρ →
+      (C (m + b) = K₁ m * C (m - b) ∧ D (m + b) = K₁ m * D (m - b) ∧ K₁ m ≠ 0) ∧
+       C (m + b') = K₂ m * C (m - b') ∧ D (m + b') = K₂ m * D (m - b') ∧ K₂ m ≠ 0 ) (l : List ℝ) (hl : ∀ e ∈ l, e = 2 * b ∨ e = -(2 * b) ∨ e = 2 * b' ∨ e = -(2 * b')) (hbound : ∀ k ≤ l.length, |(l.take k).sum| + max b b' ≤ ρ) (h0 : C x₀ - c * D x₀ ≠ 0) :
+    C (x₀ + l.sum) - c * D (x₀ + l.sum) ≠ 0 := by
+  -- discrepancy at the `k`-th position
+  have := (show ∀ k, k ≤ l.length →
+      C (x₀ + (l.take k).sum) - c * D (x₀ + (l.take k).sum) ≠ 0 by
+      intro k
+      induction k with
+      | zero => intro _; simpa using h0
+      | succ k ih =>
+        intro hk
+        have hkl : k < l.length := hk
+        set s := (l.take k).sum with hs
+        set u : ℂ := x₀ + s with hu
+        have hbk := hbound k hkl.le
+        have hbmax  := le_max_left b b'
+        have him (t : ℝ) : (u + t).im = x₀.im := by simp [hu]
+        have hre (t : ℝ) : (u + (t : ℂ)).re - x₀.re = s + t := by simp [hu]; ring
+        rw [List.sum_take_succ l k hkl, Complex.ofReal_add, ← add_assoc, ← hu]
+        rcases hl _ (List.getElem_mem hkl) with he | he | he | he
+        · -- step `+2b`, midpoint `u + b`
+          have hm := (hgood _ (him b) (by
+            grind)).1
+          rw [he, show (2 * b : ℝ) = (b : ℂ) + b by push_cast; ring, ← add_assoc, shift_discrepancy_eq  hm.1 hm.2.1,
+            add_sub_cancel_right]
+          grind
+        · -- step `-2b`, midpoint `u - b`
+          have hm := (hgood _ (him (-b)) (by
+            grind)).1
+          have e := shift_discrepancy_eq (c := c) hm.1 hm.2.1
+          rw [show u + (-b : ℝ) + (b : ℂ) = u by simp] at e
+          rw [he, show u + ((-(2 * b) : ℝ) : ℂ) = u + ((-b : ℝ) : ℂ) - b by push_cast; ring]
+          grind
+        · -- step `+2b'`, midpoint `u + b'`
+          have hm := (hgood _ (him b') (by
+            grind)).2
+          rw [he, show (2 * b' : ℝ) = (b' : ℂ) + b' by push_cast; ring, ← add_assoc, shift_discrepancy_eq  hm.1 hm.2.1,
+            add_sub_cancel_right]
+          grind
+        · -- step `-2b'`, midpoint `u - b'`
+          have hm := (hgood _ (him (-b')) (by
+            grind)).2
+          have e := shift_discrepancy_eq (c := c) hm.1 hm.2.1
+          rw [show u + ((-b' : ℝ) : ℂ) + (b' : ℂ) = u by push_cast; ring] at e
+          rw [he, show u + ((-(2 * b') : ℝ) : ℂ) = u + ((-b' : ℝ) : ℂ) - b' by push_cast; ring]
+          grind) l.length le_rfl
+  grind
+
+/-- **No accumulation at the boundary.** If the discrepancy `C - c D` vanishes on a punctured
+neighborhood of every point of the strip, it vanishes on a full neighborhood of each boundary point,
+intersected with the strip. -/
+theorem eventually_nhds_boundary_discrepancy {C D K₁ K₂ : ℂ → ℂ} {h : ℝ} (hirr : Irrational (b / b')) (hgood : ∀ᶠ z in codiscrete ℂ,
+      (C (z + b) = K₁ z * C (z - b) ∧ D (z + b) = K₁ z * D (z - b) ∧ K₁ z ≠ 0) ∧
+       C (z + b') = K₂ z * C (z - b') ∧ D (z + b') = K₂ z * D (z - b') ∧ K₂ z ≠ 0 ) (hin : ∀ z ∈ horizontalStrip h, ∀ᶠ w in 𝓝[≠] z, C w = c * D w) {w₀ : ℂ} (hw₀ : |w₀.im| = h) :
+    ∀ᶠ x in 𝓝 w₀, x ∈ horizontalStrip h → C x = c * D x := by
+  set S : Set ℂ := {z | ¬ ((C (z + b) = K₁ z * C (z - b) ∧ D (z + b) = K₁ z * D (z - b) ∧
+      K₁ z ≠ 0) ∧ (C (z + b') = K₂ z * C (z - b') ∧ D (z + b') = K₂ z * D (z - b') ∧
+      K₂ z ≠ 0))} with hSdef
+  have hS : IsClosed S ∧ IsDiscrete S := by
+    refine compl_mem_codiscrete_iff.1 ?_
+    filter_upwards [hgood] with z hz
+    grind
+  set L : ℝ := 3 * (b + b') + 1 with hL
+  set R : ℝ := L + 2 with hR
+  have hF  :=
+    ((isCompact_closedBall w₀ R).inter_left hS.1).finite (hS.2.mono inter_subset_left)
+  -- the imaginary parts of the finitely many exceptional points near `w₀`
+  set I : Set ℝ := (fun z  => z.im) '' (S ∩ closedBall w₀ R) with hIdef
+  have hI : ∀ᶠ y in 𝓝 w₀.im, y = w₀.im ∨ y ∉ I := by
+    have hnot : w₀.im ∉ I \ {w₀.im} := fun h => h.2 rfl
+    filter_upwards [((hF.image _).sdiff).isClosed.isOpen_compl.mem_nhds hnot] with y hy
+    grind
+  obtain ⟨ε, hε, hεI⟩ := Metric.eventually_nhds_iff.1 hI
+  refine Metric.eventually_nhds_iff.2 ⟨min ε 1, by positivity, fun x hx hxS => ?_⟩
+  by_contra hne
+  have hxim  :=
+    lt_of_le_of_lt (by simpa [Complex.dist_eq] using
+      Complex.abs_im_le_norm (x - w₀)) hx
+  have hxre  :=
+    lt_of_le_of_lt (by simpa [Complex.dist_eq] using
+      Complex.abs_re_le_norm (x - w₀)) hx
+  have hxS' : _ < h := hxS
+  set ℓ : Set ℂ := {z | z.im = x.im ∧ |z.re - x.re| ≤ 1} with hℓdef
+  have hℓS : ℓ ⊆ horizontalStrip h := fun z hz => by
+    change _ < h
+    rwa [hz.1]
+  have hEfin : {z | z ∈ ℓ ∧ C z - c * D z ≠ 0}.Finite := by
+    by_contra hinf
+    obtain ⟨p, hpℓ, hp⟩ :=
+      Set.Infinite.exists_accPt_of_subset_isCompact hinf (by
+        refine (isCompact_closedBall x 1).of_isClosed_subset ?_ (by
+            intro z ⟨hzi, hzr⟩
+            rw [mem_closedBall, Complex.dist_eq]
+            exact ((Complex.norm_le_abs_re_add_abs_im _).trans_eq (by simp [hzi])).trans hzr)
+        exact (isClosed_eq Complex.continuous_im continuous_const).inter
+          (isClosed_le ((Complex.continuous_re.sub continuous_const).abs) continuous_const)) fun z hz => hz.1
+    rw [accPt_iff_frequently] at hp
+    obtain ⟨w, ⟨hwp, -, hw⟩, hw'⟩ := (hp.and_eventually (eventually_nhdsWithin_iff.1 (hin p (hℓS hpℓ)))).exists
+    apply hw <;> grind
+  -- every small element of the period group translates `x` into that finite set
+  apply (infinite_closure_pair_pos_lt (by rwa [mul_div_mul_left _ _ two_ne_zero])
+(show (0 : ℝ) < min (min (2 * b) (2 * b')) 1 by positivity))
+  refine Set.Finite.subset (hEfin.preimage (f := fun g : ℝ => x + (g : ℂ))
+    fun g₁ _ g₂ _ he => by simpa using he) ?_
+  intro g ⟨hgG, hg0, hgε⟩
+  obtain ⟨l, hl, hlsum, hlb⟩ :=
+    exists_bounded_walk (by positivity) (by positivity) (by grind [abs_of_pos]) hgG hg0.ne'
+  have hwalk := discrepancy_ne_zero_along_walk (ρ := L) hb hb'
+    (fun m hmim => (show ∀ m : ℂ, m.im = x.im → |m.re - x.re| ≤ L →
+      (C (m + b) = K₁ m * C (m - b) ∧ D (m + b) = K₁ m * D (m - b) ∧ K₁ m ≠ 0) ∧
+      (C (m + b') = K₂ m * C (m - b') ∧ D (m + b') = K₂ m * D (m - b') ∧ K₂ m ≠ 0) by
+      intro m hmim hmre
+      by_contra hm
+      apply ((hεI (show dist x.im w₀.im < ε by
+rw [Real.dist_eq]; grind)).resolve_left (by grind))
+      refine ⟨m, ⟨hm, ?_⟩, hmim⟩
+      rw [mem_closedBall, Complex.dist_eq]
+      have h1 : |(m - w₀).re| ≤ L + 1 := by
+        rw [Complex.sub_re]
+        calc |m.re - w₀.re| ≤ |m.re - x.re| + |x.re - w₀.re| := Eq.trans_le (by ring_nf) (abs_add_le _ _)
+          _ ≤ L + 1 := by grind
+      have h2 : |(m - w₀).im| ≤ 1 := by
+        grind [Complex.sub_im]
+      exact (Complex.norm_le_abs_re_add_abs_im _).trans (by linarith)) m hmim) l hl
+    (fun k hk => by
+      grind) (sub_ne_zero.mpr hne)
+  rw [hlsum] at hwalk
+  refine ⟨⟨by simp, ?_⟩, hwalk⟩
+  simp
+  rw [abs_of_pos hg0]
+  exact (lt_of_lt_of_le hgε (min_le_right ..)).le
+
+omit hb hb'
+
+/-- A common shift law with nonzero multiplier makes the quotient `C / D` periodic with period
+`2T`, off a codiscrete set. -/
+theorem eventually_div_add_two_mul_eq {C D K : ℂ → ℂ} {T : ℝ}
+    (hlaw : ∀ᶠ z in codiscrete ℂ,
+      C (z + T) = K z * C (z - T) ∧ D (z + T) = K z * D (z - T) ∧ K z ≠ 0)
+    (hD0 : ∀ᶠ z in codiscrete ℂ, D z ≠ 0) :
+    ∀ᶠ w in codiscrete ℂ, C (w + (2 * T : ℝ)) / D (w + (2 * T : ℝ)) = C w / D w := by
+  filter_upwards [eventually_codiscrete_comp_add hlaw T, hD0] with w hw hDw
+  obtain ⟨h1, h2, hK⟩ := hw
+  have e : w + ((2 * T : ℝ) : ℂ) = w + T + T := by push_cast; ring
+  grind
 
 /-- **The quotient is constant on a slice.** -/
 theorem slice_constant_of_joint {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
     (M : Ω → Measure ℂ) {γ μ η α₂ α₃ : ℝ} {U : ℂ → ℂ} (hγ : 0 < γ) (hγ2 : γ < 2)
     (hγirr : Irrational (γ ^ 2)) (hμ : 0 < μ) (hη : 0 < η ∧ Q γ - 2 * η > γ)
     (hα₂ : Q γ - η < α₂ ∧ α₂ < Q γ) (hα₃ : Q γ - η < α₃ ∧ α₃ < Q γ) (hU : IsUpsilon γ U)
-    (hjoint : ∃ h : ℝ, 0 < h ∧ ∃ C : ℂ → ℂ, MeromorphicOn C (horizontalStrip h) ∧
-      (∀ α : ℝ, 2 * η < α → α < Q γ → C (α : ℂ) = (structureConstant P M γ μ α α₂ α₃ : ℂ)) ∧
+    (hjoint : ∃ h , 0 < h ∧ ∃ C , MeromorphicOn C (horizontalStrip h) ∧
+      (∀ α , 2 * η < α → α < Q γ → C α = (structureConstant P M γ μ α α₂ α₃ : ℂ)) ∧
       (∀ᶠ z in codiscrete ℂ, C (z + γ / 2) =
-        -(1 / (Real.pi * μ)) * shiftCoeffA γ (γ / 2) z (α₂ : ℂ) (α₃ : ℂ) * C (z - γ / 2)) ∧
+        -(1 / (Real.pi * μ)) * shiftCoeffA γ (γ / 2) z α₂ α₃ * C (z - γ / 2)) ∧
       ∀ᶠ z in codiscrete ℂ, C (z + 2 / γ) =
-        -(1 / (Real.pi * dualMu γ μ)) * shiftCoeffA γ (2 / γ) z (α₂ : ℂ) (α₃ : ℂ) *
+        -(1 / (Real.pi * dualMu γ μ)) * shiftCoeffA γ (2 / γ) z α₂ α₃ *
           C (z - 2 / γ)) :
-    ∃ c : ℂ, ∀ x : ℝ, 2 * η < x → x < Q γ → ∀ᶠ t : ℝ in 𝓝[≠] x,
-      (structureConstant P M γ μ t α₂ α₃ : ℂ) = c * dozzFormula γ μ U t α₂ α₃ := by
+    ∃ c , ∀ x , 2 * η < x → x < Q γ → ∀ᶠ t  in 𝓝[≠] x,
+       structureConstant P M γ μ t α₂ α₃  = c * dozzFormula γ μ U t α₂ α₃ := by
   obtain ⟨h, hh, C, hCm, hCv, hfirst, hdual⟩ := hjoint
-  obtain ⟨Ψ, hΨd, hΨD, hΨper⟩ := structureConstant_DOZZ_quotient_removable_periodic γ μ η U
-    α₂ α₃ h hh hγ hγ2 hγirr hμ hη hα₂ hα₃ hU C hCm hfirst hdual
-  have hSo : IsOpen (horizontalStrip h) := isOpen_horizontalStrip h
-  have hΨm : MeromorphicOn Ψ (horizontalStrip h) := fun z hz =>
-    (hΨd.analyticAt (hSo.mem_nhds hz)).meromorphicAt
-  have hp₁ : ∀ z ∈ horizontalStrip h, (fun w => Ψ (w + ((γ : ℝ) : ℂ))) =ᶠ[𝓝[≠] z] Ψ :=
-    fun z hz => eventually_nhdsWithin_of_eventually_nhds
-      (eventually_of_mem (hSo.mem_nhds hz) fun w hw => (hΨper w hw).1)
-  have hp₂ : ∀ z ∈ horizontalStrip h, (fun w => Ψ (w + ((4 / γ : ℝ) : ℂ))) =ᶠ[𝓝[≠] z] Ψ :=
-    fun z hz => eventually_nhdsWithin_of_eventually_nhds
-      (eventually_of_mem (hSo.mem_nhds hz) fun w hw => by
-        have := (hΨper w hw).2
-        push_cast
-        exact this)
-  obtain ⟨c, hc, -⟩ := meromorphicOn_strip_constant_of_dense_periods h hh Ψ hΨm γ (4 / γ) hγ
-    (by positivity) (periods_irrational hγ hγirr) hp₁ hp₂
-  have hΨc : ∀ z ∈ horizontalStrip h, Ψ z = c := fun z hz =>
+  obtain ⟨Ψ, hΨd, hΨD, hΨper⟩ := (show ∃ Ψ , DifferentiableOn ℂ Ψ (horizontalStrip h) ∧ (∀ᶠ z in codiscrete ℂ, Ψ z * dozzFormula γ μ U z α₂ α₃ = C z) ∧ ∀ z ∈ horizontalStrip h, Ψ (z + γ) = Ψ z ∧ Ψ (z + 4 / γ) = Ψ z by
+      set b : ℝ := γ / 2 with hbdef
+      set b' : ℝ := 2 / γ with hb'def
+      have hγ0 : (γ : ℂ) ≠ 0 := by exact_mod_cast hγ.ne'
+      have hbc : ((b : ℝ) : ℂ) = (γ : ℂ) / 2 := by simp_all
+      have hb'c : ((b' : ℝ) : ℂ) = 2 / (γ : ℂ) := by simp_all
+      have hirr : Irrational (b / b') := by
+        rw [show b / b' = γ ^ 2 / (4 : ℕ) by grind]
+        exact hγirr.div_natCast (by norm_num)
+      have hγk  := four_div_sq_ne_int_of_irrational hγirr
+      have hD := (show MeromorphicOn (fun z => dozzFormula γ μ U z (α₂ : ℂ) (α₃ : ℂ)) univ by
+          intro z _
+          have hUa : ∀ w : _, AnalyticAt ℂ w z → AnalyticAt ℂ (fun x => U _) z :=
+            fun w => (hU.1.analyticAt _).comp
+          exact ((analyticAt_const.cpow (by fun_prop) (Complex.ofReal_mem_slitPlane.2 (dozzFormula_base_pos hγ hγ2 hμ))).mul (((analyticAt_const.mul (hUa _ analyticAt_id)).mul analyticAt_const).mul analyticAt_const)).meromorphicAt.fun_div ((((hUa _ (by fun_prop)).mul (hUa _ (by fun_prop))).mul (hUa _ (by fun_prop))).mul
+                                                         (hUa _ (by fun_prop))).meromorphicAt).mono_set
+        (Set.subset_univ (horizontalStrip h))
+      have hD0 : ∀ᶠ z in codiscrete ℂ, dozzFormula γ μ U z (↑α₂) (↑α₃) ≠ 0 := by
+          have h₂ := (IsUpsilon.ne_zero_of_re hU (by simp; linarith)
+(by simpa using hα₂.2) : U (α₂ : ℂ) ≠ 0)
+          have h₃ := (IsUpsilon.ne_zero_of_re hU (by simp; linarith)
+(by simpa using hα₃.2) : U (α₃ : ℂ) ≠ 0)
+          have hd : deriv U 0 ≠ 0 := by
+            rw [IsUpsilon.deriv_zero hγ hγ2 hU]
+            exact IsUpsilon.ne_zero_of_re hU (by simp; positivity) ((by
+                                                            unfold Q
+                                                            simp_all))
+          have hhalf : (1 / 2 : ℂ) ≠ 0 := by norm_num
+          filter_upwards [ eventually_upsilon_affine_ne_zero (c := 1) (d := 0) one_ne_zero hγ hU ,  eventually_upsilon_affine_ne_zero (c := 1 / 2) (d := ((↑α₂) + (↑α₃) - 2 * Q γ) / 2) hhalf hγ hU ,  eventually_upsilon_affine_ne_zero (c := -(1 / 2)) (d := ((↑α₂) + (↑α₃)) / 2) (neg_ne_zero.mpr hhalf) hγ hU ,  eventually_upsilon_affine_ne_zero (c := 1 / 2) (d := ((↑α₃) - (↑α₂)) / 2) hhalf hγ hU ,  eventually_upsilon_affine_ne_zero (c := 1 / 2) (d := ((↑α₂) - (↑α₃)) / 2) hhalf hγ hU ] with z h0 h1 h2 h3 h4
+          have hp : ( (_ * (γ / 2) ^ (2 - γ ^ 2 / 2) : ℝ)  : ℂ) ^
+              ((2 * Q γ - (z + (↑α₂) + (↑α₃))) / γ) ≠ 0 :=
+            Complex.cpow_ne_zero_iff.mpr (Or.inl (by exact_mod_cast (dozzFormula_base_pos hγ hγ2 hμ).ne'))
+          unfold dozzFormula
+          grind
+      -- nonzero multipliers
+      have hπμ : (-(1 / (Real.pi * μ)) : ℂ) ≠ 0 := by
+        have : ((Real.pi : ℂ) * μ) ≠ 0 := mul_ne_zero (by simp)
+          (by exact_mod_cast hμ.ne')
+        grind
+      have hdual0 : (-(1 / (Real.pi * dualMu γ μ)) : ℂ) ≠ 0 := by
+        have hl : lFun ((4 / γ ^ 2 : ℝ) : ℂ) ≠ 0 :=
+          lFun_ne_zero_of_forall_ne_int fun n hn => hγk n (by exact_mod_cast hn)
+        have hbase : ((dozzBase γ μ : ℝ) : ℂ) ^ ((4 / γ ^ 2 : ℝ) : ℂ) ≠ 0 :=
+          Complex.cpow_ne_zero_iff.mpr (Or.inl (by exact_mod_cast (dozzBase_pos hγ hγ2 hμ).ne'))
+        simp_all [dualMu]
+      have hgood : ∀ᶠ z in codiscrete ℂ,
+          (C (z + b) = (-(1 / (Real.pi * μ)) * shiftCoeffA γ (γ / 2) z α₂ α₃) *
+              C (z - b) ∧
+            dozzFormula γ μ U (z + b) α₂ α₃ =
+              (-(1 / (Real.pi * μ)) * shiftCoeffA γ (γ / 2) z α₂ α₃) *
+                dozzFormula γ μ U (z - b) α₂ α₃ ∧
+            (-(1 / (Real.pi * μ)) * shiftCoeffA γ (γ / 2) z α₂ α₃) ≠ 0) ∧
+          (C (z + b') = (-(1 / (Real.pi * dualMu γ μ)) *
+              shiftCoeffA γ (2 / γ) z α₂ α₃) * C (z - b') ∧
+            dozzFormula γ μ U (z + b') α₂ α₃ =
+              (-(1 / (Real.pi * dualMu γ μ)) * shiftCoeffA γ (2 / γ) z α₂ α₃) *
+                dozzFormula γ μ U (z - b') α₂ α₃ ∧
+            (-(1 / (Real.pi * dualMu γ μ)) * shiftCoeffA γ (2 / γ) z α₂ α₃) ≠ 0) := by
+        filter_upwards [hfirst, hdual, dozzFormula_shift_b hγ hγ2 hμ hU α₂ (α₃ : ℂ),
+          dozzFormula_shift_binv hγ hγ2 (fun k hk => hγk k (by assumption)) hμ hU (α₂ : ℂ) (α₃ : ℂ), (eventually_shiftCoeffA_ne_zero (γ := γ) (α₂ := (α₂ : ℂ)) (α₃ := (α₃ : ℂ)) (χ := (γ : ℂ) / 2) (div_ne_zero hγ0 two_ne_zero) (lFun_ne_zero_of_forall_ne_int fun n hn => by
+                                                               have hq : 0 < γ ^ 2 / 4 := by positivity
+                                                               have hq1 : γ ^ 2 / 4 < 1 := by nlinarith
+                                                               rw [show -((γ : ℂ) / 2) ^ 2 = ((-(γ ^ 2 / 4) : ℝ) : ℂ) by push_cast; ring] at hn
+                                                               have hn' : -(γ ^ 2 / 4) = (n : ℝ) := by exact_mod_cast hn
+                                                               rcases lt_trichotomy n 0 with hlt | heq | hgt
+                                                               · have : (n : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hlt
+                                                                 linarith
+                                                               · simp_all
+                                                               · have : (1 : ℝ) ≤ n := by exact_mod_cast hgt
+                                                                 linarith)), (eventually_shiftCoeffA_ne_zero (γ := γ) (α₂ := (α₂ : ℂ)) (α₃ := (α₃ : ℂ)) (χ := 2 / (γ : ℂ)) (div_ne_zero two_ne_zero hγ0) (lFun_ne_zero_of_forall_ne_int fun n hn => hγk (-n) (by
+                                                                    rw [show -(2 / (γ : ℂ)) ^ 2 = ((-(4 / γ ^ 2)) : ℝ) by push_cast; ring] at hn
+                                                                    have hn' : -(4 / γ ^ 2) = (n : ℝ) := by exact_mod_cast hn
+                                                                    grind)))]
+          with z h1 h2 h3 h4 h5 h6
+        grind
+      obtain ⟨c, hc⟩ := (show ∃ c , ∀ᶠ z in codiscrete ℂ, z ∈ horizontalStrip h → C z = c * (fun z => dozzFormula γ μ U z ↑α₂ ↑α₃) z by
+          obtain ⟨c, hc, -⟩ := meromorphicOn_strip_constant_of_dense_periods (f := fun z => C z / (fun z => dozzFormula γ μ U z ↑α₂ ↑α₃) z) h hh (hCm.div hD) (by positivity) (by positivity) (by
+              grind [hirr.ne_rat]) (fun z _ => eventually_nhdsNE_of_eventually_codiscrete (z := z) (eventually_div_add_two_mul_eq (hgood.mono fun _ h => h.1) hD0)) fun z _ => eventually_nhdsNE_of_eventually_codiscrete (z := z) (eventually_div_add_two_mul_eq (hgood.mono fun _ h => h.2) hD0)
+          have hin : ∀ z ∈ horizontalStrip h, ∀ᶠ w in 𝓝[≠] z, C w = c * (fun z => dozzFormula γ μ U z ↑α₂ ↑α₃) w := by
+            intro z hz
+            filter_upwards [hc z hz, eventually_nhdsNE_of_eventually_codiscrete (z := z) hD0] with w hw hDw
+            grind
+          -- Steps 2–3: the discrepancy set does not accumulate anywhere in the plane
+          refine ⟨c, eventually_codiscrete_iff_forall_eventually_nhdsNE.2 fun x => ?_⟩
+          rcases lt_trichotomy |x.im| h with hx | hx | hx
+          · filter_upwards [hin x hx] with w hw _ using hw
+          · exact nhdsWithin_le_nhds
+              (eventually_nhds_boundary_discrepancy  (by positivity) (by positivity) hirr hgood hin hx)
+          · filter_upwards [nhdsWithin_le_nhds ((isOpen_lt continuous_const (continuous_abs.comp Complex.continuous_im)).mem_nhds hx)] with w hw hwS
+            exact absurd hwS (not_lt.mpr hw.le))
+      classical
+      -- the factor: the constant on the strip, the quotient off it
+      refine ⟨fun z => if z ∈ horizontalStrip h then c
+        else C z / dozzFormula γ μ U z α₂ α₃, (differentiableOn_const c).congr fun z hz => ite_eq_left hz, ?_, ?_⟩
+      · filter_upwards [hc, hD0] with z hz hDz
+        grind
+      · intro z hz
+        have hz' : |z.im| < h := hz
+        have h1 : z + (γ : ℂ) ∈ horizontalStrip h := by
+          change |(z + (γ : ℂ)).im| < h
+          simpa using hz'
+        have h2 : z + 4 / (γ : ℂ) ∈ horizontalStrip h := by
+          change |(z + 4 / (γ : ℂ)).im| < h
+          simp_all
+        grind)
+  have hSo  := isOpen_horizontalStrip h
+  obtain ⟨c, hc, -⟩ := meromorphicOn_strip_constant_of_dense_periods   h hh (fun z hz =>
+                             (hΨd.analyticAt (hSo.mem_nhds hz)).meromorphicAt) hγ (by positivity) (show ∀ q : ℚ, γ / (4 / γ) ≠ q by
+      intro q hq
+      apply hγirr
+      refine ⟨4 * q, ?_⟩
+      rw [show γ / (4 / γ) = γ ^ 2 / 4 by field_simp] at hq
+      push_cast
+      linarith) (fun z hz => eventually_nhdsWithin_of_eventually_nhds
+                                                     (eventually_of_mem (hSo.mem_nhds hz) fun w hw => (hΨper w hw).1)) fun z hz => eventually_nhdsWithin_of_eventually_nhds
+                                                        (eventually_of_mem (hSo.mem_nhds hz) fun w hw => by
+                                                          simp_all)
+  have hΨc : ∀ z _, _ := fun z hz =>
     tendsto_nhds_unique
       ((hΨd.differentiableAt (hSo.mem_nhds hz)).continuousAt.tendsto.mono_left
         nhdsWithin_le_nhds)
       (tendsto_const_nhds.congr' (hc z hz).symm)
   refine ⟨c, fun x hx1 hx2 => ?_⟩
-  have hxS : (x : ℂ) ∈ horizontalStrip h := by
-    change |((x : ℝ) : ℂ).im| < h
-    simpa using hh
-  have hloc := (eventually_codiscrete_iff_forall_eventually_nhdsNE.mp hΨD) (x : ℂ)
   have hS : ∀ᶠ z in 𝓝[≠] (x : ℂ), z ∈ horizontalStrip h :=
-    nhdsWithin_le_nhds (hSo.mem_nhds hxS)
-  have hreal := (tendsto_ofReal_nhdsNE_slice x).eventually (hloc.and hS)
-  have hI : ∀ᶠ t : ℝ in 𝓝[≠] x, 2 * η < t ∧ t < Q γ :=
-    eventually_nhdsWithin_of_eventually_nhds (eventually_of_mem (Ioo_mem_nhds hx1 hx2)
-      fun t ht => ht)
-  filter_upwards [hreal, hI] with t ht hIt
-  rw [← hCv t hIt.1 hIt.2, ← ht.1, hΨc _ ht.2]
+    nhdsWithin_le_nhds (hSo.mem_nhds (by
+      change _ < h
+      simpa using hh))
+  filter_upwards [((tendsto_ofReal_nhdsNE x).eventually (((eventually_codiscrete_iff_forall_eventually_nhdsNE.mp hΨD) _).and hS)), (eventually_nhdsWithin_of_eventually_nhds (eventually_of_mem (Ioo_mem_nhds hx1 hx2)
+                           fun t ht => ht))] with t ht hIt
+  grind
 
 end DOZZ.Proofs
-
-end

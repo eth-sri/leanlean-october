@@ -1,385 +1,501 @@
-/-
-Copyright (c) 2026 Scott Armstrong and Amélie Loher. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
 module
 
-public import DOZZ.Hypergeom.ODE.ConnectionEulerSeries
+public import DOZZ.Hypergeom.ODE.PathLift
+public import DOZZ.Hypergeom.ConnectionDiagonalCoefficients
+public import DOZZ.Hypergeom.Planar.RieszConvolution
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import DOZZ.Statements.Hypergeom.PlanarDifferenceKernel
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import DOZZ.Hypergeom.ODE.LiftUniqueness
+public import DOZZ.Hypergeom.Planar.TaylorFiniteDifference
+public import DOZZ.Hypergeom.ODE.ConnectionAnalyticContinuation
+public import DOZZ.Hypergeom.ODE.PathContinuation
+import Mathlib.Analysis.Complex.RealDeriv
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
-/-! Real-variable substitution lemmas for Euler's hypergeometric integral. -/
+@[expose] public noncomputable section
 
-@[expose] public section
-
-open MeasureTheory Set
+open MeasureTheory Filter Set
+open scoped Topology
 
 namespace DOZZ.Proofs
 
-/-- The real Euler integrand for parameters `(a,b,c)` at a real argument `x`. -/
-noncomputable def realGaussEulerKernel (a b c x t : ℝ) : ℝ :=
-  t ^ (b - 1) * (1 - t) ^ (c - b - 1) * (1 - x * t) ^ (-a)
+/-- The four-direction discrete Laplacian of the first-order-subtracted difference kernel. -/
+def planarDifferenceDiscreteQuotient (k β : ℝ) (t : ℝ) (u : ℂ) : ℝ :=
+  (DOZZ.planarDifferenceKernel k β (1 + (t : ℂ)) u +
+    DOZZ.planarDifferenceKernel k β (1 - (t : ℂ)) u +
+    DOZZ.planarDifferenceKernel k β (1 + (t : ℂ) * Complex.I) u +
+    DOZZ.planarDifferenceKernel k β (1 - (t : ℝ) * Complex.I) u -
+    4 * DOZZ.planarDifferenceKernel k β 1 u) / t ^ 2
 
-/-- The integrand for the Euler-transformed parameters `(c-a,c-b,c)`. -/
-noncomputable def realGaussEulerTransformedKernel (a b c x u : ℝ) : ℝ :=
-  u ^ (c - b - 1) * (1 - u) ^ (b - 1) * (1 - x * u) ^ (-(c - a))
+variable {k : ℝ} {a : ℝ} {f : ℂ → ℂ} {b : ℝ} {g : ℂ → ℂ} {β : ℝ} {U : Set ℂ} (hU : IsOpen U)
+  {c : ℝ} (hf : AnalyticOnNhd ℂ f U) (hk : 0 < k) {t : ℝ} (hg : AnalyticOnNhd ℂ g U) (hβ : k < β)
+  (hβ₂ : β < 2) {z : ℂ} (hz : z ∈ U)
 
-/-- The decreasing Mobius map used to exchange the two beta endpoints. -/
-noncomputable def realGaussEulerMobius (x t : ℝ) : ℝ :=
-  (1 - t) / (1 - x * t)
+/-- The first-subtraction quotient coincides with the corrected Taylor quotient after the
+counterterm cancels under the four-direction Laplacian. -/
+theorem planarDifferenceDiscreteQuotient_eq_taylor (ht : t ≠ 0) (u : ℂ) :
+    planarDifferenceDiscreteQuotient k β t u = planarTaylorDiscreteQuotient k β t u := by
+  rw [show ∀ (u : ℂ), planarDifferenceDiscreteQuotient k β t u = ‖u‖ ^ (-β) * normPowerDiscreteLaplacian k t (u - 1) by
+      intro u
+      rw [planarDifferenceDiscreteQuotient, show DOZZ.planarDifferenceKernel .. +
+            DOZZ.planarDifferenceKernel .. +
+            DOZZ.planarDifferenceKernel .. +
+            DOZZ.planarDifferenceKernel .. -
+            4 * DOZZ.planarDifferenceKernel .. =
+          (‖u - (1 + (t : ℂ))‖ ^ k + ‖u - (1 - (t : ℂ))‖ ^ k +
+            ‖u - (1 + (t : ℂ) * Complex.I)‖ ^ k +
+            ‖u - (1 - (t : ℝ) * Complex.I)‖ ^ k - 4 * ‖u - 1‖ ^ k) /
+            ‖u‖ ^ β by
+          simp only [DOZZ.planarDifferenceKernel]
+          ring, show u - (1 + (t : ℂ)) =  u - 1  - (t : ℂ) by ring, show u - (1 - (t : ℂ)) =  u - 1  + (t : ℂ) by ring, show u - (1 + (t : ℂ) * Complex.I) =  u - 1  - (t : ℂ) * Complex.I by ring, show u - (1 - (t : ℝ) * Complex.I) =  u - 1  + (t : ℝ) * Complex.I by ring, Real.rpow_neg (norm_nonneg u)]
+      simp only [normPowerDiscreteLaplacian]
+      ring,
+    planarTaylorDiscreteQuotient_eq_kernel]
 
-private theorem realGaussEulerKernel_integrableOn_Icc_aux (a b c x : ℝ)
-    (hb : 0 < b) (hcb : 0 < c - b) (hx : x < 1) :
-    IntegrableOn (realGaussEulerKernel a b c x) (Icc 0 1) := by
-  have hweight := realEulerBetaWeight_integrable b (c - b) hb hcb
-  have hfactor : ContinuousOn (fun t : ℝ => (1 - x * t) ^ (-a)) (Icc 0 1) := by
-    apply ContinuousOn.rpow_const (by fun_prop)
-    intro t ht
-    left
-    have ht0 : 0 ≤ t := ht.1
-    have ht1 : t ≤ 1 := ht.2
-    by_cases hx0 : 0 ≤ x
-    · have hxt : x * t ≤ x := mul_le_of_le_one_right hx0 ht1
-      exact ne_of_gt (by nlinarith [hx, hxt])
-    · have hxneg : x < 0 := lt_of_not_ge hx0
-      have hxt : x * t ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hxneg.le ht0
-      exact ne_of_gt (by nlinarith [hxt])
-  have hweightIcc : IntegrableOn
-      (fun t : ℝ => t ^ (b - 1) * (1 - t) ^ (c - b - 1)) (Icc 0 1) := by
-    exact (integrableOn_Icc_iff_integrableOn_Ioc).2 hweight
-  have hprod := hweightIcc.mul_continuousOn hfactor isCompact_Icc
-  change IntegrableOn (fun t : ℝ =>
-    t ^ (b - 1) * (1 - t) ^ (c - b - 1) * (1 - x * t) ^ (-a)) (Icc 0 1)
-  exact hprod
+include hk hβ hβ₂
 
-/-- The real Euler kernel is integrable on the closed beta interval whenever its two beta
-parameters are positive and `x < 1`. -/
-theorem realGaussEulerKernel_integrableOn_Icc (a b c x : ℝ)
-    (hb : 0 < b) (hcb : 0 < c - b) (hx : x < 1) :
-    IntegrableOn (realGaussEulerKernel a b c x) (Icc 0 1) :=
-  realGaussEulerKernel_integrableOn_Icc_aux a b c x hb hcb hx
+/-- The coefficient of the first-subtracted parent, recovered from its dominated discrete
+Laplacian. -/
+theorem planarDifference_constant_from_discrete_laplacian (hβtail : k + 1 < β) :
+     ∫ u , DOZZ.planarDifferenceKernel k β 1 u  =
+      DOZZ.planarGaussConstant k β := by
+  let α  := 2 + k - β
+  let A  := ∫ u , DOZZ.planarDifferenceKernel k β 1 u
+  let l  := 𝓝[≠] (0 : ℝ)
+  let P (t : ℝ) := ((∫ u , DOZZ.planarDifferenceKernel k β (1 + t) u) +
+                     (∫ u , DOZZ.planarDifferenceKernel k β (1 - t) u) +
+                     (∫ u , DOZZ.planarDifferenceKernel k β (1 + t * Complex.I) u) +
+                     (∫ u : ℂ, DOZZ.planarDifferenceKernel k β (1 - t * Complex.I) u) -
+                     4 * A) / t ^ 2
+  have hscale (z : ℂ)  := planarDifferenceKernel_integral_scale_norm hk hβ hβ₂ z
+  have hParentLimit : Tendsto P l (𝓝 (α ^ 2 * A)) := by
+    simpa [mul_comm] using  (tendsto_const_nhds.mul (norm_rpow_discrete_laplacian_tendsto α 1 (by norm_num))).congr' (show P =ᶠ[l]
+      fun t => A * normPowerDiscreteLaplacian .. by
+        filter_upwards [] with t
+        grind [normPowerDiscreteLaplacian]).symm 
+  have hCoeff := tendsto_nhds_unique (by simpa only [MeasureTheory.integral_const_mul] using  (show Tendsto (fun t  => ∫ u : ℂ, planarDifferenceDiscreteQuotient k β t u) (𝓝[≠] (0 : ℝ)) (𝓝 (∫ u : ℂ, k ^ 2 * (‖u‖ ^ (-β) * ‖u - 1‖ ^ (k - 2)))) by
+                                             let bound (u : ℂ) := (2 * (2 * (k * (1 +  15 / 4  * ((1 - k / 2) *
+                                                           (1 / 4) ^ (k / 2 - 2)))) + 2 * (3 ^ k + 2 ^ k) * 2 ^ (2 - k))) * (‖u‖ ^ (-β) * ‖u - 1‖ ^ (k - 2))
+                                             have hRiesz := positive_riesz_convolution_integrable hk hβ hβ₂ 1 (by norm_num)
+                                             exact MeasureTheory.tendsto_integral_filter_of_dominated_convergence bound
+                                               (by
+                                                 filter_upwards [] with t
+                                                 exact (show Integrable _ volume by
+                                                     have hN : Integrable (fun u  => DOZZ.planarDifferenceKernel k β (1 + t) u + DOZZ.planarDifferenceKernel k β (1 - t) u + DOZZ.planarDifferenceKernel k β (1 + t * Complex.I) u + DOZZ.planarDifferenceKernel k β (1 - t * Complex.I) u - 4 * DOZZ.planarDifferenceKernel k β 1 u) volume := by
+                                                         have h₁ := integrable_planarDifferenceKernel hk hβ hβ₂ hβtail (1 + t)
+                                                         have h₂ := integrable_planarDifferenceKernel hk hβ hβ₂ hβtail (1 - t)
+                                                         have h₃ := integrable_planarDifferenceKernel hk hβ hβ₂ hβtail (1 + t * Complex.I)
+                                                         have h₄ := integrable_planarDifferenceKernel hk hβ hβ₂ hβtail (1 - t * Complex.I)
+                                                         have h₀ := integrable_planarDifferenceKernel hk hβ hβ₂ hβtail 1
+                                                         fun_prop
+                                                     change Integrable fun u : ℂ =>
+                                                      (_ -
+                                                        4 * _) / t ^ 2
+                                                     fun_prop).aestronglyMeasurable) (by
+                                                 filter_upwards [self_mem_nhdsWithin] with t ht
+                                                 filter_upwards [Measure.ae_ne volume (1 : ℂ)] with u hu
+                                                 grind [planarDifferenceDiscreteQuotient_eq_taylor, planarTaylorDiscreteQuotient_norm_le]) (by fun_prop) (by
+                                                 filter_upwards [Measure.ae_ne volume (1 : ℂ)] with u hu
+                                                 exact (planarTaylorDiscreteQuotient_tendsto hu k β).congr' (show (fun t  => planarDifferenceDiscreteQuotient k β t u) =ᶠ[𝓝[≠] (0 : ℝ)]
+                                                     fun t => planarTaylorDiscreteQuotient k β t u by
+                                                     filter_upwards [ by
+                                                         filter_upwards [self_mem_nhdsWithin] with t ht
+                                                         assumption ] with t ht
+                                                     exact planarDifferenceDiscreteQuotient_eq_taylor ht u).symm)).congr' (by
+                                                                                    filter_upwards [] with t
+                                                                                    have h₁ := integrable_planarDifferenceKernel hk hβ hβ₂ hβtail (1 + t)
+                                                                                    have h₂ := integrable_planarDifferenceKernel hk hβ hβ₂ hβtail (1 - t)
+                                                                                    have h₃ := integrable_planarDifferenceKernel hk hβ hβ₂ hβtail (1 + t * Complex.I)
+                                                                                    have h₄ := integrable_planarDifferenceKernel hk hβ hβ₂ hβtail (1 - t * Complex.I)
+                                                                                    have h₀ := integrable_planarDifferenceKernel hk hβ hβ₂ hβtail 1
+                                                                                    let f₁  := DOZZ.planarDifferenceKernel k β (1 + t)
+                                                                                    let f₂  := DOZZ.planarDifferenceKernel k β (1 - t)
+                                                                                    let f₃  := DOZZ.planarDifferenceKernel k β (1 + t * Complex.I)
+                                                                                    let f₄  := DOZZ.planarDifferenceKernel k β (1 - t * Complex.I)
+                                                                                    let f₀  := DOZZ.planarDifferenceKernel k β 1
+                                                                                    have hf₁ : Integrable f₁ volume := by assumption
+                                                                                    have hf₂ : Integrable f₂ volume := by assumption
+                                                                                    have hf₃ : Integrable f₃ volume := by assumption
+                                                                                    let N (u : ℂ) := f₁ u + f₂ u + f₃ u + f₄ u - 4 * f₀ u
+                                                                                    rw [show  planarDifferenceDiscreteQuotient k β t  =
+                                                                                        fun u => (t ^ 2)⁻¹ * N u by
+                                                                                        grind [planarDifferenceDiscreteQuotient], integral_const_mul, show  ∫ u , N u  =
+                                                                                        (∫ u , f₁ u) + (∫ u , f₂ u) + (∫ u , f₃ u) +
+                                                                                          (∫ u , f₄ u) - 4 *  ∫ u , f₀ u  by
+                                                                                        have h₁₂  := integral_add hf₁ hf₂
+                                                                                        have h₁₂₃ :  ∫ u ,  f₁ u + f₂ u  + f₃ u  =
+                                                                                             (∫ u , f₁ u) + (∫ u , f₂ u)  +  ∫ u , f₃ u  := by
+                                                                                          calc
+                                                                                            _ = (∫ u , f₁ u + f₂ u) +  ∫ u , f₃ u  := by
+                                                                                              apply integral_add <;> fun_prop
+                                                                                            _ = _ := by grind
+                                                                                        exact (Eq.trans (by rfl) (integral_sub
+                                                                (by fun_prop) (by fun_prop))).trans (by
+                                                                                                rw [show  ∫ u ,   f₁ u + f₂ u  + f₃ u  + f₄ u  =
+                                                                                        (∫ u , f₁ u) + (∫ u , f₂ u)  + (∫ u , f₃ u)  +
+                                                                                         ∫ u , f₄ u  by
+                                                                                                    calc
+                                                                                                      _ = (∫ u ,  f₁ u + f₂ u  + f₃ u) +  ∫ u , f₄ u  := by
+                                                                                                        apply integral_add <;> fun_prop
+                                                                                                      _ = _ := by grind, integral_const_mul])]
+                                                                                    ring) ) hParentLimit
+  have hRieszVal :
+       ∫ u : ℂ, ‖u‖ ^ (-β) * ‖u - 1‖ ^ (k - 2)  = (Real.pi *
+                                           (Real.Gamma (1 - β / 2) * Real.Gamma (k / 2) * Real.Gamma ((β - k) / 2) /
+                                             (Real.Gamma (β / 2) * Real.Gamma (1 - k / 2) *
+                                               Real.Gamma (1 + (k - β) / 2)))) := by
+    simpa using  positive_riesz_convolution_integral hk hβ hβ₂ 1 (by norm_num) 
+  have hαsq  := pow_ne_zero 2 (show 0 < α by linarith).ne'
+  have hconst := positive_riesz_coefficient_eq_planarGaussConstant hk hβ hβ₂
+  grind
 
-/-- The Mobius substitution used in Euler's transformation, including its Jacobian identity on
-the open interval. -/
-theorem realGaussEulerMobius_kernel_identity (a b c x t : ℝ)
-    (hx : 0 < x) (hx1 : x < 1) (ht : 0 < t) (ht1 : t < 1) :
-    realGaussEulerTransformedKernel a b c x (realGaussEulerMobius x t) *
-        (-(1 - x) / (1 - x * t) ^ 2) =
-      -((1 - x) ^ (-(c - a - b))) * realGaussEulerKernel a b c x t := by
-  let q : ℝ := 1 - x * t
-  let r : ℝ := 1 - x
-  have hq : 0 < q := by dsimp [q]; nlinarith
-  have hr : 0 < r := by dsimp [r]; linarith
-  have h1t : 0 < 1 - t := by linarith
-  have hrt : 0 < t * r := mul_pos ht hr
-  have hphi : realGaussEulerMobius x t = (1 - t) / q := by
-    simp [realGaussEulerMobius, q]
-  have h1phi : 1 - realGaussEulerMobius x t = t * r / q := by
-    rw [hphi]
-    field_simp [ne_of_gt hq]
-    ring
-  have hxphi : 1 - x * realGaussEulerMobius x t = r / q := by
-    rw [hphi]
-    field_simp [ne_of_gt hq]
-    ring
-  have hphiPow : realGaussEulerMobius x t ^ (c - b - 1) =
-      (1 - t) ^ (c - b - 1) * q ^ (-(c - b - 1)) := by
-    rw [hphi, Real.div_rpow (le_of_lt h1t) (le_of_lt hq), div_eq_mul_inv,
-      ← Real.rpow_neg hq.le (c - b - 1)]
-  have h1phiPow : (1 - realGaussEulerMobius x t) ^ (b - 1) =
-      t ^ (b - 1) * r ^ (b - 1) * q ^ (-(b - 1)) := by
-    rw [h1phi, Real.div_rpow (le_of_lt hrt) (le_of_lt hq), Real.mul_rpow ht.le hr.le,
-      div_eq_mul_inv, ← Real.rpow_neg hq.le (b - 1)]
-  have hxphiPow : (1 - x * realGaussEulerMobius x t) ^ (-(c - a)) =
-      r ^ (-(c - a)) * q ^ (c - a) := by
-    rw [hxphi, Real.div_rpow hr.le hq.le, div_eq_mul_inv,
-      Real.rpow_neg hr.le, Real.rpow_neg hq.le, inv_inv]
-  have hqneg2 : q ^ (-(2 : ℝ)) = (q ^ (2 : ℝ))⁻¹ :=
-    Real.rpow_neg hq.le (2 : ℝ)
-  have hqpow2 : q ^ (2 : ℝ) = q ^ 2 := Real.rpow_natCast q 2
-  have hqneg2' : q ^ (-(2 : ℝ)) = (q ^ 2)⁻¹ := by
-    rw [hqneg2, hqpow2]
-  have hderiv : (-(1 - x) / (1 - x * t) ^ 2) = -r * q ^ (-(2 : ℝ)) := by
-    rw [hqneg2']
-    dsimp [r, q]
-    field_simp
-  have hqpow : q ^ (-(c - b - 1)) * q ^ (-(b - 1)) * q ^ (c - a) *
-      q ^ (-(2 : ℝ)) = q ^ (-a) := by
-    calc
-      q ^ (-(c - b - 1)) * q ^ (-(b - 1)) * q ^ (c - a) * q ^ (-(2 : ℝ)) =
-          q ^ (-(c - b - 1) - (b - 1) + (c - a) - 2) := by
-            rw [← Real.rpow_add hq, ← Real.rpow_add hq, ← Real.rpow_add hq]
-            have hqexp : -(c - b - 1) + -(b - 1) + (c - a) + (-(2 : ℝ)) =
-                -(c - b - 1) - (b - 1) + (c - a) - 2 := by ring
-            rw [hqexp]
-      _ = q ^ (-a) := by
-        rw [show -(c - b - 1) - (b - 1) + (c - a) - 2 = -a by ring]
-  have hrpow : r ^ (b - 1) * r ^ (-(c - a)) * r = r ^ (-(c - a - b)) := by
-    calc
-      r ^ (b - 1) * r ^ (-(c - a)) * r = r ^ (b - 1 - (c - a) + 1) := by
-        calc
-          r ^ (b - 1) * r ^ (-(c - a)) * r =
-              r ^ (b - 1) * r ^ (-(c - a)) * r ^ (1 : ℝ) := by rw [Real.rpow_one]
-          _ = r ^ (b - 1 - (c - a)) * r ^ (1 : ℝ) := by
-            rw [← Real.rpow_add hr]
-            rw [show b - 1 + -(c - a) = b - 1 - (c - a) by ring]
-          _ = r ^ (b - 1 - (c - a) + 1) :=
-            (Real.rpow_add hr (b - 1 - (c - a)) 1).symm
-      _ = r ^ (-(c - a - b)) := by
-        rw [show b - 1 - (c - a) + 1 = -(c - a - b) by ring]
-  rw [realGaussEulerTransformedKernel, realGaussEulerKernel,
-    hphiPow, h1phiPow, hxphiPow, hderiv]
+omit hβ in
+/-- Proof of the difference-integral statement `DOZZ.planar_difference_integral`. -/
+theorem planar_difference_integral (hβ : k + 1 < β) :
+    ∀ z , Integrable (DOZZ.planarDifferenceKernel k β z) volume ∧
+      ( ∫ u : ℂ, DOZZ.planarDifferenceKernel k β z u  : ℂ) =
+        (‖z‖ ^ (2 + k - β) : ℝ) * DOZZ.planarGaussConstant k β := by
+  have hA := planarDifference_constant_from_discrete_laplacian hk (by linarith) hβ₂ hβ
+  intro z
+  refine ⟨integrable_planarDifferenceKernel hk (by linarith) hβ₂ hβ z, ?_⟩
+  rw [integral_complex_ofReal]
   calc
-    _ = -(r ^ (-(c - a - b))) *
-        (t ^ (b - 1) * (1 - t) ^ (c - b - 1) * q ^ (-a)) := by
-      rw [mul_assoc, mul_assoc]
-      rw [← hrpow, ← hqpow]
-      ring
-    _ = -((1 - x) ^ (-(c - a - b))) *
-        realGaussEulerKernel a b c x t := by
-      simp [realGaussEulerKernel, q, r]
+    _ = Complex.ofReal (‖z‖ ^ (2 + k - β)) *
+        Complex.ofReal (∫ u , DOZZ.planarDifferenceKernel k β 1 u) := (congrArg Complex.ofReal (planarDifferenceKernel_integral_scale_norm hk (by linarith) hβ₂ z)).trans (by simp)
+    _ = Complex.ofReal (‖z‖ ^ (2 + k - β)) * DOZZ.planarGaussConstant k β := by grind
 
-private theorem realGaussEulerMobius_mem_Icc (x t : ℝ)
-    (hx : 0 < x) (hx1 : x < 1) (ht : t ∈ Icc 0 1) :
-    realGaussEulerMobius x t ∈ Icc 0 1 := by
-  rcases ht with ⟨ht0, ht1⟩
-  have hden : 0 < 1 - x * t := by
-    have hxt : x * t ≤ x := mul_le_of_le_one_right hx.le ht1
-    linarith
-  have hnum : 0 ≤ 1 - t := by linarith
-  have hxtt : x * t ≤ t := mul_le_of_le_one_left ht0 hx1.le
-  constructor
-  · exact div_nonneg hnum hden.le
-  · rw [realGaussEulerMobius, div_le_one hden]
-    linarith
+/-- The coefficient of the corrected Taylor parent, recovered from its dominated discrete
+Laplacian. -/
+theorem planarTaylor_constant_from_discrete_laplacian (hβlin : β < k + 1) :
+     ∫ u , DOZZ.planarTaylorRemainder k β 1 u  =
+      DOZZ.planarGaussConstant k β := by
+  let α  := 2 + k - β
+  let A  := ∫ u , DOZZ.planarTaylorRemainder k β 1 u
+  let l  := 𝓝[≠] (0 : ℝ)
+  let P (t : ℝ) := ((∫ u , DOZZ.planarTaylorRemainder k β (1 + t) u) +
+                     (∫ u , DOZZ.planarTaylorRemainder k β (1 - t) u) +
+                     (∫ u , DOZZ.planarTaylorRemainder k β (1 + t * Complex.I) u) +
+                     (∫ u : ℂ, DOZZ.planarTaylorRemainder k β (1 - t * Complex.I) u) -
+                     4 * A) / t ^ 2
+  have hscale (z : ℂ)  := planarTaylorRemainder_integral_scale_norm hk hβ hβ₂ z
+  have hParentLimit : Tendsto P l (𝓝 (α ^ 2 * A)) := by
+    simpa [mul_comm] using  (tendsto_const_nhds.mul (norm_rpow_discrete_laplacian_tendsto α 1 (by norm_num))).congr' (show P =ᶠ[l]
+      fun t => A * normPowerDiscreteLaplacian .. by
+        filter_upwards [] with t
+        grind [normPowerDiscreteLaplacian]).symm 
+  have hCoeff := tendsto_nhds_unique (by simpa only [MeasureTheory.integral_const_mul] using  (show Tendsto (fun t  => ∫ u : ℂ, planarTaylorDiscreteQuotient k β t u) (𝓝[≠] (0 : ℝ)) (𝓝 (∫ u : ℂ, k ^ 2 * (‖u‖ ^ (-β) * ‖u - 1‖ ^ (k - 2)))) by
+                                             let bound (u : ℂ) := (2 * (2 * (k * (1 +  15 / 4  * ((1 - k / 2) *
+                                                           (1 / 4) ^ (k / 2 - 2)))) + 2 * (3 ^ k + 2 ^ k) * 2 ^ (2 - k))) * (‖u‖ ^ (-β) * ‖u - 1‖ ^ (k - 2))
+                                             have hRiesz := positive_riesz_convolution_integrable hk hβ hβ₂ 1 (by norm_num)
+                                             exact MeasureTheory.tendsto_integral_filter_of_dominated_convergence bound
+                                               (by
+                                                 filter_upwards [] with t
+                                                 exact (show Integrable _ volume by
+                                                     have hN : Integrable (fun u  => DOZZ.planarTaylorRemainder k β (1 + t) u + DOZZ.planarTaylorRemainder k β (1 - t) u + DOZZ.planarTaylorRemainder k β (1 + t * Complex.I) u + DOZZ.planarTaylorRemainder k β (1 - t * Complex.I) u - 4 * DOZZ.planarTaylorRemainder k β 1 u) volume := by
+                                                         have h₁ := integrable_planarTaylorRemainder hk hβ hβ₂ hβlin (1 + t)
+                                                         have h₂ := integrable_planarTaylorRemainder hk hβ hβ₂ hβlin (1 - t)
+                                                         have h₃ := integrable_planarTaylorRemainder hk hβ hβ₂ hβlin (1 + t * Complex.I)
+                                                         have h₄ := integrable_planarTaylorRemainder hk hβ hβ₂ hβlin (1 - t * Complex.I)
+                                                         have h₀ := integrable_planarTaylorRemainder hk hβ hβ₂ hβlin 1
+                                                         fun_prop
+                                                     change Integrable fun u : ℂ =>
+                                                      (_ -
+                                                        4 * _) / t ^ 2
+                                                     fun_prop).aestronglyMeasurable) (by
+                                                 filter_upwards [self_mem_nhdsWithin] with t ht
+                                                 filter_upwards [Measure.ae_ne volume (1 : ℂ)] with u hu
+                                                 apply planarTaylorDiscreteQuotient_norm_le <;> assumption) (by fun_prop) (by
+                                                 filter_upwards [Measure.ae_ne volume (1 : ℂ)] with u hu
+                                                 exact planarTaylorDiscreteQuotient_tendsto hu ..)).congr' (by
+                                                                                    filter_upwards [] with t
+                                                                                    have h₁ := integrable_planarTaylorRemainder hk hβ hβ₂ hβlin (1 + t)
+                                                                                    have h₂ := integrable_planarTaylorRemainder hk hβ hβ₂ hβlin (1 - t)
+                                                                                    have h₃ := integrable_planarTaylorRemainder hk hβ hβ₂ hβlin (1 + t * Complex.I)
+                                                                                    have h₄ := integrable_planarTaylorRemainder hk hβ hβ₂ hβlin (1 - t * Complex.I)
+                                                                                    have h₀ := integrable_planarTaylorRemainder hk hβ hβ₂ hβlin 1
+                                                                                    let N (u : ℂ) := DOZZ.planarTaylorRemainder k β (1 + t) u +
+                                                                                                       DOZZ.planarTaylorRemainder k β (1 - t) u +
+                                                                                                       DOZZ.planarTaylorRemainder k β (1 + t * Complex.I) u +
+                                                                                                       DOZZ.planarTaylorRemainder k β (1 - t * Complex.I) u -
+                                                                                                       4 * DOZZ.planarTaylorRemainder k β 1 u
+                                                                                    let f₁  := DOZZ.planarTaylorRemainder k β (1 + t)
+                                                                                    let f₂  := DOZZ.planarTaylorRemainder k β (1 - t)
+                                                                                    let f₃  := DOZZ.planarTaylorRemainder k β (1 + t * Complex.I)
+                                                                                    let f₄  := DOZZ.planarTaylorRemainder k β (1 - t * Complex.I)
+                                                                                    have hf₁ : Integrable f₁ volume := by assumption
+                                                                                    have hf₂ : Integrable f₂ volume := by assumption
+                                                                                    have h₁₂  :=
+                                                                                      integral_add hf₁ hf₂
+                                                                                    have h₁₂₃ :  ∫ u ,  f₁ u + f₂ u  + f₃ u  =
+                                                                                         (∫ u , f₁ u) + (∫ u , f₂ u)  +  ∫ u , f₃ u  := by
+                                                                                      calc
+                                                                                        _ = (∫ u , f₁ u + f₂ u) +  ∫ u , f₃ u  := by
+                                                                                          apply integral_add <;> fun_prop
+                                                                                        _ = _ := by grind
+                                                                                    rw [show  planarTaylorDiscreteQuotient k β t  =
+                                                                                        fun u => (t ^ 2)⁻¹ * N u by
+                                                                                        funext u
+                                                                                        exact div_eq_inv_mul .., integral_const_mul, show  ∫ u , N u  =
+                                                                                        (∫ u , DOZZ.planarTaylorRemainder ..) +
+                                                                                          (∫ u , DOZZ.planarTaylorRemainder ..) +
+                                                                                          (∫ u , DOZZ.planarTaylorRemainder ..) +
+                                                                                          (∫ u , DOZZ.planarTaylorRemainder ..) -
+                                                                                          4 *  ∫ u , DOZZ.planarTaylorRemainder ..  by
+                                                                                        exact (Eq.trans (by rfl) (integral_sub
+                                                                (by fun_prop) (by fun_prop))).trans (by
+                                                                                                rw [show  ∫ u ,   f₁ u + f₂ u  + f₃ u  + f₄ u  =
+                                                                                      (∫ u , f₁ u) + (∫ u , f₂ u)  + (∫ u , f₃ u)  +
+                                                                                       ∫ u , f₄ u  by
+                                                                                                    calc
+                                                                                                      _ = (∫ u ,  f₁ u + f₂ u  + f₃ u) +  ∫ u , f₄ u  := by
+                                                                                                        apply integral_add <;> fun_prop
+                                                                                                      _ = _ := by grind, integral_const_mul])]
+                                                                                    ring) ) hParentLimit
+  have hRieszVal :
+       ∫ u : ℂ, ‖u‖ ^ (-β) * ‖u - 1‖ ^ (k - 2)  = (Real.pi *
+                                           (Real.Gamma (1 - β / 2) * Real.Gamma (k / 2) * Real.Gamma ((β - k) / 2) /
+                                             (Real.Gamma (β / 2) * Real.Gamma (1 - k / 2) *
+                                               Real.Gamma (1 + (k - β) / 2)))) := by
+    simpa using  positive_riesz_convolution_integral hk hβ hβ₂ 1 (by norm_num) 
+  have hαsq  := pow_ne_zero 2 (show 0 < α by linarith).ne'
+  have hconst := positive_riesz_coefficient_eq_planarGaussConstant hk hβ hβ₂
+  grind
 
-private theorem realGaussEulerMobius_mem_Ioo (x t : ℝ)
-    (hx : 0 < x) (hx1 : x < 1) (ht : t ∈ Ioo 0 1) :
-    realGaussEulerMobius x t ∈ Ioo 0 1 := by
-  rcases ht with ⟨ht0, ht1⟩
-  have hden : 0 < 1 - x * t := by
-    have hxt : x * t ≤ x := mul_le_of_le_one_right hx.le ht1.le
-    linarith
-  have hnum : 0 < 1 - t := by linarith
-  have hxtt : x * t < t := by
+omit hk hβ hβ₂
+
+def gaussCramerWronskian (f g : ℂ → ℂ) (z : ℂ) : ℂ :=
+  f z * deriv g z - deriv f z * g z
+
+def gaussCramerNumerator₁ (T : ℂ → ℝ) (g : ℂ → ℂ) (z : ℂ) : ℂ :=
+  (T z : ℂ) * deriv g z -
+    wirtingerZ (fun w => (T w : ℂ)) z * g z
+
+def gaussCramerNumerator₂ (T : ℂ → ℝ) (f : ℂ → ℂ) (z : ℂ) : ℂ :=
+  f z * wirtingerZ (fun w => (T w : ℂ)) z - deriv f z * (T z : ℂ)
+
+def gaussCramerCoefficient₁ (T : ℂ → ℝ) (f g : ℂ → ℂ) (z : ℂ) : ℂ :=
+  gaussCramerNumerator₁ T g z * (gaussCramerWronskian f g z)⁻¹
+
+def gaussCramerCoefficient₂ (T : ℂ → ℝ) (f g : ℂ → ℂ) (z : ℂ) : ℂ :=
+  gaussCramerNumerator₂ T f z * (gaussCramerWronskian f g z)⁻¹
+
+/-- On the regular slit plane, the two Cramer coefficients of a real PDE solution have zero
+`∂z` derivative. The proof uses the scalar PDE as a first-order system for `(T, ∂z T)`;
+the numerator and the Wronskian then satisfy the same Abel equation. -/
+theorem realGaussCramerCoefficients_wirtingerZ_eq_zero {T : ℂ → ℝ} (hT : IsRealGaussSolution a b c T) (hf : AnalyticOnNhd ℂ f gaussCutPlane) (hg : AnalyticOnNhd ℂ g gaussCutPlane) (hODEf : ∀ z ∈ gaussCutPlane,
+      gaussHolomorphicOperator a b c f z = 0) (hODEg : ∀ z ∈ gaussCutPlane,
+      gaussHolomorphicOperator a b c g z = 0) (hW : ∀ z ∈ gaussCutPlane, gaussCramerWronskian f g z ≠ 0) :
+    ∀ z ∈ gaussCutPlane,
+      DifferentiableAt ℝ (gaussCramerCoefficient₁ T f g) z ∧
+        wirtingerZ (gaussCramerCoefficient₁ T f g) z = 0 ∧
+      DifferentiableAt ℝ (gaussCramerCoefficient₂ T f g) z ∧
+        wirtingerZ (gaussCramerCoefficient₂ T f g) z = 0 := by
+  intro z hz
+  have hzReg  := gaussCutPlane_subset_regularPlane hz
+  let den  := z * (1 - z)
+  have hden : den ≠ 0 := by
+    dsimp [den]
+    exact mul_ne_zero hzReg.1 (sub_ne_zero.mpr (Ne.symm hzReg.2))
+  have hTAtReal : ContDiffAt ℝ 2 T z :=
+    (hT.1 z hzReg).contDiffAt (gaussRegularPlane_isOpen.mem_nhds hzReg)
+  have hTAt : ContDiffAt ℝ 2 (fun w => (T w : ℂ)) z := by
+    change ContDiffAt ℝ 2 (fun w => Complex.ofRealCLM _) z
+    fun_prop
+  let t₀ (w : ℂ) := (T w : ℂ)
+  let t₁  := (wirtingerZ t₀)
+  let t₂  := (wirtingerZ t₁)
+  have ht₀ : DifferentiableAt ℝ t₀ z := hTAt.differentiableAt (by norm_num)
+  have ht₁ : DifferentiableAt ℝ t₁ z :=
+    differentiableAt_wirtingerZ_of_contDiffAt_two hTAt
+  have ht₀z : wirtingerZ .. = t₁ z := rfl
+  have hPDE := hT.2 z hzReg
+  let pz  := (z * (a + b + 1) - c) / den
+  let qz  := (a * b) / den
+  have hfAt  := (hf z hz).differentiableAt
+  have hgAt : DifferentiableAt ℂ g z := (hg z hz).differentiableAt
+  have hf₁At  := (hf.deriv z hz).differentiableAt
+  have hg₁At : DifferentiableAt ℂ (deriv g) z := (hg.deriv z hz).differentiableAt
+  have hODEf' : deriv (deriv f) z = pz * deriv f z + qz * f z := by
+    grind [gaussHolomorphicOperator]
+  have hODEg' : deriv (deriv g) z = pz * deriv g z + qz * g z := by
+    grind [gaussHolomorphicOperator]
+  let A  := gaussCramerNumerator₁ T g
+  let B  := gaussCramerNumerator₂ T f
+  let W  := gaussCramerWronskian f g
+  have hAAt : DifferentiableAt ℝ A z := (ht₀.mul (hg₁At.restrictScalars ℝ)).sub
+                                    (ht₁.mul (hgAt.restrictScalars ℝ))
+  have hBAt : DifferentiableAt ℝ B z := ((hfAt.restrictScalars ℝ).mul ht₁).sub
+                                    ((hf₁At.restrictScalars ℝ).mul ht₀)
+  have hWAt : DifferentiableAt ℂ W z := (hfAt.mul hg₁At).sub (hf₁At.mul hgAt)
+  have hA_z : wirtingerZ A z = pz * A z := by
+    have hA_sub := wirtingerZ_sub
+      (ht₀.mul (hg₁At.restrictScalars ℝ))
+      (ht₁.mul (hgAt.restrictScalars ℝ))
     calc
-      x * t < 1 * t := mul_lt_mul_of_pos_right hx1 ht0
-      _ = t := one_mul _
-  constructor
-  · exact div_pos hnum hden
-  · rw [realGaussEulerMobius, div_lt_one hden]
-    linarith
-
-/-- Euler's real integral transformation. The beta normalization is unchanged because its two
-parameters are exchanged; the kernel identity follows from the decreasing Mobius substitution. -/
-theorem realGaussEulerIntegral_eulerTransform (a b c x : ℝ)
-    (hb : 0 < b) (hcb : 0 < c - b)
-    (hx : 0 < x) (hx1 : x < 1) :
-    (Real.Gamma c / (Real.Gamma b * Real.Gamma (c - b))) *
-        realGaussEulerKernelIntegral a b c x =
-      (1 - x) ^ (c - a - b) *
-        ((Real.Gamma c / (Real.Gamma (c - b) * Real.Gamma b)) *
-          realGaussEulerKernelIntegral (c - a) (c - b) c x) := by
-  let φ : ℝ → ℝ := realGaussEulerMobius x
-  let g : ℝ → ℝ := realGaussEulerTransformedKernel a b c x
-  let d : ℝ → ℝ := fun t => -(1 - x) / (1 - x * t) ^ 2
-  have hden (t : ℝ) (ht : t ∈ Icc 0 1) : 1 - x * t ≠ 0 := by
-    have hmem := realGaussEulerMobius_mem_Icc x t hx hx1 ht
-    have hxt : x * t ≤ x := by
-      rcases ht with ⟨ht0, ht1⟩
-      exact mul_le_of_le_one_right hx.le ht1
-    exact ne_of_gt (by nlinarith [hx1, hxt])
-  have hφcont : ContinuousOn φ (Icc 0 1) := by
-    change ContinuousOn (fun t : ℝ => (1 - t) / (1 - x * t)) (Icc 0 1)
-    refine (continuousOn_const.sub continuousOn_id).div
-      (continuousOn_const.sub (continuousOn_const.mul continuousOn_id)) ?_
-    intro t ht
-    exact hden t ht
-  have hφderiv (t : ℝ) (ht : t ∈ Ioo 0 1) : HasDerivWithinAt φ (d t) (Ioi t) t := by
-    have hdenpos : 0 < 1 - x * t := by
-      have htIcc : t ∈ Icc 0 1 := ⟨ht.1.le, ht.2.le⟩
-      have := realGaussEulerMobius_mem_Icc x t hx hx1 htIcc
-      have hxt : x * t ≤ x := mul_le_of_le_one_right hx.le ht.2.le
-      nlinarith [hx1, hxt]
-    have hnum : HasDerivAt (fun u : ℝ => 1 - u) (-1) t := by
-      simpa using (hasDerivAt_id t).const_sub (1 : ℝ)
-    have hxt : HasDerivAt (fun u : ℝ => x * u) x t := by
-      simpa using (hasDerivAt_id t).const_mul x
-    have hden' : HasDerivAt (fun u : ℝ => 1 - x * u) (-x) t := by
-      change HasDerivAt ((fun _ : ℝ => (1 : ℝ)) - (fun u => x * u)) (-x) t
-      simpa only [zero_sub] using (hasDerivAt_const t (1 : ℝ)).sub hxt
-    have hquot := hnum.div hden' (ne_of_gt hdenpos)
-    have hquot' : HasDerivAt (fun u : ℝ => (1 - u) / (1 - x * u)) (d t) t := by
-      convert hquot using 1
-      dsimp [d]
-      field_simp
-      ring
-    exact hquot'.hasDerivWithinAt
-  have hgcont : ContinuousOn g (Ioo 0 1) := by
-    change ContinuousOn (fun u : ℝ =>
-      u ^ (c - b - 1) * (1 - u) ^ (b - 1) * (1 - x * u) ^ (-(c - a)))
-      (Ioo 0 1)
-    have hpow1 : ContinuousOn (fun u : ℝ => u ^ (c - b - 1)) (Ioo 0 1) := by
-      apply ContinuousOn.rpow_const continuousOn_id
-      intro u hu
-      exact Or.inl (ne_of_gt hu.1)
-    have hpow2 : ContinuousOn (fun u : ℝ => (1 - u) ^ (b - 1)) (Ioo 0 1) := by
-      apply ContinuousOn.rpow_const (continuousOn_const.sub continuousOn_id)
-      intro u hu
-      exact Or.inl (ne_of_gt (sub_pos.mpr hu.2))
-    have hpow3 : ContinuousOn (fun u : ℝ => (1 - x * u) ^ (-(c - a))) (Ioo 0 1) := by
-      apply ContinuousOn.rpow_const (continuousOn_const.sub (continuousOn_const.mul continuousOn_id))
-      intro u hu
-      have hxu : x * u ≤ x := mul_le_of_le_one_right hx.le hu.2.le
-      have hpos : 0 < 1 - x * u := by nlinarith [hx1, hxu]
-      exact Or.inl (ne_of_gt hpos)
-    exact (hpow1.mul hpow2).mul hpow3
-  have htransIcc : IntegrableOn g (Icc 0 1) := by
-    have hbc : 0 < c - (c - b) := by simpa only [show c - (c - b) = b by ring] using hb
-    have h := realGaussEulerKernel_integrableOn_Icc (c - a) (c - b) c x hcb hbc hx1
-    change IntegrableOn (realGaussEulerTransformedKernel a b c x) (Icc 0 1)
-    change IntegrableOn (realGaussEulerKernel (c - a) (c - b) c x) (Icc 0 1) at h
-    have hk : realGaussEulerKernel (c - a) (c - b) c x =
-        realGaussEulerTransformedKernel a b c x := by
-      funext u
-      simp only [realGaussEulerKernel, realGaussEulerTransformedKernel]
-      rw [show c - (c - b) - 1 = b - 1 by ring]
-    exact hk ▸ h
-  have htransImage : IntegrableOn g (φ '' Icc 0 1) :=
-    htransIcc.mono_set (by
-      rintro u ⟨t, ht, rfl⟩
-      exact realGaussEulerMobius_mem_Icc x t hx hx1 ht)
-  have htransImage' : IntegrableOn g (φ '' uIcc (0 : ℝ) 1) := by
-    simpa [uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] using htransImage
-  have hgcontImage : ContinuousOn g (φ '' Ioo 0 1) :=
-    hgcont.mono (by
-      rintro u ⟨t, ht, rfl⟩
-      exact realGaussEulerMobius_mem_Ioo x t hx hx1 ht)
-  have hgcontImage' : ContinuousOn g (φ '' Ioo (min (0 : ℝ) 1) (max 0 1)) := by
-    simpa using hgcontImage
-  have hkernelIcc := realGaussEulerKernel_integrableOn_Icc a b c x hb hcb hx1
-  have hkernelIoc : IntegrableOn (realGaussEulerKernel a b c x) (Ioc 0 1) :=
-    hkernelIcc.mono_set Ioc_subset_Icc_self
-  have hcompIoc : IntegrableOn (fun t => g (φ t) * d t) (Ioc 0 1) := by
-    have hEq : (fun t => g (φ t) * d t) =ᵐ[volume.restrict (Ioc 0 1)]
-        (fun t => -((1 - x) ^ (-(c - a - b))) * realGaussEulerKernel a b c x t) := by
-      rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioc]
-      filter_upwards [volume.ae_ne (1 : ℝ)] with t ht1 hmem
-      exact realGaussEulerMobius_kernel_identity a b c x t hx hx1 hmem.1
-        (lt_of_le_of_ne hmem.2 ht1)
-    exact (hkernelIoc.const_mul (-((1 - x) ^ (-(c - a - b))))) |>.congr hEq.symm
-  have hcompIcc : IntegrableOn (fun t => g (φ t) * d t) (Icc 0 1) := by
-    exact (integrableOn_Icc_iff_integrableOn_Ioc).2 hcompIoc
-  have hcompIcc' : IntegrableOn (fun t => (g ∘ φ) t * d t) (uIcc (0 : ℝ) 1) := by
-    simpa [Function.comp_def, uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] using hcompIcc
-  have hφderiv' : ∀ t ∈ Ioo (min (0 : ℝ) 1) (max 0 1),
-      HasDerivWithinAt φ (d t) (Ioi t) t := by simpa using hφderiv
-  have hφcont' : ContinuousOn φ (uIcc (0 : ℝ) 1) := by
-    simpa [uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] using hφcont
-  have hsub := intervalIntegral.integral_comp_mul_deriv''' (f := φ) (f' := d) (g := g)
-    (a := (0 : ℝ)) (b := 1) hφcont' hφderiv' hgcontImage' htransImage' hcompIcc'
-  have hφ0 : φ 0 = 1 := by simp [φ, realGaussEulerMobius]
-  have hφ1 : φ 1 = 0 := by simp [φ, realGaussEulerMobius]
-  have hsub' :
-      (∫ t in (0 : ℝ)..1, g (φ t) * d t) =
-        -(∫ u in (0 : ℝ)..1, g u) := by
-    rw [hφ0, hφ1] at hsub
-    have hsymm : (∫ u in (1 : ℝ)..0, g u) = -(∫ u in (0 : ℝ)..1, g u) := by
-      rw [intervalIntegral.integral_symm]
-    exact hsub.trans hsymm
-  have hkernelEq :
-      (∫ t in (0 : ℝ)..1, g (φ t) * d t) =
-        -((1 - x) ^ (-(c - a - b))) * realGaussEulerKernelIntegral a b c x := by
-    rw [intervalIntegral.integral_of_le (by norm_num)]
-    have hEq : (fun t => g (φ t) * d t) =ᵐ[volume.restrict (Ioc 0 1)]
-        (fun t => -((1 - x) ^ (-(c - a - b))) * realGaussEulerKernel a b c x t) := by
-      rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioc]
-      filter_upwards [volume.ae_ne (1 : ℝ)] with t ht1 hmem
-      exact realGaussEulerMobius_kernel_identity a b c x t hx hx1 hmem.1
-        (lt_of_le_of_ne hmem.2 ht1)
-    rw [integral_congr_ae hEq]
-    rw [integral_const_mul]
-    rfl
-  have hkernelTrans :
-      (∫ u in (0 : ℝ)..1, g u) =
-        realGaussEulerKernelIntegral (c - a) (c - b) c x := by
-    rw [intervalIntegral.integral_of_le (by norm_num)]
-    simp [realGaussEulerKernelIntegral, g, realGaussEulerTransformedKernel]
-  have hraw :
-      realGaussEulerKernelIntegral (c - a) (c - b) c x =
-        (1 - x) ^ (-(c - a - b)) * realGaussEulerKernelIntegral a b c x := by
-    rw [← hkernelTrans]
+      _ =
+          wirtingerZ (fun w => t₀ w * deriv g w) z -
+            wirtingerZ (fun w => t₁ w * g w) z := by
+        assumption
+      _ = (t₀ z * deriv (deriv g) z + deriv g z * t₁ z) -
+            (t₁ z * deriv g z + g z * t₂ z) := by
+        rw [wirtingerZ_mul ht₀ (hg₁At.restrictScalars ℝ),
+          wirtingerZ_mul ht₁ (hgAt.restrictScalars ℝ), ht₀z,
+          wirtingerZ_eq_deriv_of_differentiableAt hg₁At,
+          wirtingerZ_eq_deriv_of_differentiableAt hgAt]
+      _ = _ := by
+        dsimp [A, gaussCramerNumerator₁, t₀, t₁]
+        grind
+  have hB_z : wirtingerZ B z = pz * B z := by
+    have hB_sub := wirtingerZ_sub
+      ((hfAt.restrictScalars ℝ).mul ht₁)
+      ((hf₁At.restrictScalars ℝ).mul ht₀)
     calc
-      (∫ u in (0 : ℝ)..1, g u) = -(∫ t in (0 : ℝ)..1, g (φ t) * d t) := by
-        rw [hsub']
-        ring
-      _ = (1 - x) ^ (-(c - a - b)) * realGaussEulerKernelIntegral a b c x := by
-        rw [hkernelEq]
-        ring
-  have hnorm : Real.Gamma c / (Real.Gamma b * Real.Gamma (c - b)) =
-      Real.Gamma c / (Real.Gamma (c - b) * Real.Gamma b) := by ring
-  have hpow : (1 - x) ^ (c - a - b) * (1 - x) ^ (-(c - a - b)) = 1 := by
-    rw [← Real.rpow_add (by linarith : 0 < 1 - x)]
-    simp
-  rw [hnorm, hraw]
-  calc
-    Real.Gamma c / (Real.Gamma (c - b) * Real.Gamma b) *
-        realGaussEulerKernelIntegral a b c x =
-      ((1 - x) ^ (c - a - b) * (1 - x) ^ (-(c - a - b))) *
-        (Real.Gamma c / (Real.Gamma (c - b) * Real.Gamma b) *
-          realGaussEulerKernelIntegral a b c x) := by rw [hpow]; simp
-    _ = (1 - x) ^ (c - a - b) *
-        (Real.Gamma c / (Real.Gamma (c - b) * Real.Gamma b) *
-          ((1 - x) ^ (-(c - a - b)) * realGaussEulerKernelIntegral a b c x)) := by ring
+      _ =
+          wirtingerZ (fun w => f w * t₁ w) z -
+            wirtingerZ (fun w => deriv f w * t₀ w) z := by
+        assumption
+      _ = (f z * t₂ z + t₁ z * deriv f z) -
+            (deriv f z * t₁ z + t₀ z * deriv (deriv f) z) := by
+        rw [wirtingerZ_mul (hfAt.restrictScalars ℝ) ht₁,
+          wirtingerZ_mul (hf₁At.restrictScalars ℝ) ht₀, ht₀z,
+          wirtingerZ_eq_deriv_of_differentiableAt hfAt,
+          wirtingerZ_eq_deriv_of_differentiableAt hf₁At]
+      _ = _ := by
+        dsimp [B, gaussCramerNumerator₂, t₀, t₁]
+        grind
+  have hWabel := gauss_pair_wronskian_abel a b hf hg hODEf hODEg z hz
+  have hWderiv : deriv W z = pz * W z := by
+    have habel : den * deriv W z +
+        (c - (a + b + 1) * z) * W z = 0 := by
+      assumption
+    grind
+  have hWne := hW z hz
+  have hInvAt : DifferentiableAt ℂ (fun w => (W w)⁻¹) z := hWAt.inv hWne
+  have hαAt : DifferentiableAt ℝ (gaussCramerCoefficient₁ T f g) z := by
+    change DifferentiableAt ℝ (fun w => A w * (W w)⁻¹) z
+    fun_prop
+  have hβAt : DifferentiableAt ℝ (gaussCramerCoefficient₂ T f g) z := by
+    change DifferentiableAt ℝ (fun w => B w * (W w)⁻¹) z
+    fun_prop
+  have hαz : wirtingerZ (gaussCramerCoefficient₁ T f g) z = 0 := by
+    change wirtingerZ (fun w => A w * (W w)⁻¹) z = 0
+    rw [wirtingerZ_mul hAAt (hInvAt.restrictScalars ℝ),
+      hA_z, wirtingerZ_inv_of_differentiableAt hWAt hWne, hWderiv]
+    grind
+  have hβz : wirtingerZ (gaussCramerCoefficient₂ T f g) z = 0 := by
+    change wirtingerZ (fun w => B w * (W w)⁻¹) z = 0
+    rw [wirtingerZ_mul hBAt (hInvAt.restrictScalars ℝ),
+      hB_z, wirtingerZ_inv_of_differentiableAt hWAt hWne, hWderiv]
+    grind
+  grind
 
-/-- Euler's transformation for the characterized Gauss family on the positive real interval. The
-real Euler integral represents both parameter triples, and the Mobius integral identity connects
-them. -/
-theorem realGaussEulerTransform_family
-    {H : ℂ → ℂ → ℂ → ℂ → ℂ} (hH : IsGaussHypergeometricFamily H)
-    (a b c x : ℝ) (ha : 0 < a) (hb : 0 < b) (hca : 0 < c - a)
-    (hcb : 0 < c - b) (hx : 0 < x) (hx1 : x < 1) :
-    H (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ) =
-      (1 - (x : ℂ)) ^ ((c : ℂ) - (a : ℂ) - (b : ℂ)) *
-        H (c - a : ℝ) (c - b : ℝ) (c : ℝ) (x : ℝ) := by
-  let N : ℝ := Real.Gamma c / (Real.Gamma b * Real.Gamma (c - b))
-  let N' : ℝ := Real.Gamma c / (Real.Gamma (c - b) * Real.Gamma b)
-  have hbc : 0 < c - (c - b) := by simpa only [show c - (c - b) = b by ring] using hb
-  have hOrig := realGaussEulerIntegral_eq_family hH a b c x ha hb hcb hx hx1
-  have hTrans := realGaussEulerIntegral_eq_family hH (c - a) (c - b) c x
-    hca hcb hbc hx hx1
-  have hcb' : c - (c - b) = b := by ring
-  have hTrans' : (N' : ℂ) *
-      (realGaussEulerKernelIntegral (c - a) (c - b) c x : ℂ) =
-        H (c - a : ℝ) (c - b : ℝ) (c : ℝ) (x : ℝ) := by
-    simpa [N', realGaussEulerKernelIntegral, hcb'] using hTrans
-  have hOrig' : (N : ℂ) * (realGaussEulerKernelIntegral a b c x : ℂ) =
-      H (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ) := by
-    simpa [N, realGaussEulerKernelIntegral] using hOrig
-  have hraw := realGaussEulerIntegral_eulerTransform a b c x hb hcb hx hx1
-  have hrawC := congrArg (fun y : ℝ => (y : ℂ)) hraw
-  rw [Complex.ofReal_mul, Complex.ofReal_mul] at hrawC
-  have hδcast : ((c - a - b : ℝ) : ℂ) = (c : ℂ) - (a : ℂ) - (b : ℂ) := by
-    push_cast
+include hf hg hz
+
+theorem wirtingerBar_deriv_term (k : ℂ) :
+    wirtingerBar (fun w => k * deriv f w * star (g w)) z =
+      k * deriv f z * star (deriv g z) := by
+  have hgAt  := (hg z hz).differentiableAt
+  have hp : DifferentiableAt ℂ (fun w => k * deriv f w) z :=
+    (differentiableAt_const k).mul (hf.deriv z hz).differentiableAt
+  have hgStar : DifferentiableAt ℝ (fun w => star (g w)) z :=
+    (Complex.differentiable_conj.differentiableAt ).comp z
+      (hgAt.restrictScalars ℝ)
+  rw [wirtingerBar_mul (hp.restrictScalars ℝ) hgStar, wirtingerBar_eq_zero_of_differentiableAt hp,
+    show wirtingerBar .. = star (deriv g z) by
+      unfold wirtingerBar
+      simp [wirtingerZ_eq_deriv_of_differentiableAt hgAt]]
+  ring
+
+theorem hermitianTensorZ_termDiffAt (k : ℂ) :
+    DifferentiableAt ℝ (fun w => k * deriv f w * star (g w)) z := (((differentiableAt_const k).mul
+                                                                (hf.deriv z hz).differentiableAt).restrictScalars ℝ).mul
+                                                              ((Complex.differentiable_conj.differentiableAt ).comp z
+                                                                ((hg z hz).differentiableAt.restrictScalars ℝ))
+
+include hU
+
+/-- The mixed conjugate Wirtinger derivative of a Hermitian tensor differentiates both
+holomorphic factors. -/
+theorem hermitianQuadraticTensor_mixed (A B C D : ℂ) :
+    wirtingerBar (fun w => wirtingerZ (hermitianQuadraticTensor f g A B C D) w) z =
+      A * deriv f z * star (deriv f z) + B * deriv f z * star (deriv g z) +
+        C * deriv g z * star (deriv f z) + D * deriv g z * star (deriv g z) := by
+  let t₁ (w : ℂ) := A * deriv f w * star (f w)
+  let t₂ (w : ℂ) := B * deriv f w * star (g w)
+  let t₃ (w : ℂ) := C * deriv g w * star (f w)
+  let t₄ (w : ℂ) := D * deriv g w * star (g w)
+  have hZdiff := differentiableAt_wirtingerZ_of_contDiffAt_two (hermitianQuadraticTensor_contDiffAt_two hg A B hz hf C D)
+  have hfirstNear :  wirtingerZ (hermitianQuadraticTensor f g A B C D)  =ᶠ[𝓝 z]
+      hermitianQuadraticTensorZ f g A B C D := by
+    filter_upwards [hU.mem_nhds hz] with w hw
+    apply hermitianQuadraticTensor_wirtingerZ <;> assumption
+  have hbar := wirtingerBar_congr_of_eventuallyEq hZdiff (hZdiff.congr_of_eventuallyEq hfirstNear.symm) hfirstNear
+  have hterm₁ := wirtingerBar_deriv_term hf hf hz A
+  have hterm₂ := wirtingerBar_deriv_term hf hg hz B
+  have hterm₃ := wirtingerBar_deriv_term hg hf hz C
+  have hterm₄ := wirtingerBar_deriv_term hg hg hz D
+  have hsum₁ : wirtingerBar (t₁ + t₂) z = _ :=
+    wirtingerBar_add (hermitianTensorZ_termDiffAt hf hf hz A)
+      (hermitianTensorZ_termDiffAt hf hg hz B)
+  have hsum₂ : wirtingerBar (t₃ + t₄) z = _ :=
+    wirtingerBar_add (hermitianTensorZ_termDiffAt hg hf hz C)
+      (hermitianTensorZ_termDiffAt hg hg hz D)
+  have hsum : wirtingerBar ( t₁ + t₂  + (t₃ + t₄)) z =
+      _ :=
+    wirtingerBar_add
+      ((hermitianTensorZ_termDiffAt hf hf hz A).add
+        (hermitianTensorZ_termDiffAt hf hg hz B))
+      ((hermitianTensorZ_termDiffAt hg hf hz C).add
+        (hermitianTensorZ_termDiffAt hg hg hz D))
+  have hfun : hermitianQuadraticTensorZ f g A B C D =  t₁ + t₂  + (t₃ + t₄) := by
+    funext w
+    simp [hermitianQuadraticTensorZ, t₁, t₂, t₃, t₄]
     ring
-  have hpowCast : ((1 - x) ^ (c - a - b) : ℝ) =
-      (1 - (x : ℂ)) ^ ((c : ℂ) - (a : ℂ) - (b : ℂ)) := by
-    rw [← hδcast, show (1 : ℂ) - (x : ℝ) = ((1 - x : ℝ) : ℂ) by push_cast; ring,
-      ← Complex.ofReal_cpow (by linarith : 0 ≤ 1 - x)]
-  have hrawC' : (N : ℂ) * (realGaussEulerKernelIntegral a b c x : ℂ) =
-      (1 - (x : ℂ)) ^ ((c : ℂ) - (a : ℂ) - (b : ℂ)) *
-        ((N' : ℂ) * (realGaussEulerKernelIntegral (c - a) (c - b) c x : ℂ)) := by
-    simpa only [N, N', Complex.ofReal_mul, hpowCast] using hrawC
-  calc
-    H (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ) =
-        (N : ℂ) * (realGaussEulerKernelIntegral a b c x : ℂ) := hOrig'.symm
-    _ = ((1 - x) ^ (c - a - b) : ℝ) *
-        ((N' : ℂ) * (realGaussEulerKernelIntegral (c - a) (c - b) c x : ℂ)) := by
-      rw [hpowCast]
-      exact hrawC'
-    _ = (1 - (x : ℂ)) ^ ((c : ℂ) - (a : ℂ) - (b : ℂ)) *
-        H (c - a : ℝ) (c - b : ℝ) (c : ℝ) (x : ℝ) := by
-          rw [hpowCast, hTrans']
+  grind
+
+/-- Equality of Hermitian tensors on an open set determines all four coefficients whenever the
+analytic basis has nonzero Wronskian. The value, both first Wirtinger derivatives, and the mixed
+jet recover the coefficient matrix. -/
+theorem hermitianTensor_coefficients_eq_of_eqOn (A B C D A' B' C' D' : ℂ) (hW : f z * deriv g z - deriv f z * g z ≠ 0) (hEq : ∀ w ∈ U,
+      hermitianQuadraticTensor f g A B C D w =
+        hermitianQuadraticTensor f g A' B' C' D' w) :
+    A = A' ∧ B = B' ∧ C = C' ∧ D = D' := by
+  have hQ₁At := hermitianQuadraticTensor_contDiffAt_two hg A B hz hf C D
+  have hQ₂At := hermitianQuadraticTensor_contDiffAt_two hg A' B' hz hf C' D'
+  have hnear :  hermitianQuadraticTensor f g A B C D  =ᶠ[𝓝 z]  hermitianQuadraticTensor f g A' B' C' D'  := by
+    filter_upwards [hU.mem_nhds hz] with w hw
+    grind
+  have hQ₁diff  := hQ₁At.differentiableAt (by norm_num)
+  have hQ₂diff  := hQ₂At.differentiableAt (by norm_num)
+  have hZeq := wirtingerZ_congr_of_eventuallyEq hQ₁diff hQ₂diff hnear
+  have hbareq := wirtingerBar_congr_of_eventuallyEq hQ₁diff hQ₂diff hnear
+  have hZeq' :
+      wirtingerZ (hermitianQuadraticTensor f g A B C D) z =
+        wirtingerZ (hermitianQuadraticTensor f g A' B' C' D') z := by
+    assumption
+  have h₁₀raw := hZeq'
+  rw [hermitianQuadraticTensor_wirtingerZ hg A B hz hf ..,
+    hermitianQuadraticTensor_wirtingerZ hg A' B' hz hf ..] at h₁₀raw
+  have hbareq' :
+      wirtingerBar (hermitianQuadraticTensor f g A B C D) z =
+        wirtingerBar (hermitianQuadraticTensor f g A' B' C' D') z := by
+    assumption
+  have h₀₁raw := hbareq'
+  rw [hermitianQuadraticTensor_wirtingerBar hg A B hz hf ..,
+    hermitianQuadraticTensor_wirtingerBar hg A' B' hz hf ..] at h₀₁raw
+  have h₁₁raw := wirtingerBar_congr_of_eventuallyEq (differentiableAt_wirtingerZ_of_contDiffAt_two hQ₁At) (differentiableAt_wirtingerZ_of_contDiffAt_two hQ₂At) (by
+       filter_upwards [hU.mem_nhds hz] with w hw
+       exact wirtingerZ_congr_of_eventuallyEq ((hermitianQuadraticTensor_contDiffAt_two hg A B hw hf C D).differentiableAt (by norm_num)) ((hermitianQuadraticTensor_contDiffAt_two hg A' B' hw hf C' D').differentiableAt (by norm_num)) (by
+           filter_upwards [hU.mem_nhds hw] with v hv
+           grind))
+  rw [hermitianQuadraticTensor_mixed hU hf hg hz ..,
+    hermitianQuadraticTensor_mixed hU hf hg hz ..] at h₁₁raw
+  have hcoeff := hermitianTensor_coefficients_eq_of_wirtinger_jet (C := C - C') (D := D - D') _ (A - A') (B - B') hW (Eq.trans (by dsimp [hermitianQuadraticTensor]; ring) (sub_eq_zero.mpr (hEq z hz))) (Eq.trans (by
+                                                                                                                                               simp [hermitianQuadraticTensorZ]
+                                                                                                                                               ring) (sub_eq_zero.mpr h₁₀raw)) (by grind) (by grind)
+  grind
 
 end DOZZ.Proofs

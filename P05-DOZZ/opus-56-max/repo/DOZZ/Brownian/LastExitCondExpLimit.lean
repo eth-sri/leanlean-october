@@ -1,2 +1,0 @@
-module
-public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic

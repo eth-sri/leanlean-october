@@ -1,368 +1,546 @@
-/-
-Copyright (c) 2026 Scott Armstrong and Amélie Loher. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
 module
 
+public import DOZZ.ShiftEquations.Strip.CoulombBounds
+public import DOZZ.ShiftEquations.Strip.Representative
+public import DOZZ.Statements.GMC.EquatorGFFGMCWeightedCutoffBound
+public import DOZZ.Statements.Complex.RealUpperTail
+public import DOZZ.Statements.Brownian.IsSourceLateralProjection
+public import DOZZ.Statements.Complex.ComplexPolydisc
+import DOZZ.Correlations.Symmetry.ReflectionMomentSwap
+import DOZZ.Brownian.Reflection.WitnessIndependence
+import DOZZ.ShiftEquations.Strip.SmallPower
+import DOZZ.Brownian.Coupling.RadialTiltDensity
+import DOZZ.Brownian.ReflectionRLimit
+import DOZZ.Brownian.Williams.Disintegration
+import DOZZ.ShiftEquations.Strip.OriginLimit
+import DOZZ.Statements.FourPoint.FourPointSExp
+import DOZZ.Statements.ShiftEquations.TwoPoleWindow
+import Mathlib.Probability.BrownianMotion.Basic
+public import DOZZ.Statements.Correlations.ComplexifyNCharges
+public import DOZZ.Statements.Hypergeom.PlanarDifferenceKernel
+import DOZZ.Statements.FourPoint.GammaHalfMoment
+import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
+public import DOZZ.Statements.GMC.GmcRootedMeasure
 public import DOZZ.ShiftEquations.DualR.DualL
-public import DOZZ.Statements.Defs.StructureConstant
-public import DOZZ.Statements.Defs.UnitVolumeStructureConstant
-public import DOZZ.Statements.Defs.IsEquatorGFF
-public import DOZZ.Statements.Defs.IsGMCOf
 import DOZZ.ShiftEquations.DualR.SegFactors
 import DOZZ.ShiftEquations.Residual.Calibration
-import DOZZ.ShiftEquations.Rbar.Continuation
 import DOZZ.ShiftEquations.Shift.Reflection
 import DOZZ.Correlations.Analytic.StructureConstantHolomorphic
+public import DOZZ.Brownian.Reflection.RtheorIdentification
+public import DOZZ.Correlations.Tails.WilliamsAuxiliaryLaw
+public import DOZZ.ShiftEquations.DualR.Segment
 
-/-!
-# The limits in the proof of the `2/γ` shift equation
+@[expose] public noncomputable section
 
-As `η → 0⁺` along the crossed second dual seed ([KRV, §10.5]):
-
-* `η C(a, b + η, c) → 2` when `a + b + c = 2Q` (the zero mode: `C = μ^{-s} Γ(s) C̄` with
-  `s = η/γ` and `C̄ = 2/γ` at total charge `2Q`);
-* `η R(γ/2 + η) → 2μπ R(γ)/(γ l(-γ²/4) l(γ²/4))`, from the first reflection shift
-  (`DOZZ.reflectionR_first_shift_meromorphic`): the pole of `R` at `γ/2` comes from the zero of
-  `l(2 - γη/2)`;
-* `L(γ/2 - θ, γ/2 + η, 2/γ + θ)/η → -(1/γ) l(2(ε - Q)/γ) l(1 + 4/γ²)/l(1 - 2θ/γ)`, since
-  `L` has the factor `1/l(-η/γ)`.
-
-Also: a function meromorphic at a real point whose real restriction is continuous there is analytic
-there.
--/
-
-@[expose] public section
-
-open MeasureTheory Filter Topology Set
+open MeasureTheory ProbabilityTheory Filter Topology Set
 
 namespace DOZZ.Proofs
 
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {γ : ℝ} {X : Ω → Distr}
+  {M : Ω → Measure ℂ} {μ : ℝ} (hγ : 0 < γ) (hγ2 : γ < 2) (hX : IsEquatorGFF P X) {a : ℝ}
+  (hM : IsGMCOf P X γ M) (ha₁ : γ / 2 < a) (ha₂ : a < Q γ)
+
+include hγ hγ2 ha₁ ha₂ in
+/-- The charges `(a, γ, a)` lie in the extended domain for `γ/2 < a < Q`. -/
+theorem extendedSeiberg3_diag_gamma : ExtendedSeiberg3 γ a γ a := by
+  have hQ : Q γ = 2 / γ + γ / 2 := rfl
+  have hγh : γ / 2 < 2 / γ := by
+    gcongr
+  grind [extendedSeiberg3_of_lt]
+
+/-- The charge triple `(z, γ, z)` of the `R̄` representation. -/
+def reflectionTriple (γ : ℝ) (z : ℂ) : Fin 3 → ℂ := ![z, (γ : ℂ), z]
+
+theorem differentiable_reflectionTriple : Differentiable ℂ (reflectionTriple γ) := by
+  rw [differentiable_pi]
+  intro i
+  fin_cases i
+  · exact differentiable_id
+  · exact differentiable_const _
+  · exact differentiable_id
+
+theorem reflectionTriple_ofReal (t : ℝ) :
+    reflectionTriple γ t = complexifyNCharges ![t, γ, t] := by
+  funext i
+  fin_cases i <;> simp [reflectionTriple, complexifyNCharges]
+
+include hγ hγ2 hX hM
+
+include ha₁ ha₂ in
+/-- **`R̄ = coefficient · C̄(a, γ, a)`** from the diagonal crossing, the holomorphic extension of
+`C̄`, and a residue-bridge limit with value `R`. -/
+theorem eq_rbarCoefficientReal_mul_of_bridge (hCross : ∀ ε a , γ / 2 < ε → ε < 2 / γ → a < Q γ → 2 * Q γ < a + a + ε - γ / 2 →
+      unitVolumeStructureConstant P M γ (a - γ / 2) ε a =
+        gammaHalfUnitCrossingMultiplier γ 1 a ε a *
+          unitVolumeStructureConstant P M γ a (ε + γ / 2) a) {V₃ : Set (Fin 3 → ℂ)} (hV₃ : IsOpen V₃) (hV₃mem : ∀ α , ExtendedSeiberg3 γ (α 0) (α 1) (α 2) →
+      complexifyNCharges α ∈ V₃) {f₃ : (Fin 3 → ℂ) → ℂ} (hf₃ : DifferentiableOn ℂ f₃ V₃) (hf₃eq : ∀ α , ExtendedSeiberg3 γ (α 0) (α 1) (α 2) →
+      f₃ (complexifyNCharges α) = (unitVolumeStructureConstant P M γ (α 0) (α 1) (α 2))) {R : ℝ} (hLim : Tendsto (fun ε  => ε * unitVolumeStructureConstant P M γ
+        (a - (a - γ / 2) + ε) (a - γ / 2) a) (𝓝[>] 0)
+      (𝓝 (bridgeMultiplicity (a - γ / 2) a * reflectionExponent γ a * R))) :
+    R = rbarCoefficientReal γ a * unitVolumeStructureConstant P M γ a γ a := by
+  have hγh : γ / 2 < 2 / γ := by
+    gcongr
+  have hlt : _ < min _ (2 * a - γ / 2) := lt_min hγh (by linarith)
+  have hES0 := extendedSeiberg3_diag_gamma hγ hγ2 ha₁ ha₂
+  have hval : (f₃ _).re = unitVolumeStructureConstant P M γ a γ a :=
+    (congrArg Complex.re (hf₃eq ![a, γ, a] hES0)).trans (Complex.ofReal_re _)
+  have hRight0 : Tendsto (fun ε  => unitVolumeStructureConstant P M γ a (ε + γ / 2) a)
+      (𝓝[>] (γ / 2)) (𝓝 (unitVolumeStructureConstant P M γ a γ a)) := by
+    rw [← hval]
+    refine (((Complex.continuous_re.tendsto _).comp ((hf₃.differentiableAt (hV₃.mem_nhds (hV₃mem _ hES0))).continuousAt.tendsto.comp
+                                                       ((show Continuous fun ε : ℝ => complexifyNCharges ![a, ε + γ / 2, a] by
+                                                       refine continuous_pi fun i => ?_
+                                                       fin_cases i
+                                                       · show Continuous fun _ : ℝ => ((a : ℝ) : ℂ)
+                                                         fun_prop
+                                                       · show Continuous fun ε : ℝ => ((ε + γ / 2 : ℝ) : ℂ)
+                                                         fun_prop
+                                                       · show Continuous fun _ : ℝ => ((a : ℝ) : ℂ)
+                                                         fun_prop).tendsto' _ _ (by simp)))).mono_left nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [Ioo_mem_nhdsGT hlt] with ε hε
+    have hεa  := lt_of_lt_of_le hε.2 (min_le_right _ _)
+    exact (congrArg Complex.re (hf₃eq _
+      (extendedSeiberg3_raise (a := a) hγ hε.1 (lt_of_lt_of_le hε.2 (by simp)) (by linarith) ha₂))).trans
+        (Complex.ofReal_re _)
+  have huniq := tendsto_nhds_unique ((show Tendsto (fun ε  => (ε - γ / 2) * unitVolumeStructureConstant P M γ
+      (a - γ / 2) ε a) _
+      _ by
+      refine (hLim.comp (by
+          have h := (by fun_prop : Continuous fun ε  => ε - γ / 2).tendsto (γ / 2)
+          rw [sub_self] at h
+          exact tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+            (h.mono_left nhdsWithin_le_nhds)
+            (eventually_nhdsWithin_of_forall fun _ => sub_pos.mpr))).congr fun ε => ?_
+      simp only [Function.comp_apply]
+      grind [unitVolumeStructureConstant_swap12]).congr' (by
+      filter_upwards [Ioo_mem_nhdsGT hlt] with ε hε
+      have hε₂ : ε < 2 / γ := lt_of_lt_of_le hε.2 (by simp)
+      have hεa : ε < 2 * a - γ / 2 := lt_of_lt_of_le hε.2 (by simp)
+      rw [show unitVolumeStructureConstant P M γ (a - γ / 2) ε a = crossingMultiplierReal γ ε a * unitVolumeStructureConstant P M γ a (ε + γ / 2) a by
+          have hε₁ := hε.1
+          have hQ : Q γ = 2 / γ + γ / 2 := rfl
+          have h2γ : 0 < 2 / γ := by positivity
+          set J : Set ℝ := Ioo (γ / 4 + ε / 2) (Q γ) with hJ
+          -- the domain of both holomorphic sides
+          set D : Set ℂ := reflectionStrip γ ∩ shiftTriple γ ε ⁻¹' V₃ ∩ raiseTriple γ ε ⁻¹' V₃ with hD
+          have hS : ∀ t ∈ J, f₃ (shiftTriple γ ε t) =
+               unitVolumeStructureConstant P M γ (t - γ / 2) ε t  := fun t ht => by
+            rw [shiftTriple_ofReal]
+            exact hf₃eq ![t - γ / 2, ε, t] (extendedSeiberg3_shift hγ hε₁ hε₂ ht.1 ht.2)
+          have hR : ∀ t ∈ J, f₃ (raiseTriple γ ε t) =
+              (unitVolumeStructureConstant P M γ t (ε + γ / 2) t : ℂ) := fun t ht => by
+            rw [raiseTriple_ofReal]
+            exact hf₃eq ![t, ε + γ / 2, t] (extendedSeiberg3_raise hγ hε₁ hε₂ ht.1 ht.2)
+          have hJD : ∀ t ∈ J, (t : ℂ) ∈ D := fun t ht => by
+            refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
+            · rw [Complex.ofReal_re]
+              grind
+            · rw [Complex.ofReal_re]
+              grind
+            · change shiftTriple γ ε (t : ℂ) ∈ V₃
+              rw [shiftTriple_ofReal]
+              exact hV₃mem ![t - γ / 2, ε, t] (extendedSeiberg3_shift hγ hε₁ hε₂ ht.1 ht.2)
+            · change raiseTriple γ ε (t : ℂ) ∈ V₃
+              rw [raiseTriple_ofReal]
+              exact hV₃mem ![t, ε + γ / 2, t] (extendedSeiberg3_raise hγ hε₁ hε₂ ht.1 ht.2)
+          -- the two holomorphic sides
+          set g₁ : ℂ → ℂ := fun z => f₃ (shiftTriple γ ε z) with hg₁
+          set g₂ : ℂ → ℂ := fun z => crossingMultiplierDiag γ ε z * f₃ (raiseTriple γ ε z) with hg₂
+          have hg₁d : DifferentiableOn ℂ g₁ D :=
+            hf₃.comp (differentiable_shiftTriple (γ := γ) (ε := ε)).differentiableOn fun _ hz => hz.1.2
+          have hg₂d : DifferentiableOn ℂ g₂ D :=
+            ((show DifferentiableOn ℂ (crossingMultiplierDiag γ ε) (reflectionStrip γ) by
+              intro z hz
+              apply DifferentiableAt.differentiableWithinAt
+              have hA : DifferentiableAt ℂ (fun w : ℂ => crossA γ ε w + 1) z := by
+                unfold crossA
+                fun_prop
+              have hApos : 0 < (crossA γ ε z + 1).re := by
+                rw [crossA_add_one_re]
+                have h1 : _ * (2 * (γ / 2) + ε - Q γ - γ) < γ / 4 * (2 * z.re + ε - Q γ - γ) :=
+                  mul_lt_mul_of_pos_left (by linarith [hz.1]) (by positivity)
+                have h2 : γ / 4 * (2 * (γ / 2) + ε - Q γ - γ) + 1 / 2 = γ / 4 * (ε - γ / 2) := by
+                  rw [Q]
+                  grind
+                nlinarith
+              have hGA  :=
+                (Complex.differentiableAt_Gamma _ (ne_neg_nat_of_re_pos hApos)).comp z hA
+              have hG1A : DifferentiableAt ℂ (fun w  => (Complex.Gamma (1 - crossA γ ε w))⁻¹) z := (Complex.differentiable_one_div_Gamma _).comp z (by
+                                                                                                 unfold crossA
+                                                                                                 fun_prop)
+              have hlC : DifferentiableAt ℂ (fun w  => (lFun (crossC γ w))⁻¹) z := by
+                simp_rw [lFun_inv]
+                exact ((Complex.differentiableAt_Gamma _ (ne_neg_nat_of_re_pos (by
+                    rw [one_sub_crossC_re]
+                    exact mul_pos (by positivity) (by linarith [hz.2])))).comp z (by
+                    unfold crossC
+                    fun_prop)).mul
+                  ((Complex.differentiable_one_div_Gamma _).comp z (by
+                    unfold crossC
+                    fun_prop))
+              unfold crossingMultiplierDiag
+              fun_prop).mono fun _ hz => hz.1.1).mul
+              (hf₃.comp (differentiable_raiseTriple (γ := γ) (ε := ε)).differentiableOn fun _ hz => hz.2)
+          -- they agree on the crossing region
+          set a₀ : ℝ := Q γ - (ε - γ / 2) / 4 with ha₀
+          have ha₀J : a₀ ∈ J := ⟨by rw [ha₀, hQ]; linarith, by rw [ha₀]; linarith⟩
+          set U := connectedComponentIn D (a₀ : ℂ) with hU
+          have hUo : IsOpen U := (((isOpen_reflectionStrip (γ := γ)).inter
+             (hV₃.preimage (differentiable_shiftTriple (γ := γ) (ε := ε)).continuous)).inter
+               (hV₃.preimage (differentiable_raiseTriple (γ := γ) (ε := ε)).continuous)).connectedComponentIn
+          have hUD : U ⊆ D := connectedComponentIn_subset D _
+          have ha₀U : (a₀ : ℂ) ∈ U := mem_connectedComponentIn (hJD a₀ ha₀J)
+          have hev : ∀ᶠ t : ℝ in 𝓝[≠] a₀, g₁ t = g₂ t :=
+            eventually_nhdsWithin_of_eventually_nhds
+              (eventually_of_mem (Ioo_mem_nhds (by linarith)
+                (by linarith)) fun t ht => (show ∀ t : ℝ, Q γ - (ε - γ / 2) / 2 < t → t < Q γ → g₁ t = g₂ (t : ℂ) by
+              intro t ht1 ht2
+              have htJ : t ∈ J := ⟨by rw [hQ] at ht1; linarith, ht2⟩
+              simp only [hg₁, hg₂]
+              rw [hS t htJ, hR t htJ, (fun a' h1 => hCross ε a' hε.1 hε₂ h1) t ht2 (by linarith), Complex.ofReal_mul,
+                show (gammaHalfUnitCrossingMultiplier γ (1) t ε t : ℂ) = crossingMultiplierDiag γ ε t by
+                  rw [crossingMultiplierDiag_ofReal hγ,
+                    gammaHalfUnitCrossingMultiplier_diag_real hγ one_pos hε₁ hε₂ (div_pos (by linarith) hγ)]
+                  rfl]) t ht.1 ht.2)
+          have htend : Tendsto (fun t : ℝ => (t : ℂ)) (𝓝[≠] a₀) (𝓝[≠] (a₀ : ℂ)) :=
+            tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+              (Complex.continuous_ofReal.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
+              (eventually_nhdsWithin_of_forall fun t ht => by
+                simpa [Complex.ofReal_inj] using ht)
+          have hJU  :=
+            (isPreconnected_Ioo.image _ Complex.continuous_ofReal.continuousOn).subset_connectedComponentIn
+              ⟨a₀, ha₀J, rfl⟩ (image_subset_iff.mpr hJD)
+          have haJ : a ∈ J := ⟨(by linarith), ha₂⟩
+          have h := ((hg₁d.mono hUD).analyticOnNhd hUo).eqOn_of_preconnected_of_frequently_eq
+                       ((hg₂d.mono hUD).analyticOnNhd hUo) isPreconnected_connectedComponentIn ha₀U
+                       (htend.frequently hev.frequently) (hJU ⟨a, haJ, rfl⟩)
+          simp only [hg₁, hg₂] at h
+          rw [hS a haJ, hR a haJ, crossingMultiplierDiag_ofReal hγ] at h
+          exact_mod_cast h]
+      ring)) ((show Tendsto (fun ε => (ε - γ / 2) * crossingMultiplierReal γ ε a) (𝓝[>] (γ / 2)) (𝓝 (2 * reflectionExponent γ a * rbarCoefficientReal γ a)) by
+      have hQ : Q γ = 2 / γ + γ / 2 := rfl
+      have hA₀q : γ / 2 * a - γ ^ 2 / 4 - 1 = -(γ / 2) * (Q γ - a) := by
+        grind
+      have hqpos : 0 < γ / 2 * (Q γ - a) := mul_pos (by positivity) (by linarith)
+      have hqlt : γ / 2 * (Q γ - a) < 1 := by
+        nlinarith
+      have hA₀lo : -1 < γ / 2 * a - γ ^ 2 / 4 - 1 := by linarith
+      have hA : Tendsto (fun ε : ℝ => γ ^ 2 / 4 * ((2 * a + ε - γ / 2 - 2 * Q γ) / γ)) (𝓝 (γ / 2))
+          (𝓝 (γ / 2 * a - γ ^ 2 / 4 - 1)) := by
+        rw [← crossA_real_at_half (a := a) _ hγ]
+        exact (by fun_prop : Continuous _).tendsto _
+      have hp1A : ∀ m : ℕ, 1 - (γ / 2 * a - γ ^ 2 / 4 - 1) ≠ _ :=
+        real_ne_neg_nat_of_frac (k := 1) (by linarith) (by linarith)
+      have hp0 : 0 < γ ^ 2 / 4 := by positivity
+      have hp1 : γ ^ 2 / 4 < 1 := by nlinarith
+      rw [← show -(4 * Real.pi / γ ^ 2) * Real.Gamma _ *
+          (Real.Gamma (1 - (γ / 2 * a - γ ^ 2 / 4 - 1)))⁻¹ * (4 / γ) *
+          ((lR (1 - γ / 2 * (Q γ - a)))⁻¹ * (lR (- γ ^ 2  / 4) * lR (γ ^ 2 / 4))⁻¹) =
+          2 * reflectionExponent γ a * rbarCoefficientReal γ a by
+          rw [Real.Gamma_add_one (show γ / 2 * a - γ ^ 2 / 4 - 1 < 0 by linarith).ne]
+          unfold reflectionExponent rbarCoefficientReal
+          grind [lR]]
+      refine Tendsto.congr (fun ε => ?_) ((((((tendsto_realGamma_comp (hA.add_const 1) (real_ne_neg_nat_of_frac (k := 0) (by linarith) (by linarith))).const_mul
+                                   _).mul
+                                     ((tendsto_realGamma_comp ((tendsto_const_nhds (x := (1 : ℝ))).sub hA) hp1A).inv₀
+                                       (Real.Gamma_ne_zero hp1A))).mono_left nhdsWithin_le_nhds).mul (show Tendsto (fun ε => (ε - γ / 2) * lR (γ / 4 * (ε - γ / 2))) (𝓝[>] (γ / 2)) (𝓝 (4 / γ)) by
+          have h1 : ∀ m : ℕ, (1 : ℝ) ≠ -m := fun m h => by
+            grind
+          have hB : Tendsto (fun ε  => γ / 4 * (ε - γ / 2)) (𝓝 (γ / 2)) (𝓝 0) := by
+            have h := (by fun_prop : Continuous fun ε  => γ / 4 * (ε - γ / 2)).tendsto (γ / 2)
+            grind
+          have h := ((tendsto_realGamma_comp (by simpa using hB.add_const 1) h1).div (tendsto_realGamma_comp (by simpa using (tendsto_const_nhds ).sub hB) h1) (by positivity)).const_mul (4 / γ)
+          rw [Real.Gamma_one, div_one, mul_one] at h
+          refine (h.mono_left nhdsWithin_le_nhds).congr' ?_
+          filter_upwards [self_mem_nhdsWithin] with ε hε
+          exact (sub_mul_lR_eq _ hγ hε).symm)).mul
+                              (((tendsto_const_nhds (x := (lR _)⁻¹)).mul
+                      (((tendsto_const_nhds (x := lR _)).mul
+                        ((continuousAt_lR hp0 hp1).tendsto.comp (by
+                        rw [show γ ^ 2 / 4 = γ * (γ / 2) / 2 by ring]
+                        exact (by fun_prop : Continuous fun ε : ℝ => γ * ε / 2).tendsto (γ / 2)))).inv₀ (mul_ne_zero (lR_ne_zero_of_mem_neg (by linarith) (by linarith))
+                                                                               (lR_ne_zero_of_mem_unit hp0 hp1)))).mono_left nhdsWithin_le_nhds))
+      simp only [Function.comp_apply]
+      unfold crossingMultiplierReal
+      ring).mul hRight0)
+  rw [show bridgeMultiplicity _ a = 2 by
+      have hne : a - γ / 2 ≠ a := fun h => by linarith
+      simp [bridgeMultiplicity, hne]] at huniq
+  grind [reflectionExponent]
+
+/-- **`DOZZ.reflectionBarR_holomorphic_representation` from its inputs.** The hypotheses are, at the
+given field and chaos, the unit-volume conjunct of `gammaHalf_crossing`, the conclusion of
+`unitVolumeStructureConstant_threeToTwo_residue_bridge`, and the conclusion of
+`unitVolumeStructureConstant_holomorphic_near_extended_domain`. -/
+theorem reflectionBarR_holomorphic_representation_of_deps (hCross : ∀ μ α' ε α , 0 < μ → γ / 2 < ε → ε < 2 / γ → α < Q γ → α' < Q γ →
+      2 * Q γ < α + α' + ε - γ / 2 →
+      unitVolumeStructureConstant P M γ (α' - γ / 2) ε α =
+        gammaHalfUnitCrossingMultiplier γ μ α' ε α *
+          unitVolumeStructureConstant P M γ α' (ε + γ / 2) α) (hBridge : ∀ α2 α3 , 0 < α2 ∧ α2 ≤ α3 ∧ γ / 2 < α3 ∧ α3 < Q γ →
+      ∃ B : ℝ → Ω → BrownianPath × BrownianPath, ∃ Z ,
+        IsSourceLateralProjection P X γ M Z ∧ IsReflectionData P γ α3 (B α3) Z ∧
+        Tendsto (fun ε  => ε * unitVolumeStructureConstant P M γ
+            (α3 - α2 + ε) α2 α3) (𝓝[>] 0)
+          (𝓝 (bridgeMultiplicity α2 α3 * reflectionExponent γ α3 *
+            reflectionBarR P γ α3 (B α3) Z))) (hHolo : ∃ V , IsOpen V ∧
+      (∀ α : Fin 3 → ℝ, ExtendedSeiberg3 γ (α 0) (α 1) (α 2) → complexifyNCharges α ∈ V) ∧
+      ∃ f , DifferentiableOn ℂ f V ∧
+        ∀ α , ExtendedSeiberg3 γ (α 0) (α 1) (α 2) →
+          f (complexifyNCharges α) =
+            (unitVolumeStructureConstant P M γ (α 0) (α 1) (α 2) : ℂ)) (I : Set ℝ) (hI : ∀ α ∈ I, γ / 2 < α ∧ α < Q γ) :
+    ∃ B : ℝ → Ω → BrownianPath ×
+        BrownianPath,
+      ∃ Z ,
+        IsSourceLateralProjection P X γ M Z ∧
+          (∀ α ∈ I,
+            IsReflectionData P γ α (B α) Z) ∧
+            ∃ V , IsOpen V ∧
+              (∀ α ∈ I, (α : ℂ) ∈ V) ∧
+              ∃ f , DifferentiableOn ℂ f V ∧
+                (∀ α ∈ I,
+                  f α =
+                    (unitVolumeStructureConstant P M γ α γ α : ℂ)) ∧
+                DifferentiableOn ℂ
+                  (fun z => rbarCoefficient γ z * f z) V ∧
+                (∀ α ∈ I,
+                  rbarCoefficient γ α * f α =
+                    (reflectionBarR P γ α (B α) Z)) := by
+  obtain ⟨V₃, hV₃, hV₃mem, f₃, hf₃, hf₃eq⟩ := hHolo
+  have hQ : Q γ = 2 / γ + γ / 2 := rfl
+  have hγh : γ / 2 < 2 / γ := by
+    gcongr
+  -- the witnesses: one bridge datum, extended to a family over all charges below `Q`
+  set a₀ : ℝ := (γ / 2 + Q γ) / 2 with ha₀
+  obtain ⟨B₀, Z, hSLP, hRD₀, -⟩ := hBridge _ a₀
+    ⟨by linarith, by linarith, by linarith,
+      by linarith⟩
+  obtain ⟨B, hB⟩ := (exists_reflectionData_family hSLP hRD₀.2.1)
+  have hf (α : ℝ) : _ < α → α < _ →
+f₃ (reflectionTriple γ α) = (unitVolumeStructureConstant P M γ α γ α) := fun h1 h2 => by
+     rw [reflectionTriple_ofReal]
+     exact hf₃eq _ (extendedSeiberg3_diag_gamma hγ hγ2 h1 h2)
+  have hR : ∀ α : ℝ, γ / 2 < α → α < Q γ →
+      reflectionBarR .. =
+        rbarCoefficientReal .. * unitVolumeStructureConstant .. := fun α h1 h2 => by
+    obtain ⟨B', Z', -, hRD', hLim⟩ := hBridge (α - γ / 2) α ⟨by linarith, by linarith, h1, h2⟩
+    rw [reflectionBarR_eq_of_isReflectionData hRD' (hB α h2)]
+    exact eq_rbarCoefficientReal_mul_of_bridge hγ hγ2 hX hM h1 h2 (fun ε a h1 h2 h3 => hCross 1 a ε a one_pos h1 h2 h3 h3) hV₃ hV₃mem hf₃ hf₃eq hLim
+  refine ⟨B, Z, hSLP, fun α hα => hB α (hI α hα).2,
+    reflectionStrip γ ∩ reflectionTriple γ ⁻¹' V₃,
+    (isOpen_reflectionStrip ).inter (hV₃.preimage (differentiable_reflectionTriple (γ := γ)).continuous),
+    fun α hα => ⟨⟨by grind [Complex.ofReal_re],
+      by grind [Complex.ofReal_re]⟩, by
+        change _ ∈ V₃
+        rw [reflectionTriple_ofReal]
+        exact hV₃mem _ (extendedSeiberg3_diag_gamma hγ hγ2 (hI α hα).1 (hI α hα).2)⟩,
+    fun z => f₃ (reflectionTriple γ z),
+    hf₃.comp (differentiable_reflectionTriple (γ := γ)).differentiableOn fun _ hz => hz.2,
+    fun α hα => hf α (hI α hα).1 (hI α hα).2,
+    ((show DifferentiableOn ℂ (rbarCoefficient γ) (reflectionStrip γ) by
+      intro z hz
+      apply DifferentiableAt.differentiableWithinAt
+      have hw : DifferentiableAt ℂ (fun u : ℂ => (γ : ℂ) / 2 * u - (γ : ℂ) ^ 2 / 4 - 1) z := by
+        fun_prop
+      have hwre : (γ / 2 * z - γ ^ 2 / 4 - 1).re = γ / 2 * z.re - γ ^ 2 / 4 - 1 := by
+        simp [pow_two]
+      have hw1 : -1 < γ / 2 * z.re - γ ^ 2 / 4 - 1 := by
+        have  := mul_lt_mul_of_pos_left hz.1 (by positivity)
+        nlinarith
+      have hw2 : γ / 2 * z.re - γ ^ 2 / 4 - 1 < 0 := by
+        have  := mul_lt_mul_of_pos_left hz.2 (by positivity)
+        have hγQ : γ / 2 * Q γ = 1 + γ ^ 2 / 4 := by
+          grind
+        linarith
+      have hnum : DifferentiableAt ℂ
+          (fun u  => lFun (γ / 2 * u - (γ : ℂ) ^ 2 / 4 - 1)) z := by
+        unfold lFun
+        simp_rw [div_eq_mul_inv]
+        exact ((Complex.differentiableAt_Gamma _ (ne_neg_nat_of_re_mem_neg (by linarith)
+          (by linarith))).comp z hw).mul
+          ((Complex.differentiable_one_div_Gamma _).comp z (by fun_prop))
+      have hden : DifferentiableAt ℂ (fun u  => (lFun (crossC γ u))⁻¹) z := by
+        simp_rw [lFun_inv]
+        exact ((Complex.differentiableAt_Gamma _ (ne_neg_nat_of_re_pos (by
+            rw [one_sub_crossC_re]
+            exact mul_pos (by positivity) (by linarith [hz.2])))).comp z (by
+            unfold crossC
+            fun_prop)).mul
+          ((Complex.differentiable_one_div_Gamma _).comp z (by
+            unfold crossC
+            fun_prop))
+      rw [show rbarCoefficient γ = fun u : ℂ => 2 * (Real.pi : ℂ) / γ *
+          lFun ((γ : ℂ) / 2 * u - (γ : ℂ) ^ 2 / 4 - 1) * (lFun (crossC γ u))⁻¹ *
+            (lFun (-((γ : ℂ) ^ 2) / 4) * lFun ((γ : ℂ) ^ 2 / 4))⁻¹ by
+          funext u
+          unfold rbarCoefficient crossC
+          ring_nf]
+      fun_prop).mono inter_subset_left).mul
+      (hf₃.comp (differentiable_reflectionTriple ).differentiableOn fun _ hz => hz.2),
+    fun α hα => ?_⟩
+  simp_all [rbarCoefficient_ofReal]
+
+omit hγ hγ2 hX hM in
 /-- **Meromorphic and continuous along the reals implies analytic.** -/
 theorem analyticAt_of_meromorphicAt_of_tendsto_ofReal {f : ℂ → ℂ} {x₀ : ℝ}
-    (hf : MeromorphicAt f (x₀ : ℂ))
-    (h : Tendsto (fun x : ℝ => f (x : ℂ)) (𝓝[≠] x₀) (𝓝 (f x₀))) : AnalyticAt ℂ f (x₀ : ℂ) := by
-  have hreal := tendsto_ofReal_nhdsNE_slice x₀
-  have hord : 0 ≤ meromorphicOrderAt f (x₀ : ℂ) := by
-    by_contra hneg
-    have hcob := (tendsto_cobounded_of_meromorphicOrderAt_neg (not_le.mp hneg)).comp hreal
-    exact not_tendsto_atTop_of_tendsto_nhds h.norm (tendsto_norm_atTop_iff_cobounded.mpr hcob)
-  obtain ⟨g, hg, hfg⟩ := hf.meromorphicOrderAt_nonneg_iff.mp hord
-  have hfg' : ∀ᶠ x : ℝ in 𝓝[≠] x₀, f x = g x := hreal.eventually hfg
-  have hglim : Tendsto (fun x : ℝ => g (x : ℂ)) (𝓝[≠] x₀) (𝓝 (g x₀)) :=
-    ((hg.continuousAt.tendsto.comp Complex.continuous_ofReal.continuousAt.tendsto).mono_left
-      nhdsWithin_le_nhds)
-  have heq : f x₀ = g x₀ := tendsto_nhds_unique (h.congr' hfg') hglim
-  exact hg.congr (eventuallyEq_nhds_of_eventuallyEq_nhdsNE hfg.symm heq.symm)
+    (hf : MeromorphicAt f x₀)
+    (h : Tendsto (fun x : ℝ => f x) (𝓝[≠] x₀) (𝓝 (f x₀))) : AnalyticAt ℂ f x₀ := by
+  have hreal := tendsto_ofReal_nhdsNE x₀
+  obtain ⟨g, hg, hfg⟩ := hf.meromorphicOrderAt_nonneg_iff.mp (by
+      by_contra hneg
+      exact not_tendsto_atTop_of_tendsto_nhds h.norm (tendsto_norm_atTop_iff_cobounded.mpr ((tendsto_cobounded_of_meromorphicOrderAt_neg (not_le.mp hneg)).comp hreal)))
+  have hfg'  := hreal.eventually hfg
+  exact hg.congr (eventuallyEq_nhds_of_eventuallyEq_nhdsNE hfg.symm (tendsto_nhds_unique (h.congr' hfg') ((hg.continuousAt.tendsto.comp Complex.continuous_ofReal.continuousAt.tendsto).mono_left
+                                                                                                            nhdsWithin_le_nhds)).symm)
 
 /-- **The zero-mode limit**: `η C(a, b + η, c) → 2` when `a + b + c = 2Q` and all charges are
 below `Q`. -/
-theorem tendsto_mul_structureConstant_chargeZero {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
-    (X : Ω → Distr) (M : Ω → Measure ℂ) {γ μ : ℝ} (hγ : 0 < γ) (hγ2 : γ < 2) (hμ : 0 < μ)
-    (hX : IsEquatorGFF P X) (hM : IsGMCOf P X γ M) {a b c : ℝ} (hsum : a + b + c = 2 * Q γ)
-    (ha : a < Q γ) (hb : b < Q γ) (hc : c < Q γ) :
-    Tendsto (fun η : ℝ => η * structureConstant P M γ μ a (b + η) c) (𝓝[>] 0) (𝓝 2) := by
+theorem tendsto_mul_structureConstant_chargeZero (hμ : 0 < μ) {b c : ℝ} (hsum : a + b + c = 2 * Q γ) (ha : a < Q γ) (hb : b < Q γ) (hc : c < Q γ) :
+    Tendsto (fun η  => η * structureConstant P M γ μ a (b + η) c) (𝓝[>] 0) (𝓝 2) := by
   have : IsProbabilityMeasure P := hX.1
   obtain ⟨V₃, hV₃, hV₃mem, f₃, hf₃, hf₃eq⟩ :=
-    unitVolumeStructureConstant_holomorphic_near_extended_domain P X M γ hγ hγ2 hX hM
+    unitVolumeStructureConstant_holomorphic_near_extended_domain hX hγ hγ2 hM
   have h4 : 0 < 4 / γ := by positivity
-  have hES0 : ExtendedSeiberg3 γ a b c :=
+  have hES0 : ExtendedSeiberg3 .. :=
     extendedSeiberg3_of_lt hγ ha hb hc (by linarith) (by linarith) (by linarith) (by linarith)
   have hs : ∀ η : ℝ, sExp γ a (b + η) c = η / γ := fun η => by
     unfold sExp
-    rw [show a + (b + η) + c - 2 * Q γ = η by linarith]
+    grind
   -- continuity of the unit-volume structure constant along the curve
-  have hγ0 : sExp γ a b c = 0 := by
-    have := hs 0
-    rwa [add_zero, zero_div] at this
-  have hval : unitVolumeStructureConstant P M γ a b c = 2 / γ :=
-    unitVolumeStructureConstant_zeroMode P M hγ0
-  have hcurve : Continuous fun η : ℝ => complexifyNCharges ![a, b + η, c] := by
-    unfold complexifyNCharges
-    refine continuous_pi fun i => ?_
-    fin_cases i <;> simp <;> fun_prop
-  have hmem0 : complexifyNCharges ![a, b + 0, c] ∈ V₃ := by
-    rw [add_zero]
-    exact hV₃mem ![a, b, c] hES0
+  have hval : unitVolumeStructureConstant P M γ a b c = _ :=
+    unitVolumeStructureConstant_zeroMode P M (by
+      have := hs 0
+      grind)
   have hfc : ContinuousAt (fun η : ℝ => f₃ (complexifyNCharges ![a, b + η, c])) 0 :=
-    ContinuousAt.comp (f := fun η : ℝ => complexifyNCharges ![a, b + η, c]) (x := 0)
-      ((hf₃.differentiableAt (hV₃.mem_nhds hmem0)).continuousAt) hcurve.continuousAt
+    ContinuousAt.comp  
+      ((hf₃.differentiableAt (hV₃.mem_nhds (by
+      rw [add_zero]
+      tauto))).continuousAt) (show Continuous _ by
+      unfold complexifyNCharges
+      fun_prop).continuousAt
   have hES : ∀ᶠ η in 𝓝 (0 : ℝ), ExtendedSeiberg3 γ a (b + η) c :=
-    eventually_extendedSeiberg3 (f₁ := fun _ => a) (f₂ := fun η => b + η) (f₃ := fun _ => c)
-      continuousAt_const (by fun_prop) continuousAt_const (by simpa using hES0)
-  have hCbar : Tendsto (fun η : ℝ => unitVolumeStructureConstant P M γ a (b + η) c) (𝓝 0)
-      (𝓝 (2 / γ)) := by
-    have h1 : Tendsto (fun η : ℝ => (f₃ (complexifyNCharges ![a, b + η, c])).re) (𝓝 0)
-        (𝓝 ((f₃ (complexifyNCharges ![a, b + 0, c])).re)) :=
-      (Complex.continuous_re.continuousAt.tendsto).comp hfc
-    rw [add_zero, hf₃eq ![a, b, c] hES0] at h1
-    simp only [Complex.ofReal_re] at h1
-    rw [← hval]
-    refine h1.congr' ?_
-    filter_upwards [hES] with η hη
-    rw [hf₃eq ![a, b + η, c] hη, Complex.ofReal_re]
-    rfl
-  -- the Gamma and power factors
-  have hΓ : Tendsto (fun η : ℝ => Real.Gamma (η / γ + 1)) (𝓝 0) (𝓝 1) := by
-    have hc : ContinuousAt Real.Gamma 1 :=
-      (Real.differentiableAt_Gamma (fun m => by
-        have : (0 : ℝ) ≤ m := Nat.cast_nonneg m
-        intro h
-        linarith)).continuousAt
-    have h := hc.tendsto.comp (show Tendsto (fun η : ℝ => η / γ + 1) (𝓝 0) (𝓝 1) by
-      have : Continuous fun η : ℝ => η / γ + 1 := by fun_prop
-      simpa using this.tendsto 0)
-    rwa [Real.Gamma_one] at h
-  have hpow : Tendsto (fun η : ℝ => μ ^ (-(η / γ))) (𝓝 0) (𝓝 1) := by
-    have : Continuous fun η : ℝ => μ ^ (-(η / γ)) :=
-      continuous_const.rpow (by fun_prop) fun _ => Or.inl hμ.ne'
-    simpa using this.tendsto 0
-  have hlim : Tendsto (fun η : ℝ => γ * Real.Gamma (η / γ + 1) * μ ^ (-(η / γ)) *
-      unitVolumeStructureConstant P M γ a (b + η) c) (𝓝 0) (𝓝 (γ * 1 * 1 * (2 / γ))) :=
-    ((tendsto_const_nhds.mul hΓ).mul hpow).mul hCbar
+    eventually_extendedSeiberg3   
+      continuousAt_const (by fun_prop) continuousAt_const (by grind)
+  have hlim : Tendsto (fun η  => γ * Real.Gamma _ * _ *
+      unitVolumeStructureConstant P M γ a (b + η) c) _ (𝓝 (_ * (2 / γ))) :=
+    ((tendsto_const_nhds.mul (by
+      have hc : ContinuousAt Real.Gamma 1 :=
+        (Real.differentiableAt_Gamma fun m => by
+         grind).continuousAt
+      have h := hc.tendsto.comp (show Tendsto .. by
+        have : Continuous fun η  => η / γ + 1 := by fun_prop
+        simpa using this.tendsto 0)
+      rwa [Real.Gamma_one] at h)).mul (by
+      have : Continuous fun η  => μ ^ (-(η / γ)) :=
+        continuous_const.rpow (by fun_prop) fun _ => Or.inl hμ.ne'
+      simpa using this.tendsto 0)).mul (by
+      have h1 : Tendsto (fun η : ℝ => (f₃ _).re) _
+          (𝓝 ((f₃ _).re)) :=
+        (Complex.continuous_re.continuousAt.tendsto).comp hfc
+      rw [add_zero, hf₃eq _ hES0] at h1
+      rw [← hval]
+      refine h1.congr' ?_
+      filter_upwards [hES] with η hη
+      rw [hf₃eq _ hη, Complex.ofReal_re]
+      rfl)
   rw [show γ * 1 * 1 * (2 / γ) = 2 by field_simp] at hlim
   refine (hlim.mono_left nhdsWithin_le_nhds).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)
-  rw [structureConstant_eq_mul_unitVolume, hs, Real.Gamma_add_one (div_ne_zero hη.ne' hγ.ne')]
-  field_simp
+  filter_upwards [self_mem_nhdsWithin] with η hη
+  grind [residue_structureConstant_eq_unitVolume, Real.Gamma_add_one]
 
-/-- `Γ(2) = 1`. -/
-theorem complex_Gamma_two : Complex.Gamma 2 = 1 := by
-  have h := Complex.Gamma_nat_eq_factorial 1
-  simp at h
-  rw [show (2 : ℂ) = 1 + 1 by norm_num]
-  exact h
+omit hX hM
 
 /-- **The pole of `R` at `γ/2`**, from the first reflection shift
 (`DOZZ.reflectionR_first_shift_meromorphic`): `η R(γ/2 + η) → 2μπ R(γ)/(γ l(-γ²/4) l(γ²/4))`. -/
-theorem tendsto_mul_reflection_pole {γ μ : ℝ} (hγ : 0 < γ) (hγ2 : γ < 2) {R : ℂ → ℂ}
-    (hRγ : AnalyticAt ℂ R (γ : ℂ))
-    (hshift : ∀ᶠ z in codiscrete ℂ,
-      R (z - γ / 2) = -(μ * Real.pi : ℂ) * R z /
-        (lFun (-((γ : ℂ) ^ 2) / 4) * lFun ((γ : ℂ) * z / 2 - (γ : ℂ) ^ 2 / 4) *
-          lFun (2 + (γ : ℂ) ^ 2 / 2 - (γ : ℂ) * z / 2))) :
-    Tendsto (fun η : ℝ => (η : ℂ) * R ((γ / 2 + η : ℝ) : ℂ)) (𝓝[>] 0)
-      (𝓝 (2 * (μ * Real.pi : ℂ) * R γ /
-        ((γ : ℂ) * (lFun (-((γ : ℂ) ^ 2) / 4) * lFun ((γ : ℂ) ^ 2 / 4))))) := by
-  have hγc : (γ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hγ.ne'
-  -- the shift at `z = γ + η`
-  have hev : ∀ᶠ η : ℝ in 𝓝[≠] 0, R (((γ + η : ℝ) : ℂ) - γ / 2) = -(μ * Real.pi : ℂ) *
-      R ((γ + η : ℝ) : ℂ) / (lFun (-((γ : ℂ) ^ 2) / 4) *
-        lFun ((γ : ℂ) * ((γ + η : ℝ) : ℂ) / 2 - (γ : ℂ) ^ 2 / 4) *
-          lFun (2 + (γ : ℂ) ^ 2 / 2 - (γ : ℂ) * ((γ + η : ℝ) : ℂ) / 2)) := by
-    have ht : Tendsto (fun η : ℝ => ((γ + η : ℝ) : ℂ)) (𝓝[≠] 0) (𝓝[≠] (γ : ℂ)) := by
-      refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-      · have hc : Continuous fun η : ℝ => ((γ + η : ℝ) : ℂ) := by fun_prop
-        have h0 := hc.tendsto 0
-        simp only [add_zero] at h0
-        exact h0.mono_left nhdsWithin_le_nhds
-      · refine eventually_nhdsWithin_of_forall fun η (hη : η ≠ 0) => ?_
-        simp only [mem_compl_iff, mem_singleton_iff, Complex.ofReal_inj]
+theorem tendsto_mul_reflection_pole {R : ℂ → ℂ} (hRγ : AnalyticAt ℂ R γ) (hshift : ∀ᶠ z in codiscrete ℂ,
+      R (z - γ / 2) = -(μ * Real.pi) * R z /
+        (lFun (-(γ ^ 2) / 4) * lFun (γ * z / 2 - γ ^ 2 / 4) *
+          lFun (2 + γ ^ 2 / 2 - γ * z / 2))) :
+    Tendsto (fun η  => η * R (γ / 2 + η : ℝ)) (𝓝[>] 0)
+      (𝓝 (2 * (μ * Real.pi) * R γ /
+        (γ * (lFun (-(γ ^ 2) / 4) * lFun (γ ^ 2 / 4))))) := by
+  have hmain : Tendsto (fun η : ℝ => -(μ * Real.pi : ℂ) * _ *
+      ((η : ℂ) * _⁻¹) * (lFun (-((γ : ℂ) ^ 2) / 4))⁻¹ *
+        _) (𝓝[>] 0)
+      _ :=
+    ((((tendsto_const_nhds.mul ((show Tendsto (fun η  => R (γ + η : ℝ)) _ _ by
+      have h0 := (show Continuous fun η  => ((γ + η : ℝ) : ℂ) by fun_prop).tendsto 0
+      simp only [add_zero] at h0
+      exact hRγ.continuousAt.tendsto.comp h0).mono_left nhdsWithin_le_nhds)).mul (by
+      have hG1 : ContinuousAt Complex.Gamma 1 := (analyticAt_Gamma_ofReal_pos (by positivity)).continuousAt
+      have hG2 : ContinuousAt Complex.Gamma 2 := (analyticAt_Gamma_ofReal_pos (by positivity)).continuousAt
+      have hlim : Tendsto (fun η : ℝ => 2 / (γ : ℂ) * Complex.Gamma ((γ : ℂ) * η / 2 + 1) /
+          (((γ : ℂ) * η / 2 - 1) * Complex.Gamma (2 - (γ : ℂ) * η / 2))) (𝓝 0)
+          (𝓝 (2 / (γ : ℂ) * 1 / ((-1) * 1))) :=
+        (tendsto_const_nhds.mul (by
+          have hc : Continuous fun η : ℝ => (γ : ℂ) * η / 2 + 1 := by fun_prop
+          have h0 := hc.tendsto 0
+          simp at h0
+          have h := hG1.tendsto.comp h0
+          rwa [Complex.Gamma_one] at h)).div ((show Tendsto .. by
+          have hc : Continuous fun η : ℝ => (γ : ℂ) * η / 2 - 1 := by fun_prop
+          simpa using hc.tendsto 0).mul (by
+          have hc : Continuous fun η : ℝ => (2 : ℂ) - (γ : ℂ) * η / 2 := by fun_prop
+          have h0 := hc.tendsto 0
+          simp at h0
+          have h := hG2.tendsto.comp h0
+          rwa [show Complex.Gamma 2 = 1 by simp] at h)) (by norm_num)
+      rw [show 2 / (γ : ℂ) * 1 / ((-1) * 1) = -(2 / (γ : ℂ)) by ring] at hlim
+      refine (hlim.mono_left nhdsWithin_le_nhds).congr' ?_
+      filter_upwards [self_mem_nhdsWithin,
+        (Ioo_mem_nhdsGT (show (0 : ℝ) < 2 / γ by positivity))] with η (hη : 0 < η) hη2
+      set v : ℂ := (γ : ℂ) * η / 2 with hv
+      have hv0 : v ≠ 0 := by
+        rw [hv]
+        exact div_ne_zero (mul_ne_zero (Complex.ofReal_ne_zero.mpr hγ.ne') (Complex.ofReal_ne_zero.mpr hη.ne')) two_ne_zero
+      have hv1 : v - 1 ≠ 0 := by
         intro h
-        apply hη
-        linarith
-    exact ht.eventually ((eventually_codiscrete_iff_forall_eventually_nhdsNE.mp hshift) γ)
-  -- the factor `η / l(2 - γη/2)`
-  have hlim₁ : Tendsto (fun η : ℝ => (η : ℂ) * (lFun (2 - (γ : ℂ) * η / 2))⁻¹) (𝓝[>] 0)
-      (𝓝 (-(2 / (γ : ℂ)))) := by
-    have hG1 : ContinuousAt Complex.Gamma 1 := by
-      have h := (analyticAt_Gamma_ofReal_pos (by norm_num : (0 : ℝ) < 1)).continuousAt
-      rwa [Complex.ofReal_one] at h
-    have hG2 : ContinuousAt Complex.Gamma 2 := by
-      have h := (analyticAt_Gamma_ofReal_pos (by norm_num : (0 : ℝ) < 2)).continuousAt
-      rwa [Complex.ofReal_ofNat] at h
-    have hA : Tendsto (fun η : ℝ => Complex.Gamma ((γ : ℂ) * η / 2 + 1)) (𝓝 0) (𝓝 1) := by
-      have hc : Continuous fun η : ℝ => (γ : ℂ) * η / 2 + 1 := by fun_prop
-      have h0 := hc.tendsto 0
-      simp only [Complex.ofReal_zero, mul_zero, zero_div, zero_add] at h0
-      have h := hG1.tendsto.comp h0
-      rwa [Complex.Gamma_one] at h
-    have hB : Tendsto (fun η : ℝ => Complex.Gamma (2 - (γ : ℂ) * η / 2)) (𝓝 0) (𝓝 1) := by
-      have hc : Continuous fun η : ℝ => (2 : ℂ) - (γ : ℂ) * η / 2 := by fun_prop
-      have h0 := hc.tendsto 0
-      simp only [Complex.ofReal_zero, mul_zero, zero_div, sub_zero] at h0
-      have h := hG2.tendsto.comp h0
-      rwa [complex_Gamma_two] at h
-    have hC : Tendsto (fun η : ℝ => (γ : ℂ) * η / 2 - 1) (𝓝 0) (𝓝 (-1)) := by
-      have hc : Continuous fun η : ℝ => (γ : ℂ) * η / 2 - 1 := by fun_prop
-      simpa using hc.tendsto 0
-    have hlim : Tendsto (fun η : ℝ => 2 / (γ : ℂ) * Complex.Gamma ((γ : ℂ) * η / 2 + 1) /
-        (((γ : ℂ) * η / 2 - 1) * Complex.Gamma (2 - (γ : ℂ) * η / 2))) (𝓝 0)
-        (𝓝 (2 / (γ : ℂ) * 1 / ((-1) * 1))) :=
-      (tendsto_const_nhds.mul hA).div (hC.mul hB) (by norm_num)
-    rw [show 2 / (γ : ℂ) * 1 / ((-1) * 1) = -(2 / (γ : ℂ)) by ring] at hlim
-    refine (hlim.mono_left nhdsWithin_le_nhds).congr' ?_
-    filter_upwards [self_mem_nhdsWithin,
-      (Ioo_mem_nhdsGT (show (0 : ℝ) < 2 / γ by positivity))] with η (hη : 0 < η) hη2
-    set v : ℂ := (γ : ℂ) * η / 2 with hv
-    have hv0 : v ≠ 0 := by
-      rw [hv]
-      exact div_ne_zero (mul_ne_zero hγc (Complex.ofReal_ne_zero.mpr hη.ne')) two_ne_zero
-    have hv1 : v - 1 ≠ 0 := by
-      intro h
-      have hre : (γ * η / 2 : ℝ) = 1 := by
-        have : v = 1 := sub_eq_zero.mp h
-        rw [hv] at this
-        exact_mod_cast this
-      have : γ * η / 2 < 1 := by
-        have h2 := hη2.2
-        rw [lt_div_iff₀ hγ] at h2
-        linarith
-      linarith
-    -- `Γ(v + 1) = v (v - 1) Γ(v - 1)`
-    have hrec : Complex.Gamma (v + 1) = v * ((v - 1) * Complex.Gamma (v - 1)) := by
-      rw [Complex.Gamma_add_one v hv0, show v = (v - 1) + 1 by ring, Complex.Gamma_add_one _ hv1]
-      ring_nf
-    have hl : (lFun (2 - v))⁻¹ = Complex.Gamma (v - 1) / Complex.Gamma (2 - v) := by
-      unfold lFun
-      rw [inv_div, show 1 - (2 - v) = v - 1 by ring]
-    rw [hl]
-    have hG : Complex.Gamma (v - 1) = Complex.Gamma (v + 1) / (v * (v - 1)) := by
-      rw [hrec]
-      field_simp
-    rw [hG]
-    have hη' : (η : ℂ) = 2 / (γ : ℂ) * v := by
-      rw [hv]
-      field_simp
-    rw [hη']
-    field_simp
-  -- the remaining factors
-  have hR : Tendsto (fun η : ℝ => R ((γ + η : ℝ) : ℂ)) (𝓝 0) (𝓝 (R γ)) := by
-    have hc : Continuous fun η : ℝ => ((γ + η : ℝ) : ℂ) := by fun_prop
-    have h0 := hc.tendsto 0
-    simp only [add_zero] at h0
-    exact hRγ.continuousAt.tendsto.comp h0
-  have hL : Tendsto (fun η : ℝ => (lFun ((γ : ℂ) ^ 2 / 4 + (γ : ℂ) * η / 2))⁻¹) (𝓝 0)
-      (𝓝 (lFun ((γ : ℂ) ^ 2 / 4))⁻¹) := by
-    have ha : AnalyticAt ℂ (fun s : ℂ => (lFun ((γ : ℂ) ^ 2 / 4 + (γ : ℂ) * s / 2))⁻¹) 0 := by
-      refine analyticAt_inv_lFun_comp (f := fun s : ℂ => (γ : ℂ) ^ 2 / 4 + (γ : ℂ) * s / 2)
-        (by fun_prop) ?_
-      have h := analyticAt_Gamma_ofReal_pos (show (0 : ℝ) < 1 - γ ^ 2 / 4 by nlinarith)
-      convert h using 1
-      push_cast
-      ring
-    have h0 := Complex.continuous_ofReal.tendsto (0 : ℝ)
-    rw [Complex.ofReal_zero] at h0
-    have h := ha.continuousAt.tendsto.comp h0
-    simp only [mul_zero, zero_div, add_zero] at h
-    exact h
-  have hmain : Tendsto (fun η : ℝ => -(μ * Real.pi : ℂ) * R ((γ + η : ℝ) : ℂ) *
-      ((η : ℂ) * (lFun (2 - (γ : ℂ) * η / 2))⁻¹) * (lFun (-((γ : ℂ) ^ 2) / 4))⁻¹ *
-        (lFun ((γ : ℂ) ^ 2 / 4 + (γ : ℂ) * η / 2))⁻¹) (𝓝[>] 0)
-      (𝓝 (-(μ * Real.pi : ℂ) * R γ * (-(2 / (γ : ℂ))) * (lFun (-((γ : ℂ) ^ 2) / 4))⁻¹ *
-        (lFun ((γ : ℂ) ^ 2 / 4))⁻¹)) :=
-    ((((tendsto_const_nhds.mul (hR.mono_left nhdsWithin_le_nhds)).mul hlim₁).mul
-      tendsto_const_nhds).mul (hL.mono_left nhdsWithin_le_nhds))
-  rw [show -(μ * Real.pi : ℂ) * R γ * (-(2 / (γ : ℂ))) * (lFun (-((γ : ℂ) ^ 2) / 4))⁻¹ *
-      (lFun ((γ : ℂ) ^ 2 / 4))⁻¹ = 2 * (μ * Real.pi : ℂ) * R γ /
-        ((γ : ℂ) * (lFun (-((γ : ℂ) ^ 2) / 4) * lFun ((γ : ℂ) ^ 2 / 4))) by
-    simp only [div_eq_mul_inv, mul_inv]
+        have hre : (γ * η / 2 : ℝ) = 1 := by
+          have : v = 1 := sub_eq_zero.mp h
+          rw [hv] at this
+          exact_mod_cast this
+        grind
+      -- `Γ(v + 1) = v (v - 1) Γ(v - 1)`
+      have hrec : Complex.Gamma (v + 1) = v * ((v - 1) * Complex.Gamma (v - 1)) := by
+        rw [Complex.Gamma_add_one v hv0, show v = (v - 1) + 1 by ring, Complex.Gamma_add_one _ hv1]
+        ring_nf
+      have hl : (lFun (2 - v))⁻¹ = Complex.Gamma (v - 1) / Complex.Gamma (2 - v) := by
+        unfold lFun
+        grind
+      rw [hl]
+      have hG : Complex.Gamma (v - 1) = Complex.Gamma (v + 1) / (v * (v - 1)) := by
+        grind
+      rw [hG, show (η : ℂ) = 2 / (γ : ℂ) * v by grind]
+      field_simp)).mul
+      tendsto_const_nhds).mul ((show Tendsto (fun η : ℝ => (lFun ((γ : ℂ) ^ 2 / 4 + (γ : ℂ) * η / 2))⁻¹) _
+      _ by
+      have ha : AnalyticAt ℂ (fun s : ℂ => (lFun ((γ : ℂ) ^ 2 / 4 + (γ : ℂ) * s / 2))⁻¹) 0 := by
+        refine analyticAt_inv_lFun_comp (f := fun s : ℂ => (γ : ℂ) ^ 2 / 4 + (γ : ℂ) * s / 2) _ (by fun_prop) ?_
+        convert (analyticAt_Gamma_ofReal_pos (show (0 : ℝ) < 1 - γ ^ 2 / 4 by nlinarith)) using 1
+        simp
+      have h0 := Complex.continuous_ofReal.tendsto (0 : ℝ)
+      rw [Complex.ofReal_zero] at h0
+      have h := ha.continuousAt.tendsto.comp h0
+      simp at h
+      assumption).mono_left nhdsWithin_le_nhds))
+  rw [show -(μ * Real.pi) * R γ * (-(2 / γ)) * (lFun _)⁻¹ *
+      (lFun _)⁻¹ = 2 * (μ * Real.pi) * R γ /
+        (γ * (lFun _ * lFun (γ ^ 2 / 4))) by
     ring] at hmain
   refine hmain.congr' ?_
-  filter_upwards [nhdsWithin_mono _ (fun x (hx : (0 : ℝ) < x) => hx.ne') hev] with η hη
-  rw [show ((γ / 2 + η : ℝ) : ℂ) = ((γ + η : ℝ) : ℂ) - γ / 2 by push_cast; ring, hη,
+  filter_upwards [nhdsWithin_mono _ (fun x hx => hx.ne') ((show Tendsto (fun η  => ((γ + η : ℝ) : ℂ)) _ _ by
+                                                        refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+                                                        · have h0 := (show Continuous fun η : ℝ => ((γ + η : ℝ) : ℂ) by fun_prop).tendsto 0
+                                                          simp only [add_zero] at h0
+                                                          exact h0.mono_left nhdsWithin_le_nhds
+                                                        · refine eventually_nhdsWithin_of_forall fun η (hη : η ≠ 0) => ?_
+                                                          simp_all).eventually ((eventually_codiscrete_iff_forall_eventually_nhdsNE.mp hshift) γ))] with η hη
+  rw [show (γ / 2 + η : ℝ) = ((γ + η : ℝ) : ℂ) - γ / 2 by push_cast; ring, hη,
     show (γ : ℂ) * ((γ + η : ℝ) : ℂ) / 2 - (γ : ℂ) ^ 2 / 4 = (γ : ℂ) ^ 2 / 4 + (γ : ℂ) * η / 2 by
       push_cast; ring,
     show 2 + (γ : ℂ) ^ 2 / 2 - (γ : ℂ) * ((γ + η : ℝ) : ℂ) / 2 = 2 - (γ : ℂ) * η / 2 by
       push_cast; ring]
-  simp only [div_eq_mul_inv, mul_inv]
   ring
 
-/-- **The zero of the dual crossing coefficient at `α = γ/2`**:
-`L(γ/2 - θ, γ/2 + η, 2/γ + θ)/η → -(1/γ) l(2(ε - Q)/γ) l(1 + 4/γ²)/l(1 - 2θ/γ)`. -/
-theorem tendsto_dualLC_div {γ θ : ℝ} (hγ : 0 < γ) (hθ₁ : 0 < θ) :
-    Tendsto (fun η : ℝ =>
-        dualLC γ ((γ / 2 - θ : ℝ) : ℂ) ((γ / 2 + η : ℝ) : ℂ) ((2 / γ + θ : ℝ) : ℂ) / η) (𝓝[>] 0)
-      (𝓝 (-(1 / (γ : ℂ)) * lFun (dualArg₁ γ ((γ / 2 - θ : ℝ) : ℂ)) * lFun (1 + 4 / (γ : ℂ) ^ 2) *
-        (lFun (1 - 2 * θ / γ))⁻¹)) := by
-  have hγc : (γ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hγ.ne'
-  have hG1 : ContinuousAt Complex.Gamma 1 := by
-    have h := (analyticAt_Gamma_ofReal_pos (by norm_num : (0 : ℝ) < 1)).continuousAt
-    rwa [Complex.ofReal_one] at h
-  -- the factors as functions of `η`
-  have hA₂ : Tendsto (fun η : ℝ => lFun (1 + 4 / (γ : ℂ) ^ 2 - 2 * η / γ)) (𝓝 0)
-      (𝓝 (lFun (1 + 4 / (γ : ℂ) ^ 2))) := by
-    have ha : AnalyticAt ℂ (fun s : ℂ => lFun (1 + 4 / (γ : ℂ) ^ 2 - 2 * s / γ)) 0 := by
-      refine analyticAt_lFun_comp (f := fun s : ℂ => 1 + 4 / (γ : ℂ) ^ 2 - 2 * s / γ)
-        (by fun_prop) ?_
-      have h := analyticAt_Gamma_ofReal_pos (show (0 : ℝ) < 1 + 4 / γ ^ 2 by positivity)
-      convert h using 1
-      push_cast
-      ring
-    have h0 := Complex.continuous_ofReal.tendsto (0 : ℝ)
-    rw [Complex.ofReal_zero] at h0
-    have h := ha.continuousAt.tendsto.comp h0
-    simp only [mul_zero, zero_div, sub_zero] at h
-    exact h
-  have hA₃ : Tendsto (fun η : ℝ => (lFun (1 - (2 * θ + η) / γ))⁻¹) (𝓝 0)
-      (𝓝 (lFun (1 - 2 * θ / γ))⁻¹) := by
-    have ha : AnalyticAt ℂ (fun s : ℂ => (lFun (1 - (2 * θ + s) / γ))⁻¹) 0 := by
-      refine analyticAt_inv_lFun_comp (f := fun s : ℂ => 1 - (2 * θ + s) / γ) (by fun_prop) ?_
-      have h := analyticAt_Gamma_ofReal_pos (show (0 : ℝ) < 2 * θ / γ by positivity)
-      convert h using 1
-      push_cast
-      ring
-    have h0 := Complex.continuous_ofReal.tendsto (0 : ℝ)
-    rw [Complex.ofReal_zero] at h0
-    have h := ha.continuousAt.tendsto.comp h0
-    simp only [add_zero] at h
-    exact h
-  have hB : Tendsto (fun η : ℝ => Complex.Gamma (1 + η / γ)) (𝓝 0) (𝓝 1) := by
-    have hc : Continuous fun η : ℝ => (1 : ℂ) + η / γ := by fun_prop
-    have h0 := hc.tendsto 0
-    simp only [Complex.ofReal_zero, zero_div, add_zero] at h0
-    have h := hG1.tendsto.comp h0
-    rwa [Complex.Gamma_one] at h
-  have hC : Tendsto (fun η : ℝ => (Complex.Gamma (1 - η / γ))⁻¹) (𝓝 0) (𝓝 1) := by
-    have hc : Continuous fun η : ℝ => (1 : ℂ) - η / γ := by fun_prop
-    have h0 := hc.tendsto 0
-    simp only [Complex.ofReal_zero, zero_div, sub_zero] at h0
-    have h := (hG1.tendsto.comp h0).inv₀ (by rw [Complex.Gamma_one]; exact one_ne_zero)
-    rwa [Complex.Gamma_one, inv_one] at h
-  have hlim : Tendsto (fun η : ℝ => lFun (dualArg₁ γ ((γ / 2 - θ : ℝ) : ℂ)) *
-      lFun (1 + 4 / (γ : ℂ) ^ 2 - 2 * η / γ) * (lFun (1 - (2 * θ + η) / γ))⁻¹ *
-        (-(1 / (γ : ℂ)) * Complex.Gamma (1 + η / γ) * (Complex.Gamma (1 - η / γ))⁻¹)) (𝓝 0)
-      (𝓝 (lFun (dualArg₁ γ ((γ / 2 - θ : ℝ) : ℂ)) * lFun (1 + 4 / (γ : ℂ) ^ 2) *
-        (lFun (1 - 2 * θ / γ))⁻¹ * (-(1 / (γ : ℂ)) * 1 * 1))) :=
-    ((tendsto_const_nhds.mul hA₂).mul hA₃).mul ((tendsto_const_nhds.mul hB).mul hC)
-  rw [show lFun (dualArg₁ γ ((γ / 2 - θ : ℝ) : ℂ)) * lFun (1 + 4 / (γ : ℂ) ^ 2) *
-      (lFun (1 - 2 * θ / γ))⁻¹ * (-(1 / (γ : ℂ)) * 1 * 1) = -(1 / (γ : ℂ)) *
-        lFun (dualArg₁ γ ((γ / 2 - θ : ℝ) : ℂ)) * lFun (1 + 4 / (γ : ℂ) ^ 2) *
-          (lFun (1 - 2 * θ / γ))⁻¹ by ring] at hlim
-  refine (hlim.mono_left nhdsWithin_le_nhds).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)
-  set u : ℂ := (η : ℂ) / γ with hu
-  have hu0 : u ≠ 0 := div_ne_zero (Complex.ofReal_ne_zero.mpr hη.ne') hγc
-  have h₂ : dualArg₂ γ ((γ / 2 + η : ℝ) : ℂ) = 1 + 4 / (γ : ℂ) ^ 2 - 2 * η / γ := by
-    unfold dualArg₂
-    push_cast
-    field_simp
-    ring
-  have h₃ : dualArg₃ γ ((γ / 2 - θ : ℝ) : ℂ) ((γ / 2 + η : ℝ) : ℂ) ((2 / γ + θ : ℝ) : ℂ) =
-      1 - (2 * θ + η) / γ := by
-    unfold dualArg₃
-    push_cast
-    field_simp
-    ring
-  have h₄ : dualArg₄ γ ((γ / 2 - θ : ℝ) : ℂ) ((γ / 2 + η : ℝ) : ℂ) ((2 / γ + θ : ℝ) : ℂ) = -u := by
-    unfold dualArg₄
-    rw [hu]
-    push_cast
-    field_simp
-    ring
-  have hl₄ : (lFun (-u))⁻¹ = Complex.Gamma (1 + u) * (Complex.Gamma (-u))⁻¹ := by
-    unfold lFun
-    rw [inv_div, div_eq_mul_inv, show (1 : ℂ) - -u = 1 + u by ring]
-  have hΓu : (Complex.Gamma (-u))⁻¹ = -u * (Complex.Gamma (1 - u))⁻¹ := by
-    rw [show (1 : ℂ) - u = -u + 1 by ring, Complex.Gamma_add_one _ (neg_ne_zero.mpr hu0), mul_inv,
-      ← mul_assoc, mul_inv_cancel₀ (neg_ne_zero.mpr hu0), one_mul]
-  unfold dualLC
-  rw [h₂, h₃, h₄]
-  simp only [div_eq_mul_inv, mul_inv]
-  rw [hl₄, hΓu, hu]
-  have hηc : (η : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hη.ne'
-  field_simp
-
 end DOZZ.Proofs
-
-end

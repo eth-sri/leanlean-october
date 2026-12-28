@@ -1,23 +1,52 @@
-/-
-Copyright (c) 2026 Scott Armstrong and Amélie Loher. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
 module
 
-public import DOZZ.GFF.Defs
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import Mathlib.Analysis.Normed.Group.Constructions
+public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Tactic
+public import Mathlib.Analysis.Convolution
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Order.Interval.Set.Disjoint
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.HasLawExists
+public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.Moments.Covariance
+public import Mathlib.Probability.Moments.Variance
+public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.Analysis.SpecialFunctions.Bernstein
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+public import Mathlib.MeasureTheory.Covering.Besicovitch
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.SeparableMeasure
+public import Mathlib.Probability.Independence.CharacteristicFunction
+public import Mathlib.MeasureTheory.Integral.Gamma
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+public import DOZZ.Statements.Complex.ComplexPolydisc
 public import Mathlib.Analysis.SpecialFunctions.Integrals.PosLogEqCircleAverage
+public import DOZZ.Statements.Hypergeom.PlanarDifferenceKernel
 
-/-!
-# DOZZ.GFF.Potential
-
-The unit-circle potential for the equator-pinned covariance, together with the integrability
-needed to define its circle pairings.
--/
-
-public section
+@[expose] public noncomputable section
 
 open MeasureTheory
+
+namespace DOZZ
+
+end DOZZ
+
+section
+
+open MeasureTheory
+
 open Set
+
 open scoped ENNReal Interval
 
 namespace DOZZ
@@ -25,14 +54,12 @@ namespace DOZZ
 /-- The probability measure on the unit circle centered at the origin. -/
 theorem circleMeasure_zero_isProbability : IsProbabilityMeasure (circleMeasure 0 0) := by
   refine ⟨?_⟩
-  rw [circleMeasure, neg_zero, Real.exp_zero, Measure.smul_apply]
-  rw [Measure.map_apply (measurable_circleMap 0 1) MeasurableSet.univ]
+  rw [circleMeasure, neg_zero, Real.exp_zero, Measure.smul_apply, Measure.map_apply (by fun_prop) MeasurableSet.univ]
   simp only [preimage_univ, Measure.restrict_apply_univ]
   rw [Real.volume_Ioc]
   simp only [sub_zero]
-  simp only [smul_eq_mul]
   calc
-    ENNReal.ofReal ((2 * Real.pi)⁻¹) * ENNReal.ofReal (2 * Real.pi) =
+    ENNReal.ofReal  (2 * Real.pi)⁻¹  * ENNReal.ofReal (2 * Real.pi) =
         ENNReal.ofReal ((2 * Real.pi)⁻¹ * (2 * Real.pi)) := by
       rw [← ENNReal.ofReal_mul (by positivity)]
     _ = 1 := by rw [inv_mul_cancel₀ (by positivity)]; norm_num
@@ -44,130 +71,76 @@ theorem integral_circleMeasure_zero_eq_circleAverage (f : ℂ → ℝ) (hf : Mea
     ∫ z, f z ∂circleMeasure 0 0 = Real.circleAverage f 0 1 := by
   rw [circleMeasure, integral_smul_measure]
   simp only [neg_zero, Real.exp_zero]
-  rw [integral_map (measurable_circleMap 0 1).aemeasurable hf.aestronglyMeasurable]
-  rw [← intervalIntegral.integral_of_le Real.two_pi_pos.le]
-  have hcoeff : ENNReal.toReal (ENNReal.ofReal ((2 * Real.pi)⁻¹)) = (2 * Real.pi)⁻¹ := by
-    exact ENNReal.toReal_ofReal (by positivity)
-  rw [hcoeff, Real.circleAverage_def]
+  rw [integral_map (by fun_prop) hf.aestronglyMeasurable, ← intervalIntegral.integral_of_le Real.two_pi_pos.le, ENNReal.toReal_ofReal (by positivity), Real.circleAverage_def]
 
 /-- A circle-integrable measurable function is integrable against `circleMeasure 0 0`. -/
 theorem integrable_circleMeasure_of_circleIntegrable {f : ℂ → ℝ}
     (hf : Measurable f) (hcircle : CircleIntegrable f 0 1) :
     Integrable f (circleMeasure 0 0) := by
   rw [circleMeasure, neg_zero, Real.exp_zero]
-  have hmap :
-      Integrable f ((volume.restrict (Ioc 0 (2 * Real.pi))).map (circleMap 0 1)) := by
-    rw [integrable_map_measure hf.aestronglyMeasurable
-      (measurable_circleMap 0 1).aemeasurable]
-    exact (intervalIntegrable_iff_integrableOn_Ioc_of_le Real.two_pi_pos.le).mp hcircle
-  exact hmap.smul_measure (by simp)
+  exact (show Integrable f _ by
+      rw [integrable_map_measure hf.aestronglyMeasurable
+        (by fun_prop)]
+      exact (intervalIntegrable_iff_integrableOn_Ioc_of_le Real.two_pi_pos.le).mp hcircle).smul_measure (by simp)
 
 /-- The logarithmic kernel has an integrable section against the unit-circle measure, for every
 fixed pole, including poles on the circle. -/
 theorem integrable_log_norm_sub_circleMeasure (x : ℂ) :
-    Integrable (fun y : ℂ => Real.log ‖x - y‖) (circleMeasure 0 0) := by
-  have hcircle : CircleIntegrable (fun y : ℂ => Real.log ‖x - y‖) 0 1 := by
-    simpa [norm_sub_rev] using
-      (circleIntegrable_log_norm_sub_const (a := x) (c := 0) (r := 1))
-  have hmeas : Measurable (fun y : ℂ => Real.log ‖x - y‖) := by fun_prop
-  exact integrable_circleMeasure_of_circleIntegrable hmeas hcircle
+    Integrable (fun y  => Real.log ‖x - y‖) (circleMeasure 0 0) := integrable_circleMeasure_of_circleIntegrable (by fun_prop) (by
+                                                                    simpa [norm_sub_rev] using
+                                                                       circleIntegrable_log_norm_sub_const (a := x) (c := 0) (r := 1) )
 
 /-- The unit-circle logarithmic potential is `log |x|_+`. -/
 theorem integral_log_norm_sub_circleMeasure (x : ℂ) :
-    Integrable (fun y : ℂ => Real.log ‖x - y‖) (circleMeasure 0 0) ∧
-      ∫ y, Real.log ‖x - y‖ ∂circleMeasure 0 0 = Real.log (normPlus x) := by
-  have hmeas : Measurable (fun y : ℂ => Real.log ‖x - y‖) := by fun_prop
-  refine ⟨integrable_log_norm_sub_circleMeasure x, ?_⟩
-  calc
-    ∫ y, Real.log ‖x - y‖ ∂circleMeasure 0 0 =
-        Real.circleAverage (fun y => Real.log ‖x - y‖) 0 1 :=
-      integral_circleMeasure_zero_eq_circleAverage _ hmeas
-    _ = Real.circleAverage (fun y => Real.log ‖y - x‖) 0 1 := by
-      apply congrArg (fun f : ℂ → ℝ => Real.circleAverage f 0 1)
-      funext y
-      rw [norm_sub_rev]
-    _ = Real.posLog ‖x‖ := circleAverage_log_norm_sub_const_eq_posLog
-    _ = Real.log (normPlus x) := by
-      rw [normPlus]
-      exact (Real.posLog_eq_log_max_one (norm_nonneg x))
-
-/-- The logarithm of `normPlus` is circle-integrable on the unit circle. -/
-theorem circleIntegrable_log_normPlus :
-    CircleIntegrable (fun z : ℂ => Real.log (normPlus z)) 0 1 := by
-  refine (circleIntegrable_congr (c := (0 : ℂ)) (R := (1 : ℝ))
-    (f₁ := fun z : ℂ => Real.log (normPlus z)) (f₂ := fun _ : ℂ => 0) ?_).2 ?_
-  · intro z hz
-    have hz_norm : ‖z‖ = 1 := by
-      simpa only [abs_one, mem_sphere_iff_norm, sub_zero] using hz
-    simp [normPlus, hz_norm]
-  · exact circleIntegrable_const 0 0 1
+    Integrable (fun y  => Real.log ‖x - y‖) (circleMeasure 0 0) ∧
+      ∫ y, Real.log ‖x - y‖ ∂circleMeasure 0 0 = Real.log (normPlus x) := ⟨integrable_log_norm_sub_circleMeasure x, ((integral_circleMeasure_zero_eq_circleAverage _ (by fun_prop)).trans (Eq.trans (by
+                                                                                                             apply congrArg fun f  => Real.circleAverage f 0 1
+                                                                                                             funext y
+                                                                                                             rw [norm_sub_rev]) circleAverage_log_norm_sub_const_eq_posLog)).trans (by grind [normPlus, Real.posLog_eq_log_max_one])⟩
 
 /-- The pinning potential is integrable on the unit circle. -/
 theorem integrable_log_normPlus_circleMeasure :
-    Integrable (fun z : ℂ => Real.log (normPlus z)) (circleMeasure 0 0) := by
-  have hm : Measurable (fun z : ℂ => normPlus z) := by
-    change Measurable (fun z : ℂ => max 1 ‖z‖)
-    exact measurable_const.max continuous_norm.measurable
-  exact integrable_circleMeasure_of_circleIntegrable (Real.measurable_log.comp hm)
-    circleIntegrable_log_normPlus
+    Integrable (fun z  => Real.log (normPlus z)) (circleMeasure 0 0) := integrable_circleMeasure_of_circleIntegrable (Real.measurable_log.comp (by
+                                                                         change Measurable fun z : ℂ => max ..
+                                                                         fun_prop))
+                                                                       (by
+      refine (circleIntegrable_congr (c := (0 : ℂ)) (R := (1 : ℝ))
+        (f₁ := fun z : ℂ => Real.log _) (f₂ := fun _ : ℂ => 0) ?_).2 ?_
+      · intro z hz
+        simp [normPlus, show ‖z‖ = 1 by simp_all]
+      simp)
 
 /-- The unit-circle average of the pinned covariance kernel vanishes at every pole. -/
 theorem integral_gffKernel_circleMeasure (x : ℂ) :
-    ∫ z : ℂ, gffKernel x z ∂circleMeasure 0 0 = 0 := by
-  have hlog := integrable_log_norm_sub_circleMeasure x
+    ∫ z , gffKernel x z ∂circleMeasure 0 0 = 0 := by
   have hconst : Integrable (fun _ : ℂ => Real.log (normPlus x)) (circleMeasure 0 0) :=
     integrable_const _
-  have hplus := integrable_log_normPlus_circleMeasure
-  have hprob := circleMeasure_zero_isProbability
-  have hconstInt :
-      ∫ z : ℂ, Real.log (normPlus x) ∂circleMeasure 0 0 = Real.log (normPlus x) := by
-    rw [integral_const]
-    simp [Measure.real, circleMeasure_zero_isProbability.measure_univ]
-  have hplusInt :
-      ∫ z : ℂ, Real.log (normPlus z) ∂circleMeasure 0 0 = 0 := by
-    have hm : Measurable (fun z : ℂ => Real.log (normPlus z)) := by
-      change Measurable (fun z : ℂ => Real.log (max 1 ‖z‖))
-      exact Real.measurable_log.comp
-        (measurable_const.max continuous_norm.measurable)
-    rw [integral_circleMeasure_zero_eq_circleAverage _ hm]
-    calc
-      Real.circleAverage (fun z : ℂ => Real.log (normPlus z)) 0 1 =
-          Real.circleAverage (fun _ : ℂ => 0) 0 1 := by
-        apply Real.circleAverage_congr_sphere
-        intro z hz
-        have hz_norm : ‖z‖ = 1 := by
-          simpa only [abs_one, mem_sphere_iff_norm, sub_zero] using hz
-        simp [normPlus, hz_norm]
-      _ = 0 := Real.circleAverage_const 0 0 1
-  have hgroup : (fun z : ℂ => gffKernel x z) =
+  have hgroup : (gffKernel x) =
       (fun z => -Real.log ‖x - z‖ +
         (Real.log (normPlus x) + Real.log (normPlus z))) := by
-    funext z
-    simp only [gffKernel]
-    ring
+    grind [gffKernel]
   have hsplit :
-      ∫ z : ℂ, -Real.log ‖x - z‖ +
+      ∫ z , -Real.log ‖x - z‖ +
           (Real.log (normPlus x) + Real.log (normPlus z)) ∂circleMeasure 0 0 =
-        (∫ z : ℂ, -Real.log ‖x - z‖ ∂circleMeasure 0 0) +
-          ((∫ z : ℂ, Real.log (normPlus x) ∂circleMeasure 0 0) +
-          (∫ z : ℂ, Real.log (normPlus z) ∂circleMeasure 0 0)) := by
+        (∫ z , -Real.log ‖x - z‖ ∂circleMeasure 0 0) +
+          ((∫ z , Real.log (normPlus x) ∂circleMeasure 0 0) +
+          (∫ z , Real.log (normPlus z) ∂circleMeasure 0 0)) := by
     calc
-      _ = (∫ z : ℂ, -Real.log ‖x - z‖ ∂circleMeasure 0 0) +
-            ∫ z : ℂ, Real.log (normPlus x) + Real.log (normPlus z)
-              ∂circleMeasure 0 0 := integral_add hlog.neg (hconst.add hplus)
-      _ = _ := by rw [integral_add hconst hplus]
-  calc
-    ∫ z : ℂ, gffKernel x z ∂circleMeasure 0 0 =
-        ∫ z : ℂ, -Real.log ‖x - z‖ +
-          (Real.log (normPlus x) + Real.log (normPlus z)) ∂circleMeasure 0 0 := by
-      apply integral_congr_ae
-      filter_upwards with z
-      exact congrFun hgroup z
-    _ = _ := hsplit
-    _ = 0 := by
-      rw [integral_neg, (integral_log_norm_sub_circleMeasure x).2,
-        hconstInt, hplusInt]
-      ring
+      _ = (∫ z , -Real.log ‖x - z‖ ∂circleMeasure 0 0) +
+            ∫ z , Real.log (normPlus x) + Real.log (normPlus z)
+              ∂circleMeasure 0 0 := integral_add (integrable_log_norm_sub_circleMeasure x).neg (hconst.add integrable_log_normPlus_circleMeasure)
+      _ = _ := by rw [integral_add hconst integrable_log_normPlus_circleMeasure]
+  exact (Eq.trans (by grind) hsplit).trans (by
+          rw [integral_neg, (integral_log_norm_sub_circleMeasure x).2,
+            show ∫ z , Real.log _ ∂circleMeasure .. = Real.log (normPlus x) by simp, show ∫ z , Real.log _ ∂circleMeasure .. = 0 by
+              rw [integral_circleMeasure_zero_eq_circleAverage _ (by
+                  change Measurable fun z : ℂ => Real.log (max 1 _)
+                  fun_prop)]
+              exact Eq.trans (by
+                      apply Real.circleAverage_congr_sphere
+                      intro z hz
+                      simp [normPlus, show ‖z‖ = 1 by simp_all]) (Real.circleAverage_const ..)]
+          ring)
 
 /-- The pinned covariance pairs to zero with the equator measure. -/
 theorem circleCross_zero (f : TestFn) : circleCross 0 0 f = 0 := by
@@ -182,3 +155,5 @@ theorem circleEnergyGap_zero (f : TestFn) : circleEnergyGap 0 0 f = gffCov f f :
   simp [circleEnergyGap, circleCross_zero, circleSelfEnergy_zero]
 
 end DOZZ
+
+end

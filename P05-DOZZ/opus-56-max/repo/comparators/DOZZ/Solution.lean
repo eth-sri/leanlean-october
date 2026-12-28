@@ -4,16 +4,15 @@
 module
 
 public import Mathlib
-import DOZZ.Statements.Roots.DozzMain
-import DOZZ.Statements.Roots.DozzUnitVolume
-import DOZZ.Statements.Roots.DozzExistence
 import DOZZ.Statements.Special.IsUpsilonUnique
-import DOZZ.Statements.GFFStructure.CircleAverageIsGaussianProcess
-import DOZZ.Statements.GMC.IsCircleAverageCovariance
-import DOZZ.Statements.GMC.EquatorGFFGMCUniqueAe
-import DOZZ.Statements.GMC.EquatorGFFGMCNontrivial
-import DOZZ.Statements.GMC.EquatorGFFGMCLawTransport
-import DOZZ.Statements.GMC.EquatorGFFExtendedSeibergRhoMoment
+import DOZZ.Statements.GMC.EquatorGFFGMCWeightedCutoffBound
+import DOZZ.GMC.SharpMoments.SeibergWeight
+import DOZZ.GMC.Construction.GMCIntensityAdapter
+import DOZZ.GMC.Moments.InversionKernelLaw
+import DOZZ.GMC.SharpMoments.ReverseJensen
+import DOZZ.GMC.Moments.RhoMoment
+import DOZZ.Roots.Assembly
+import DOZZ.Roots.ChargeGeometry
 
 /-!
 # Solution: the DOZZ formula, proved
@@ -190,8 +189,8 @@ theorem isCircleAverage_law {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (
       (∀ (x : ℂ) (r : ℝ), ∫ ω, Xc ω x r ∂P = 0) ∧
       ∀ (x y : ℂ) (r s : ℝ), ∫ ω, Xc ω x r * Xc ω y s ∂P =
         ∫ u, ∫ v, gffKernel u v ∂circleMeasure y s ∂circleMeasure x r := by
-  obtain ⟨hG, hmean⟩ := DOZZ.circleAverage_isGaussianProcess P X Xc hX hXc
-  exact ⟨hG, hmean, fun x y r s => DOZZ.isCircleAverage_covariance P X hX Xc hXc x y r s⟩
+  obtain ⟨hG, hmean⟩ := DOZZ.circleAverage_isGaussianProcess hX hXc
+  exact ⟨hG, hmean, fun x y r s => DOZZ.Proofs.isCircleAverage_covariance hX x hXc r y s⟩
 
 /-- The regularized chaos `M_{γ,r}(d²x) = e^{γ X_r(x) - γ² E[X_r(x)²]/2} |x|₊^{-4} d²x`
 ([KRV, §2.1]). -/
@@ -219,14 +218,14 @@ theorem equatorGFF_GMC_unique_ae {Ω : Type*} [MeasurableSpace Ω]
     (γ : ℝ) (M N : Ω → Measure ℂ)
     (hM : IsGMCOf P X γ M) (hN : IsGMCOf P X γ N) :
     ∀ᵐ ω ∂P, M ω = N ω := by
-  exact DOZZ.equatorGFF_GMC_unique_ae P X hX γ M N hM hN
+  exact DOZZ.Proofs.equatorGFF_GMC_unique_ae P hX γ hM hN
 
 /-- The chaos is not trivial: for `0 < γ < 2` it is not almost surely the zero measure. -/
 theorem equatorGFF_GMC_nontrivial {Ω : Type*} [MeasurableSpace Ω]
     (P : Measure Ω) (X : Ω → Distr) (hX : IsEquatorGFF P X)
     (γ : ℝ) (hγ : 0 < γ) (hγ2 : γ < 2) (M : Ω → Measure ℂ) (hM : IsGMCOf P X γ M) :
     ¬ ∀ᵐ ω ∂P, M ω = 0 := by
-  exact DOZZ.equatorGFF_GMC_nontrivial P X hX γ hγ hγ2 M hM
+  exact DOZZ.Proofs.equatorGFF_GMC_nontrivial hX hγ hγ2 hM
 
 /-- The joint law of the field and its chaos does not depend on the model: for `0 < γ < 2` and
 two models on arbitrary probability spaces, the test evaluations and the chaos have the same
@@ -240,7 +239,7 @@ theorem equatorGFF_GMC_law_transport {Ω Ω' : Type*} [MeasurableSpace Ω] [Meas
     (H : (TestFn → ℝ) → Measure ℂ → ℝ≥0∞)
     (hH : Measurable (fun q : (TestFn → ℝ) × Measure ℂ => H q.1 q.2)) :
     ∫⁻ ω, H (fun f => X ω f) (M ω) ∂P = ∫⁻ ω', H (fun f => X' ω' f) (M' ω') ∂P' := by
-  exact DOZZ.equatorGFF_GMC_law_transport P X hX P' X' hX' γ hγ hγ2 M hM M' hM' H hH
+  exact DOZZ.Proofs.equatorGFF_GMC_law_transport hX hX' hM hM' hγ hγ2 H hH
 
 /-! ## Structure constants -/
 
@@ -265,7 +264,7 @@ theorem equatorGFF_extendedSeiberg_rho_moment {Ω : Type*} [MeasurableSpace Ω]
     (α₁ α₂ α₃ : ℝ) (hα : ExtendedSeiberg3 γ α₁ α₂ α₃) :
     0 < ∫⁻ ω, rho γ (M ω) α₁ α₂ α₃ ^ (-sExp γ α₁ α₂ α₃) ∂P ∧
       ∫⁻ ω, rho γ (M ω) α₁ α₂ α₃ ^ (-sExp γ α₁ α₂ α₃) ∂P < ⊤ := by
-  exact DOZZ.equatorGFF_extendedSeiberg_rho_moment P X hX γ hγ hγ2 M hM α₁ α₂ α₃ hα
+  exact DOZZ.Proofs.equatorGFF_extendedSeiberg_rho_moment hX hγ hγ2 hM hα
 
 /-- The unit-volume structure constant `C̄_γ = μ^s C_γ / Γ(s) = (2/γ) E[ρ^{-s}]` ([KRV, §2.2]). -/
 def unitVolumeStructureConstant {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
@@ -284,7 +283,7 @@ theorem dozz_formula (γ μ : ℝ) (hγ : 0 < γ) (hγ2 : γ < 2) (hμ : 0 < μ)
     {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (X : Ω → Distr)
     (M : Ω → Measure ℂ) (hX : IsEquatorGFF P X) (hM : IsGMCOf P X γ M) :
     (structureConstant P M γ μ α₁ α₂ α₃ : ℂ) = dozzFormula γ μ U α₁ α₂ α₃ := by
-  exact DOZZ.dozz_main γ μ hγ hγ2 hμ α₁ α₂ α₃ hα hs U hU P X M hX hM
+  exact DOZZ.Proofs.dozz_main hγ hμ hγ2 hs hU hX hM hα
 
 /-- **The DOZZ formula at every point** (unit-volume form). On the whole extended Seiberg domain,
 including the poles `s ∈ {0, -1, -2, …}` of `Γ(s)`, the unit-volume structure constant is the limit
@@ -301,7 +300,7 @@ theorem dozz_unitVolume (γ μ : ℝ) (hγ : 0 < γ) (hγ2 : γ < 2) (hμ : 0 < 
       (𝓝[{a | ExtendedSeiberg3 γ a.1 a.2.1 a.2.2 ∧
               ∀ n : ℕ, sExp γ a.1 a.2.1 a.2.2 ≠ -(n : ℝ)}] (α₁, α₂, α₃))
       (𝓝 (unitVolumeStructureConstant P M γ α₁ α₂ α₃ : ℂ)) := by
-  exact DOZZ.dozz_unitVolume γ μ hγ hγ2 hμ α₁ α₂ α₃ hα U hU P X M hX hM
+  exact DOZZ.Proofs.dozz_unitVolume hγ hμ hγ2 hU hX hM hα
 
 /-- **Existence.** For `0 < γ < 2` there are a function `Υ_{γ/2}` and a probability space carrying
 an equator-pinned Gaussian free field and its chaos. -/
@@ -309,6 +308,6 @@ theorem dozz_existence (γ : ℝ) (hγ : 0 < γ) (hγ2 : γ < 2) :
     (∃ U : ℂ → ℂ, IsUpsilon γ U) ∧
       ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (X : Ω → Distr) (M : Ω → Measure ℂ),
         IsEquatorGFF P X ∧ IsGMCOf P X γ M := by
-  exact DOZZ.dozz_existence γ hγ hγ2
+  exact DOZZ.Proofs.dozz_existence hγ hγ2
 
 end DOZZChallenge

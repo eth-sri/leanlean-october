@@ -1,26 +1,27 @@
-/-
-Copyright (c) 2026 Scott Armstrong and Amélie Loher. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
 module
 
-public import DOZZ.FourPoint.BPZ.WardKernel
+public import DOZZ.FourPoint.RetainedAnnuliJoint
 public import DOZZ.FourPoint.BPZ.Rooting
 public import DOZZ.GMC.SharpMoments.TiltCutoff
 public import DOZZ.GMC.Construction.GMCVertexTiltInputs
-public import DOZZ.GMC.Construction.RegularizedGMCExpectedMeasure
+public import DOZZ.GMC.SharpMoments.PaleyZygmund
+import DOZZ.GFFStructure.CirclePotential
+import DOZZ.GMC.SharpMoments.SeibergWeight
+import DOZZ.GMC.FieldGaussianCommonScalar
+import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import DOZZ.FourPoint.Reflected.LateralCutoffCovariance
+public import DOZZ.GFFStructure.CircleCovariance
+public import DOZZ.Statements.Complex.ComplexPolydisc
+public import DOZZ.Statements.Hypergeom.PlanarDifferenceKernel
 
-/-! # Rooting a joint functional of the cutoff and limit chaos
+@[expose] public noncomputable section
 
-Tilting by `γ X_r(x)` multiplies the cutoff chaos by `e^{γ² C_r(·, x)}` and the limit chaos by
-`e^{γ² G_r(x, ·)}`, where `C_r(y,x) = Λ_r(x - y) + h_r(x) + h_r(y)` is the covariance of two
-circle averages and `G_r(x,y) = -log max(e^{-r}, |x - y|) + h_r(x) + log |y|₊` is the circle
-average of the Green kernel. Integrating a functional against the cutoff chaos therefore roots it
-at the integration point. -/
-
-@[expose] public section
+section
 
 open MeasureTheory ProbabilityTheory Filter Topology
+
 open scoped ENNReal NNReal
 
 namespace DOZZ.Proofs
@@ -28,79 +29,84 @@ namespace DOZZ.Proofs
 variable {Ω : Type*} [MeasurableSpace Ω]
 
 /-- The density of the cutoff chaos after rooting at `x`. -/
-noncomputable def bpzCutRootDensity (γ r : ℝ) (x y : ℂ) : ℝ≥0∞ :=
+def bpzCutRootDensity (γ r : ℝ) (x y : ℂ) : ℝ≥0∞ :=
   ENNReal.ofReal (Real.exp (γ ^ 2 * (bpzLam r (x - y) + bpzPin r x + bpzPin r y)))
 
 /-- The density of the limit chaos after rooting at `x` by a circle average. -/
-noncomputable def bpzLimRootDensity (γ r : ℝ) (x y : ℂ) : ℝ≥0∞ :=
+def bpzLimRootDensity (γ r : ℝ) (x y : ℂ) : ℝ≥0∞ :=
   ENNReal.ofReal (Real.exp (γ ^ 2 * (bpzTruncLog r (x - y) + bpzPin r x +
     Real.log (normPlus y))))
 
 theorem bpz_gaussianCovariance_const_mul_right (P : Measure Ω) (Y Z : Ω → ℝ) (c : ℝ) :
     gaussianCovariance P Y (fun ω => c * Z ω) = c * gaussianCovariance P Y Z := by
-  unfold gaussianCovariance
-  rw [← integral_const_mul]
-  congr 1
-  funext ω
-  ring
+  grind [gaussianCovariance, integral_const_mul]
 
 /-- The circle-average tilt of a joint functional of the cutoff and limit chaos. -/
 theorem bpz_cutoff_root_tilt (P : Measure Ω) (X : Ω → Distr) (hX : IsEquatorGFF P X)
     {γ : ℝ} (hγ : 0 < γ) (hγ2 : γ < 2) (M : Ω → Measure ℂ) (hM : IsGMCOf P X γ M)
     (Xc : Ω → ℂ → ℝ → ℝ) (hXc : IsCircleAverage P X Xc) (r : ℝ) (x : ℂ)
     (H : Measure ℂ → Measure ℂ → ℝ≥0∞)
-    (hH : Measurable (fun q : Measure ℂ × Measure ℂ => H q.1 q.2)) :
+    (hH : Measurable  fun q : Measure ℂ × Measure ℂ => H q.1 q.2 ) :
     ∫⁻ ω, ENNReal.ofReal (Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * ∫ ω', Xc ω' x r ^ 2 ∂P)) *
         H (regularizedGMC P Xc γ r ω) (M ω) ∂P =
       ∫⁻ ω, H ((regularizedGMC P Xc γ r ω).withDensity (bpzCutRootDensity γ r x))
         ((M ω).withDensity (bpzLimRootDensity γ r x)) ∂P := by
   set L : Ω → ℝ := fun ω => ∑ k : Fin 1, ![γ] k * Xc ω (![x] k) r with hLdef
-  have hLeq : L = fun ω => γ * Xc ω x r := by
-    funext ω
-    simp [hLdef]
-  have hL := circleAverage_sum_isGaussianL2Limit P X hX Xc hXc ![γ] ![x] r
-  obtain ⟨c, hcx, hc⟩ := circleAverage_sum_covariance_uniform P X hX Xc hXc ![γ] ![x] r
-  have hH' : Measurable (fun q : (TestFn → ℝ) × Measure ℂ × Measure ℂ => H q.2.1 q.2.2) :=
-    hH.comp (measurable_fst.comp measurable_snd |>.prodMk (measurable_snd.comp measurable_snd))
-  have htilt := equatorGFF_GMC_tilt_cutoff P X hX γ hγ hγ2 M hM Xc hXc L hL c hc r
-    (fun _ m₁ m₂ => H m₁ m₂) hH'
-  rw [hLeq] at htilt
+  obtain ⟨c, hcx, hc⟩ := circleAverage_sum_covariance_uniform    ![γ] ![x] r hX hXc
+  have htilt := equatorGFF_GMC_tilt_cutoff (P := P) (X := X) (γ := γ) (M := M) (Xc := Xc) (L := L) (c := c) (r := r) (H := fun _ => H) hX hγ hγ2 hM hXc (circleAverage_sum_isGaussianL2Limit (P := P) (X := X) (Xc := Xc) _ _ r hX hXc) hc (by fun_prop)
+  rw [show L = fun ω => γ * Xc ω x r by
+      funext ω
+      simp [hLdef]] at htilt
   have hvar : gaussianVariance P (fun ω => γ * Xc ω x r) = γ ^ 2 * ∫ ω', Xc ω' x r ^ 2 ∂P := by
-    unfold gaussianVariance gaussianCovariance
-    rw [← integral_const_mul]
-    congr 1
-    funext ω
-    ring
-  have hlhs : ∀ ω, Real.exp (γ * Xc ω x r - gaussianVariance P (fun ω => γ * Xc ω x r) / 2) =
-      Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * ∫ ω', Xc ω' x r ^ 2 ∂P) := by
-    intro ω
-    rw [hvar]
-    ring_nf
-  simp_rw [hlhs] at htilt
+    grind [gaussianVariance, gaussianCovariance, integral_const_mul]
+  simp_rw [show ∀ ω, Real.exp (γ * Xc ω x r - gaussianVariance P (fun ω => γ * Xc ω x r) / 2) =
+      Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * ∫ ω', Xc ω' x r ^ 2 ∂P) by grind] at htilt
   rw [htilt]
   apply lintegral_congr
   intro ω
   congr 2
   · funext y
     rw [bpzCutRootDensity, bpz_gaussianCovariance_const_mul_right,
-      bpz_circle_covariance P X hX Xc hXc y x r, ← bpzLam_neg r (y - x), neg_sub]
-    congr 2
-    ring
+      show gaussianCovariance .. = bpzLam .. + bpzPin .. + bpzPin .. by
+        let _ := circleMeasure_isProbability y r
+        rw [isCircleAverage_covariance    hX y hXc ..]
+        simp_rw [bpz_integral_gffKernel_circle ..]
+        have h1 : Integrable (fun a => bpzTruncLog r (a - x)) _ := integrable_circleMeasure_of_circleIntegrable y r
+                     ((measurable_bpzTruncLog r).comp (measurable_id.sub_const x))
+                     ((continuous_bpzTruncLog r).comp (continuous_id.sub continuous_const)).continuousOn.circleIntegrable'
+        have h2 := integrable_log_normPlus_circleMeasure y r
+        have h3 : Integrable (fun _ : ℂ => bpzPin r x) (circleMeasure y r) := integrable_const _
+        have h12 : Integrable (fun a : ℂ => _ + Real.log _)
+            _ := h1.add h2
+        rw [integral_add h12 h3, integral_add h1 h2,
+          bpz_integral_circleMeasure_sub r x y (measurable_bpzTruncLog r), integral_const,
+          probReal_univ, one_smul]
+        rfl, ← bpzLam_neg .., neg_sub]
+    ring_nf
   · funext y
     rw [bpzLimRootDensity, hcx y]
-    simp only [Fin.sum_univ_one, Matrix.cons_val_zero]
-    rw [show (∫ v, gffKernel y v ∂circleMeasure x r) = ∫ v, gffKernel v y ∂circleMeasure x r by
-      simp_rw [gffKernel_comm y], bpz_integral_gffKernel_circle_left x y r]
-    congr 2
-    ring
+    simp
+    rw [show (∫ v, gffKernel .. ∂circleMeasure ..) = ∫ v, gffKernel v y ∂circleMeasure x r by
+      simp_rw [gffKernel_comm y], show (∫ a, gffKernel .. ∂circleMeasure ..) = bpzTruncLog .. + bpzPin .. + Real.log (normPlus y) by
+        let _ := circleMeasure_isProbability x r
+        have h1 : Integrable (fun a : ℂ => -Real.log _) _ :=
+          (integrable_log_norm_sub_circleMeasure x r y).neg
+        have h2 := integrable_log_normPlus_circleMeasure x r
+        have h3 : Integrable (fun _ : ℂ => Real.log (normPlus y)) (circleMeasure x r) :=
+          integrable_const _
+        have h12 : Integrable (fun a : ℂ => _ + Real.log _)
+            _ := h1.add h2
+        have hsplit : (fun a => gffKernel a y) =
+            fun a => _ + _ := rfl
+        rw [hsplit, integral_add h12 h3, integral_add h1 h2, integral_neg,
+          integral_log_norm_sub_circleMeasure .., integral_const, probReal_univ, one_smul]
+        rfl]
+    ring_nf
 
 /-- The pointwise variance of the circle-average field is measurable. -/
 theorem measurable_bpz_circle_variance (P : Measure Ω) [SFinite P] (Xc : Ω → ℂ → ℝ → ℝ)
-    (hXc : ∀ r : ℝ, Measurable (fun p : Ω × ℂ => Xc p.1 p.2 r)) (r : ℝ) :
-    Measurable (fun x : ℂ => ∫ ω, Xc ω x r ^ 2 ∂P) := by
-  have h : Measurable (fun p : ℂ × Ω => Xc p.2 p.1 r ^ 2) :=
-    ((hXc r).comp measurable_swap).pow_const 2
-  exact (StronglyMeasurable.integral_prod_right' (ν := P) h.stronglyMeasurable).measurable
+    (hXc : ∀ r , Measurable  fun p : Ω × ℂ => Xc p.1 p.2 r ) (r : ℝ) :
+    Measurable  fun x  => ∫ ω, Xc ω x r ^ 2 ∂P  := (StronglyMeasurable.integral_prod_right'  (((hXc r).comp measurable_swap).pow_const 2).stronglyMeasurable).measurable
 
 /-- Integrating a joint functional against the cutoff chaos roots it at the integration point.
 Only joint measurability along the two random measures and measurability in the measures at each
@@ -109,88 +115,44 @@ theorem bpz_cutoff_deroot (P : Measure Ω) (X : Ω → Distr) (hX : IsEquatorGFF
     {γ : ℝ} (hγ : 0 < γ) (hγ2 : γ < 2) (M : Ω → Measure ℂ) (hM : IsGMCOf P X γ M)
     (Xc : Ω → ℂ → ℝ → ℝ) (hXc : IsCircleAverage P X Xc) (r : ℝ)
     (H : ℂ → Measure ℂ → Measure ℂ → ℝ≥0∞)
-    (hHm : Measurable (fun p : Ω × ℂ => H p.2 (regularizedGMC P Xc γ r p.1) (M p.1)))
-    (hHx : ∀ x, Measurable (fun q : Measure ℂ × Measure ℂ => H x q.1 q.2)) :
+    (hHm : Measurable  fun p : Ω × ℂ => H p.2 (regularizedGMC P Xc γ r p.1) (M p.1) )
+    (hHx : ∀ x, Measurable  fun q : Measure ℂ × Measure ℂ => H x q.1 q.2 ) :
     ∫⁻ ω, ∫⁻ x, H x (regularizedGMC P Xc γ r ω) (M ω) ∂regularizedGMC P Xc γ r ω ∂P =
       ∫⁻ x, ENNReal.ofReal (normPlus x ^ (-4 : ℝ)) *
         ∫⁻ ω, H x ((regularizedGMC P Xc γ r ω).withDensity (bpzCutRootDensity γ r x))
           ((M ω).withDensity (bpzLimRootDensity γ r x)) ∂P := by
-  let _ : IsProbabilityMeasure P := hX.1
+  let _  := hX.1
   set V : ℂ → ℝ := fun x => ∫ ω, Xc ω x r ^ 2 ∂P with hV
-  have hVm : Measurable V := measurable_bpz_circle_variance P Xc hXc.1 r
   set dens : Ω → ℂ → ℝ≥0∞ := fun ω x => ENNReal.ofReal
     (Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * V x) * normPlus x ^ (-4 : ℝ)) with hdens
-  have hdensm : Measurable (fun p : Ω × ℂ => dens p.1 p.2) := by
-    refine ENNReal.measurable_ofReal.comp (Measurable.mul ?_ ?_)
-    · exact Real.measurable_exp.comp (((hXc.1 r).const_mul γ).sub
-        ((hVm.comp measurable_snd).const_mul _))
-    · exact (bpz_measurable_normPlus.comp measurable_snd).pow_const _
-  have hstep1 : ∀ ω, ∫⁻ x, H x (regularizedGMC P Xc γ r ω) (M ω) ∂regularizedGMC P Xc γ r ω =
-      ∫⁻ x, dens ω x * H x (regularizedGMC P Xc γ r ω) (M ω) := by
-    intro ω
-    have hd : Measurable (dens ω) :=
-      hdensm.comp (f := fun x : ℂ => (ω, x)) (measurable_const.prodMk measurable_id)
-    have hg : Measurable fun x => H x (regularizedGMC P Xc γ r ω) (M ω) :=
-      hHm.comp (f := fun x : ℂ => (ω, x)) (measurable_const.prodMk measurable_id)
-    change ∫⁻ x, H x (regularizedGMC P Xc γ r ω) (M ω) ∂(volume.withDensity (dens ω)) = _
-    rw [lintegral_withDensity_eq_lintegral_mul _ hd hg]
-    rfl
-  simp_rw [hstep1]
-  rw [lintegral_lintegral_swap ((hdensm.mul hHm).aemeasurable)]
+  have hdensm : Measurable  fun p : Ω × ℂ => dens p.1 p.2  := ENNReal.measurable_ofReal.comp (Measurable.mul (Real.measurable_exp.comp (((hXc.1 r).const_mul γ).sub
+                                                                                                           (((measurable_bpz_circle_variance P Xc hXc.1 r).comp measurable_snd).const_mul _))) ((bpz_measurable_normPlus.comp measurable_snd).pow_const _))
+  simp_rw [show ∀ ω, ∫⁻ x, H x _ _ ∂regularizedGMC P Xc γ r ω =
+      ∫⁻ x, dens ω x * H x _ _ by
+      intro ω
+      have hd : Measurable (dens ω) :=
+        hdensm.comp (f := fun x : ℂ => (ω, x)) (measurable_const.prodMk measurable_id)
+      have hg : Measurable fun x => H x (regularizedGMC P Xc γ r ω) (M ω) :=
+        hHm.comp (f := fun x : ℂ => (ω, x)) (measurable_const.prodMk measurable_id)
+      change ∫⁻ x, H x _ _ ∂ volume.withDensity _  = _
+      rw [lintegral_withDensity_eq_lintegral_mul _ hd hg]
+      rfl]
+  rw [lintegral_lintegral_swap  (hdensm.mul hHm).aemeasurable ]
   apply lintegral_congr
   intro x
-  have hsplit : ∀ ω, dens ω x * H x (regularizedGMC P Xc γ r ω) (M ω) =
+  simp_rw [show ∀ ω, dens ω x * H .. =
       ENNReal.ofReal (normPlus x ^ (-4 : ℝ)) *
-        (ENNReal.ofReal (Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * ∫ ω', Xc ω' x r ^ 2 ∂P)) *
-          H x (regularizedGMC P Xc γ r ω) (M ω)) := by
-    intro ω
-    show ENNReal.ofReal (Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * V x) * normPlus x ^ (-4 : ℝ)) *
-      H x (regularizedGMC P Xc γ r ω) (M ω) = _
-    rw [ENNReal.ofReal_mul (Real.exp_pos _).le]
-    ring
-  simp_rw [hsplit]
+        (ENNReal.ofReal (Real.exp (γ * Xc .. - γ ^ 2 / 2 * ∫ ω', Xc .. ^ 2 ∂P)) *
+          H ..) by
+      intro ω
+      show ENNReal.ofReal _ *
+        H x (regularizedGMC P Xc γ r ω) (M ω) = _
+      rw [ENNReal.ofReal_mul (by positivity)]
+      ring]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   congr 1
-  exact bpz_cutoff_root_tilt P X hX hγ hγ2 M hM Xc hXc r x (H x) (hHx x)
-
-/-- A measurable family of finite measures integrates jointly measurable integrands to a jointly
-measurable function. -/
-theorem bpz_measurable_lintegral_finite_family {α β : Type*} [MeasurableSpace α]
-    [MeasurableSpace β] (m : α → Measure ℂ) (hm : Measurable m)
-    (hfin : ∀ a, IsFiniteMeasure (m a)) (g : β → ℂ → ℝ≥0∞)
-    (hg : Measurable (Function.uncurry g)) :
-    Measurable (fun p : α × β => ∫⁻ y, g p.2 y ∂m p.1) := by
-  set c : α → ℝ≥0∞ := fun a => m a Set.univ + 1 with hc
-  have hcm : Measurable c :=
-    (Measure.measurable_coe MeasurableSet.univ |>.comp hm).add measurable_const
-  have hc0 : ∀ a, c a ≠ 0 := fun a => by simp [hc]
-  have hctop : ∀ a, c a ≠ ⊤ := fun a => by
-    simp only [hc, ne_eq, ENNReal.add_eq_top, ENNReal.one_ne_top, or_false]
-    exact measure_ne_top _ _
-  have hnm : Measurable (fun p : α × β => (c p.1)⁻¹ • m p.1) := by
-    refine Measure.measurable_of_measurable_coe _ fun s hs => ?_
-    simp only [Measure.smul_apply, smul_eq_mul]
-    exact ((hcm.comp measurable_fst).inv).mul
-      ((Measure.measurable_coe hs).comp (hm.comp measurable_fst))
-  let κ : ProbabilityTheory.Kernel (α × β) ℂ := ⟨fun p => (c p.1)⁻¹ • m p.1, hnm⟩
-  have hκfin : ProbabilityTheory.IsFiniteKernel κ := by
-    refine ⟨⟨1, ENNReal.one_lt_top, fun p => ?_⟩⟩
-    change ((c p.1)⁻¹ • m p.1) Set.univ ≤ 1
-    rw [Measure.smul_apply, smul_eq_mul]
-    calc (c p.1)⁻¹ * m p.1 Set.univ ≤ (c p.1)⁻¹ * c p.1 := by
-          gcongr
-          simp [hc]
-      _ = 1 := ENNReal.inv_mul_cancel (hc0 _) (hctop _)
-  have hint : Measurable fun p : α × β => ∫⁻ y, g p.2 y ∂κ p :=
-    Measurable.lintegral_kernel_prod_right (κ := κ) (f := fun p y => g p.2 y)
-      (hg.comp (measurable_fst.snd.prodMk measurable_snd))
-  have heq : (fun p : α × β => ∫⁻ y, g p.2 y ∂m p.1) =
-      fun p => c p.1 * ∫⁻ y, g p.2 y ∂κ p := by
-    funext p
-    change _ = c p.1 * ∫⁻ y, g p.2 y ∂((c p.1)⁻¹ • m p.1)
-    rw [lintegral_smul_measure, smul_eq_mul, ← mul_assoc,
-      ENNReal.mul_inv_cancel (hc0 _) (hctop _), one_mul]
-  rw [heq]
-  exact (hcm.comp measurable_fst).mul hint
+  exact bpz_cutoff_root_tilt P X hX hγ hγ2 M hM Xc hXc r x _ (hHx x)
 
 end DOZZ.Proofs
+
+end
