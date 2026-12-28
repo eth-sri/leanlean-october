@@ -18,7 +18,3 @@ public section
 /-- **Linear-time triangulation of a simple polygon** (Chazelle). -/
 theorem linearTimeTriangulation : LinearTimeTriangulation :=
   linear_of_fin SweepEv.finTask
-
-end
-
-end Chazelle.Core

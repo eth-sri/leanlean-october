@@ -10,17 +10,9 @@ public import Chazelle.Core.SweepIoS0CandQ5
 `S0C.initPartSpec`.
 -/
 
-namespace Chazelle.Core
-
-namespace SweepIo
+namespace Chazelle.Core.SweepIo
 
 @[expose] public section
 
 /-- **`S0CandSpec`**. -/
 theorem s0CandSpec : S0CandSpec := S0C.s0CandSpec_of S0C.initPartSpec
-
-end
-
-end SweepIo
-
-end Chazelle.Core

@@ -13,9 +13,7 @@ sides `Cand0Spec`, `Cand1Spec`), the query loop (`loopSpec_of`, with `topCount`)
 (`asmGoal`, with stages 2/3 `SweepEvSpec`) give `SweepSpecH`.
 -/
 
-namespace Chazelle.Core
-
-namespace SweepIo
+namespace Chazelle.Core.SweepIo
 
 @[expose] public section
 
@@ -23,9 +21,3 @@ namespace SweepIo
 theorem sweepSpecH_of (hE : SweepEvSpec) (h0 : Cand0Spec) (h1 : Cand1Spec) : SweepSpecH := by
   obtain ⟨init0, Aux, κ0, hInit, hQ⟩ := qry_of_cands h0 h1
   exact asmGoal hE init0 Aux κ0 hInit (loopSpec_of hQ topCount)
-
-end
-
-end SweepIo
-
-end Chazelle.Core

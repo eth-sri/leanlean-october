@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.SignKernel
 
 /-!
@@ -18,9 +19,7 @@ of sign-kernel bits (each a register holding `0` or `1`).  Combining the bits is
   `d … d + size f`, no memory and not the output.
 -/
 
-namespace Chazelle.Core
-
-namespace SweepPrim
+namespace Chazelle.Core.SweepPrim
 
 open Machine Machine.Stmt Programs SignK
 
@@ -28,28 +27,29 @@ open Machine Machine.Stmt Programs SignK
 
 /-! ## Write sets -/
 
+variable {B B' : ℕ → Bool}
+
 /-- Monotonicity of the write check in the accepted set. -/
-theorem wr_mono {B B' : ℕ → Bool} {s : Stmt} (h : wr B s = true)
+theorem wr_mono {s : Stmt} (h : wr B s = true)
     (hB : ∀ r, B r = true → B' r = true) : wr B' s = true := by
   induction s with
   | skip => rfl
   | instr i =>
     simp only [wr] at h ⊢
-    cases i <;> simp only [wrOK] at h ⊢ <;> first | exact hB _ h | exact h
+    cases i <;> simp only [wrOK] at h ⊢ <;> first | exact hB _ h | omega
   | seq s t ihs iht =>
-    simp only [wr, Bool.and_eq_true] at h ⊢; exact ⟨ihs h.1, iht h.2⟩
+    grind [wr]
   | ifLtN a b t e iht ihe =>
-    simp only [wr, Bool.and_eq_true] at h ⊢; exact ⟨iht h.1, ihe h.2⟩
+    grind [wr]
   | ifLtR a b t e iht ihe =>
-    simp only [wr, Bool.and_eq_true] at h ⊢; exact ⟨iht h.1, ihe h.2⟩
-  | whileLtN a b body ih => simp only [wr] at h ⊢; exact ih h
-  | whileLtR a b body ih => simp only [wr] at h ⊢; exact ih h
+    grind [wr]
+  | whileLtN a b body ih => grind [wr]
+  | whileLtR a b body ih => grind [wr]
 
 /-- A register frame for fewer registers is one for more. -/
-theorem frameB_mono {B B' : ℕ → Bool} {c c' : Config} (h : FrameB B c c')
+theorem frameB_mono {c c' : Config} (h : FrameB B c c')
     (hB : ∀ r, B r = true → B' r = true) : FrameB B' c c' :=
-  ⟨fun r hr => h.1 r (by cases hb : B r <;> simp_all), fun r hr => h.2.1 r (by
-    cases hb : B r <;> simp_all), h.2.2⟩
+  by grind
 
 /-! ## Formulas -/
 
@@ -84,9 +84,6 @@ def size : BF → ℕ
   | and f g => f.size + g.size + 1
   | or f g => f.size + g.size + 1
 
-theorem one_le_size (f : BF) : 1 ≤ f.size := by
-  cases f <;> simp only [size] <;> omega
-
 /-- Every variable register satisfies `p`. -/
 def VarsOK (p : ℕ → Prop) : BF → Prop
   | var r => p r
@@ -107,149 +104,99 @@ theorem VarsOK.mono {p q : ℕ → Prop} (hpq : ∀ r, p r → q r) :
 def compile : BF → ℕ → Stmt
   | var r, d => .instr (.copyN d r)
   | const b, d => .instr (.constN d b.toNat)
-  | not f, d => .seq (f.compile d) (block [.constN (d + 1) 1, .subN d (d + 1) d])
-  | and f g, d => .seq (f.compile d) (.seq (g.compile (d + 1))
-      (block [.addN d d (d + 1), .constN (d + 1) 1, .subN d d (d + 1)]))
-  | or f g, d => .seq (f.compile d) (.seq (g.compile (d + 1))
-      (block [.addN d d (d + 1), .constN (d + 1) 1, .subN (d + 1) d (d + 1),
-        .subN d d (d + 1)]))
+  | not f, d => f.compile d ;; block [.constN (d + 1) 1, .subN d (d + 1) d]
+  | and f g, d => f.compile d ;; g.compile (d + 1) ;;
+      block [.addN d d (d + 1), .constN (d + 1) 1, .subN d d (d + 1)]
+  | or f g, d => f.compile d ;; g.compile (d + 1) ;;
+      block [.addN d d (d + 1), .constN (d + 1) 1, .subN (d + 1) d (d + 1),
+        .subN d d (d + 1)]
 
 /-- The registers the compiled block may write. -/
 def wset (f : BF) (d : ℕ) (r : ℕ) : Bool := decide (d ≤ r ∧ r ≤ d + f.size)
 
+attribute [grind =] wset
+
 theorem wr_compile : ∀ (f : BF) (d : ℕ), wr (f.wset d) (f.compile d) = true
-  | var r, d => by simp [compile, wr, wrOK, wset]
-  | const b, d => by simp [compile, wr, wrOK, wset]
+  | var r, d => by grind [compile, wr, wrOK]
+  | const b, d => by grind [compile, wr, wrOK]
   | not f, d => by
-    have h := wr_mono (wr_compile f d) (B' := (not f).wset d) (fun r hr => by
-      unfold wset at hr ⊢; have := of_decide_eq_true hr; simp only [size] at this ⊢
-      exact decide_eq_true (by omega))
-    have h1 := one_le_size f
     simp only [compile, wr]
-    rw [h]
+    rw [wr_mono (wr_compile f d) (B' := (not f).wset d) (by grind [size])]
     simp only [block, wr, wrOK, wset, size, Bool.true_and, Bool.and_true, Bool.and_eq_true]
-    refine ⟨?_, ?_⟩ <;>
-      exact decide_eq_true (by omega)
+    grind
   | and f g, d => by
-    have hf := wr_mono (wr_compile f d) (B' := (and f g).wset d) (fun r hr => by
-      unfold wset at hr ⊢; have := of_decide_eq_true hr; simp only [size] at this ⊢
-      exact decide_eq_true (by omega))
-    have hg := wr_mono (wr_compile g (d + 1)) (B' := (and f g).wset d) (fun r hr => by
-      unfold wset at hr ⊢; have := of_decide_eq_true hr; simp only [size] at this ⊢
-      exact decide_eq_true (by omega))
-    have h1 := one_le_size f
-    have h2 := one_le_size g
     simp only [compile, wr]
-    rw [hf, hg]
+    rw [wr_mono (wr_compile f d) (B' := (and f g).wset d) (by grind [size]), wr_mono (wr_compile g (d + 1)) (B' := (and f g).wset d) (by grind [size])]
     simp only [block, wr, wrOK, wset, size, Bool.true_and, Bool.and_true, Bool.and_eq_true]
-    refine ⟨?_, ?_⟩ <;> (try refine ⟨?_, ?_⟩) <;>
-      exact decide_eq_true (by omega)
+    grind
   | or f g, d => by
-    have hf := wr_mono (wr_compile f d) (B' := (or f g).wset d) (fun r hr => by
-      unfold wset at hr ⊢; have := of_decide_eq_true hr; simp only [size] at this ⊢
-      exact decide_eq_true (by omega))
-    have hg := wr_mono (wr_compile g (d + 1)) (B' := (or f g).wset d) (fun r hr => by
-      unfold wset at hr ⊢; have := of_decide_eq_true hr; simp only [size] at this ⊢
-      exact decide_eq_true (by omega))
-    have h1 := one_le_size f
-    have h2 := one_le_size g
     simp only [compile, wr]
-    rw [hf, hg]
+    rw [wr_mono (wr_compile f d) (B' := (or f g).wset d) (by grind [size]), wr_mono (wr_compile g (d + 1)) (B' := (or f g).wset d) (by grind [size])]
     simp only [block, wr, wrOK, wset, size, Bool.true_and, Bool.and_true, Bool.and_eq_true]
-    refine ⟨?_, ?_⟩ <;> (try refine ⟨?_, ?_⟩) <;> (try refine ⟨?_, ?_⟩) <;>
-      exact decide_eq_true (by omega)
+    grind
+set_option hygiene false
+
+local macro "obtain_c₁_8" : tactic => `(tactic| (
+    obtain ⟨c₁, k₁, e₁, hk₁, v₁, f₁⟩ := compile_exec (P := P) hW f d c hw (auto VarsOK.mono _ hv.1)
+    have keep : agreesOn r c₁ c, r < d := by grind
+    obtain ⟨c₂, k₂, e₂, hk₂, v₂, f₂⟩ := compile_exec (P := P) hW g (d + 1) c₁ e₁.wb_right ((by grind [VarsOK.mono, VarsOK]))
+    have hw₂ := e₂.wb_right
+    have hb₁ : c₁.nreg d ≤ 1 := by rw [v₁]; exact Bool.toNat_le _
+    have hb₂ : c₂.nreg (d + 1) ≤ 1 := by rw [v₂]; exact Bool.toNat_le _))
+
+local macro "rw_v₃" : tactic => `(tactic| (
+    rw [v₃, show c₂.nreg d = c₁.nreg d by grind, v₁, v₂]
+    have hg : (g.eval fun r => decide (c₁.nreg r = 1)) = g.eval fun r => decide (c.nreg r = 1) :=
+      auto eval_congr _ hv.2
+    grind [eval]))
+
 /-- **The compiled formula computes its value.**  If every variable is a register below `d`
 holding a bit, the block writes `(f.eval …).toNat` into `d` (at most `4 · size f` steps) and
 changes only the registers `d … d + size f`. -/
 theorem compile_exec {P : Polygon} {W : ℕ} (hW : 2 ≤ W) :
     ∀ (f : BF) (d : ℕ) (c : Config), WordsBounded W c →
       f.VarsOK (fun r => r < d ∧ c.nreg r ≤ 1) →
-      ∃ c' k, Exec P W (f.compile d) c c' k ∧ k ≤ 4 * f.size ∧
+      runs P W (f.compile d) c (4 * f.size) c',
         c'.nreg d = (f.eval fun r => decide (c.nreg r = 1)).toNat ∧ FrameB (f.wset d) c c'
   | var r, d, c, hw, hv => by
     obtain ⟨hr, hb⟩ := hv
-    refine ⟨_, 1, Exec.copyN (P := P) hw d r, by simp [size], ?_,
-      exec_frameB (Exec.copyN (P := P) hw d r) (wr_compile (var r) d)⟩
+    refine ⟨_, 1, Exec.copyN hw d r, by simp [size], ?_,
+      by grind⟩
     simp only [eval]
-    config_simp
     rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hb with h | h <;> simp [h]
   | const b, d, c, hw, _ => by
-    have hb : b.toNat ≤ W := by cases b <;> simp; omega
-    refine ⟨_, 1, Exec.constN (P := P) hw d _ hb, by simp [size], by simp [eval],
-      exec_frameB (Exec.constN (P := P) hw d _ hb) (wr_compile (const b) d)⟩
+    refine ⟨_, 1, Exec.constN hw d _ (by cases b <;> simp; omega), by simp [size], by simp [eval],
+      by grind⟩
   | not f, d, c, hw, hv => by
-    obtain ⟨c₁, k₁, e₁, hk₁, v₁, f₁⟩ := compile_exec (P := P) hW f d c hw hv
+    obtain ⟨c₁, k₁, e₁, hk₁⟩ := compile_exec (P := P) hW f d c hw hv
     have hw₁ := e₁.wb_right
-    have e₂ : ∃ c₂ k₂, Exec P W (block [.constN (d + 1) 1, .subN d (d + 1) d]) c₁ c₂ k₂ ∧
-        k₂ = 2 ∧ c₂.nreg d = 1 - c₁.nreg d := by
+    have e₂ : runsEq P W (block [.constN (d + 1) 1, .subN d (d + 1) d]) c₁ 2 c₂,
+      c₂.nreg d = 1 - c₁.nreg d := by
       exec_block
-      · omega
-      · refine ⟨rfl, ?_⟩
-        simp [upd]
-    obtain ⟨c₂, k₂, e₂, hk₂, v₂⟩ := e₂
-    have ex : Exec P W ((not f).compile d) c c₂ (k₁ + k₂) := .seq e₁ e₂
-    refine ⟨c₂, _, ex, by simp only [size]; omega, ?_, exec_frameB ex (wr_compile (not f) d)⟩
-    rw [v₂, v₁]
-    simp only [eval]
-    cases f.eval _ <;> rfl
+      all_goals grind
+    obtain ⟨c₂, k₂, e₂, hk₂⟩ := e₂
+    refine ⟨c₂, _, e₁ ;; e₂, by grind [size], ?_, exec_frameB (e₁ ;; e₂) (wr_compile (not f) d)⟩
+    grind [eval]
   | and f g, d, c, hw, hv => by
-    obtain ⟨c₁, k₁, e₁, hk₁, v₁, f₁⟩ := compile_exec (P := P) hW f d c hw (VarsOK.mono (by
-      intro r h; exact h) hv.1)
-    have hw₁ := e₁.wb_right
-    have keep : ∀ r, r < d → c₁.nreg r = c.nreg r := fun r hr =>
-      f₁.1 r (by simp only [wset, decide_eq_false_iff_not]; omega)
-    obtain ⟨c₂, k₂, e₂, hk₂, v₂, f₂⟩ := compile_exec (P := P) hW g (d + 1) c₁ hw₁ (VarsOK.mono (by
-      intro r h; exact ⟨by omega, by rw [keep r h.1]; exact h.2⟩) hv.2)
-    have hw₂ := e₂.wb_right
-    have d₂ : c₂.nreg d = c₁.nreg d := f₂.1 d (by simp [wset])
-    have hb₁ : c₁.nreg d ≤ 1 := by rw [v₁]; exact Bool.toNat_le _
-    have hb₂ : c₂.nreg (d + 1) ≤ 1 := by rw [v₂]; exact Bool.toNat_le _
-    have e₃ : ∃ c₃ k₃, Exec P W (block [.addN d d (d + 1), .constN (d + 1) 1,
-        .subN d d (d + 1)]) c₂ c₃ k₃ ∧ k₃ = 3 ∧
-        c₃.nreg d = c₂.nreg d + c₂.nreg (d + 1) - 1 := by
+    obtain_c₁_8
+    have e₃ : runsEq P W (block [.addN d d (d + 1), .constN (d + 1) 1,
+        .subN d d (d + 1)]) c₂ 3 c₃,
+      c₃.nreg d = c₂.nreg d + c₂.nreg (d + 1) - 1 := by
       exec_block
-      · omega
-      · omega
-      · refine ⟨rfl, ?_⟩
-        simp [upd]
+      all_goals grind
     obtain ⟨c₃, k₃, e₃, hk₃, v₃⟩ := e₃
-    have ex : Exec P W ((and f g).compile d) c c₃ (k₁ + (k₂ + k₃)) := .seq e₁ (.seq e₂ e₃)
-    refine ⟨c₃, _, ex, by simp only [size]; omega, ?_, exec_frameB ex (wr_compile (and f g) d)⟩
-    rw [v₃, d₂, v₁, v₂]
-    have hg : (g.eval fun r => decide (c₁.nreg r = 1)) = g.eval fun r => decide (c.nreg r = 1) :=
-      eval_congr (p := fun r => r < d ∧ c.nreg r ≤ 1) (fun r hr => by rw [keep r hr.1]) hv.2
-    rw [hg]
-    simp only [eval]
-    cases f.eval _ <;> cases g.eval _ <;> rfl
+    refine ⟨c₃, _, e₁ ;; e₂ ;; e₃, by grind [size], ?_, exec_frameB (e₁ ;; e₂ ;; e₃) (wr_compile (and f g) d)⟩
+    rw_v₃
   | or f g, d, c, hw, hv => by
-    obtain ⟨c₁, k₁, e₁, hk₁, v₁, f₁⟩ := compile_exec (P := P) hW f d c hw (VarsOK.mono (by
-      intro r h; exact h) hv.1)
-    have hw₁ := e₁.wb_right
-    have keep : ∀ r, r < d → c₁.nreg r = c.nreg r := fun r hr =>
-      f₁.1 r (by simp only [wset, decide_eq_false_iff_not]; omega)
-    obtain ⟨c₂, k₂, e₂, hk₂, v₂, f₂⟩ := compile_exec (P := P) hW g (d + 1) c₁ hw₁ (VarsOK.mono (by
-      intro r h; exact ⟨by omega, by rw [keep r h.1]; exact h.2⟩) hv.2)
-    have hw₂ := e₂.wb_right
-    have d₂ : c₂.nreg d = c₁.nreg d := f₂.1 d (by simp [wset])
-    have hb₁ : c₁.nreg d ≤ 1 := by rw [v₁]; exact Bool.toNat_le _
-    have hb₂ : c₂.nreg (d + 1) ≤ 1 := by rw [v₂]; exact Bool.toNat_le _
-    have e₃ : ∃ c₃ k₃, Exec P W (block [.addN d d (d + 1), .constN (d + 1) 1,
-        .subN (d + 1) d (d + 1), .subN d d (d + 1)]) c₂ c₃ k₃ ∧ k₃ = 4 ∧
-        c₃.nreg d = (c₂.nreg d + c₂.nreg (d + 1)) - (c₂.nreg d + c₂.nreg (d + 1) - 1) := by
+    obtain_c₁_8
+    have e₃ : runsEq P W (block [.addN d d (d + 1), .constN (d + 1) 1,
+        .subN (d + 1) d (d + 1), .subN d d (d + 1)]) c₂ 4 c₃,
+      c₃.nreg d = (c₂.nreg d + c₂.nreg (d + 1)) - (c₂.nreg d + c₂.nreg (d + 1) - 1) := by
       exec_block
-      · omega
-      · omega
-      · refine ⟨rfl, ?_⟩
-        simp [upd]
+      all_goals grind
     obtain ⟨c₃, k₃, e₃, hk₃, v₃⟩ := e₃
-    have ex : Exec P W ((or f g).compile d) c c₃ (k₁ + (k₂ + k₃)) := .seq e₁ (.seq e₂ e₃)
-    refine ⟨c₃, _, ex, by simp only [size]; omega, ?_, exec_frameB ex (wr_compile (or f g) d)⟩
-    rw [v₃, d₂, v₁, v₂]
-    have hg : (g.eval fun r => decide (c₁.nreg r = 1)) = g.eval fun r => decide (c.nreg r = 1) :=
-      eval_congr (p := fun r => r < d ∧ c.nreg r ≤ 1) (fun r hr => by rw [keep r hr.1]) hv.2
-    rw [hg]
-    simp only [eval]
-    cases f.eval _ <;> cases g.eval _ <;> rfl
+    refine ⟨c₃, _, e₁ ;; e₂ ;; e₃, by grind [size], ?_, exec_frameB (e₁ ;; e₂ ;; e₃) (wr_compile (or f g) d)⟩
+    rw_v₃
 where
   /-- The value depends only on the variables. -/
   eval_congr {v v' : ℕ → Bool} {p : ℕ → Prop} {f : BF} (h : ∀ r, p r → v r = v' r)
@@ -258,13 +205,5 @@ where
     | var r => exact h r hf
     | const b => rfl
     | not f ih => simp only [eval, ih hf]
-    | and f g ihf ihg => simp only [eval, ihf hf.1, ihg hf.2]
-    | or f g ihf ihg => simp only [eval, ihf hf.1, ihg hf.2]
-
-end BF
-
-end
-
-end SweepPrim
-
-end Chazelle.Core
+    | and f g ihf ihg => grind [eval, VarsOK]
+    | or f g ihf ihg => grind [eval, VarsOK]

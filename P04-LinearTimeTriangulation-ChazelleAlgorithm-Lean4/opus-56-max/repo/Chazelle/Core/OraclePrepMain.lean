@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.OraclePrepQAt
 public import Chazelle.Core.SpecPhases
 
@@ -15,15 +16,14 @@ namespace Chazelle.Core
 
 namespace OracleR
 
-open Machine Machine.Stmt Programs SignK WalkKey
-open OracleQ OracleBook
+open Machine OracleQ OracleBook
 
 @[expose] public section
 
 /-- **Lemma 2.3** for a canonical normal form of a chain: `K γ ≤ 60 (2 m + 7)`. -/
 theorem chords_mul_le {C : Chain} {Q : Polygon} {N : NF} {γ : ℕ} (hP : C.P.Simple)
-    (hC : IsCanonicalNF (chainModel C) Q N γ 4) : N.chords.length * γ ≤ 60 * (2 * C.m + 7) := by
-  have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
+    (hC : IsCanonicalNF C.model Q N γ 4) : N.chords.length * γ ≤ 60 * (2 * C.m + 7) := by
+  have hGM : C.model.GoodModel := Or.inl (by grind)
   have hM := walkAx_of_goodModel hGM
   have hF := hC.1.1
   have := hM.lemma23_walk hF.2.1 hF.1 hC.2.1 hC.2.2.1
@@ -31,28 +31,30 @@ theorem chords_mul_le {C : Chain} {Q : Polygon} {N : NF} {γ : ℕ} (hP : C.P.Si
   linarith
 
 /-- **The preprocessing.** -/
-def prepMainS : Stmt := .seq phA (.seq phB (.seq bookS (.seq ordStage (.seq hdrS payS))))
+def prepMainS : Stmt := phA ;; phB ;; bookS ;; ordStage ;; hdrS ;; payS
 
 /-- The bands of the preprocessing. -/
 def prepBands : Finset ℕ := {bSign, bSort, bLocate, bDecomp, bOPrep, bOQuery, bCluster}
+
+attribute [grind =] prepBands
 
 theorem prepBands_sub : prepBands ⊆ oracleBands ∪ {bOPrep} := by decide
 
 set_option maxHeartbeats 64000000 in
 /-- **The preprocessing meets its specification.** -/
 theorem prep_meets : Meets prepMainS prepBands
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧ ChainWF P (c.nreg ALLOC) c.nmem (rd c bOPrep 0) ∧
-      ∃ H C N, ChainDescAt c.nmem (rd c bOPrep 0) (Qof P) H C ∧
-      C.P = Qof P ∧ NFWithin c.nmem (rd c bOPrep 1) (c.nreg ALLOC) N ∧
-      IsCanonicalNF (chainModel C) (Qof P) N (rd c bOPrep 2) 4)
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧ ChainWF P (c.nreg ALLOC) c.nmem (rd c bOPrep 0) ∧
+      ∃ H C N, ChainDescAt c.nmem (rd c bOPrep 0) P.sheared H C ∧
+      C.P = P.sheared ∧ NFWithin c.nmem (rd c bOPrep 1) (c.nreg ALLOC) N ∧
+      IsCanonicalNF C.model P.sheared N (rd c bOPrep 2) 4)
     (fun P c c' => c.nreg ALLOC ≤ rd c' bOPrep 3 ∧ rd c' bOPrep 3 + 3 ≤ c'.nreg ALLOC ∧
       c'.nmem (rd c' bOPrep 3) = rd c bOPrep 0 ∧ c'.nmem (rd c' bOPrep 3 + 1) = rd c bOPrep 1 ∧
       c'.nmem (rd c' bOPrep 3 + 2) = rd c bOPrep 2 ∧
-      ∀ m', (∀ a, a < c'.nreg ALLOC → m' a = c'.nmem a) → OAt P m' (rd c' bOPrep 3))
+      ∀ m', (sameBelow (c'.nreg ALLOC) m' c'.nmem) → OAt P m' (rd c' bOPrep 3))
     (fun _ c => κq * (c.nmem (rd c bOPrep 1) *
       (Nat.clog 2 (c.nmem (rd c bOPrep 0 + 2)) + 1) + 1)) := by
   intro P W c hw ⟨hG, hHW, hwf, H, C, N, hD, hCQ, hNFw, hcan⟩ hroom
-  have hAL : ALLOC = 9999 := rfl
+  have_hAL
   have hr0 : rd c bOPrep 0 = c.nreg 110000 := rfl
   have hr1 : rd c bOPrep 1 = c.nreg 110001 := rfl
   have hr2 : rd c bOPrep 2 = c.nreg 110002 := rfl
@@ -65,15 +67,15 @@ theorem prep_meets : Meets prepMainS prepBands
   set γ := c.nreg 110002 with hγdef
   set A₀ := c.nreg ALLOC with hA₀def
   have hAl : c.nreg 9999 = A₀ := rfl
-  have hQn : (Qof P).n = P.n := shear_n _ _
+  have_hQn
   have hN := hcan.1
-  have hsimp : C.P.Simple := by rw [hCQ]; exact (shearInvariance (epsOf P) P).1 hG.1
+  have_hsimp
   have hA0 := arcs_pos hsimp hN
   have hNF : NFAt c.nmem NB N := hNFw.nfAt
   obtain ⟨hDA, hall⟩ := hwf
   obtain ⟨-, -, -, hsl⟩ := hall H C hD
   have hW8 : 8 * P.n + 32 ≤ W := by
-    have := C.m_lt; rw [hCQ, hQn] at this; have := C.one_le; unfold hostWords at hHW; omega
+    grind
   -- the parameters
   have hcK : c.nmem NB = N.chords.length := hNF.1
   have hcm : c.nmem (D + 2) = C.m := hD.2.2.2.1
@@ -85,7 +87,7 @@ theorem prep_meets : Meets prepMainS prepBands
   have hRK1 : N.regions.length = N.chords.length + 1 := regions_eq hsimp hN
   have hA5 : N.arcs.length ≤ 5 * (N.chords.length + 1) := by
     have h1 := arcs_le_regions hsimp hcan
-    rw [regions_eq hsimp hN] at h1; exact h1
+    omega
   set X := N.chords.length * (Nat.clog 2 C.m + 1) + 1 with hX
   set F := Fb N.chords.length with hF
   have hFX : F ≤ 40 * X := Fb_le hm1 hK23
@@ -105,29 +107,29 @@ theorem prep_meets : Meets prepMainS prepBands
   set MD := cA.nreg 120040 with hMD
   set CH := cA.nreg 120038 with hCH
   set A₁ := cA.nreg 9999 with hA₁
-  have agA : ∀ a, a < A₀ → cA.nmem a = c.nmem a := fun a ha => FA.2.2.1 a ha
+  have agA : sameBelow A₀ cA.nmem c.nmem := fun a ha => FA.2.2.1 a ha
   -- phase B
   obtain ⟨cB, kB, eB, hkB, GB, k12B, alB1, alB2, CH1, CH2, Dl, hCH1, v1, v2, v8, v34, v37,
       pairsB, hC1, hC2, hnd, hmem, hDl⟩ :=
     phB_exec (P := P) (c := cA) eA.wb_right hG hHW hCQ hsl hD ⟨hDA, hall⟩ hNFw hN agA PLA r205 pkA
-      m0A mdcA (by omega) tbA (by rw [lA]; exact tabA) (by rw [lA]; exact Alt) rfl
-      (by rw [tbA, lA]; omega)
-      (by rw [regions_eq hsimp hN]; omega)
+      m0A mdcA (by omega) tbA (by grind) (by grind) rfl
+      (by omega)
+      (by omega)
   rw [lA] at hkB
   set AB := cB.nreg ALLOC with hAB
   have hAB9 : cB.nreg 9999 = AB := rfl
   -- the book
-  set B : BookData := ⟨N.arcs.length + 3, starList (rgi N) N.arcs.length, Dl⟩ with hB
-  have hgok : GraphOK C (Qof P) N B := graphOK_of hN hsimp hnd hmem
+  set B : BookData := ⟨N.arcs.length + 3, starList N.rgi N.arcs.length, Dl⟩ with hB
+  have hgok : GraphOK C P.sheared N B := graphOK_of hN hsimp hnd hmem
   have hBN : B.N = N.arcs.length + 3 := rfl
-  have hBE : B.E = N.arcs.length + 3 + (starList (rgi N) N.arcs.length ++ Dl).length := by
-    show N.arcs.length + 3 + (starList (rgi N) N.arcs.length).length + Dl.length = _
+  have hBE : B.E = N.arcs.length + 3 + (starList N.rgi N.arcs.length ++ Dl).length := by
+    show N.arcs.length + 3 + (starList N.rgi N.arcs.length).length + Dl.length = _
     rw [List.length_append]; ring
-  have hstarA : (starList (rgi N) N.arcs.length).length ≤ N.arcs.length := starList_length _ _
+  have hstarA : (starList N.rgi N.arcs.length).length ≤ N.arcs.length := starList_length _ _
   have hBE8 : B.E ≤ 4 * N.arcs.length + 8 := by rw [hBE, List.length_append]; omega
   have hs20E : SortR.sortCost 20 (2 * B.E) ≤ 50 * (64 * F + 1) := sortCost_le (by omega)
   have hcl : clCost B.N B.E ≤ Cluster.clusterK * (64 * F + 1) :=
-    clCost_le (by show N.arcs.length + 3 + B.E ≤ 64 * (N.chords.length + 1); omega)
+    clCost_le (by grind)
   have hclK : Cluster.clusterK = 200000 := rfl
   rw [hclK] at hcl
   have b11 : cB.nreg 120011 = 1 := by rw [k12B _ (by norm_num) (by norm_num), PLA.one]
@@ -136,9 +138,9 @@ theorem prep_meets : Meets prepMainS prepBands
   have b39 : cB.nreg 120039 = N.chords.length := by rw [k12B _ (by norm_num) (by norm_num), PLA.rK]
   obtain ⟨cK, kK, eK, hkK, GK, k12K, v34K, alK1, alK2, hFLa, hLABa, hFLb, hLABb, hclF⟩ :=
     bookS_exec (P := P) (c := cB) eB.wb_right hG hCQ hcan hgok rfl v1 v2 v8 v34
-      (by rw [v37, hBE]) b11 b12 b48 b39 rfl pairsB
-      (by show CH1 + (starList (rgi N) N.arcs.length ++ Dl).length ≤ cB.nreg 9999; omega)
-      (by show CH2 + (starList (rgi N) N.arcs.length ++ Dl).length ≤ cB.nreg 9999; omega)
+      (by omega) b11 b12 b48 b39 rfl pairsB
+      (by grind)
+      (by grind)
       (by omega) (by omega) (by omega)
   set FL := cK.nreg 130004 with hFLd
   set LAB := cK.nreg 130005 with hLABd
@@ -169,28 +171,28 @@ theorem prep_meets : Meets prepMainS prepBands
       k12K _ (by norm_num) (by norm_num), b11]
   obtain ⟨cP, kP, eP, hkP1, hkP2, RP, mP, rrP, rmP, oP⟩ := payS_exec (P := P) (c := cH) eH.wb_right
     hH26 h9H hH11
-  have ex : Exec P W prepMainS c cP _ := .seq eA (.seq eB (.seq eK (.seq eO (.seq eH eP))))
+  have ex : Exec P W prepMainS c cP _ := eA ;; eB ;; eK ;; eO ;; eH ;; eP
   -- register facts of the end configuration
-  have kO12 : ∀ r, 120010 ≤ r → r ≤ 120049 → cO.nreg r = cA.nreg r := fun r a b => by
-    rw [FO.1 r (by simp [dBands, bSort, bDecomp, bOPrep, bandOf]; omega) (by rw [hAL]; omega),
+  have kO12 : agreesOn r cO cA, 120010 ≤ r → r ≤ 120049 := fun r a b => by
+    rw [FO.1 r (by simp [dBands, bSort, bDecomp, bOPrep, bandOf]; omega) (by omega),
       k12K r a b, k12B r a b]
   have hP9 : cP.nreg ALLOC = O + 18 := by rw [hAL, RP _ (by decide) (by decide), h9H]
   have hP3 : cP.nreg 110003 = O := by rw [RP _ (by decide) (by decide), h3H]
   -- memory transports
-  have mPH : ∀ a, cP.nmem a = cH.nmem a := fun a => by rw [mP]
-  have mHO : ∀ a, a < O → cH.nmem a = cO.nmem a := fun a ha => memH a (Or.inl ha)
-  have mOK : ∀ a, a < AK → cO.nmem a = cK.nmem a := memO
-  have mKB : ∀ a, a < AB → cK.nmem a = cB.nmem a := GK.2.2.1
-  have mBA : ∀ a, a < A₁ → cB.nmem a = cA.nmem a := GB.2.2.1
+  have mPH : ∀ a, cP.nmem a = cH.nmem a := by grind
+  have mHO : sameBelow O cH.nmem cO.nmem := fun a ha => memH a (Or.inl ha)
+  have mOK : sameBelow AK cO.nmem cK.nmem := memO
+  have mKB : sameBelow AB cK.nmem cB.nmem := GK.2.2.1
+  have mBA : sameBelow A₁ cB.nmem cA.nmem := GB.2.2.1
   have hA₁B : A₁ ≤ AB := by omega
   have hABK : AB ≤ AK := alK1
   have hAKO : AK ≤ O := alO1
-  have mPA : ∀ a, a < A₁ → cP.nmem a = cA.nmem a := fun a ha => by
+  have mPA : sameBelow A₁ cP.nmem cA.nmem := fun a ha => by
     rw [mPH, mHO a (by omega), mOK a (by omega), mKB a (by omega), mBA a ha]
-  have mP0 : ∀ a, a < A₀ → cP.nmem a = c.nmem a := fun a ha => by
+  have mP0 : sameBelow A₀ cP.nmem c.nmem := fun a ha => by
     rw [mPA a (by omega), agA a ha]
-  have mPO : ∀ a, a < O → cP.nmem a = cO.nmem a := fun a ha => by rw [mPH, mHO a ha]
-  have mPK : ∀ a, a < AK → cP.nmem a = cK.nmem a := fun a ha => by
+  have mPO : sameBelow O cP.nmem cO.nmem := fun a ha => by rw [mPH, mHO a ha]
+  have mPK : sameBelow AK cP.nmem cK.nmem := fun a ha => by
     rw [mPO a (by omega), mOK a ha]
   -- the cost
   have hz : 2 * N.arcs.length * (5500 * ((Nat.clog 2 (N.arcs.length + N.chords.length + 1)) + 1) + 410) = 11000 * (N.arcs.length * ((Nat.clog 2 (N.arcs.length + N.chords.length + 1)) + 1)) + 820 * N.arcs.length := by ring
@@ -202,13 +204,11 @@ theorem prep_meets : Meets prepMainS prepBands
     show _ ≤ κq * (c.nmem NB * (Nat.clog 2 (c.nmem (D + 2)) + 1) + 1)
     rw [hcK, hcm]
     have hk : kA + (kB + (kK + (kO + (kH + kP)))) ≤ 100000000 * F := by
-      rw [hz] at hkB
-      unfold κq at *
-      omega
+      grind
     unfold κq; nlinarith
   · -- the post-condition
-    refine ⟨by show A₀ ≤ cP.nreg 110003; rw [hP3]; omega,
-      (by show cP.nreg 110003 + 3 ≤ _; rw [hP3, hP9]; omega), ?_, ?_, ?_, fun m' hm' => ?_⟩
+    refine ⟨by show A₀ ≤ cP.nreg 110003; grind,
+      (by show cP.nreg 110003 + 3 ≤ _; omega), ?_, ?_, ?_, fun m' hm' => ?_⟩
     · show cP.nmem (cP.nreg 110003) = c.nreg 110000
       rw [hP3, mPH, show O = O + 0 from rfl, hdrH 0 (by norm_num) (by norm_num)]
       show cO.nreg 120013 = _
@@ -230,14 +230,14 @@ theorem prep_meets : Meets prepMainS prepBands
         (E := O + 18) (H := H) (C := C) (N := N) (B := B) (k := cK.nreg 60090)
         (POS := cA.nreg 120031) (FL := FL) (LAB := LAB) (DL := cO.nreg 60100)
         (nD := cO.nreg 60102) (ORD := cO.nreg 60007) (RK := cO.nreg 60110) (CH := CH) (MD := MD)
-        (TB := cA.nreg 120041) (L := (Nat.clog 2 (N.arcs.length + N.chords.length + 1))) (Vc := qvOf cA) hG hCQ hD ⟨hDA, hall⟩ hNFw hcan mP0
-        ?_ rfl (by omega) ch2 tbA (by rw [posA]) (by rw [posA, tbA]; omega)
+        (TB := cA.nreg 120041) (L := (Nat.clog 2 (N.arcs.length + N.chords.length + 1))) (Vc := cA.qvOf) hG hCQ hD ⟨hDA, hall⟩ hNFw hcan mP0
+        ?_ rfl (by omega) ch2 tbA (by omega) (by grind)
         (by omega) (by omega) hDLO hORDO hRKO
-        (by rw [mPA _ (by omega)]; exact m0A)
+        (by rw [mPA _ (by omega)]; omega)
         (fun i hi => by rw [mPA _ (by omega)]; exact mdcA i hi)
-        (fun j hj => by rw [mPA _ (by rw [a9A, tbA]; omega)]; exact tabA j hj)
+        (fun j hj => by rw [mPA _ (by omega)]; exact tabA j hj)
         Alt Klt rfl
-        (fun j hj => by rw [mPA _ (by rw [a9A, posA, tbA]; omega)]; exact pfA j hj)
+        (fun j hj => by rw [mPA _ (by omega)]; exact pfA j hj)
         (fun q hq => by rw [mPA _ (by omega)]; exact chltA q hq)
         (fun q q' hq hq' e => by
           rw [mPA _ (by omega), mPA _ (by omega)] at e
@@ -249,7 +249,7 @@ theorem prep_meets : Meets prepMainS prepBands
           rw [mPA _ (by omega), mPA _ (by omega)]
           exact chsA q q' hqq hq')
         hgok rfl (hclF.mono mPK hFLb hLABb)
-        (hordF.mono mPO (by rw [hBN] at hFLb; omega) (by rw [hBN] at hLABb; omega) hDLO hORDO
+        (hordF.mono mPO (by omega) (by omega) hDLO hORDO
           hRKO)
       -- the header words
       intro i hi
@@ -260,7 +260,7 @@ theorem prep_meets : Meets prepMainS prepBands
       · subst h17
         rw [hdrH 17 hi h3]
         simp only [hdrRegs, hdrVals, List.getD_cons_zero, List.getD_cons_succ]
-        rw [KO _ (by unfold bandOf; norm_num) (by unfold OKeep; omega)]; exact v34K
+        rw [KO _ (by unfold bandOf; norm_num) (by unfold OKeep; omega)]; omega
       · rw [hdrH i hi h3]
         interval_cases i <;> simp only [hdrRegs, hdrVals, List.getD_cons_zero,
           List.getD_cons_succ] <;>
@@ -281,10 +281,10 @@ theorem prep_meets : Meets prepMainS prepBands
   · -- the frame
     have hS : ∀ S, S ⊆ prepBands → ∀ r, bandOf r ∉ prepBands → bandOf r ∉ S :=
       fun S hS r hr h => hr (hS h)
-    refine ⟨fun r hr hra => ?_, fun r hr => ?_, fun a ha => mP0 a ha, fun a ha => ?_, ?_, ?_, ?_⟩
+    refine ⟨fun r hr hra => ?_, fun r hr => ?_, by omega, fun a ha => ?_, ?_, ?_, ?_⟩
     · have h11 : bandOf r ≠ 11 := fun h => hr (by simp [prepBands, bOPrep, h])
       unfold bandOf at h11
-      rw [RP r (by omega) (by omega), RH r (by omega) (by omega) (by omega) (by rw [hAL] at hra; exact hra),
+      rw [RP r (by omega) (by omega), RH r (by omega) (by omega) (by omega) (by omega),
         FO.1 r (hS _ (by decide) r hr) hra, GK.1 r (hS _ (by decide) r hr) hra,
         GB.1 r (hS _ (by decide) r hr) hra, FA.1 r (hS _ (by decide) r hr) hra]
     · rw [rrP, rrH, FO.2.1 r (hS _ (by decide) r hr), GK.2.1 r (hS _ (by decide) r hr),
@@ -292,8 +292,7 @@ theorem prep_meets : Meets prepMainS prepBands
     · rw [rmP, rmH, FO.2.2.2.1 a (by omega), GK.2.2.2.1 a (by omega),
         GB.2.2.2.1 a (by omega), FA.2.2.2.1 a ha]
     · rw [oP, oH, FO.2.2.2.2, GK.2.2.2.2, GB.2.2.2.2, FA.2.2.2.2]
-    · rw [hP9]; omega
-    · rw [hP9]; omega
+    all_goals omega
 
 /-- **The oracle of Lemma 3.6.** -/
 noncomputable def lemma36Oracle : OracleIface where
@@ -306,7 +305,7 @@ noncomputable def lemma36Oracle : OracleIface where
 /-- **Lemma 3.6** (WP-H): the oracle is valid. -/
 theorem lemma36Oracle_valid : lemma36Oracle.Valid :=
   ⟨prepBands_sub, prep_meets,
-    query_meets ⟨by decide, by decide, by decide⟩ le_rfl⟩
+    query_meets (by grind) le_rfl⟩
 
 end
 
@@ -316,7 +315,3 @@ public section
 
 /-- **WP-H: the Lemma 3.6 oracle.** -/
 theorem oracleSpec : OracleSpec := ⟨OracleR.lemma36Oracle, OracleR.lemma36Oracle_valid⟩
-
-end
-
-end Chazelle.Core

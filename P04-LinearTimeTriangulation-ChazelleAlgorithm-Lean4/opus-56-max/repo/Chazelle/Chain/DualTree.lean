@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Chain.Submap
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
@@ -26,7 +28,7 @@ namespace Chazelle.Chain
 @[expose] public section
 
 open Set Filter Topology Metric
-open Chazelle.Jordan
+variable {S : Set (Set Point)} {c R U R₁ R₂ c' V : Set Point}
 
 variable {D : Set Point} {F : Set (Set Point)}
 
@@ -41,97 +43,77 @@ theorem mem_closure_halfDisk {w : Point} {r τ : ℝ} (hτ : τ = 1 ∨ τ = -1)
   rw [Metric.mem_closure_iff]
   intro ε hε
   set s := min ε r / 2 with hs
-  have hs0 : 0 < s := by rw [hs]; exact half_pos (lt_min hε hr)
-  have hsε : s < ε := by rw [hs]; linarith [min_le_left ε r]
-  have hsr : s < r := by rw [hs]; linarith [min_le_right ε r]
-  refine ⟨(w.1, w.2 + τ * s), vert_mem_halfDisk hτ hs0 hsr, ?_⟩
+  have_hs0
+  refine ⟨(w.1, w.2 + τ * s), auto vert_mem_halfDisk, ?_⟩
   rw [dist_comm, dist_eq_norm, Prod.norm_def]
   simp only [Geometry.sub_fst, Geometry.sub_snd, sub_self, norm_zero, add_sub_cancel_left,
     Real.norm_eq_abs, abs_mul, abs_of_pos hs0]
-  rcases hτ with rfl | rfl <;> simp [hsε, hε]
+  rcases hτ with rfl | rfl <;> simp [show s < ε by grind, hε]
+
+section
+variable (hF : ChordSystem D F) (hS : S ⊆ F) (hc : c ∈ F) (hcS : c ∉ S) (hR : R ∈ regionsIn D S)
+  (hcR : c ∩ D ⊆ R)
+include hF hS hc hcS hR hcR
 
 /-- Both regions produced by splitting along `c` are touched by `c`. -/
-theorem ChordSystem.touches_of_subset_split (hF : ChordSystem D F) {S : Set (Set Point)}
-    (hS : S ⊆ F) {c : Set Point} (hc : c ∈ F) (hcS : c ∉ S) {R : Set Point}
-    (hR : R ∈ regionsIn D S) (hcR : c ∩ D ⊆ R) {U : Set Point}
+theorem ChordSystem.touches_of_subset_split
     (hU : U ∈ regionsIn D (insert c S)) (hUR : U ⊆ R) : TouchesIn D c U := by
   obtain ⟨z₀, hz₀⟩ := (hF.chord_inter_nonempty_isPreconnected hc).1
   obtain ⟨u, hu⟩ := regionsIn_nonempty hU
-  have hReq : R = connectedComponentIn (freeIn D S) z₀ := regionsIn_eq_component hR (hcR hz₀)
-  have huR : u ∈ connectedComponentIn (freeIn D S) z₀ := hReq ▸ hUR hu
-  obtain ⟨w, hw, r, hr, τ, hτ, -, hsub⟩ := hF.exists_halfDisk_subset hS hc hcS hz₀ hU hu huR
+  obtain ⟨w, hw, r, hr, τ, hτ, -, hsub⟩ := hF.exists_halfDisk_subset hS hc hcS hz₀ hU hu ((regionsIn_eq_component hR (hcR hz₀)) ▸ hUR hu)
   exact ⟨w, hw, closure_mono hsub (mem_closure_halfDisk hτ hr)⟩
 
 /-- **A chord touches exactly the two regions it separates.**  With the data of
 `regionsIn_insert`, a region of `insert c S` is touched by `c` iff it is `R₁` or `R₂`. -/
-theorem ChordSystem.touches_iff_of_split (hF : ChordSystem D F) {S : Set (Set Point)}
-    (hS : S ⊆ F) {c : Set Point} (hc : c ∈ F) (hcS : c ∉ S) {R : Set Point}
-    (hR : R ∈ regionsIn D S) (hcR : c ∩ D ⊆ R) {R₁ R₂ : Set Point}
+theorem ChordSystem.touches_iff_of_split
     (hunion : R₁ ∪ R₂ = R \ c) (hR₁ : R₁ ∈ regionsIn D (insert c S))
     (hR₂ : R₂ ∈ regionsIn D (insert c S))
     (heq : regionsIn D (insert c S) = (regionsIn D S \ {R}) ∪ {R₁, R₂}) :
     ∀ W ∈ regionsIn D (insert c S), TouchesIn D c W ↔ W = R₁ ∨ W = R₂ := by
-  have hR₁R : R₁ ⊆ R := fun p hp => by
-    have : p ∈ R₁ ∪ R₂ := Or.inl hp
-    rw [hunion] at this
-    exact this.1
-  have hR₂R : R₂ ⊆ R := fun p hp => by
-    have : p ∈ R₁ ∪ R₂ := Or.inr hp
-    rw [hunion] at this
-    exact this.1
+  have_hR₁R
   intro W hW
   constructor
-  · rintro ⟨z, hz, hzW⟩
+  · rintro ⟨z⟩
     by_contra hnot
-    push Not at hnot
     have hW' : W ∈ regionsIn D S \ {R} := by
-      rw [heq] at hW
-      rcases hW with h | h
-      · exact h
-      · simp only [mem_insert_iff, mem_singleton_iff] at h
-        rcases h with rfl | rfl
-        · exact absurd rfl hnot.1
-        · exact absurd rfl hnot.2
+      grind
     rw [Set.mem_sdiff, mem_singleton_iff] at hW'
     have hdisj : Disjoint (closure W) R :=
       (regionsIn_disjoint_of_ne hW'.1 hR hW'.2).closure_left (hF.regionsIn_open hS hR)
-    exact hdisj.notMem_of_mem_left hzW (hcR hz)
-  · rintro (rfl | rfl)
-    · exact hF.touches_of_subset_split hS hc hcS hR hcR hR₁ hR₁R
-    · exact hF.touches_of_subset_split hS hc hcS hR hcR hR₂ hR₂R
+    grind
+  grind [touches_of_subset_split]
+
+end
+
+section
+variable (hF : ChordSystem D F)
+include hF
 
 /-- Every chord of a submap touches exactly two regions of it, and they are distinct. -/
-theorem ChordSystem.touches_iff (hF : ChordSystem D F) {S : Set (Set Point)} (hS : S ⊆ F)
-    {c : Set Point} (hc : c ∈ S) :
-    ∃ R₁ R₂ : Set Point, R₁ ≠ R₂ ∧ ∀ W ∈ regionsIn D S, TouchesIn D c W ↔ W = R₁ ∨ W = R₂ := by
-  have hS' : S \ {c} ⊆ F := fun _ h => hS h.1
-  have hcS' : c ∉ S \ {c} := fun h => h.2 rfl
-  have hins : insert c (S \ {c}) = S := insert_sdiff_singleton.trans (insert_eq_of_mem hc)
-  obtain ⟨R, hR, hcR, R₁, R₂, hne, hunion, hR₁, hR₂, heq⟩ :=
-    hF.regionsIn_insert hS' (hS hc) hcS'
+theorem ChordSystem.touches_iff (hS : S ⊆ F)
+ (hc : c ∈ S) :
+    ∃ R₁ R₂, R₁ ≠ R₂ ∧ ∀ W ∈ regionsIn D S, TouchesIn D c W ↔ W = R₁ ∨ W = R₂ := by
+  have hS' : S \ {c} ⊆ F := by grind
+  have hins : insert c (S \ {c}) = S := by grind
+  obtain ⟨R, hR, hcR, R₁, R₂, hne, hunion⟩ :=
+    auto hF.regionsIn_insert hS' (hS hc)
   refine ⟨R₁, R₂, hne, ?_⟩
-  have := hF.touches_iff_of_split hS' (hS hc) hcS' hR hcR hunion hR₁ hR₂ heq
-  rwa [hins] at this
+  grind [touches_iff_of_split]
 
 /-- If a chord `c' ≠ c` touches `R` and `R₁ ∪ R₂ = R \ c`, then it touches `R₁` or `R₂`. -/
-theorem ChordSystem.touches_split_or (hF : ChordSystem D F) {c c' : Set Point} (hc : c ∈ F)
-    (hc' : c' ∈ F) (hne : c ≠ c') {R R₁ R₂ : Set Point} (hunion : R₁ ∪ R₂ = R \ c)
+theorem ChordSystem.touches_split_or (hc : c ∈ F)
+    (hc' : c' ∈ F) (hne : c ≠ c') (hunion : R₁ ∪ R₂ = R \ c)
     (h : TouchesIn D c' R) : TouchesIn D c' R₁ ∨ TouchesIn D c' R₂ := by
   obtain ⟨z, hz, hzR⟩ := h
-  have hsub : R ⊆ R₁ ∪ R₂ ∪ c := by
-    intro p hp
-    by_cases hpc : p ∈ c
-    · exact Or.inr hpc
-    · left
-      rw [hunion]
-      exact ⟨hp, hpc⟩
-  have hcl : closure R ⊆ closure R₁ ∪ closure R₂ ∪ c := by
-    refine (closure_mono hsub).trans ?_
-    rw [closure_union, closure_union, (hF.isClosed_chord hc).closure_eq]
-  rcases hcl hzR with (h1 | h2) | h3
-  · exact Or.inl ⟨z, hz, h1⟩
-  · exact Or.inr ⟨z, hz, h2⟩
-  · exact absurd hz.2 (hF.inter_subset_compl hc hc' hne ⟨h3, hz.1⟩)
+  rcases (show closure R ⊆ closure R₁ ∪ closure R₂ ∪ c by
+      refine (closure_mono (show R ⊆ R₁ ∪ R₂ ∪ c by
+          grind)).trans ?_
+      rw [closure_union, closure_union, (hF.isClosed_chord hc).closure_eq]) hzR with (h1 | h2) | h3
+  · grind [TouchesIn]
+  · grind [TouchesIn]
+  · exact absurd hz.2 (hF.inter_subset_compl hc hc' hne (by grind))
+
+end
 
 /-! ### The dual graph -/
 
@@ -140,17 +122,16 @@ of `S`. -/
 def DualAdjIn (D : Set Point) (S : Set (Set Point)) (U V : Set Point) : Prop :=
   U ∈ regionsIn D S ∧ V ∈ regionsIn D S ∧ U ≠ V ∧ ∃ c ∈ S, TouchesIn D c U ∧ TouchesIn D c V
 
-theorem DualAdjIn.symm {S : Set (Set Point)} {U V : Set Point} (h : DualAdjIn D S U V) :
+theorem DualAdjIn.symm (h : DualAdjIn D S U V) :
     DualAdjIn D S V U := by
-  obtain ⟨hU, hV, hne, c, hc, h1, h2⟩ := h
-  exact ⟨hV, hU, hne.symm, c, hc, h2, h1⟩
+  grind [DualAdjIn]
 
 /-- The dual graph of the submap `S`, on the ambient type `Set Point`: vertices outside
 `regionsIn D S` are isolated. -/
 def dualGraphIn (D : Set Point) (S : Set (Set Point)) : SimpleGraph (Set Point) where
   Adj := DualAdjIn D S
-  symm := ⟨fun _ _ (h : DualAdjIn D S _ _) => h.symm⟩
-  loopless := ⟨fun _ (h : DualAdjIn D S _ _) => h.2.2.1 rfl⟩
+  symm := ⟨fun _ _ h => h.symm⟩
+  loopless := ⟨fun _ h => h.2.2.1 rfl⟩
 
 /-- The dual graph on the regions of `S`: the induced subgraph of `dualGraphIn D S` on
 `regionsIn D S`. -/
@@ -158,61 +139,53 @@ abbrev dualTreeIn (D : Set Point) (S : Set (Set Point)) : SimpleGraph (regionsIn
   (dualGraphIn D S).induce (regionsIn D S)
 
 /-- The two regions touched by a chord are adjacent in the dual graph. -/
-theorem dualGraphIn_adj_of_touches {S : Set (Set Point)} {c : Set Point} (hc : c ∈ S)
-    {U V : Set Point} (hU : U ∈ regionsIn D S) (hV : V ∈ regionsIn D S) (hne : U ≠ V)
+theorem dualGraphIn_adj_of_touches (hc : c ∈ S)
+ (hU : U ∈ regionsIn D S) (hV : V ∈ regionsIn D S) (hne : U ≠ V)
     (h1 : TouchesIn D c U) (h2 : TouchesIn D c V) : (dualGraphIn D S).Adj U V :=
   ⟨hU, hV, hne, c, hc, h1, h2⟩
 
 /-! ### Connectivity -/
 
+section
+variable (hF : ChordSystem D F)
+include hF
+
 /-- The inductive step of connectivity: if the dual graph of `S` is connected on its regions,
 so is the dual graph of `insert c S`. -/
-theorem ChordSystem.dualGraph_reachable_insert (hF : ChordSystem D F) {S : Set (Set Point)}
-    (hS : S ⊆ F) {c : Set Point} (hc : c ∈ F) (hcS : c ∉ S)
+theorem ChordSystem.dualGraph_reachable_insert
+    (hS : S ⊆ F) (hc : c ∈ F) (hcS : c ∉ S)
     (ih : ∀ U ∈ regionsIn D S, ∀ V ∈ regionsIn D S, (dualGraphIn D S).Reachable U V) :
     ∀ U ∈ regionsIn D (insert c S), ∀ V ∈ regionsIn D (insert c S),
       (dualGraphIn D (insert c S)).Reachable U V := by
-  obtain ⟨R, hR, hcR, R₁, R₂, hne, hunion, hR₁, hR₂, heq⟩ := hF.regionsIn_insert hS hc hcS
+  obtain_R
   have htouch := hF.touches_iff_of_split hS hc hcS hR hcR hunion hR₁ hR₂ heq
   set G' := dualGraphIn D (insert c S) with hG'
-  have hR₁R : R₁ ⊆ R := fun p hp => by
-    have : p ∈ R₁ ∪ R₂ := Or.inl hp
-    rw [hunion] at this
-    exact this.1
-  have hR₂R : R₂ ⊆ R := fun p hp => by
-    have : p ∈ R₁ ∪ R₂ := Or.inr hp
-    rw [hunion] at this
-    exact this.1
+  have_hR₁R
   have hadj12 : G'.Adj R₁ R₂ :=
-    dualGraphIn_adj_of_touches (mem_insert c S) hR₁ hR₂ hne ((htouch R₁ hR₁).2 (Or.inl rfl))
-      ((htouch R₂ hR₂).2 (Or.inr rfl))
+    (by grind [dualGraphIn_adj_of_touches])
   -- old regions other than `R` differ from the two new ones
-  have hnotR : ∀ V ∈ regionsIn D S, V ≠ R → V ≠ R₁ ∧ V ≠ R₂ := by
-    intro V hV hVR
-    have hdisj := regionsIn_disjoint_of_ne hV hR hVR
-    constructor
-    · rintro rfl
-      obtain ⟨p, hp⟩ := regionsIn_nonempty hR₁
-      exact hdisj.notMem_of_mem_left hp (hR₁R hp)
-    · rintro rfl
-      obtain ⟨p, hp⟩ := regionsIn_nonempty hR₂
-      exact hdisj.notMem_of_mem_left hp (hR₂R hp)
   have hold : ∀ V ∈ regionsIn D S, V ≠ R → V ∈ regionsIn D (insert c S) := by
-    intro V hV hVR
-    rw [heq]
-    exact Or.inl ⟨hV, hVR⟩
+    grind
   -- the map from old regions to new regions
   let φ : Set Point → Set Point := fun U => if U = R then R₁ else U
-  have hφR : φ R = R₁ := by simp [φ]
-  have hφ : ∀ U, U ≠ R → φ U = U := fun U h => by simp [φ, h]
+  have hφR : φ R = R₁ := by grind
+  have hφ : ∀ U, U ≠ R → φ U = U := by grind
   -- an old edge at `R` becomes an edge at `R₁` or `R₂`
   have hedgeR : ∀ V ∈ regionsIn D S, V ≠ R → ∀ c' ∈ S, TouchesIn D c' R → TouchesIn D c' V →
       G'.Reachable R₁ V := by
     intro V hV hVR c' hc' hR' hV'
-    have hV'' : V ∈ regionsIn D (insert c S) := hold V hV hVR
-    have hne' := hnotR V hV hVR
-    have hcc' : c ≠ c' := fun h => hcS (h ▸ hc')
-    rcases hF.touches_split_or hc (hS hc') hcc' hunion hR' with h1 | h2
+    have hV'' := hold V hV hVR
+    have hne' := (show ∀ V ∈ regionsIn D S, V ≠ R → V ≠ R₁ ∧ V ≠ R₂ by
+        intro V hV hVR
+        have hdisj := regionsIn_disjoint_of_ne hV hR hVR
+        constructor
+        · rintro rfl
+          obtain ⟨p⟩ := regionsIn_nonempty hR₁
+          grind
+        · rintro rfl
+          obtain ⟨p⟩ := regionsIn_nonempty hR₂
+          grind) V hV hVR
+    rcases auto hF.touches_split_or hc (hS hc') with h1 | h2
     · exact (dualGraphIn_adj_of_touches (mem_insert_of_mem c hc') hR₁ hV'' hne'.1.symm h1
         hV').reachable
     · exact hadj12.reachable.trans
@@ -221,61 +194,52 @@ theorem ChordSystem.dualGraph_reachable_insert (hF : ChordSystem D F) {S : Set (
     intro U V hUV
     obtain ⟨hU, hV, hUV', c', hc', hU', hV'⟩ := hUV
     by_cases hUR : U = R
-    · subst hUR
-      have hVR : V ≠ U := Ne.symm hUV'
-      rw [hφR, hφ V hVR]
-      exact hedgeR V hV hVR c' hc' hU' hV'
+    · grind
     · by_cases hVR : V = R
       · subst hVR
         rw [hφR, hφ U hUR]
-        exact (hedgeR U hU hUR c' hc' hV' hU').symm
+        exact (auto hedgeR U hU hUR c').symm
       · rw [hφ U hUR, hφ V hVR]
-        exact (dualGraphIn_adj_of_touches (mem_insert_of_mem c hc') (hold U hU hUR) (hold V hV hVR)
-          hUV' hU' hV').reachable
+        exact (auto dualGraphIn_adj_of_touches (mem_insert_of_mem c hc') (hold U hU hUR) (hold V hV hVR)).reachable
   have hreach : ∀ U V, (dualGraphIn D S).Reachable U V → G'.Reachable (φ U) (φ V) := by
     intro U V h
     rw [SimpleGraph.reachable_iff_reflTransGen] at h
     induction h with
     | refl => exact SimpleGraph.Reachable.refl _
-    | tail _ hab ih' => exact ih'.trans (hlift _ _ hab)
+    | tail _ hab ih' => exact ih'.trans (auto hlift)
   -- every new region reaches `R₁`
   have hcover : ∀ U ∈ regionsIn D (insert c S), G'.Reachable U R₁ := by
     intro U hU
     rw [heq] at hU
     rcases hU with ⟨hU, hUR⟩ | hU
-    · rw [mem_singleton_iff] at hUR
-      have := hreach U R (ih U hU R hR)
-      rwa [hφ U hUR, hφR] at this
-    · simp only [mem_insert_iff, mem_singleton_iff] at hU
-      rcases hU with rfl | rfl
-      · exact SimpleGraph.Reachable.refl _
+    · grind
+    · rcases hU with rfl | rfl
+      · grind
       · exact hadj12.reachable.symm
   intro U hU V hV
   exact (hcover U hU).trans (hcover V hV).symm
 
 /-- **The dual graph is connected**: any two regions of a submap are joined by a walk. -/
-theorem ChordSystem.dualGraph_reachable (hF : ChordSystem D F) (hD : IsPreconnected D)
-    (hne : D.Nonempty) {S : Set (Set Point)} (hS : S ⊆ F) :
+theorem ChordSystem.dualGraph_reachable (hD : IsPreconnected D)
+    (hne : D.Nonempty) (hS : S ⊆ F) :
     ∀ U ∈ regionsIn D S, ∀ V ∈ regionsIn D S, (dualGraphIn D S).Reachable U V := by
-  have hfin : S.Finite := hF.finite.subset hS
-  induction S, hfin using Set.Finite.induction_on with
+  induction S, (hF.finite.subset hS) using Set.Finite.induction_on with
   | empty =>
     intro U hU V hV
     rw [regionsIn_empty hD hne, mem_singleton_iff] at hU hV
     rw [hU, hV]
   | @insert c S hcS hSfin ih =>
-    have hS' : S ⊆ F := (subset_insert c S).trans hS
-    exact hF.dualGraph_reachable_insert hS' (hS (mem_insert c S)) hcS (ih hS')
+    grind [dualGraph_reachable_insert]
 
 /-- The regions of a submap form a nonempty set. -/
-theorem ChordSystem.regionsIn_nonempty_set (hF : ChordSystem D F) (hD : IsPreconnected D)
-    (hne : D.Nonempty) {S : Set (Set Point)} (hS : S ⊆ F) : (regionsIn D S).Nonempty :=
-  nonempty_of_ncard_ne_zero (by rw [hF.ncard_regionsIn hD hne hS]; omega)
+theorem ChordSystem.regionsIn_nonempty_set (hD : IsPreconnected D)
+    (hne : D.Nonempty) (hS : S ⊆ F) : (regionsIn D S).Nonempty :=
+  nonempty_of_ncard_ne_zero (by rw [auto hF.ncard_regionsIn]; omega)
 
 /-- The dual graph on the regions is connected. -/
-theorem ChordSystem.dualTree_connected (hF : ChordSystem D F) (hD : IsPreconnected D)
-    (hne : D.Nonempty) {S : Set (Set Point)} (hS : S ⊆ F) : (dualTreeIn D S).Connected := by
-  have : Nonempty (regionsIn D S) := (hF.regionsIn_nonempty_set hD hne hS).to_subtype
+theorem ChordSystem.dualTree_connected (hD : IsPreconnected D)
+    (hne : D.Nonempty) (hS : S ⊆ F) : (dualTreeIn D S).Connected := by
+  have := (auto hF.regionsIn_nonempty_set).to_subtype
   refine ⟨fun u v => ?_⟩
   have h := hF.dualGraph_reachable hD hne hS u u.2 v v.2
   rw [SimpleGraph.reachable_iff_reflTransGen] at h
@@ -286,10 +250,10 @@ theorem ChordSystem.dualTree_connected (hF : ChordSystem D F) (hD : IsPreconnect
     | refl => intro hW; exact SimpleGraph.Reachable.refl _
     | @tail W V _ hWV ih =>
       intro hV
-      have hW : W ∈ regionsIn D S := hWV.1
+      have hW := hWV.1
       have hadj : (dualTreeIn D S).Adj ⟨W, hW⟩ ⟨V, hV⟩ := hWV
       exact (ih hW).trans hadj.reachable
-  exact key v h v.2
+  grind
 
 /-! ### Counting edges -/
 
@@ -303,45 +267,37 @@ noncomputable def edgeOfIn (D : Set Point) (S : Set (Set Point)) (c : Set Point)
   else s(∅, ∅)
 
 /-- Every edge of the dual graph is the edge of one of its chords. -/
-theorem ChordSystem.edge_eq_edgeOf (hF : ChordSystem D F) {S : Set (Set Point)} (hS : S ⊆ F)
-    {U V : Set Point} (hUV : (dualGraphIn D S).Adj U V) : ∃ c ∈ S, s(U, V) = edgeOfIn D S c := by
-  obtain ⟨hU, hV, hne, c, hc, hU', hV'⟩ := hUV
+theorem ChordSystem.edge_eq_edgeOf (hS : S ⊆ F)
+ (hUV : (dualGraphIn D S).Adj U V) : ∃ c ∈ S, s(U, V) = edgeOfIn D S c := by
+  obtain ⟨hU, hV, hne, c, hc, hU'⟩ := hUV
   refine ⟨c, hc, ?_⟩
   have h := hF.touches_iff hS hc
   unfold edgeOfIn
   rw [dite_eq_left h]
-  obtain ⟨hne', hspec⟩ := Classical.choose_spec (Classical.choose_spec h)
-  rcases (hspec U hU).1 hU' with rfl | rfl <;> rcases (hspec V hV).1 hV' with rfl | rfl
-  · exact absurd rfl hne
-  · rfl
-  · exact Sym2.eq_swap
-  · exact absurd rfl hne
+  grind
 
 /-- The edge set of the dual graph is contained in the image of `S` under `edgeOf`. -/
-theorem ChordSystem.dualGraph_edgeSet_subset (hF : ChordSystem D F) {S : Set (Set Point)}
+theorem ChordSystem.dualGraph_edgeSet_subset
     (hS : S ⊆ F) : (dualGraphIn D S).edgeSet ⊆ edgeOfIn D S '' S := by
   intro e he
   induction e using Sym2.ind with
   | h U V =>
     rw [SimpleGraph.mem_edgeSet] at he
-    obtain ⟨c, hc, heq⟩ := hF.edge_eq_edgeOf hS he
-    exact ⟨c, hc, heq.symm⟩
+    grind [edge_eq_edgeOf]
 
 /-- The dual graph has at most `S.ncard` edges. -/
-theorem ChordSystem.dualGraph_card_edgeSet_le (hF : ChordSystem D F) {S : Set (Set Point)}
+theorem ChordSystem.dualGraph_card_edgeSet_le
     (hS : S ⊆ F) : Nat.card (dualGraphIn D S).edgeSet ≤ S.ncard := by
-  have hfin : S.Finite := hF.finite.subset hS
-  rw [Nat.card_coe_set_eq]
+  have hfin := hF.finite.subset hS
   calc (dualGraphIn D S).edgeSet.ncard
       ≤ (edgeOfIn D S '' S).ncard := ncard_le_ncard (hF.dualGraph_edgeSet_subset hS) (hfin.image _)
     _ ≤ S.ncard := ncard_image_le hfin
 
 /-- The dual graph on the regions has at most `S.ncard` edges. -/
-theorem ChordSystem.dualTree_card_edgeSet_le (hF : ChordSystem D F) {S : Set (Set Point)}
+theorem ChordSystem.dualTree_card_edgeSet_le
     (hS : S ⊆ F) : Nat.card (dualTreeIn D S).edgeSet ≤ S.ncard := by
-  have hfin : S.Finite := hF.finite.subset hS
-  have : Finite (dualGraphIn D S).edgeSet :=
-    ((hfin.image _).subset (hF.dualGraph_edgeSet_subset hS)).to_subtype
+  have :=
+    (((hF.finite.subset hS).image _).subset (hF.dualGraph_edgeSet_subset hS)).to_subtype
   calc Nat.card (dualTreeIn D S).edgeSet
       ≤ Nat.card (dualGraphIn D S).edgeSet :=
         Nat.card_le_card_of_injective _
@@ -353,33 +309,30 @@ theorem ChordSystem.dualTree_card_edgeSet_le (hF : ChordSystem D F) {S : Set (Se
 /-- **The dual graph of a submap is a tree** (Chazelle's Lemma 2.2, interior version): the graph
 on the regions of `S ⊆ chords P` in which two regions are adjacent when a chord of `S` touches
 both is connected and acyclic. -/
-theorem ChordSystem.dual_isTree (hF : ChordSystem D F) (hD : IsPreconnected D)
-    (hne : D.Nonempty) {S : Set (Set Point)} (hS : S ⊆ F) :
+theorem ChordSystem.dual_isTree (hD : IsPreconnected D)
+    (hne : D.Nonempty) (hS : S ⊆ F) :
     (dualTreeIn D S).IsTree := by
-  have : Finite (regionsIn D S) := (hF.regionsIn_finite hD hne hS).to_subtype
+  have := (auto hF.regionsIn_finite).to_subtype
   rw [SimpleGraph.isTree_iff_connected_and_card]
-  have hconn := hF.dualTree_connected hD hne hS
+  have hconn := auto hF.dualTree_connected
   refine ⟨hconn, ?_⟩
   have h1 := hconn.card_vert_le_card_edgeSet_add_one
   have h2 := hF.dualTree_card_edgeSet_le hS
   have h3 : Nat.card (regionsIn D S) = S.ncard + 1 := by
-    rw [Nat.card_coe_set_eq, hF.ncard_regionsIn hD hne hS]
+    rw [Nat.card_coe_set_eq, auto hF.ncard_regionsIn]
   omega
 
 /-- The dual tree has exactly `S.ncard` edges. -/
-theorem ChordSystem.dualTree_card_edgeSet (hF : ChordSystem D F) (hD : IsPreconnected D)
-    (hne : D.Nonempty) {S : Set (Set Point)} (hS : S ⊆ F) : Nat.card (dualTreeIn D S).edgeSet = S.ncard := by
-  have : Finite (regionsIn D S) := (hF.regionsIn_finite hD hne hS).to_subtype
-  have h1 := (hF.dualTree_connected hD hne hS).card_vert_le_card_edgeSet_add_one
+theorem ChordSystem.dualTree_card_edgeSet (hD : IsPreconnected D)
+    (hne : D.Nonempty) (hS : S ⊆ F) : Nat.card (dualTreeIn D S).edgeSet = S.ncard := by
+  have h1 := (auto hF.dualTree_connected).card_vert_le_card_edgeSet_add_one
   have h2 := hF.dualTree_card_edgeSet_le hS
   have h3 : Nat.card (regionsIn D S) = S.ncard + 1 := by
-    rw [Nat.card_coe_set_eq, hF.ncard_regionsIn hD hne hS]
+    rw [Nat.card_coe_set_eq, auto hF.ncard_regionsIn]
   omega
+
+end
 
 /-! ### The chain instance -/
 
 variable (C : Chain)
-
-end
-
-end Chazelle.Chain

@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.OutputGeom
 
 /-!
@@ -17,18 +19,16 @@ the walk is reversed.  Since the interior is on the left of the walk, the walk r
 left side edge** of every trapezoid and **up the right side edge** (`walk_left`, `walk_right`).
 -/
 
-namespace Chazelle.Core
-
-namespace OutWalk
+namespace Chazelle.Core.OutWalk
 
 open Set Filter Topology Metric
-open Chazelle.Visibility
-open Chazelle.Mountain (TrapData LeftInside orient)
+open Chazelle.Mountain (TrapData orient)
 open Chazelle.Jordan (simple_vtx_inj succIdx_lt)
 open Chazelle.Geometry (lerp lerp_fst lerp_snd point_ext point_ext_iff)
-open Chazelle.Chain (sidePt)
 
 @[expose] public section
+
+variable {n p k e v : ℕ} {b : Bool} {W : Polygon} {t δ₀ : ℝ}
 
 variable {Q : Polygon}
 
@@ -40,313 +40,291 @@ def wv (b : Bool) (n k : ℕ) : ℕ := if b then n - 1 - k else k
 /-- The successor index `(p + 1) % n` (for `p < n`). -/
 def nxt (n p : ℕ) : ℕ := if p + 1 < n then p + 1 else 0
 
+attribute [grind =] nxt
+
 /-- The edge of `Q` carried by walk edge `p`. -/
 def inp (b : Bool) (n p : ℕ) : ℕ := if b then (if p + 1 < n then n - 2 - p else n - 1) else p
 
+section
+variable (hp : p < n)
+include hp
+
 /-- `nxt` is the successor modulo `n`. -/
-theorem nxt_eq {n p : ℕ} (hp : p < n) : nxt n p = (p + 1) % n := by
+theorem nxt_eq : nxt n p = (p + 1) % n := by
   unfold nxt
   split_ifs with h
   · rw [Nat.mod_eq_of_lt h]
-  · rw [show p + 1 = n by omega, Nat.mod_self]
+  · rw_p
 
 /-- `nxt` stays below `n`. -/
-theorem nxt_lt {n p : ℕ} (hp : p < n) : nxt n p < n := by unfold nxt; split_ifs <;> omega
+theorem nxt_lt : nxt n p < n := by grind
 
 /-- `inp` stays below `n`. -/
-theorem inp_lt {b : Bool} {n p : ℕ} (hp : p < n) : inp b n p < n := by
-  unfold inp; split_ifs <;> omega
+theorem inp_lt : inp b n p < n := by
+  grind [inp]
+
+end
 
 /-- `wv` stays below `n`. -/
-theorem wv_lt {b : Bool} {n k : ℕ} (hk : k < n) : wv b n k < n := by
-  unfold wv; split_ifs <;> omega
+theorem wv_lt (hk : k < n) : wv b n k < n := by
+  grind [wv]
+
+section
+variable (hp : p < n)
+include hp
 
 /-- `inp` is an involution below `n`. -/
-theorem inp_inp {b : Bool} {n p : ℕ} (hp : p < n) : inp b n (inp b n p) = p := by
-  unfold inp; split_ifs <;> omega
-
-/-- `wv` is an involution below `n`. -/
-theorem wv_wv {b : Bool} {n k : ℕ} (hk : k < n) : wv b n (wv b n k) = k := by
-  unfold wv; split_ifs <;> omega
+theorem inp_inp : inp b n (inp b n p) = p := by
+  grind [inp]
 
 /-- The ends of a walk edge in terms of the carried edge. -/
-theorem wv_inp {b : Bool} {n p : ℕ} (hp : p < n) :
+theorem wv_inp :
     (b = false ∧ wv b n p = inp b n p ∧ wv b n (nxt n p) = nxt n (inp b n p)) ∨
       (b = true ∧ wv b n p = nxt n (inp b n p) ∧ wv b n (nxt n p) = inp b n p) := by
-  cases b
-  · left; simp [wv, inp]
-  · right
-    refine ⟨rfl, ?_, ?_⟩ <;> simp only [wv, inp, nxt] <;>
-      split_ifs <;> omega
+  grind [inp, wv]
+
+end
 
 /-! ## The walk -/
 
 open Classical in
 /-- Whether the interior walk of `Q` is the reversed polygon. -/
-noncomputable def revOf (Q : Polygon) : Bool := decide (¬ LeftInside Q)
+noncomputable def _root_.Chazelle.Polygon.revOf (Q : Polygon) : Bool := decide (¬ Q.LeftInside)
+
+attribute [grind =] Polygon.revOf
 
 /-- The interior walk has `n` vertices. -/
-theorem walk_n (Q : Polygon) : (interiorWalk Q).n = Q.n := by
-  classical
-  unfold interiorWalk
-  split_ifs
-  · rfl
-  · exact FactsInterior.rev_n Q
+theorem walk_n (Q : Polygon) : Q.interiorWalk.n = Q.n := by
+  grind [Polygon.n, Polygon.interiorWalk]
 
 /-- The walk vertices are vertices of `Q`. -/
-theorem walk_vtx (Q : Polygon) {k : ℕ} (hk : k < Q.n) :
-    (interiorWalk Q).vtx k = Q.vtx (wv (revOf Q) Q.n k) := by
-  classical
-  by_cases h : LeftInside Q
-  · have e1 : interiorWalk Q = Q := by unfold interiorWalk; simp [h]
-    have e2 : revOf Q = false := by unfold revOf; simp [h]
-    rw [e1, e2]; rfl
-  · have e1 : interiorWalk Q = ⟨Q.vertices.reverse⟩ := by unfold interiorWalk; simp [h]
-    have e2 : revOf Q = true := by unfold revOf; simp [h]
-    rw [e1, e2]
-    exact FactsInterior.rev_vtx Q k hk
+theorem walk_vtx (Q : Polygon) (hk : k < Q.n) :
+    Q.interiorWalk.vtx k = Q.vtx (wv Q.revOf Q.n k) := by
+  grind [Polygon.n, Polygon.vtx, wv, Polygon.interiorWalk]
 
 /-- The walk successor. -/
-theorem walk_succ (Q : Polygon) {p : ℕ} (hp : p < Q.n) :
-    (interiorWalk Q).vtx ((p + 1) % (interiorWalk Q).n) = Q.vtx (wv (revOf Q) Q.n (nxt Q.n p)) := by
-  rw [walk_n, ← nxt_eq hp, walk_vtx Q (nxt_lt hp)]
+theorem walk_succ (Q : Polygon) (hp : p < Q.n) :
+    Q.interiorWalk.vtx ((p + 1) % Q.interiorWalk.n) = Q.vtx (wv Q.revOf Q.n (nxt Q.n p)) := by
+  grind [nxt_eq, walk_vtx, walk_n]
 
 /-! ## The direction of a walk edge next to an interior point -/
 
+set_option hygiene false
+
+local macro "have_h12_2" : tactic => `(tactic| (
+    have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
+    have hy1 : D.y₁ < (D.y₁ + D.y₂) / 2 := by linarith
+    have hy2 : (D.y₁ + D.y₂) / 2 < D.y₂ := by linarith
+    have hlt := D.isTrap.edgeX_lt hQ D.free hy1 hy2))
+
+local macro "have_hw" : tactic => `(tactic| (
+    have hw := walk_left hQ D
+    rw [← nxt_eq D.isTrap.hi] at hv
+    rcases walk_ends (b := Q.revOf) D.isTrap.hi with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> grind <;>
+      grind <;> grind
+    all_goals grind))
+
+local macro "have_hw_2" : tactic => `(tactic| (
+    have hw := walk_right hQ D
+    rw [← nxt_eq D.isTrap.hj] at hv
+    rcases walk_ends (b := Q.revOf) D.isTrap.hj with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> grind <;>
+      grind <;> grind
+    all_goals grind))
+
+local macro "have_hxb" : tactic => `(tactic| (
+    have hxb : x ∈ ball (W.sidePt p t) r := by
+      rw [mem_ball, dist_comm, Prod.dist_eq]
+      simp only [hx, Real.dist_eq, sub_self, abs_zero]
+      grind
+    set a := W.vtx p with ha))
+
+local macro "obtain_r_3" : tactic => `(tactic| (
+    obtain ⟨r, hr⟩ := auto FactsInterior.edge_local
+    set δ := min r δ₀ / 2 with hδ
+    have hδ0 : 0 < δ := by grind
+    have hδδ : δ < δ₀ := by grind))
+
+local macro "have_h12_3" : tactic => `(tactic| (
+    have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
+    set ym := (D.y₁ + D.y₂) / 2 with hym
+    have hy1 : D.y₁ < ym := by grind
+    have hy2 : ym < D.y₂ := by grind))
+
+section
+variable (hW : W.Simple) (hL : orient W = 1) (hp : p < W.n) (ht : t ∈ Ioo 0 1) (hδ₀ : 0 < δ₀)
+include hW hL hp ht hδ₀
+
 /-- If the points just right of a point `z` inside walk edge `p` are interior, the walk edge
 goes down (interior on the left). -/
-theorem walk_down {W : Polygon} (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (hp : p < W.n)
-    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) {δ₀ : ℝ} (hδ₀ : 0 < δ₀)
+theorem walk_down
     (hint : ∀ δ, 0 < δ → δ < δ₀ →
-      (((sidePt W p t).1 + δ, (sidePt W p t).2) : Point) ∈ W.filled \ W.boundary) :
+      (((W.sidePt p t).1 + δ, (W.sidePt p t).2)) ∈ W.filled \ W.boundary) :
     (W.vtx ((p + 1) % W.n)).2 < (W.vtx p).2 := by
-  obtain ⟨r, hr, hloc⟩ := FactsInterior.edge_local hW hL hp ht
-  set δ := min r δ₀ / 2 with hδ
-  have hδ0 : 0 < δ := by rw [hδ]; exact half_pos (lt_min hr hδ₀)
-  have hδr : δ < r := by rw [hδ]; linarith [min_le_left r δ₀]
-  have hδδ : δ < δ₀ := by rw [hδ]; linarith [min_le_right r δ₀]
-  set x : Point := ((sidePt W p t).1 + δ, (sidePt W p t).2) with hx
-  have hxb : x ∈ ball (sidePt W p t) r := by
-    rw [mem_ball, dist_comm, Prod.dist_eq]
-    simp only [hx, Real.dist_eq, sub_self, abs_zero]
-    rw [show (sidePt W p t).1 - ((sidePt W p t).1 + δ) = -δ by ring, abs_neg, abs_of_pos hδ0]
-    exact max_lt hδr hr
-  have hxi := hint δ hδ0 hδδ
-  set a := W.vtx p with ha
-  set b := W.vtx ((p + 1) % W.n) with hb
+  obtain_r_3
+  set x : Point := ((W.sidePt p t).1 + δ, (W.sidePt p t).2) with hx
+  have_hxb
+  set_b
   have hdet : det a b x = -δ * (b.2 - a.2) := by
-    simp only [det, hx, sidePt, lerp_fst, lerp_snd, ← ha, ← hb]; ring
+    grind [Polygon.sidePt]
   rcases lt_trichotomy 0 (det a b x) with h | h | h
-  · rw [hdet] at h; nlinarith
-  · exact absurd ((hloc x hxb).2.2 h.symm) hxi.2
-  · exact absurd hxi.1 ((hloc x hxb).2.1 h)
+  · nlinarith
+  all_goals grind
 
 /-- If the points just left of a point `z` inside walk edge `p` are interior, the walk edge goes
 up. -/
-theorem walk_up {W : Polygon} (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (hp : p < W.n)
-    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) {δ₀ : ℝ} (hδ₀ : 0 < δ₀)
+theorem walk_up
     (hint : ∀ δ, 0 < δ → δ < δ₀ →
-      (((sidePt W p t).1 - δ, (sidePt W p t).2) : Point) ∈ W.filled \ W.boundary) :
+      (((W.sidePt p t).1 - δ, (W.sidePt p t).2)) ∈ W.filled \ W.boundary) :
     (W.vtx p).2 < (W.vtx ((p + 1) % W.n)).2 := by
-  obtain ⟨r, hr, hloc⟩ := FactsInterior.edge_local hW hL hp ht
-  set δ := min r δ₀ / 2 with hδ
-  have hδ0 : 0 < δ := by rw [hδ]; exact half_pos (lt_min hr hδ₀)
-  have hδr : δ < r := by rw [hδ]; linarith [min_le_left r δ₀]
-  have hδδ : δ < δ₀ := by rw [hδ]; linarith [min_le_right r δ₀]
-  set x : Point := ((sidePt W p t).1 - δ, (sidePt W p t).2) with hx
-  have hxb : x ∈ ball (sidePt W p t) r := by
-    rw [mem_ball, dist_comm, Prod.dist_eq]
-    simp only [hx, Real.dist_eq, sub_self, abs_zero]
-    rw [show (sidePt W p t).1 - ((sidePt W p t).1 - δ) = δ by ring, abs_of_pos hδ0]
-    exact max_lt hδr hr
-  have hxi := hint δ hδ0 hδδ
-  set a := W.vtx p with ha
-  set b := W.vtx ((p + 1) % W.n) with hb
+  obtain_r_3
+  set x : Point := ((W.sidePt p t).1 - δ, (W.sidePt p t).2) with hx
+  have_hxb
+  set_b
   have hdet : det a b x = δ * (b.2 - a.2) := by
-    simp only [det, hx, sidePt, lerp_fst, lerp_snd, ← ha, ← hb]; ring
+    grind [Polygon.sidePt]
   rcases lt_trichotomy 0 (det a b x) with h | h | h
-  · rw [hdet] at h; nlinarith
-  · exact absurd ((hloc x hxb).2.2 h.symm) hxi.2
-  · exact absurd hxi.1 ((hloc x hxb).2.1 h)
+  · nlinarith
+  all_goals grind
+
+end
 
 /-! ## The walk along the side edges of a trapezoid -/
 
+section
+variable (hQ : Q.Simple) (D : TrapData Q)
+include hQ
+
 /-- A point of the open left side at a middle height, as a point of the open edge `i`. -/
-theorem left_mid (hQ : Q.Simple) (D : TrapData Q) :
-    ∃ t ∈ Ioo (0 : ℝ) 1, lerp (Q.vtx D.i) (Q.vtx ((D.i + 1) % Q.n)) t =
-      ((edgeX Q D.i ((D.y₁ + D.y₂) / 2), (D.y₁ + D.y₂) / 2) : Point) := by
-  have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
-  set ym := (D.y₁ + D.y₂) / 2 with hym
-  have hy1 : D.y₁ < ym := by rw [hym]; linarith
-  have hy2 : ym < D.y₂ := by rw [hym]; linarith
-  have hmem : ((edgeX Q D.i ym, ym) : Point) ∈ Q.edge D.i :=
+theorem left_mid :
+    ∃ t ∈ Ioo 0 1, lerp (Q.vtx D.i) (Q.vtx ((D.i + 1) % Q.n)) t =
+      ((Q.edgeX D.i ((D.y₁ + D.y₂) / 2), (D.y₁ + D.y₂) / 2)) := by
+  have_h12_3
+  have hmem : ((Q.edgeX D.i ym, ym) : Point) ∈ Q.edge D.i :=
     D.isTrap.mem_edgeL hy1.le hy2.le rfl
   obtain ⟨t, ht0, ht1, hzt⟩ := hmem
   have hlt := D.isTrap.edgeX_lt hQ D.free hy1 hy2
-  have hnv : ∀ k, k < Q.n → Q.vtx k ≠ ((edgeX Q D.i ym, ym) : Point) := by
+  have hnv : ∀ k, k < Q.n → Q.vtx k ≠ ((Q.edgeX D.i ym, ym) : Point) := by
     intro k hk hkz
-    have e1 : (Q.vtx k).1 = edgeX Q D.i ym := by rw [hkz]
-    have e2 : (Q.vtx k).2 = ym := by rw [hkz]
-    exact D.isTrap.no_vertex k hk (by rw [e2]; exact hy1) (by rw [e2]; exact hy2)
-      (by rw [e1, e2]) (by rw [e1, e2]; exact hlt.le)
+    exact auto D.isTrap.no_vertex k
   refine ⟨t, ⟨?_, ?_⟩, hzt.symm⟩
   · rcases ht0.lt_or_eq with h | h
-    · exact h
+    · omega
     · exfalso; apply hnv D.i D.isTrap.hi
-      rw [hzt, ← h]; exact (Geometry.lerp_zero _ _).symm
+      grind
   · rcases ht1.lt_or_eq with h | h
-    · exact h
+    · omega
     · exfalso; apply hnv _ (succIdx_lt Q D.isTrap.hi)
-      rw [hzt, h]; exact (Geometry.lerp_one _ _).symm
+      grind
 
 /-- A point of the open right side at a middle height, as a point of the open edge `j`. -/
-theorem right_mid (hQ : Q.Simple) (D : TrapData Q) :
-    ∃ t ∈ Ioo (0 : ℝ) 1, lerp (Q.vtx D.j) (Q.vtx ((D.j + 1) % Q.n)) t =
-      ((edgeX Q D.j ((D.y₁ + D.y₂) / 2), (D.y₁ + D.y₂) / 2) : Point) := by
-  have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
-  set ym := (D.y₁ + D.y₂) / 2 with hym
-  have hy1 : D.y₁ < ym := by rw [hym]; linarith
-  have hy2 : ym < D.y₂ := by rw [hym]; linarith
-  have hmem : ((edgeX Q D.j ym, ym) : Point) ∈ Q.edge D.j :=
+theorem right_mid :
+    ∃ t ∈ Ioo 0 1, lerp (Q.vtx D.j) (Q.vtx ((D.j + 1) % Q.n)) t =
+      ((Q.edgeX D.j ((D.y₁ + D.y₂) / 2), (D.y₁ + D.y₂) / 2)) := by
+  have_h12_3
+  have hmem : ((Q.edgeX D.j ym, ym) : Point) ∈ Q.edge D.j :=
     D.isTrap.mem_edgeR hy1.le hy2.le rfl
   obtain ⟨t, ht0, ht1, hzt⟩ := hmem
   have hlt := D.isTrap.edgeX_lt hQ D.free hy1 hy2
-  have hnv : ∀ k, k < Q.n → Q.vtx k ≠ ((edgeX Q D.j ym, ym) : Point) := by
+  have hnv : ∀ k, k < Q.n → Q.vtx k ≠ ((Q.edgeX D.j ym, ym) : Point) := by
     intro k hk hkz
-    have e1 : (Q.vtx k).1 = edgeX Q D.j ym := by rw [hkz]
-    have e2 : (Q.vtx k).2 = ym := by rw [hkz]
-    exact D.isTrap.no_vertex k hk (by rw [e2]; exact hy1) (by rw [e2]; exact hy2)
-      (by rw [e1, e2]; exact hlt.le) (by rw [e1, e2])
+    exact auto D.isTrap.no_vertex k
   refine ⟨t, ⟨?_, ?_⟩, hzt.symm⟩
   · rcases ht0.lt_or_eq with h | h
-    · exact h
+    · omega
     · exfalso; apply hnv D.j D.isTrap.hj
-      rw [hzt, ← h]; exact (Geometry.lerp_zero _ _).symm
+      grind
   · rcases ht1.lt_or_eq with h | h
-    · exact h
+    · omega
     · exfalso; apply hnv _ (succIdx_lt Q D.isTrap.hj)
-      rw [hzt, h]; exact (Geometry.lerp_one _ _).symm
+      grind
+
+end
 
 /-- The walk point of the open part of an edge of `Q`. -/
-theorem walk_pt (_hQ : Q.Simple) {e : ℕ} (he : e < Q.n) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
-    ∃ t' ∈ Ioo (0 : ℝ) 1, sidePt (interiorWalk Q) (inp (revOf Q) Q.n e) t' =
+theorem walk_pt (he : e < Q.n) (ht : t ∈ Ioo 0 1) :
+    ∃ t' ∈ Ioo 0 1, Q.interiorWalk.sidePt (inp Q.revOf Q.n e) t' =
       lerp (Q.vtx e) (Q.vtx ((e + 1) % Q.n)) t := by
-  have hp := inp_lt (b := revOf Q) he
-  have hpp : inp (revOf Q) Q.n (inp (revOf Q) Q.n e) = e := inp_inp he
-  unfold sidePt
+  have hp := inp_lt (b := Q.revOf) he
+  have hpp : inp Q.revOf Q.n (inp Q.revOf Q.n e) = e := inp_inp he
+  unfold Polygon.sidePt
   rw [walk_vtx Q hp, walk_succ Q hp, ← nxt_eq he]
-  rcases wv_inp (b := revOf Q) hp with ⟨-, h1, h2⟩ | ⟨-, h1, h2⟩
-  · rw [h1, h2, hpp]; exact ⟨t, ht, rfl⟩
+  rcases wv_inp (b := Q.revOf) hp with ⟨-, h1, h2⟩ | ⟨-, h1, h2⟩
+  · grind
   · rw [h1, h2, hpp, Geometry.lerp_symm]
-    exact ⟨1 - t, ⟨by linarith [ht.2], by linarith [ht.1]⟩, rfl⟩
+    grind
+
+section
+variable (hQ : Q.Simple) (D : TrapData Q)
+include hQ
 
 /-- **The walk runs down the left side edge**: walk edge `inp i` starts at the upper end of the
 left side edge `i` of the trapezoid. -/
-theorem walk_left (hQ : Q.Simple) (D : TrapData Q) :
-    (Q.vtx (wv (revOf Q) Q.n (nxt Q.n (inp (revOf Q) Q.n D.i)))).2 <
-      (Q.vtx (wv (revOf Q) Q.n (inp (revOf Q) Q.n D.i))).2 := by
-  obtain ⟨hWs, hWb, hWf, hWo⟩ := FactsInterior.interiorWalk_spec hQ
-  have hi := D.isTrap.hi
-  have hp := inp_lt (b := revOf Q) hi
+theorem walk_left :
+    (Q.vtx (wv Q.revOf Q.n (nxt Q.n (inp Q.revOf Q.n D.i)))).2 <
+      (Q.vtx (wv Q.revOf Q.n (inp Q.revOf Q.n D.i))).2 := by
+  obtain_hWs
+  have hp := inp_lt (b := Q.revOf) D.isTrap.hi
   obtain ⟨t, ht, hzt⟩ := left_mid hQ D
-  obtain ⟨t', ht', hz'⟩ := walk_pt hQ hi ht
-  have hpW : inp (revOf Q) Q.n D.i < (interiorWalk Q).n := by rw [walk_n]; exact hp
-  have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
-  have hy1 : D.y₁ < (D.y₁ + D.y₂) / 2 := by linarith
-  have hy2 : (D.y₁ + D.y₂) / 2 < D.y₂ := by linarith
-  have hlt := D.isTrap.edgeX_lt hQ D.free hy1 hy2
-  have := walk_down hWs hWo hpW ht' (sub_pos.2 hlt) (fun δ hδ hδ' => by
+  obtain ⟨t', ht', hz'⟩ := walk_pt D.isTrap.hi ht
+  have hpW : inp Q.revOf Q.n D.i < Q.interiorWalk.n := by grind [walk_n]
+  have_h12_2
+  have := walk_down hWs hWo hpW ht' (sub_pos.2 hlt) fun δ hδ hδ' => by
     rw [hWf, hWb, hz', hzt]
-    exact D.region_subset_interior hQ ⟨hy1, hy2, by simp only; linarith, by simp only; linarith⟩)
+    exact D.region_subset_interior hQ ⟨hy1, hy2, by grind⟩
   rwa [walk_succ Q hp, walk_vtx Q hp] at this
 
 /-- **The walk runs up the right side edge**: walk edge `inp j` ends at the upper end of the
 right side edge `j` of the trapezoid. -/
-theorem walk_right (hQ : Q.Simple) (D : TrapData Q) :
-    (Q.vtx (wv (revOf Q) Q.n (inp (revOf Q) Q.n D.j))).2 <
-      (Q.vtx (wv (revOf Q) Q.n (nxt Q.n (inp (revOf Q) Q.n D.j)))).2 := by
-  obtain ⟨hWs, hWb, hWf, hWo⟩ := FactsInterior.interiorWalk_spec hQ
-  have hj := D.isTrap.hj
-  have hp := inp_lt (b := revOf Q) hj
+theorem walk_right :
+    (Q.vtx (wv Q.revOf Q.n (inp Q.revOf Q.n D.j))).2 <
+      (Q.vtx (wv Q.revOf Q.n (nxt Q.n (inp Q.revOf Q.n D.j)))).2 := by
+  obtain_hWs
+  have hp := inp_lt (b := Q.revOf) D.isTrap.hj
   obtain ⟨t, ht, hzt⟩ := right_mid hQ D
-  obtain ⟨t', ht', hz'⟩ := walk_pt hQ hj ht
-  have hpW : inp (revOf Q) Q.n D.j < (interiorWalk Q).n := by rw [walk_n]; exact hp
-  have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
-  have hy1 : D.y₁ < (D.y₁ + D.y₂) / 2 := by linarith
-  have hy2 : (D.y₁ + D.y₂) / 2 < D.y₂ := by linarith
-  have hlt := D.isTrap.edgeX_lt hQ D.free hy1 hy2
-  have := walk_up hWs hWo hpW ht' (sub_pos.2 hlt) (fun δ hδ hδ' => by
+  obtain ⟨t', ht', hz'⟩ := walk_pt D.isTrap.hj ht
+  have hpW : inp Q.revOf Q.n D.j < Q.interiorWalk.n := by grind [walk_n]
+  have_h12_2
+  have := walk_up hWs hWo hpW ht' (sub_pos.2 hlt) fun δ hδ hδ' => by
     rw [hWf, hWb, hz', hzt]
-    exact D.region_subset_interior hQ ⟨hy1, hy2, by simp only; linarith, by simp only; linarith⟩)
+    exact D.region_subset_interior hQ ⟨hy1, hy2, by grind⟩
   rwa [walk_succ Q hp, walk_vtx Q hp] at this
-
-/-- The two walk ends of the walk edge carrying edge `e`. -/
-theorem walk_ends {b : Bool} {n e : ℕ} (he : e < n) :
-    (wv b n (inp b n e) = e ∧ wv b n (nxt n (inp b n e)) = nxt n e) ∨
-      (wv b n (inp b n e) = nxt n e ∧ wv b n (nxt n (inp b n e)) = e) := by
-  have hp := inp_lt (b := b) he
-  rcases wv_inp (b := b) hp with ⟨-, h1, h2⟩ | ⟨-, h1, h2⟩
-  · left; rw [h1, h2, inp_inp he]; exact ⟨rfl, rfl⟩
-  · right; rw [h1, h2, inp_inp he]; exact ⟨rfl, rfl⟩
-
-/-- The upper end of the left side edge is the start of its walk edge. -/
-theorem walk_left_upper (hQ : Q.Simple) (D : TrapData Q) {v : ℕ}
-    (hv : (v = D.i ∧ (Q.vtx ((D.i + 1) % Q.n)).2 < (Q.vtx v).2) ∨
-      (v = (D.i + 1) % Q.n ∧ (Q.vtx D.i).2 < (Q.vtx v).2)) :
-    wv (revOf Q) Q.n (inp (revOf Q) Q.n D.i) = v := by
-  have hw := walk_left hQ D
-  rw [← nxt_eq D.isTrap.hi] at hv
-  rcases walk_ends (b := revOf Q) D.isTrap.hi with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] at hw <;>
-    rw [h1] <;> rcases hv with ⟨rfl, h⟩ | ⟨rfl, h⟩
-  · rfl
-  · exact absurd (h.trans hw) (lt_irrefl _)
-  · exact absurd (h.trans hw) (lt_irrefl _)
-  · rfl
-
-/-- The lower end of the left side edge is the end of its walk edge. -/
-theorem walk_left_lower (hQ : Q.Simple) (D : TrapData Q) {v : ℕ}
-    (hv : (v = D.i ∧ (Q.vtx v).2 < (Q.vtx ((D.i + 1) % Q.n)).2) ∨
-      (v = (D.i + 1) % Q.n ∧ (Q.vtx v).2 < (Q.vtx D.i).2)) :
-    wv (revOf Q) Q.n (nxt Q.n (inp (revOf Q) Q.n D.i)) = v := by
-  have hw := walk_left hQ D
-  rw [← nxt_eq D.isTrap.hi] at hv
-  rcases walk_ends (b := revOf Q) D.isTrap.hi with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] at hw <;>
-    rw [h2] <;> rcases hv with ⟨rfl, h⟩ | ⟨rfl, h⟩
-  · exact absurd (h.trans hw) (lt_irrefl _)
-  · rfl
-  · rfl
-  · exact absurd (h.trans hw) (lt_irrefl _)
-
-/-- The lower end of the right side edge is the start of its walk edge. -/
-theorem walk_right_lower (hQ : Q.Simple) (D : TrapData Q) {v : ℕ}
-    (hv : (v = D.j ∧ (Q.vtx v).2 < (Q.vtx ((D.j + 1) % Q.n)).2) ∨
-      (v = (D.j + 1) % Q.n ∧ (Q.vtx v).2 < (Q.vtx D.j).2)) :
-    wv (revOf Q) Q.n (inp (revOf Q) Q.n D.j) = v := by
-  have hw := walk_right hQ D
-  rw [← nxt_eq D.isTrap.hj] at hv
-  rcases walk_ends (b := revOf Q) D.isTrap.hj with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] at hw <;>
-    rw [h1] <;> rcases hv with ⟨rfl, h⟩ | ⟨rfl, h⟩
-  · rfl
-  · exact absurd (hw.trans h) (lt_irrefl _)
-  · exact absurd (hw.trans h) (lt_irrefl _)
-  · rfl
-
-/-- The upper end of the right side edge is the end of its walk edge. -/
-theorem walk_right_upper (hQ : Q.Simple) (D : TrapData Q) {v : ℕ}
-    (hv : (v = D.j ∧ (Q.vtx ((D.j + 1) % Q.n)).2 < (Q.vtx v).2) ∨
-      (v = (D.j + 1) % Q.n ∧ (Q.vtx D.j).2 < (Q.vtx v).2)) :
-    wv (revOf Q) Q.n (nxt Q.n (inp (revOf Q) Q.n D.j)) = v := by
-  have hw := walk_right hQ D
-  rw [← nxt_eq D.isTrap.hj] at hv
-  rcases walk_ends (b := revOf Q) D.isTrap.hj with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] at hw <;>
-    rw [h2] <;> rcases hv with ⟨rfl, h⟩ | ⟨rfl, h⟩
-  · exact absurd (hw.trans h) (lt_irrefl _)
-  · rfl
-  · rfl
-  · exact absurd (hw.trans h) (lt_irrefl _)
 
 end
 
-end OutWalk
+/-- The two walk ends of the walk edge carrying edge `e`. -/
+theorem walk_ends (he : e < n) :
+    (wv b n (inp b n e) = e ∧ wv b n (nxt n (inp b n e)) = nxt n e) ∨
+      (wv b n (inp b n e) = nxt n e ∧ wv b n (nxt n (inp b n e)) = e) := by
+  grind [inp_inp, inp, wv_inp]
 
-end Chazelle.Core
+section
+variable (hQ : Q.Simple) (D : TrapData Q)
+include hQ
+
+/-- The upper end of the left side edge is the start of its walk edge. -/
+theorem walk_left_upper
+    (hv : (v = D.i ∧ (Q.vtx ((D.i + 1) % Q.n)).2 < (Q.vtx v).2) ∨
+      (v = (D.i + 1) % Q.n ∧ (Q.vtx D.i).2 < (Q.vtx v).2)) :
+    wv Q.revOf Q.n (inp Q.revOf Q.n D.i) = v := by
+  have_hw
+
+/-- The lower end of the left side edge is the end of its walk edge. -/
+theorem walk_left_lower
+    (hv : (v = D.i ∧ (Q.vtx v).2 < (Q.vtx ((D.i + 1) % Q.n)).2) ∨
+      (v = (D.i + 1) % Q.n ∧ (Q.vtx v).2 < (Q.vtx D.i).2)) :
+    wv Q.revOf Q.n (nxt Q.n (inp Q.revOf Q.n D.i)) = v := by
+  have_hw
+
+/-- The lower end of the right side edge is the start of its walk edge. -/
+theorem walk_right_lower
+    (hv : (v = D.j ∧ (Q.vtx v).2 < (Q.vtx ((D.j + 1) % Q.n)).2) ∨
+      (v = (D.j + 1) % Q.n ∧ (Q.vtx v).2 < (Q.vtx D.j).2)) :
+    wv Q.revOf Q.n (inp Q.revOf Q.n D.j) = v := by
+  have_hw_2
+
+/-- The upper end of the right side edge is the end of its walk edge. -/
+theorem walk_right_upper
+    (hv : (v = D.j ∧ (Q.vtx ((D.j + 1) % Q.n)).2 < (Q.vtx v).2) ∨
+      (v = (D.j + 1) % Q.n ∧ (Q.vtx D.j).2 < (Q.vtx v).2)) :
+    wv Q.revOf Q.n (nxt Q.n (inp Q.revOf Q.n D.j)) = v := by
+  have_hw_2

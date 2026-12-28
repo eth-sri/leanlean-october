@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.SpecNF
 public import Chazelle.Final.Interface
 public import Chazelle.Machine.Structured
@@ -45,6 +46,8 @@ open Chazelle.Machine (Stmt Exec)
 
 /-! ## Registers and bands -/
 
+variable {c c₁ c₂ c' : Config} {k₁ k₂ B k k' A A' E E' : ℕ} {m m' : ℕ → ℕ} {Φ : (ℕ → ℕ) → Prop}
+
 /-- The allocator register. -/
 def ALLOC : ℕ := 9999
 
@@ -63,24 +66,20 @@ def bandOf (r : ℕ) : ℕ := r / 10000
 /-- Register `i` of band `b`. -/
 def bandReg (b i : ℕ) : ℕ := 10000 * b + i
 
-theorem bandOf_bandReg (b i : ℕ) (hi : i < 10000) : bandOf (bandReg b i) = b := by
-  unfold bandOf bandReg
-  omega
-
-theorem bandOf_alloc : bandOf ALLOC = 0 := by decide
-
 /-! ## Frames and the judgement -/
 
 /-- **The frame of a procedure** writing the bands `bands`: other registers (except `ALLOC`)
 are unchanged, memory below the entry value of `ALLOC` is unchanged, nothing is emitted, and
 `ALLOC` grows by at most the step count `k`. -/
 def Frame (bands : Finset ℕ) (c c' : Config) (k : ℕ) : Prop :=
-  (∀ r, bandOf r ∉ bands → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
+  (agreesOn r c' c, bandOf r ∉ bands → r ≠ ALLOC) ∧
     (∀ r, bandOf r ∉ bands → c'.rreg r = c.rreg r) ∧
-    (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) ∧
-    (∀ a, a < c.nreg ALLOC → c'.rmem a = c.rmem a) ∧
+    sameBelow (c.nreg ALLOC) c'.nmem c.nmem ∧
+    sameBelow (c.nreg ALLOC) c'.rmem c.rmem ∧
     c'.output = c.output ∧
     c.nreg ALLOC ≤ c'.nreg ALLOC ∧ c'.nreg ALLOC ≤ c.nreg ALLOC + k
+
+attribute [grind =] ALLOC REG_TRAP REG_TRAPLEN REG_CHORD REG_CHORDLEN bandOf bandReg Frame
 
 /-- **The specification judgement** of a structured statement. -/
 def Meets (s : Stmt) (bands : Finset ℕ) (Pre : Polygon → ℕ → Config → Prop)
@@ -90,25 +89,14 @@ def Meets (s : Stmt) (bands : Finset ℕ) (Pre : Polygon → ℕ → Config → 
       ∃ c' k, Exec P W s c c' k ∧ k ≤ cost P c ∧ Post P c c' ∧ Frame bands c c' k
 
 /-- Frames compose. -/
-theorem Frame.trans {B₁ B₂ : Finset ℕ} {c c₁ c₂ : Config} {k₁ k₂ : ℕ} (h₁ : Frame B₁ c c₁ k₁)
+theorem Frame.trans {B₁ B₂ : Finset ℕ} (h₁ : Frame B₁ c c₁ k₁)
     (h₂ : Frame B₂ c₁ c₂ k₂) : Frame (B₁ ∪ B₂) c c₂ (k₁ + k₂) := by
-  obtain ⟨r₁, rr₁, m₁, rm₁, o₁, a₁, b₁⟩ := h₁
-  obtain ⟨r₂, rr₂, m₂, rm₂, o₂, a₂, b₂⟩ := h₂
-  refine ⟨fun r hr hra => ?_, fun r hr => ?_, fun a ha => ?_, fun a ha => ?_, o₂.trans o₁,
-    a₁.trans a₂, by omega⟩
-  · rw [Finset.mem_union, not_or] at hr
-    rw [r₂ r hr.2 hra, r₁ r hr.1 hra]
-  · rw [Finset.mem_union, not_or] at hr
-    rw [rr₂ r hr.2, rr₁ r hr.1]
-  · rw [m₂ a (lt_of_lt_of_le ha a₁), m₁ a ha]
-  · rw [rm₂ a (lt_of_lt_of_le ha a₁), rm₁ a ha]
+  grind
 
 /-- A frame for fewer bands is a frame for more. -/
-theorem Frame.mono {B B' : Finset ℕ} {c c' : Config} {k k' : ℕ} (h : Frame B c c' k)
+theorem Frame.mono {B B' : Finset ℕ} (h : Frame B c c' k)
     (hB : B ⊆ B') (hk : k ≤ k') : Frame B' c c' k' := by
-  obtain ⟨r₁, rr₁, m₁, rm₁, o₁, a₁, b₁⟩ := h
-  exact ⟨fun r hr hra => r₁ r (fun h => hr (hB h)) hra, fun r hr => rr₁ r (fun h => hr (hB h)),
-    m₁, rm₁, o₁, a₁, by omega⟩
+  grind
 
 /-! ## Normal forms in memory -/
 
@@ -148,7 +136,7 @@ def NFAt (m : ℕ → ℕ) (B : ℕ) (N : NF) : Prop :=
 
 /-- **Robust memory facts**: `Φ` holds of every memory that agrees with `m` below `A`. -/
 def Robust (A : ℕ) (m : ℕ → ℕ) (Φ : (ℕ → ℕ) → Prop) : Prop :=
-  ∀ m' : ℕ → ℕ, (∀ a, a < A → m' a = m a) → Φ m'
+  ∀ m', (sameBelow A m' m) → Φ m'
 
 /-- **The normal form at `B` is protected below `E`**: it can be read at `B` from every memory
 agreeing with `m` below `E`, so it survives every later frame once `E` is at most the allocator.
@@ -156,28 +144,34 @@ agreeing with `m` below `E`, so it survives every later frame once `E` is at mos
 offsets, so it did not imply this.) -/
 def NFWithin (m : ℕ → ℕ) (B E : ℕ) (N : NF) : Prop := Robust E m fun m' => NFAt m' B N
 
+section
+variable (h : Robust A m Φ)
+include h
+
 /-- A robust fact holds. -/
-theorem Robust.holds {A : ℕ} {m : ℕ → ℕ} {Φ : (ℕ → ℕ) → Prop} (h : Robust A m Φ) : Φ m :=
-  h m fun _ _ => rfl
+theorem Robust.holds : Φ m :=
+  auto h m
 
 /-- A robust fact survives any change of the memory at or above its bound. -/
-theorem Robust.transport {A : ℕ} {m m' : ℕ → ℕ} {Φ : (ℕ → ℕ) → Prop} (h : Robust A m Φ)
-    (hm : ∀ a, a < A → m' a = m a) : Robust A m' Φ :=
-  fun m'' h'' => h m'' fun a ha => (h'' a ha).trans (hm a ha)
+theorem Robust.transport
+    (hm : sameBelow A m' m) : Robust A m' Φ :=
+  fun m'' h'' => auto h m''
 
 /-- A robust fact is robust for any larger bound. -/
-theorem Robust.mono {A A' : ℕ} {m : ℕ → ℕ} {Φ : (ℕ → ℕ) → Prop} (h : Robust A m Φ)
+theorem Robust.mono
     (hA : A ≤ A') : Robust A' m Φ :=
-  fun m'' h'' => h m'' fun a ha => h'' a (lt_of_lt_of_le ha hA)
+  fun m'' h'' => auto h m''
+
+end
 
 /-- A robust fact at the allocator survives a frame. -/
-theorem Robust.frame {B : Finset ℕ} {c c' : Config} {k : ℕ} {Φ : (ℕ → ℕ) → Prop}
+theorem Robust.frame {B : Finset ℕ}
     (h : Robust (c.nreg ALLOC) c.nmem Φ) (hf : Frame B c c' k) :
     Robust (c'.nreg ALLOC) c'.nmem Φ :=
-  (h.transport fun a ha => hf.2.2.1 a ha).mono hf.2.2.2.2.2.1
+  (h.transport (by grind)).mono hf.2.2.2.2.2.1
 
 /-- A normal form protected below `E` can be read. -/
-theorem NFWithin.nfAt {m : ℕ → ℕ} {B E : ℕ} {N : NF} (h : NFWithin m B E N) : NFAt m B N :=
+theorem NFWithin.nfAt {N : NF} (h : NFWithin m B E N) : NFAt m B N :=
   Robust.holds h
 
 /-! ## Hosts and chains in memory -/
@@ -203,8 +197,8 @@ def ChainDescAt (m : ℕ → ℕ) (B : ℕ) (Q : Polygon) (H : Host) (C : Chain)
 fixes the direction of the interior walk (review finding C3: without it, comparing keys on one
 walk edge would cost `O(n)`). -/
 def ModelDescAt (m : ℕ → ℕ) (B : ℕ) (Q : Polygon) (M : Model) : Prop :=
-  (m B = 0 ∧ ∃ H C, ChainDescAt m (B + 1) Q H C ∧ M = chainModel C) ∨
-    (m B = 1 ∧ (m (B + 1) = 1 ↔ Mountain.LeftInside Q) ∧ M = interiorModel Q)
+  (m B = 0 ∧ ∃ H C, ChainDescAt m (B + 1) Q H C ∧ M = C.model) ∨
+    (m B = 1 ∧ (m (B + 1) = 1 ↔ Q.LeftInside) ∧ M = Q.interiorModel)
 
 /-! ## Well-formed descriptors (review findings C7, C8) -/
 
@@ -217,12 +211,14 @@ Finding R-W1: the search of Lemma 3.2 adds two walk positions of a chain model, 
 hence `256 n + 16`.) -/
 def hostWords (n : ℕ) : ℕ := 256 * n + 16
 
+attribute [grind =] hostWords
+
 /-- **A well-formed chain descriptor** at `B`, stored below `E` (findings C7, C8): the
 descriptor words `B … B + 4` and the host layout lie below `E`; the host has at most `64` items
 and is well formed (`HostWF`: runs and points in range); the start of the chain is below the
 number of host points.  With `E` the allocator, the descriptor survives every later frame. -/
 def ChainWF (P : Polygon) (E : ℕ) (m : ℕ → ℕ) (B : ℕ) : Prop :=
-  B + 5 ≤ E ∧ ∀ H C, ChainDescAt m B (Qof P) H C →
+  B + 5 ≤ E ∧ ∀ H C, ChainDescAt m B P.sheared H C →
     H.length ≤ 64 ∧ HostWF P.n H ∧ m B + 3 * H.length + 4 ≤ E ∧ C.s < C.P.n
 
 /-- **A well-formed model descriptor** at `B`, stored below `E`: six words below `E`, and a
@@ -231,11 +227,11 @@ bound could not be read; C8: host descriptors). -/
 def ModelDescWF (P : Polygon) (E : ℕ) (m : ℕ → ℕ) (B : ℕ) : Prop :=
   B + 6 ≤ E ∧ (m B = 0 → ChainWF P E m (B + 1))
 
-theorem ChainWF.mono {P : Polygon} {E E' : ℕ} {m : ℕ → ℕ} {B : ℕ} (h : ChainWF P E m B)
+theorem ChainWF.mono {P : Polygon} (h : ChainWF P E m B)
     (hE : E ≤ E') : ChainWF P E' m B :=
   ⟨by have := h.1; omega, fun H C hC => by
-    obtain ⟨h1, h2, h3, h4⟩ := h.2 H C hC
-    exact ⟨h1, h2, by omega, h4⟩⟩
+    obtain ⟨h1⟩ := h.2 H C hC
+    grind⟩
 
 theorem ModelDescWF.mono {P : Polygon} {E E' : ℕ} {m : ℕ → ℕ} {B : ℕ} (h : ModelDescWF P E m B)
     (hE : E ≤ E') : ModelDescWF P E' m B :=
@@ -261,14 +257,10 @@ def ChordTableAt (m : ℕ → ℕ) (B : ℕ) (Cs : List Final.ChordRec) : Prop :
 /-- **The precondition of the final stage**: valid tables for the geometry polygon `Q` in memory,
 announced in the hand-off registers, below the allocator; nothing emitted yet. -/
 def TablesReady (Q : Polygon) (c : Config) : Prop :=
-  ∃ (T : Final.TrapTable) (Cs : List Final.ChordRec),
+  ∃ T Cs,
     Final.IsTrapTable Q T ∧ Final.IsVtxChordTable Q Cs ∧
     c.nreg REG_TRAPLEN = T.length ∧ TrapTableAt c.nmem (c.nreg REG_TRAP) T ∧
     c.nreg REG_CHORDLEN = Cs.length ∧ ChordTableAt c.nmem (c.nreg REG_CHORD) Cs ∧
     c.nreg REG_TRAP + 4 * T.length ≤ c.nreg ALLOC ∧
     c.nreg REG_CHORD + 3 * Cs.length ≤ c.nreg ALLOC ∧
     c.output = []
-
-end
-
-end Chazelle.Core

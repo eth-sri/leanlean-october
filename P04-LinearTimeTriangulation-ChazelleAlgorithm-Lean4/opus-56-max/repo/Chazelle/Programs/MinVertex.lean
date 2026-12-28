@@ -42,11 +42,7 @@ bound `W` must satisfy `P.n ≤ W` and `1 ≤ W`; `W = P.n + 1` works.
   [halt]` satisfies `RunsWithin minVertexProgram P (P.n + 1) (13 * P.n + 7) []`.
 -/
 
-namespace Chazelle
-
-namespace Programs
-
-open Machine Machine.Stmt
+namespace Chazelle.Programs
 
 @[expose] public section
 
@@ -61,13 +57,3 @@ def lexLE (p q : Point) : Prop := p.1 < q.1 ∨ (p.1 = q.1 ∧ p.2 ≤ q.2)
 
 section pieces
 variable {P : Polygon} {W : ℕ}
-
-end pieces
-
-/-! ### The main theorem -/
-
-end
-
-end Programs
-
-end Chazelle

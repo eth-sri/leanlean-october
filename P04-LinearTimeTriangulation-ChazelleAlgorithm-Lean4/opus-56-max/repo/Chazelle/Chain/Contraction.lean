@@ -24,26 +24,23 @@ namespace Chazelle.Chain
 
 open Set Filter Topology Metric
 
+variable {T S : Set (Set Point)} {W W' U : Set Point}
+
 variable {D : Set Point} {F : Set (Set Point)}
 
 /-- Two regions containing a common nonempty set coincide. -/
-theorem regionsIn_eq_of_subset {T : Set (Set Point)} {W W' : Set Point}
-    (hW : W ∈ regionsIn D T) (hW' : W' ∈ regionsIn D T) {U : Set Point} (hU : U.Nonempty)
+theorem regionsIn_eq_of_subset
+    (hW : W ∈ regionsIn D T) (hW' : W' ∈ regionsIn D T) (hU : U.Nonempty)
     (h1 : U ⊆ W) (h2 : U ⊆ W') : W = W' := by
   obtain ⟨p, hp⟩ := hU
   rw [regionsIn_eq_component hW (h1 hp), regionsIn_eq_component hW' (h2 hp)]
 
 /-- Every region of a submap lies in a region of any coarser submap. -/
-theorem exists_regionsIn_superset {S T : Set (Set Point)} (hT : T ⊆ S)
-    {U : Set Point} (hU : U ∈ regionsIn D S) : ∃ W ∈ regionsIn D T, U ⊆ W := by
+theorem exists_regionsIn_superset (hT : T ⊆ S)
+ (hU : U ∈ regionsIn D S) : ∃ W ∈ regionsIn D T, U ⊆ W := by
   obtain ⟨u, hu, rfl⟩ := hU
-  have huT : u ∈ freeIn D T := freeIn_anti D hT hu
-  exact ⟨_, mem_regionsIn huT, connectedComponentIn_mono u (freeIn_anti D hT)⟩
+  exact ⟨_, mem_regionsIn (freeIn_anti D hT hu), connectedComponentIn_mono u (freeIn_anti D hT)⟩
 
 /-! ### The chain instance -/
 
 variable (C : Chain)
-
-end
-
-end Chazelle.Chain

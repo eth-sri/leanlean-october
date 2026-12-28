@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.OraclePrepZipSp3
 
 /-!
@@ -11,17 +12,17 @@ differs from that of `t - 1`.  The kept pairs have no repetition (`dedup_nodup`)
 the pairs (`mem_dedup`).
 -/
 
-namespace Chazelle.Core
-
-namespace OracleR
+namespace Chazelle.Core.OracleR
 
 @[expose] public section
+
+variable {x y b : ℕ × ℕ} {pr : ℕ → ℕ × ℕ} {s : ℕ → ℕ} {n a a' : ℕ}
 
 /-- Lexicographic order of pairs. -/
 def PLe (x y : ℕ × ℕ) : Prop := x.1 < y.1 ∨ (x.1 = y.1 ∧ x.2 ≤ y.2)
 
-theorem PLe.antisymm {x y : ℕ × ℕ} (h : PLe x y) (h' : PLe y x) : x = y := by
-  unfold PLe at *; ext <;> omega
+theorem PLe.antisymm (h : PLe x y) (h' : PLe y x) : x = y := by
+  unfold PLe at *; grind
 
 open Classical in
 /-- The kept pair at position `t`. -/
@@ -32,31 +33,34 @@ noncomputable def dedupF (n : ℕ) (pr : ℕ → ℕ × ℕ) (s : ℕ → ℕ) (
 def SortedSeq (pr : ℕ → ℕ × ℕ) (s : ℕ → ℕ) (n : ℕ) : Prop :=
   ∀ t t', t ≤ t' → t' < n → PLe (pr (s t)) (pr (s t'))
 
-theorem dedup_key {pr : ℕ → ℕ × ℕ} {s : ℕ → ℕ} {n : ℕ} (hs : SortedSeq pr s n) {a a' : ℕ}
-    {b : ℕ × ℕ} (hlt : a < a') (h1 : dedupF n pr s a = some b) (h2 : dedupF n pr s a' = some b) :
+section
+variable (hs : SortedSeq pr s n)
+include hs
+
+theorem dedup_key
+    (hlt : a < a') (h1 : dedupF n pr s a = some b) (h2 : dedupF n pr s a' = some b) :
     False := by
   unfold dedupF at h1 h2
   split_ifs at h1 h2 with c1 c2
-  have e : pr (s a) = pr (s a') := (Option.some.inj h1).trans (Option.some.inj h2).symm
   obtain ⟨ha', c2⟩ := c2
   rcases c2 with c2 | c2
   · omega
-  · have e1 := hs a (a' - 1) (by omega) (by omega)
-    have e2 := hs (a' - 1) a' (by omega) ha'
-    rw [e] at e1
-    exact c2 (PLe.antisymm e2 e1).symm
+  · have e1 := auto hs a (a' - 1)
+    have e2 := auto hs (a' - 1) a'
+    grind [PLe.antisymm]
 
-theorem dedup_nodup {pr : ℕ → ℕ × ℕ} {s : ℕ → ℕ} {n : ℕ} (hs : SortedSeq pr s n) :
+theorem dedup_nodup :
     (emitted (dedupF n pr s) n).Nodup := by
-  unfold emitted
   refine List.Nodup.filterMap (fun a a' b hb hb' => ?_) List.nodup_range
   rcases lt_trichotomy a a' with h | h | h
-  · exact absurd (dedup_key hs h hb hb') id
-  · exact h
-  · exact absurd (dedup_key hs h hb' hb) id
+  · exact absurd (auto dedup_key) id
+  · omega
+  · exact absurd (auto dedup_key) id
 
-theorem mem_dedup {pr : ℕ → ℕ × ℕ} {s : ℕ → ℕ} {n : ℕ} (hsurj : ∀ i, i < n → ∃ t, t < n ∧ s t = i)
-    (hlt : ∀ t, t < n → s t < n) {x : ℕ × ℕ} :
+end
+
+theorem mem_dedup (hsurj : ∀ i, i < n → ∃ t, t < n ∧ s t = i)
+    (hlt : ∀ t, t < n → s t < n) :
     x ∈ emitted (dedupF n pr s) n ↔ ∃ i, i < n ∧ pr i = x := by
   rw [mem_emitted]
   constructor
@@ -72,18 +76,10 @@ theorem mem_dedup {pr : ℕ → ℕ × ℕ} {s : ℕ → ℕ} {n : ℕ} (hsurj :
     let t0 := Nat.find hex
     obtain ⟨h0, e0⟩ := Nat.find_spec hex
     refine ⟨t0, h0, ?_⟩
-    have hcond : t0 = 0 ∨ pr (s t0) ≠ pr (s (t0 - 1)) := by
-      by_cases hz : t0 = 0
-      · exact Or.inl hz
-      · right
-        intro e
-        have := Nat.find_min hex (show t0 - 1 < t0 by omega)
-        exact this ⟨by omega, by rw [← e, e0]⟩
     unfold dedupF
-    rw [ite_eq_left ⟨h0, hcond⟩, e0]
-
-end
-
-end OracleR
-
-end Chazelle.Core
+    rw [ite_eq_left ⟨h0, by
+        by_cases hz : t0 = 0
+        · exact Or.inl hz
+        · right
+          intro e
+          exact (Nat.find_min hex (show t0 - 1 < t0 by omega)) ⟨by omega, by rw [← e, e0]⟩⟩, e0]

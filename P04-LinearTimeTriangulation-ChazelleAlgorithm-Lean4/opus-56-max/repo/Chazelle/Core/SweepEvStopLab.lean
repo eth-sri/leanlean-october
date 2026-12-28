@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.SweepEvStopTasks
 public import Chazelle.Core.SweepMachine19
 
@@ -12,32 +13,34 @@ public import Chazelle.Core.SweepMachine19
   counterpart position of the walk of `C₂` (`rlabel_of_faced`).
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Sweep
-open Chazelle.Chain (SideAttach sidePt)
+open Set Sweep
 
 @[expose] public section
 
+variable {S₂ Λ : Set (Set Point)} {G L e c Vu Vd Va Vb : Set Point} {Q : Polygon} {d : ℕ}
+  {t ρ dir : ℝ}
+
 variable {J : Merge.Junction}
 
-theorem slb_evVal {S₂ : Set (Set Point)} {Λ : Set (Set Point)} {G L : Set Point} (hL : L ∈ Λ)
-    (hR : L ∈ (chainModel J.right).regions S₂) (hV : Valid J S₂ G L) : EvVal J S₂ Λ G :=
+theorem slb_evVal (hL : L ∈ Λ)
+    (hR : L ∈ J.right.model.regions S₂) (hV : Valid J S₂ G L) : EvVal J S₂ Λ G :=
   ⟨L, Or.inl hL, hR, hV⟩
 
+section
+variable (hP : J.P.Simple) (hS₂ : J.right.model.ChordFamily Q S₂)
+include hP hS₂
+
 /-- **A chord inside a chord of `S₂`, away from the split vertex.** -/
-theorem slb_part1 (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
-    (hS₂ : (chainModel J.right).ChordFamily Q S₂)
-    (hF : (chainModel J.whole).ChordFamily Q (F₂plus J S₂)) {e c : Set Point}
-    (he : e ∈ F₂plus J S₂) (hc : c ∈ S₂) (hec : e ⊆ c) {d : ℕ} (hd : d < Lst J) {t : ℝ}
-    (ht0 : 0 ≤ t) (ht1 : t < 1) (hsec : t = 0 → d ≠ 0 ∧ d ≠ rL1 J)
-    (hA : SideAttach (chainModel J.whole).W e ((gW J + d) % (chainModel J.whole).W.n) t)
-    {Vu Vd : Set Point} (hVu : Vu ∈ (chainModel J.right).regions S₂)
-    (hVd : Vd ∈ (chainModel J.right).regions S₂) (hsu : SideOf (chainModel J.right) 1 c Vu)
-    (hsd : SideOf (chainModel J.right) (-1) c Vd) : EvSideLab J S₂ {Vu, Vd} e := by
+theorem slb_part1
+    (hF : J.whole.model.ChordFamily Q (J.F₂plus S₂))
+    (he : e ∈ J.F₂plus S₂) (hc : c ∈ S₂) (hec : e ⊆ c) (hd : d < Lst J)
+    (ht0 : 0 ≤ t) (ht1 : t < 1) (hsec : t = 0 → d ≠ 0 ∧ d ≠ J.rL1)
+    (hA : J.whole.model.W.SideAttach e ((gW J + d) % J.whole.model.W.n) t)
+ (hVu : Vu ∈ J.right.model.regions S₂)
+    (hVd : Vd ∈ J.right.model.regions S₂) (hsu : J.right.model.SideOf 1 c Vu)
+    (hsd : J.right.model.SideOf (-1) c Vd) : EvSideLab J S₂ {Vu, Vd} e := by
   intro G hG ρ hρ hS
   rcases hρ with rfl | rfl
   · exact slb_evVal (Set.mem_insert _ _) hVu
@@ -46,18 +49,18 @@ theorem slb_part1 (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
       (sideLabel_fused J hP hS₂ hF he hc hec hd ht0 ht1 hsec hA (Or.inr rfl) hVd hsd G hG hS)
 
 /-- **A faced region** has the label faced at the counterpart position. -/
-theorem slb_faced (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
-    (hS₂ : (chainModel J.right).ChordFamily Q S₂) {d : ℕ} (hd : d < Lst J) {t : ℝ}
-    (ht0 : 0 ≤ t) (ht1 : t < 1) (hd1 : t = 0 → 1 ≤ d) {ρ dir : ℝ} {G : Set Point}
-    (hG : G ∈ (chainModel J.whole).regions (F₂plus J S₂))
-    (hfac : FacedSide (chainModel J.whole) ((gW J + d) % (chainModel J.whole).W.n) t ρ dir G)
-    (hρd : ρ * dir = 1 ∨ ρ * dir = -1) {Va Vb : Set Point}
-    (hVa : Va ∈ (chainModel J.right).regions S₂) (hVb : Vb ∈ (chainModel J.right).regions S₂)
-    (ha : AfterFaces (chainModel J.right) (cpA J d) t Va)
-    (hb0 : 0 < t → BeforeFaces (chainModel J.right) (cpA J d) t Vb)
-    (hb1 : t = 0 → BeforeFaces (chainModel J.right) (cpB J d) 0 Vb) :
+theorem slb_faced
+    (hd : d < Lst J)
+    (ht0 : 0 ≤ t) (ht1 : t < 1) (hd1 : t = 0 → 1 ≤ d)
+    (hG : G ∈ J.whole.model.regions (J.F₂plus S₂))
+    (hfac : FacedSide J.whole.model ((gW J + d) % J.whole.model.W.n) t ρ dir G)
+    (hρd : ρ * dir = 1 ∨ ρ * dir = -1)
+    (hVa : Va ∈ J.right.model.regions S₂) (hVb : Vb ∈ J.right.model.regions S₂)
+    (ha : AfterFaces J.right.model (cpA J d) t Va)
+    (hb0 : 0 < t → BeforeFaces J.right.model (cpA J d) t Vb)
+    (hb1 : t = 0 → BeforeFaces J.right.model (cpB J d) 0 Vb) :
     EvVal J S₂ {Va, Vb} G := by
-  obtain ⟨R1, R2⟩ := rlabel_of_faced J hP hS₂.2.1 hS₂.1 hd ht0 ht1 hfac
+  obtain ⟨R1, R2⟩ := auto rlabel_of_faced J hP hS₂.2.1 hS₂.1
   rcases hρd with h | h
   · rcases ht0.lt_or_eq with htp | ht
     · exact slb_evVal (Set.mem_insert_of_mem _ rfl) hVb
@@ -67,9 +70,3 @@ theorem slb_faced (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
         (valid_of_rlabel J hP hS₂.2.1 hS₂.1 hG hVb ((R2 h Vb).2 rfl (hd1 rfl) (hb1 rfl)))
   · exact slb_evVal (Set.mem_insert _ _) hVa
       (valid_of_rlabel J hP hS₂.2.1 hS₂.1 hG hVa (R1 h Va ha))
-
-end
-
-end SweepEv
-
-end Chazelle.Core

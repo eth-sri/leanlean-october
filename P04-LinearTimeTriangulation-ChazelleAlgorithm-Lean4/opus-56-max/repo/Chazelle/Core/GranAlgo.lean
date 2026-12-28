@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.GranStep4
 
 /-!
@@ -13,14 +15,12 @@ public import Chazelle.Core.GranStep4
   invariant (the input submap is γ-semigranular with degrees `≤ D`).
 -/
 
-namespace Chazelle.Core
-
-namespace Gran
+namespace Chazelle.Core.Gran
 
 @[expose] public section
 
 open Set
-open Chazelle.Chain (SideAttach sideInArc sidePt ChordSystem freeIn regionsIn TouchesIn)
+open Chazelle.Chain (sideInArc ChordSystem freeIn regionsIn TouchesIn)
 
 namespace St
 
@@ -41,32 +41,34 @@ end St
 
 variable {E : Env} {st : St}
 
+set_option hygiene false
+
+local macro "have_hc" : tactic => `(tactic| (
+    have hc : st.cur ∈ st.L E := ⟨auto h.stk, hl⟩))
+
 /-- **One iteration preserves the invariant.** -/
 theorem Inv.step (hE : E.Good) (h : Inv E st) (htop : 0 < st.top) : Inv E (st.step E) := by
   unfold St.step
   split_ifs with hl hdeg hmu
   · -- both classes have degree `≥ 3`: not removable
     refine h.pop_keep htop fun hr => ?_
-    have hc : st.cur ∈ st.L E := ⟨h.stk _ (by omega), hl⟩
-    obtain ⟨P, hs⟩ := h.split hE hc
-    obtain ⟨hlow, -⟩ := (h.removable_iff hE hc hs).1 hr
+    have_hc
+    obtain_P
+    obtain ⟨hlow, -⟩ := (auto h.removable_iff).1 hr
     omega
   · -- the merged weight exceeds `γ`: not removable
     refine h.pop_keep htop fun hr => ?_
-    have hc : st.cur ∈ st.L E := ⟨h.stk _ (by omega), hl⟩
-    obtain ⟨P, hs⟩ := h.split hE hc
-    obtain ⟨-, hw⟩ := (h.removable_iff hE hc hs).1 hr
-    rw [← h.mu_eq hE hc hs] at hw
+    have_hc
+    obtain_P
+    obtain ⟨-, hw⟩ := (auto h.removable_iff).1 hr
+    rw [← auto h.mu_eq] at hw
     omega
   · -- removable
-    have hc : st.cur ∈ st.L E := ⟨h.stk _ (by omega), hl⟩
-    obtain ⟨P, hs⟩ := h.split hE hc
-    refine h.remove hE htop hc ((h.removable_iff hE hc hs).2 ⟨?_, ?_⟩)
-    · push Not at hdeg
-      by_cases h3 : 3 ≤ st.deg (st.s0 st.cur)
-      · exact Or.inr (hdeg h3)
-      · exact Or.inl (by omega)
-    · rw [← h.mu_eq hE hc hs]; omega
+    have_hc
+    obtain_P
+    refine h.remove hE htop hc ((auto h.removable_iff).2 ⟨?_, ?_⟩)
+    · omega
+    · rw [← auto h.mu_eq]; omega
   · exact h.pop_dead htop hl
 
 /-- **The measure drops by at least one per iteration.** -/
@@ -74,25 +76,19 @@ theorem measure_step (hE : E.Good) (h : Inv E st) (htop : 0 < st.top) :
     (st.step E).meas E < st.meas E := by
   unfold St.step St.meas
   split_ifs with hl hdeg hmu
-  · unfold St.pop; simp only; omega
-  · unfold St.pop; simp only; omega
-  · have hc : st.cur ∈ st.L E := ⟨h.stk _ (by omega), hl⟩
-    obtain ⟨P, hs⟩ := h.split hE hc
-    have hlow : st.deg (st.s0 st.cur) < 3 ∨ st.deg (st.s1 st.cur) < 3 := by
-      push Not at hdeg
-      by_cases h3 : 3 ≤ st.deg (st.s0 st.cur)
-      · exact Or.inr (hdeg h3)
-      · exact Or.inl (by omega)
-    have hlen := newEx_le hE h hc hs hlow
-    have hfinL : (st.L E).Finite := (Set.finite_lt_nat E.K).subset fun i hi => hi.1
+  · grind [St.pop]
+  · grind [St.pop]
+  · have_hc
+    obtain_P
+    have hlen := auto newEx_le
     have hnl : 1 ≤ st.nlive := by
-      rw [h.nlive]; exact (Set.ncard_pos hfinL).2 ⟨_, hc⟩
+      rw [h.nlive]; exact (Set.ncard_pos ((Set.finite_lt_nat E.K).subset fun i hi => hi.1)).2 ⟨_, hc⟩
     show st.top - 1 + (st.newEx st.cur).length + (E.D + 1) * (st.nlive - 1) <
       st.top + (E.D + 1) * st.nlive
     have e : (E.D + 1) * st.nlive = (E.D + 1) * (st.nlive - 1) + (E.D + 1) := by
-      rw [← Nat.mul_succ]; congr 1; omega
+      rw [← Nat.mul_succ]; grind
     omega
-  · unfold St.pop; simp only; omega
+  grind [St.pop]
 
 /-! ## The initial state -/
 
@@ -131,13 +127,12 @@ theorem Inv.init (hE : E.Good) {nd0 nd1 eg pz : ℕ → ℕ}
     ext i; simp [St.L, st, initSt]
   have hF : st.F E = E.N.F E.M E.Q := by
     unfold St.F; rw [hL, ← fam_univ]
-    ext d; simp [fam]
+    grind [fam]
   have hcl : ∀ x, x < E.R → st.cl E x = E.reg x := by
     intro x hx
     unfold St.cl
     rw [hF]
     exact supR_eq (Chazelle.Chain.regionsIn_nonempty (hE.hRC.1 x hx)) (hE.hRC.1 x hx) le_rfl
-  have hside := fun {i} (hi : i < E.K) => touch_iff_side hE.hNF hE.hM hE.hRC hE.hCS hi
   have hupdn : ∀ i, i < E.K → (E.N.chord i).up < E.R ∧ (E.N.chord i).dn < E.R :=
     fun i hi => ⟨(hE.hCS i hi).1, (hE.hCS i hi).2.1⟩
   -- a referenced class is a region index
@@ -146,44 +141,31 @@ theorem Inv.init (hE : E.Good) {nd0 nd1 eg pz : ℕ → ℕ}
     · exact (hupdn i hi.1).1
     · exact (hupdn i hi.1).2
   have hK1 : 1 ≤ E.K := by
-    obtain ⟨d, hd⟩ := hE.hne
-    obtain ⟨i, hi, -⟩ := mem_F_iff.1 hd
-    show 1 ≤ E.N.nChords
-    omega
-  refine ⟨hstat, fun _ _ => le_rfl, ?_, by rw [hF]; exact hdeg, by rw [hF]; exact hsemi,
+    obtain ⟨d⟩ := hE.hne
+    grind [NF.nChords, NF.F]
+  refine ⟨hstat, fun _ _ => le_rfl, ?_, by grind, by grind,
     fun i hi => ?_, fun x hx => ?_, fun x y hx hy he => ?_, fun j hj => rfl, ?_,
     fun t ht => ht, by simp [st, initSt], fun i hi hno => absurd rfl (hno i hi.1)⟩
   · show E.K = _
-    rw [hL, show {i | i < E.K} = ((Finset.range E.K : Finset ℕ) : Set ℕ) by ext; simp,
+    rw [hL, show {i | i < E.K} = ((Finset.range E.K : Finset ℕ)) by grind,
       Set.ncard_coe_finset, Finset.card_range]
   · -- sides
-    have hi' := hi.1
-    obtain ⟨hne, htouch⟩ := hside hi'
-    obtain ⟨hu, hd⟩ := hupdn i hi'
+    obtain ⟨hne, htouch⟩ := (fun {i} (hi : i < E.K) => touch_iff_side hE.hNF hE.hM hE.hRC hE.hCS hi) hi.1
+    obtain ⟨hu, hd⟩ := hupdn i hi.1
     refine ⟨hu, hd, ?_, fun X hX => ?_⟩
     · show st.cl E (E.N.chord i).up ≠ st.cl E (E.N.chord i).dn
       rw [hcl _ hu, hcl _ hd]
-      exact fun e => hne (hE.hRC.2.1 _ _ hu hd e)
+      exact fun e => hne (auto hE.hRC.2.1)
     · show _ ↔ X = st.cl E (E.N.chord i).up ∨ X = st.cl E (E.N.chord i).dn
       rw [hcl _ hu, hcl _ hd, hF] at *
-      rw [hF] at hX
       obtain ⟨r, hr, rfl⟩ := hE.hRC.2.2 X hX
-      rw [htouch r hr]
-      constructor
-      · rintro (rfl | rfl)
-        · exact Or.inl rfl
-        · exact Or.inr rfl
-      · rintro (e | e)
-        · exact Or.inl (hE.hRC.2.1 _ _ hr hu e)
-        · exact Or.inr (hE.hRC.2.1 _ _ hr hd e)
+      grind
   · -- classes
     have hx' := href x hx
     obtain ⟨hmem, hnd, -, hwt⟩ := hE.hRO x hx'
-    have hexl : st.exl x = (E.N.region x).chords :=
-      exl_of_list st x rfl fun t _ => rfl
-    rw [hcl x hx', hF, hexl]
+    rw [hcl x hx', hF, exl_of_list st x rfl fun t _ => rfl]
     refine ⟨(deg_region hE.hNF hE.hRC hE.hRO hx').symm, hwt, hnd, fun i => ?_, ?_⟩
-    · rw [hmem i, hL]; rfl
+    · grind [cs]
     · show (E.N.region x).chords.length ≤ E.D
       rw [← deg_region hE.hNF hE.hRC hE.hRO hx']
       exact hdeg _ (hE.hRC.1 x hx')
@@ -199,7 +181,6 @@ theorem Inv.init (hE : E.Good) {nd0 nd1 eg pz : ℕ → ℕ}
       rw [isCut_fam_iff hE.hNF hE.hM] at hcut
       obtain ⟨i, -, hi, hk⟩ := hcut
       have hpos : st.Lv j := by
-        unfold St.Lv
         show 0 < cntInit E.K nd0 nd1 j
         unfold cntInit
         rcases hk with hk | hk
@@ -207,28 +188,19 @@ theorem Inv.init (hE : E.Good) {nd0 nd1 eg pz : ℕ → ℕ}
           rw [← hk] at e
           have : nd0 i = j := key_inj hE (hstat.nd0 i hi).1 hj e
           have : 0 < ((Finset.range E.K).filter fun i => nd0 i = j).card :=
-            Finset.card_pos.2 ⟨i, by simp [hi, this]⟩
+            Finset.card_pos.2 ⟨i, by grind⟩
           omega
         · have e := (hstat.nd1 i hi).2
           rw [← hk] at e
           have : nd1 i = j := key_inj hE (hstat.nd1 i hi).1 hj e
           have : 0 < ((Finset.range E.K).filter fun i => nd1 i = j).card :=
-            Finset.card_pos.2 ⟨i, by simp [hi, this]⟩
+            Finset.card_pos.2 ⟨i, by grind⟩
           omega
-      exact hpos
-    -- at least two positions
-    have hA2 : 2 ≤ E.A := by
-      obtain ⟨k₁, k₂, hk₁, hk₂, hk⟩ := hE.hM.two_cuts (F_adm hE.hNF) hE.hne
-      obtain ⟨j₁, hj₁, rfl⟩ := cut_pk hE.hNF hE.hGM hk₁
-      obtain ⟨j₂, hj₂, rfl⟩ := cut_pk hE.hNF hE.hGM hk₂
-      have : j₁ ≠ j₂ := fun e => hk (by rw [e])
-      show 2 ≤ E.N.arcs.length
       omega
-    exact (ringOK_full hA2).congr (fun j hj => ⟨fun _ => trivial, fun _ => hA j hj⟩)
-      (fun _ _ _ => rfl) (fun _ _ _ => rfl)
-
-end
-
-end Gran
-
-end Chazelle.Core
+    -- at least two positions
+    exact (ringOK_full (by
+        obtain ⟨k₁, k₂, hk₁, hk₂, hk⟩ := hE.hM.two_cuts (F_adm hE.hNF) hE.hne
+        obtain ⟨j₁, hj₁, rfl⟩ := cut_pk hE.hNF hE.hGM hk₁
+        obtain ⟨j₂, hj₂, rfl⟩ := cut_pk hE.hNF hE.hGM hk₂
+        grind)).congr (by grind)
+      (fun _ _ _ => rfl) fun _ _ _ => rfl

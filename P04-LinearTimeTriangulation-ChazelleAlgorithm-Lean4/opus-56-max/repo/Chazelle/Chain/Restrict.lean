@@ -33,22 +33,11 @@ namespace Chazelle.Chain
 @[expose] public section
 
 open Set Filter Topology Metric
-open Chazelle.Jordan
-open Chazelle.Visibility (rayPt rayPt_fst rayPt_snd rayPt_zero continuous_rayPt hseg
-  segment_horizontal_eq_hseg transpose transpose_n transpose_vtx transpose_edge
-  mem_transpose_boundary_iff DirInterior)
+open Chazelle.Visibility (rayPt rayPt_fst rayPt_snd rayPt_zero continuous_rayPt hseg segment_horizontal_eq_hseg transpose_n transpose_vtx transpose_edge mem_transpose_boundary_iff DirInterior)
 
 /-! ### The punctured chain -/
 
-/-- The chain of all edges of `P` except edge `e₀`, starting at `e₀ + 1`. -/
-def puncture (P : Polygon) (hn : 3 ≤ P.n) (e₀ : ℕ) : Chain :=
-  ⟨P, (e₀ + 1) % P.n, P.n - 1, by omega, by omega⟩
-
 variable {P : Polygon} {hn : 3 ≤ P.n} {e₀ : ℕ}
-
-@[simp] theorem puncture_P : (puncture P hn e₀).P = P := rfl
-
-@[simp] theorem puncture_m : (puncture P hn e₀).m = P.n - 1 := rfl
 
 /-! ### Interior directions are free -/
 
@@ -57,7 +46,3 @@ variable {P : Polygon} {hn : 3 ≤ P.n} {e₀ : ℕ}
 /-! ### Beyond the first hit the ray is exterior -/
 
 /-! ### The restriction lemma -/
-
-end
-
-end Chazelle.Chain

@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.FuseAsmHt
 public import Chazelle.Core.FuseDeg
 public import Chazelle.Core.FuseMath
@@ -17,13 +18,12 @@ elements of `collectQ L₀ R₀ ++ collectQ L₁ R₁` and no repetition:
 * `D` is a valid input of `BuildNF` (`fuseList_ok`).
 -/
 
-namespace Chazelle.Core
-
-namespace FuseAsm
+namespace Chazelle.Core.FuseAsm
 
 @[expose] public section
 
-open Chazelle.Merge (FreeAt shoot)
+
+variable {S₁ S₂ : Set (Set Point)} {L₀ L₁ D : List (ℕ × ℕ × ℕ)} {R₀ R₁ : List (ℕ × ℕ × ℕ × ℕ)}
 
 variable (J : Merge.Junction) (Q : Polygon)
 
@@ -34,7 +34,7 @@ def fuseZ (S₁ S₂ : Set (Set Point)) : Set (Point × ℝ) :=
 /-- The geometric queries of the two sweeps cover the query set of the fused family. -/
 def Cover (S₁ S₂ : Set (Set Point)) (L₀ L₁ : List (ℕ × ℕ × ℕ)) : Prop :=
   geoQ J Q 0 L₀ ∪ geoQ J Q 1 L₁ ⊆ fuseZ J S₁ S₂ ∧
-    ∀ x ∈ fuseZ J S₁ S₂, FreeAt J.whole x.1 x.2 → x ∈ geoQ J Q 0 L₀ ∪ geoQ J Q 1 L₁
+    ∀ x ∈ fuseZ J S₁ S₂, J.whole.FreeAt x.1 x.2 → x ∈ geoQ J Q 0 L₀ ∪ geoQ J Q 1 L₁
 
 /-- The answers of the two sweeps. -/
 structure Answers (L₀ L₁ : List (ℕ × ℕ × ℕ)) (R₀ R₁ : List (ℕ × ℕ × ℕ × ℕ)) : Prop where
@@ -47,12 +47,12 @@ structure Answers (L₀ L₁ : List (ℕ × ℕ × ℕ)) (R₀ R₁ : List (ℕ 
   ok₀ : ∀ q ∈ L₀, QueryOK J Q 0 q ∧ HeightOK J Q 0 q
   ok₁ : ∀ q ∈ L₁, QueryOK J Q 1 q ∧ HeightOK J Q 1 q
 
-theorem fuseList_set {S₁ S₂ : Set (Set Point)} {L₀ L₁ : List (ℕ × ℕ × ℕ)}
-    {R₀ R₁ : List (ℕ × ℕ × ℕ × ℕ)} (hA : Answers J Q L₀ L₁ R₀ R₁) (hC : Cover J Q S₁ S₂ L₀ L₁)
-    {D : List (ℕ × ℕ × ℕ)} (hD : ∀ x, x ∈ D ↔ x ∈ collectQ L₀ R₀ ++ collectQ L₁ R₁) :
-    {c | ∃ x ∈ D, c = (recOf x).toSet (chainModel J.whole) Q} =
-        J.fusion S₁ S₂ ∪ glueChords J ∧
-      ∀ x ∈ D, (recOf x).Attached (chainModel J.whole) Q ∧ x.1 < Q.n := by
+theorem fuseList_set
+    (hA : Answers J Q L₀ L₁ R₀ R₁) (hC : Cover J Q S₁ S₂ L₀ L₁)
+ (hD : ∀ x, x ∈ D ↔ x ∈ collectQ L₀ R₀ ++ collectQ L₁ R₁) :
+    {c | ∃ x ∈ D, c = (recOf x).toSet J.whole.model Q} =
+        J.fusion S₁ S₂ ∪ J.glueChords ∧
+      ∀ x ∈ D, (recOf x).Attached J.whole.model Q ∧ x.1 < Q.n := by
   obtain ⟨e₀, a₀⟩ := collectQ_spec J Q 0 L₀ R₀ hA.len₀ hA.sees₀ hA.ok₀
   obtain ⟨e₁, a₁⟩ := collectQ_spec J Q 1 L₁ R₁ hA.len₁ hA.sees₁ hA.ok₁
   refine ⟨?_, fun x hx => ?_⟩
@@ -60,61 +60,39 @@ theorem fuseList_set {S₁ S₂ : Set (Set Point)} {L₀ L₁ : List (ℕ × ℕ
       ← shots_eq_of J hC.1 hC.2, shots_union, ← e₀, ← e₁]
     ext c
     simp only [Set.mem_union, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      rcases List.mem_append.1 ((hD x).1 hx) with h | h
-      · exact Or.inl ⟨x, h, rfl⟩
-      · exact Or.inr ⟨x, h, rfl⟩
-    · rintro (⟨x, h, rfl⟩ | ⟨x, h, rfl⟩)
-      · exact ⟨x, (hD x).2 (List.mem_append_left _ h), rfl⟩
-      · exact ⟨x, (hD x).2 (List.mem_append_right _ h), rfl⟩
+    grind
   · rcases List.mem_append.1 ((hD x).1 hx) with h | h
     · exact a₀ x h
     · exact a₁ x h
 
 /-- **The chord list of the fusion is a valid input of `BuildNF`.** -/
-theorem fuseList_ok (hP : J.P.Simple) (hQ : DistinctHeights Q) (hgen : SharedGeneric J)
-    {S₁ S₂ : Set (Set Point)} (hS₁ : (chainModel J.left).ChordFamily Q S₁)
-    (hS₂ : (chainModel J.right).ChordFamily Q S₂) {L₀ L₁ : List (ℕ × ℕ × ℕ)}
-    {R₀ R₁ : List (ℕ × ℕ × ℕ × ℕ)} (hA : Answers J Q L₀ L₁ R₀ R₁) (hC : Cover J Q S₁ S₂ L₀ L₁)
-    {D : List (ℕ × ℕ × ℕ)} (hD : ∀ x, x ∈ D ↔ x ∈ collectQ L₀ R₀ ++ collectQ L₁ R₁)
+theorem fuseList_ok (hP : J.P.Simple) (hQ : Q.DistinctHeights) (hgen : SharedGeneric J)
+ (hS₁ : J.left.model.ChordFamily Q S₁)
+    (hS₂ : J.right.model.ChordFamily Q S₂)
+ (hA : Answers J Q L₀ L₁ R₀ R₁) (hC : Cover J Q S₁ S₂ L₀ L₁)
+ (hD : ∀ x, x ∈ D ↔ x ∈ collectQ L₀ R₀ ++ collectQ L₁ R₁)
     (hnd : D.Nodup) :
-    ChordTriplesOK (chainModel J.whole) Q D ∧
-      {c | ∃ x ∈ D, c = (recOf x).toSet (chainModel J.whole) Q} =
-        J.fusion S₁ S₂ ∪ glueChords J ∧
+    J.whole.model.ChordTriplesOK Q D ∧
+      {c | ∃ x ∈ D, c = (recOf x).toSet J.whole.model Q} =
+        J.fusion S₁ S₂ ∪ J.glueChords ∧
       D.length ≤ L₀.length + L₁.length := by
-  obtain ⟨hset, hatt⟩ := fuseList_set J Q hA hC hD
+  obtain ⟨hset, hatt⟩ := auto fuseList_set J Q
   have hadm := FuseDeg.fuse_adm J hgen hS₁.2.1 hS₂.2.1
-  have hmemF : ∀ x ∈ D, (recOf x).toSet (chainModel J.whole) Q ∈ (chainModel J.whole).Adm :=
-    fun x hx => hadm (by rw [← hset]; exact ⟨x, hx, rfl⟩)
-  refine ⟨⟨⟨?_, ?_, ?_⟩, ?_, fun x hx => (hatt x hx).1, fun x hx => (hatt x hx).2⟩, hset, ?_⟩
-  · have : {c | ∃ x ∈ D, c = (recOf x).toSet (chainModel J.whole) Q} =
-        (fun x => (recOf x).toSet (chainModel J.whole) Q) '' {x | x ∈ D} := by
-      ext c; simp only [Set.mem_ofPred_eq, Set.mem_image]
-      constructor
-      · rintro ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
-      · rintro ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
-    rw [this]; exact (D.finite_toSet).image _
-  · rintro c ⟨x, hx, rfl⟩; exact hmemF x hx
-  · rintro c ⟨x, hx, rfl⟩
-    exact ⟨x.1, (hatt x hx).2, _, _, rfl⟩
+  have hmemF : ∀ x ∈ D, (recOf x).toSet J.whole.model Q ∈ J.whole.model.Adm :=
+    by grind
+  refine ⟨⟨⟨?_, ?_, ?_⟩, ?_, by grind⟩, hset, ?_⟩
+  · rw [show {c | ∃ x ∈ D, c = (recOf x).toSet J.whole.model Q} =
+        (fun x => (recOf x).toSet J.whole.model Q) '' {x | x ∈ D} by
+        grind]; exact (D.finite_toSet).image _
+  · grind
+  · grind [recOf, CRec.toSet]
   · refine hnd.map_on fun x hx y hy he => ?_
-    have hM := walkAx_chainModel (C := J.whole) hP
-    obtain ⟨e1, e2, e3⟩ := rec_eq_of_toSet hM hQ (hatt x hx).1 (hatt y hy).1 (hmemF x hx)
+    obtain ⟨e1⟩ := auto rec_eq_of_toSet (walkAx_chainModel hP) hQ _ _ (hmemF x hx)
       (hatt x hx).2 (hatt y hy).2 he
-    obtain ⟨a, b, d⟩ := x
-    obtain ⟨a', b', d'⟩ := y
-    simp only [recOf] at e1 e2 e3
-    rw [e1, e2, e3]
-  · have hsub : D ⊆ collectQ L₀ R₀ ++ collectQ L₁ R₁ := fun x hx => (hD x).1 hx
+    grind [recOf]
+  · have hsub : D ⊆ collectQ L₀ R₀ ++ collectQ L₁ R₁ := by grind
     have := (hnd.subperm hsub).length_le
     rw [List.length_append] at this
     have h0 := collectQ_length_le L₀ R₀
     have h1 := collectQ_length_le L₁ R₁
     omega
-
-end
-
-end FuseAsm
-
-end Chazelle.Core

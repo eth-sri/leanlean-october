@@ -20,12 +20,9 @@ namespace Chazelle.Core
 @[expose] public section
 
 open Set Filter Topology Metric
-open Chazelle.Chain (freeIn regionsIn sidePt sideLeft)
+open Chazelle.Chain (freeIn regionsIn sideLeft)
 open Chazelle.Visibility (rayPt rayPt_fst rayPt_snd)
 open Chazelle.Geometry (point_ext)
-open Chazelle.Merge (FreeAt)
-open WalkEmbed
-
 namespace Sweep
 
 section Machine
@@ -33,12 +30,4 @@ section Machine
 variable (J : Merge.Junction)
 
 /-- The chain of side `1` is `C₂`. -/
-theorem sideChain_one : sideChain J 1 = J.right := ite_eq_right one_ne_zero
-
-end Machine
-
-end Sweep
-
-end
-
-end Chazelle.Core
+theorem sideChain_one : J.sideChain 1 = J.right := ite_eq_right one_ne_zero

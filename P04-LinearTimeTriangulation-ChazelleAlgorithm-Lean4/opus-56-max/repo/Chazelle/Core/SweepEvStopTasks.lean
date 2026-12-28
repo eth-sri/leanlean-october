@@ -21,15 +21,11 @@ The pieces:
   a shot at all arcs of `N₁`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep SweepStop
+open Set Machine Programs SweepIo SweepPrim SweepRam Sweep SweepStop
 open Chazelle.Visibility (rayPt)
-open Chazelle.Chain (SideAttach sidePt sideLeft)
-open Chazelle.Merge (FreeAt)
+open Chazelle.Chain (sideLeft)
 
 @[expose] public section
 
@@ -70,8 +66,8 @@ def SortOut (P : Polygon) (J : Merge.Junction) (c c' : Config) : Prop :=
     AuxRecsAt c'.nmem (c'.nreg aB) (O.map (rawAux c.nmem (c.nreg gRB))) ∧
     c.nreg ALLOC ≤ c'.nreg sB ∧ c'.nreg sB + 5 * O.length ≤ c'.nreg ALLOC ∧
     c.nreg ALLOC ≤ c'.nreg aB ∧ c'.nreg aB + 5 * O.length ≤ c'.nreg ALLOC ∧
-    (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) ∧
-    (∀ r, bandOf r ∉ oracleBands → ¬ SoR r → r ≠ ALLOC → c'.nreg r = c.nreg r)
+    sameBelow (c.nreg ALLOC) c'.nmem c.nmem ∧
+    (agreesOn r c' c, bandOf r ∉ oracleBands → ¬ SoR r → r ≠ ALLOC)
 
 /-- **Task S: sort and dedupe** the `S = gRC` raw records at `gRB` (positions `PosW`, codes
 `dc ≤ 1`, below the allocator), at cost `κ (S + 1) (⌈log₂ (S + 1)⌉ + 1)`. -/
@@ -79,7 +75,7 @@ def SortTask : Prop :=
   ∃ (srt : Stmt) (κ : ℕ), ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
     (Ok : Polygon → Model → Prop) (P : Polygon) (W : ℕ) (c₀ c : Config) (J : Merge.Junction)
     (N₁ N₂ : NF), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ → IInv W c₀ c →
-      (∀ i, i < c.nreg gRC → PosW P J (c.nmem (c.nreg gRB + 11 * i))
+      (∀ i, i < c.nreg gRC → P.PosW J (c.nmem (c.nreg gRB + 11 * i))
         (c.nmem (c.nreg gRB + 11 * i + 1)) ∧ rawDc c.nmem (c.nreg gRB) i ≤ 1) →
       c.nreg gRB + 11 * c.nreg gRC ≤ c.nreg ALLOC →
       c.nreg ALLOC + κ * (c.nreg gRC + 1) * (Nat.clog 2 (c.nreg gRC + 1) + 1) ≤ W →
@@ -91,13 +87,13 @@ def SortTask : Prop :=
 /-- The position of the walk of `C₂` corresponding to the offset `d` of the right stretch, just
 after the position (`dq d`). -/
 noncomputable def cpA (J : Merge.Junction) (d : ℕ) : ℕ :=
-  (6 + tpos J.right 0 + dq (rL1 J) (rδ J) d) % (chainModel J.right).W.n
+  (6 + J.right.tpos 0 + dq J.rL1 J.rδ d) % J.right.model.W.n
 
 /-- The position of the walk of `C₂` just before the vertex at offset `d` of the right stretch
 (`dq (d - 1) + 1`: the end of the previous edge; it differs from `cpA d` only at the split
 vertex). -/
 noncomputable def cpB (J : Merge.Junction) (d : ℕ) : ℕ :=
-  (6 + tpos J.right 0 + (dq (rL1 J) (rδ J) (d - 1) + 1)) % (chainModel J.right).W.n
+  (6 + J.right.tpos 0 + (dq J.rL1 J.rδ (d - 1) + 1)) % J.right.model.W.n
 
 /-- **Task L (mathematics): the side labels of an anchored stop chord** `e` (not a pocket),
 attached on the `C₁` part, with an attachment at the position `(gW + d, t)` of the open right
@@ -107,19 +103,19 @@ stretch:
   (`cpA d` for `t > 0`, `cpB d` at a vertex) the counterpart position are side labels. -/
 def LabTask : Prop :=
   ∀ (J : Merge.Junction) (Q : Polygon) (S₂ : Set (Set Point)) (e : Set Point), J.P.Simple →
-    (chainModel J.right).ChordFamily Q S₂ → (chainModel J.whole).ChordFamily Q (F₂plus J S₂) →
-    e ∈ F₂plus J S₂ → StopChord2 J S₂ e →
-    (∀ (q : ℕ) (s : ℝ), SideAttach (chainModel J.whole).W e q s → oW J (q + s) ≠ 0) →
-    (∃ (q : ℕ) (s : ℝ), SideAttach (chainModel J.whole).W e q s ∧ (Lst J : ℝ) ≤ oW J (q + s)) →
+    J.right.model.ChordFamily Q S₂ → J.whole.model.ChordFamily Q (J.F₂plus S₂) →
+    e ∈ J.F₂plus S₂ → StopChord2 J S₂ e →
+    (∀ (q : ℕ) (s : ℝ), J.whole.model.W.SideAttach e q s → J.oW (q + s) ≠ 0) →
+    (∃ (q : ℕ) (s : ℝ), J.whole.model.W.SideAttach e q s ∧ (Lst J : ℝ) ≤ J.oW (q + s)) →
     ∀ (d : ℕ) (t : ℝ), d < Lst J → 0 ≤ t → t < 1 → (t = 0 → d ≠ 0) →
-    SideAttach (chainModel J.whole).W e ((gW J + d) % (chainModel J.whole).W.n) t →
-    (∀ c ∈ S₂, e ⊆ c → ∀ Vu ∈ (chainModel J.right).regions S₂,
-      ∀ Vd ∈ (chainModel J.right).regions S₂, SideOf (chainModel J.right) 1 c Vu →
-      SideOf (chainModel J.right) (-1) c Vd → EvSideLab J S₂ {Vu, Vd} e) ∧
-    ((∀ c ∈ S₂, ¬ e ⊆ c) → ∀ Va ∈ (chainModel J.right).regions S₂,
-      ∀ Vb ∈ (chainModel J.right).regions S₂, AfterFaces (chainModel J.right) (cpA J d) t Va →
-      (0 < t → BeforeFaces (chainModel J.right) (cpA J d) t Vb) →
-      (t = 0 → BeforeFaces (chainModel J.right) (cpB J d) 0 Vb) →
+    J.whole.model.W.SideAttach e ((gW J + d) % J.whole.model.W.n) t →
+    (∀ c ∈ S₂, e ⊆ c → ∀ Vu ∈ J.right.model.regions S₂,
+      ∀ Vd ∈ J.right.model.regions S₂, J.right.model.SideOf 1 c Vu →
+      J.right.model.SideOf (-1) c Vd → EvSideLab J S₂ {Vu, Vd} e) ∧
+    ((∀ c ∈ S₂, ¬ e ⊆ c) → ∀ Va ∈ J.right.model.regions S₂,
+      ∀ Vb ∈ J.right.model.regions S₂, AfterFaces J.right.model (cpA J d) t Va →
+      (0 < t → BeforeFaces J.right.model (cpA J d) t Vb) →
+      (t = 0 → BeforeFaces J.right.model (cpB J d) 0 Vb) →
       EvSideLab J S₂ {Va, Vb} e)
 
 /-! ## The faced regions (RAM) -/
@@ -140,14 +136,14 @@ def FRR (r : ℕ) : Prop :=
 `(fpE, fpH)` of the walk of `C₂`, `frB` one faced just before `(fqE, fqH)`. -/
 def FaceROut (P : Polygon) (J : Merge.Junction) (N₂ : NF) (c c' : Config) : Prop :=
   c'.nreg frA < N₂.nRegions ∧ c'.nreg frB < N₂.nRegions ∧
-    AfterFaces (chainModel J.right) (c.nreg fpE)
-      ((chainModel J.right).param (Qof P) ⟨c.nreg fpE, c.nreg fpH⟩)
-      (regOf (chainModel J.right) (Qof P) N₂ (c'.nreg frA)) ∧
-    BeforeFaces (chainModel J.right) (c.nreg fqE)
-      ((chainModel J.right).param (Qof P) ⟨c.nreg fqE, c.nreg fqH⟩)
-      (regOf (chainModel J.right) (Qof P) N₂ (c'.nreg frB)) ∧
-    (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) ∧ c.nreg ALLOC ≤ c'.nreg ALLOC ∧
-    (∀ r, bandOf r ∉ oracleBands → ¬ FRR r → r ≠ ALLOC → c'.nreg r = c.nreg r)
+    AfterFaces J.right.model (c.nreg fpE)
+      (J.right.model.param P.sheared ⟨c.nreg fpE, c.nreg fpH⟩)
+      (regOf J.right.model P.sheared N₂ (c'.nreg frA)) ∧
+    BeforeFaces J.right.model (c.nreg fqE)
+      (J.right.model.param P.sheared ⟨c.nreg fqE, c.nreg fqH⟩)
+      (regOf J.right.model P.sheared N₂ (c'.nreg frB)) ∧
+    sameBelow (c.nreg ALLOC) c'.nmem c.nmem ∧ c.nreg ALLOC ≤ c'.nreg ALLOC ∧
+    (agreesOn r c' c, bandOf r ∉ oracleBands → ¬ FRR r → r ≠ ALLOC)
 
 /-- **Task F: the faced regions** at two proper positions of the walk of `C₂` (the position is a
 vertex or not a cut of `S₂`), cost `κ D (TLR + 1)`. -/
@@ -155,16 +151,16 @@ def FaceRTask : Prop :=
   ∃ (fr : Stmt) (κ : ℕ → ℕ), ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
     (Ok : Polygon → Model → Prop) (P : Polygon) (W : ℕ) (c₀ c : Config) (J : Merge.Junction)
     (N₁ N₂ : NF), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ → IInv W c₀ c →
-      c.nreg fpE < (chainModel J.right).W.n →
-      ProperPos (chainModel J.right) (Qof P) P.n ⟨c.nreg fpE, c.nreg fpH⟩ →
-      ((chainModel J.right).param (Qof P) ⟨c.nreg fpE, c.nreg fpH⟩ = 0 ∨
-        ¬ (chainModel J.right).IsCut (N₂.F (chainModel J.right) (Qof P))
-          ((chainModel J.right).key (Qof P) ⟨c.nreg fpE, c.nreg fpH⟩)) →
-      c.nreg fqE < (chainModel J.right).W.n →
-      ProperPos (chainModel J.right) (Qof P) P.n ⟨c.nreg fqE, c.nreg fqH⟩ →
-      ((chainModel J.right).param (Qof P) ⟨c.nreg fqE, c.nreg fqH⟩ = 0 ∨
-        ¬ (chainModel J.right).IsCut (N₂.F (chainModel J.right) (Qof P))
-          ((chainModel J.right).key (Qof P) ⟨c.nreg fqE, c.nreg fqH⟩)) →
+      c.nreg fpE < J.right.model.W.n →
+      J.right.model.ProperPos P.sheared P.n ⟨c.nreg fpE, c.nreg fpH⟩ →
+      (J.right.model.param P.sheared ⟨c.nreg fpE, c.nreg fpH⟩ = 0 ∨
+        ¬ J.right.model.IsCut (N₂.F J.right.model P.sheared)
+          (J.right.model.key P.sheared ⟨c.nreg fpE, c.nreg fpH⟩)) →
+      c.nreg fqE < J.right.model.W.n →
+      J.right.model.ProperPos P.sheared P.n ⟨c.nreg fqE, c.nreg fqH⟩ →
+      (J.right.model.param P.sheared ⟨c.nreg fqE, c.nreg fqH⟩ = 0 ∨
+        ¬ J.right.model.IsCut (N₂.F J.right.model P.sheared)
+          (J.right.model.key P.sheared ⟨c.nreg fqE, c.nreg fqH⟩)) →
       c.nreg ALLOC + κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) ≤ W →
       IRS P W c₀ fr c (κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1)) (FaceROut P J N₂ c)
 
@@ -185,32 +181,32 @@ the box on the ray at a positive parameter, with its abscissa record at `brF + 3
 direction is free for `C₁`, the flag is set and the parameter is the first hit of `C₁`. -/
 def BruteOut (P : Polygon) (J : Merge.Junction) (z : Point) (σ : ℝ) (c c' : Config) : Prop :=
   c'.nreg brF ≤ 1 ∧
-    (c'.nreg brF = 1 → ∃ τ, 0 < τ ∧ OnCB J.left (rayPt z σ τ) ∧
-      c'.nreg (brF + 1) < (chainModel J.left).W.n ∧
-      ProperPos (chainModel J.left) (Qof P) P.n ⟨c'.nreg (brF + 1), c'.nreg (brF + 2)⟩ ∧
-      (chainModel J.left).pos (Qof P) ⟨c'.nreg (brF + 1), c'.nreg (brF + 2)⟩ = rayPt z σ τ ∧
+    (c'.nreg brF = 1 → ∃ τ, 0 < τ ∧ J.left.OnCB (rayPt z σ τ) ∧
+      c'.nreg (brF + 1) < J.left.model.W.n ∧
+      J.left.model.ProperPos P.sheared P.n ⟨c'.nreg (brF + 1), c'.nreg (brF + 2)⟩ ∧
+      J.left.model.pos P.sheared ⟨c'.nreg (brF + 1), c'.nreg (brF + 2)⟩ = rayPt z σ τ ∧
       AbsRec P c' (brF + 3) (rayPt z σ τ).1 J.left.radius ∧
-      (FreeAt J.left z σ → τ = J.left.hitParam z σ)) ∧
-    (FreeAt J.left z σ → c'.nreg brF = 1) ∧
-    (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) ∧ c.nreg ALLOC ≤ c'.nreg ALLOC ∧
-    (∀ r, bandOf r ∉ oracleBands → ¬ BrR r → r ≠ ALLOC → c'.nreg r = c.nreg r)
+      (J.left.FreeAt z σ → τ = J.left.hitParam z σ)) ∧
+    (J.left.FreeAt z σ → c'.nreg brF = 1) ∧
+    sameBelow (c.nreg ALLOC) c'.nmem c.nmem ∧ c.nreg ALLOC ≤ c'.nreg ALLOC ∧
+    (agreesOn r c' c, bandOf r ∉ oracleBands → ¬ BrR r → r ≠ ALLOC)
+
+/-- The judgement of `BruteTask`. -/
+def BruteOn (br : Stmt → Stmt) (κ : ℕ) : Prop :=
+  ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
+    (Ok : Polygon → Model → Prop) (P : Polygon) (W : ℕ) (c₀ c : Config) (J : Merge.Junction)
+    (N₁ N₂ : NF), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ → IInv W c₀ c →
+      ∀ s : SymPt, c.SymPtIn brOS s → s.Lt P.n → s.eval P.sheared ∉ J.left.set →
+      |(s.eval P.sheared).1| < J.whole.radius → |(s.eval P.sheared).2| < J.whole.radius →
+      (s.eval P.sheared).2 ≤ J.left.top.2 → c.nreg brOD ≤ 1 →
+      c.nreg ALLOC + κ * (N₁.nChords + 1) * (F (c₀.nreg (sw 5)) + 1) ≤ W →
+      IRS P W c₀ (br sh) c (κ * (N₁.nChords + 1) * (F (c₀.nreg (sw 5)) + 1))
+        (BruteOut P J (s.eval P.sheared) (dirOf (c.nreg brOD)) c)
 
 /-- **Task B: the brute-force shot** in the model of `C₁` at all arcs of `N₁` from the
 symbolic point `s` in `brOS … brOS + 2` (off `C₁`, strictly inside the box, not above the top of
 `C₁`) in the direction of code `brOD ≤ 1`, cost `κ (K₁ + 1) (F γ + 1)`. -/
 def BruteTask : Prop :=
-  ∃ (br : Stmt → Stmt) (κ : ℕ), ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
-    (Ok : Polygon → Model → Prop) (P : Polygon) (W : ℕ) (c₀ c : Config) (J : Merge.Junction)
-    (N₁ N₂ : NF), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ → IInv W c₀ c →
-      ∀ s : SymPt, SymPtIn c brOS s → s.Lt P.n → s.eval (Qof P) ∉ J.left.set →
-      |(s.eval (Qof P)).1| < J.whole.radius → |(s.eval (Qof P)).2| < J.whole.radius →
-      (s.eval (Qof P)).2 ≤ J.left.top.2 → c.nreg brOD ≤ 1 →
-      c.nreg ALLOC + κ * (N₁.nChords + 1) * (F (c₀.nreg (sw 5)) + 1) ≤ W →
-      IRS P W c₀ (br sh) c (κ * (N₁.nChords + 1) * (F (c₀.nreg (sw 5)) + 1))
-        (BruteOut P J (s.eval (Qof P)) (dirOf (c.nreg brOD)) c)
+  ∃ (br : Stmt → Stmt) (κ : ℕ), BruteOn br κ
 
-end
-
-end SweepEv
-
-end Chazelle.Core
+attribute [grind =] SoR SortTask LabTask fpE fpH fqE fqH frA frB FRR FaceRTask brOS brOD brF BrR BruteTask

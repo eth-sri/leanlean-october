@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.DownPhaseDrvTFiltL
 
 /-!
@@ -14,14 +16,14 @@ the number `K₀` and the chord area `CB` of the normal form of the top chain (h
 records below `A`.
 -/
 
-namespace Chazelle.Core
-
-namespace DrvT
+namespace Chazelle.Core.DrvT
 
 open Machine Machine.Stmt Programs BuildRam
 open DownBase (rankF tw)
 
 @[expose] public section
+
+variable {A B Bn K₀ CB b n c₀ B' : ℕ} {m m' m₀ : ℕ → ℕ} {N : NF} {li : Bool}
 
 /-- **The set-up of the filter.** -/
 def fSetup : Stmt := block [.copyN 190021 9999, .constN 190017 1, .constN 190018 0,
@@ -35,46 +37,36 @@ def fSetup : Stmt := block [.copyN 190021 9999, .constN 190017 1, .constN 190018
 def filtS : Stmt := .seq fSetup fLoop
 
 /-- **A robust normal form lies below the bound**: its header and its chord records. -/
-theorem nfAt_robust_bound {A : ℕ} {m : ℕ → ℕ} {B : ℕ} {N : NF}
-    (h : Robust A m (fun m' => NFAt m' B N)) :
+theorem nfAt_robust_bound
+    (h : Robust A m fun m' => NFAt m' B N) :
     B + 11 < A ∧ ∀ i, i < N.chords.length → m (B + 3) + 5 * i + 4 < A := by
   have h1 : B + 11 < A := by
     by_contra hc
     push Not at hc
-    have := (h (Function.update m (B + 11) (N.dec.length + 1)) (fun a ha => by
-      rw [Function.update_of_ne (by omega)])).2.2.2.2.1
-    rw [Function.update_self] at this
-    omega
+    have := (auto h (Function.update m (B + 11) (N.dec.length + 1))).2.2.2.2.1
+    grind
   refine ⟨h1, fun i hi => ?_⟩
   by_contra hc
   push Not at hc
   set a := m (B + 3) + 5 * i + 4 with ha
-  have hm : ∀ a', a' < A → Function.update m a ((N.chord i).dn + 1) a' = m a' := fun a' ha' => by
-    rw [Function.update_of_ne (by omega)]
-  have hN := h _ hm
-  have h3 : Function.update m a ((N.chord i).dn + 1) (B + 3) = m (B + 3) := hm _ (by omega)
-  have := (hN.2.2.2.2.2.1 i hi).2.2.2.2
-  rw [h3, ← ha, Function.update_self] at this
-  omega
+  have := ((h _ (show ∀ a', a' < A → Function.update m a ((N.chord i).dn + 1) a' = m a' by grind)).2.2.2.2.2.1 i hi).2.2.2.2
+  grind
 
 section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
-theorem fSetup_exec (c : Config) (hw : WordsBounded W c) {A Bn K₀ CB b : ℕ}
+theorem fSetup_exec (c : Config) (hw : WordsBounded W c)
     (hA : c.nreg 9999 = A) (hBn : c.nreg 230002 = Bn) (hBnA : Bn + 11 < A)
     (hK : c.nmem Bn = K₀) (hCB : c.nmem (Bn + 3) = CB) (hb : c.nreg 190001 = b)
     (hroom : A + 6 + 3 * K₀ + 10 ≤ W) :
-    ∃ c' k, Exec P W fSetup c c' k ∧ k = 19 ∧ c'.nreg 190021 = A ∧ c'.nreg 190022 = A + 6 ∧
+    runsEq P W fSetup c 19 c', c'.nreg 190021 = A ∧ c'.nreg 190022 = A + 6 ∧
       c'.nreg 190023 = K₀ ∧ c'.nreg 190024 = CB ∧ c'.nreg 190017 = 1 ∧ c'.nreg 190018 = 0 ∧
       c'.nreg 9999 = A + 6 + 3 * K₀ ∧ c'.nreg 190030 = 0 ∧ c'.nreg 190031 = CB ∧
       c'.nreg 190035 = A + 6 ∧ c'.nreg 190036 = 0 ∧
-      (∀ r, (r < 190017 ∨ 190043 < r) → r ≠ 9999 → c'.nreg r = c.nreg r) ∧
+      (agreesOn r c' c, (r < 190017 ∨ 190043 < r) → r ≠ 9999) ∧
       (∀ a, c'.nmem a = if a = A + 1 then b else if a = A then 1 else c.nmem a) ∧
-      c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  have hAW : A ≤ W := by omega
-  unfold fSetup
+      sameRest c' c := by
   exec_block
   all_goals try omega
   all_goals try (simp (disch := omega) only [Machine.upd_same,
@@ -83,53 +75,38 @@ theorem fSetup_exec (c : Config) (hw : WordsBounded W c) {A Bn K₀ CB b : ℕ}
     rfl, rfl⟩
   all_goals simp (disch := omega) only [Machine.upd_same,
     Machine.upd_other, hA, hBn, hK, hCB, hb]
-  all_goals try omega
-  all_goals (try simp only [Machine.upd_apply])
+  all_goals grind
 
 /-- The records of a robust normal form, as triples. -/
-theorem recsT_of_nfAt {A : ℕ} {m m' : ℕ → ℕ} {B : ℕ} {N : NF}
-    (h : Robust A m (fun m'' => NFAt m'' B N)) (hm : ∀ a, a < A → m' a = m a) :
-    RecsT m' (m (B + 3)) (triplesOf N) := by
+theorem recsT_of_nfAt
+    (h : Robust A m fun m'' => NFAt m'' B N) (hm : sameBelow A m' m) :
+    RecsT m' (m (B + 3)) N.triplesOf := by
   obtain ⟨-, hrec⟩ := nfAt_robust_bound h
-  have hN := h.holds
   intro i hi
-  have hi' : i < N.chords.length := by unfold triplesOf at hi; simpa using hi
-  obtain ⟨e1, e2, e3, -, -⟩ := hN.2.2.2.2.2.1 i hi'
-  have hb := hrec i hi'
-  have hg : (triplesOf N).getD i (0, 0, 0) = ((N.chord i).h, (N.chord i).lp, (N.chord i).rp) := by
-    unfold triplesOf NF.chord
-    rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hi',
-      Option.map_some, Option.getD_some, List.getD_eq_getElem?_getD,
-      List.getElem?_eq_getElem hi', Option.getD_some]
-  rw [hg]
-  refine ⟨?_, ?_, ?_⟩
-  · rw [hm _ (by omega)]; exact e1
-  · rw [hm _ (by omega)]; exact e2
-  · rw [hm _ (by omega)]; exact e3
+  obtain ⟨e1, e2, e3, -⟩ := h.holds.2.2.2.2.2.1 i (by unfold Core.NF.triplesOf at hi; grind)
+  grind [NF.chord, Core.NF.triplesOf]
 
 /-- The list of a full pass, in memory. -/
-theorem chordListAt_memT {m₀ m : ℕ → ℕ} {li : Bool} {n c₀ : ℕ} {L₀ : List (ℕ × ℕ × ℕ)} {B' : ℕ}
+theorem chordListAt_memT {L₀ : List (ℕ × ℕ × ℕ)}
     (hm : ∀ a, m a = memT m₀ li n c₀ L₀ B' L₀.length a) :
     ChordListAt m B' (transL li n c₀ L₀) := by
-  have hlen : rankF (keepT li n c₀) L₀ L₀.length = (transL li n c₀ L₀).length := by
-    rw [DownBase.rankF_length]; unfold transL; rw [List.length_map]
   intro j hj
   have hq : ∀ q, q < 3 → m (B' + 3 * j + q) = tw (transL li n c₀ L₀) (3 * j + q) := by
     intro q hq
-    rw [hm]; unfold memT; rw [hlen, ite_eq_left (by omega), show B' + 3 * j + q - B' = 3 * j + q by
+    rw [hm]; unfold memT; rwd [show rankF (keepT li n c₀) L₀ L₀.length = (transL li n c₀ L₀).length by
+                              grind [rankF, transL], ite_eq_left, show B' + 3 * j + q - B' = 3 * j + q by
       omega]
-  refine ⟨?_, ?_, ?_⟩
-  · have := hq 0 (by norm_num); rw [Nat.add_zero, Nat.add_zero] at this; rw [this]
-    unfold tw; rw [show 3 * j % 3 = 0 by omega, show 3 * j / 3 = j by omega]; simp
-  · rw [hq 1 (by norm_num)]
+  refine_script
+  · have := auto hq 0; rw [Nat.add_zero, Nat.add_zero] at this; rw [this]
+    unfold tw; simp
+  · rwd [hq]
     unfold tw; rw [show (3 * j + 1) % 3 = 1 by omega, show (3 * j + 1) / 3 = j by omega]; simp
-  · rw [hq 2 (by norm_num)]
+  · rwd [hq]
     unfold tw; rw [show (3 * j + 2) % 3 = 2 by omega, show (3 * j + 2) / 3 = j by omega]; simp
 
-set_option maxHeartbeats 4000000 in
 /-- **The filter procedure.** -/
-theorem filtS_exec (c : Config) (hw : WordsBounded W c) {N : NF} {li : Bool} {n c₀ : ℕ}
-    (hN : Robust (c.nreg ALLOC) c.nmem (fun m => NFAt m (c.nreg 230002) N))
+theorem filtS_exec (c : Config) (hw : WordsBounded W c)
+    (hN : Robust (c.nreg ALLOC) c.nmem fun m => NFAt m (c.nreg 230002) N)
     (h01 : c.nreg 190001 = if li then 1 else 0) (h10 : c.nreg 190010 = n - 1)
     (h14 : c.nreg 190014 = c₀) (h15 : c.nreg 190015 = c₀ + (n - 1))
     (h16 : c.nreg 190016 = idxI li n 0)
@@ -137,74 +114,57 @@ theorem filtS_exec (c : Config) (hw : WordsBounded W c) {N : NF} {li : Bool} {n 
     ∃ c' k, Exec P W filtS c c' k ∧ 6 + 3 * N.chords.length ≤ k ∧
       k ≤ 54 * N.chords.length + 21 ∧
       c'.nreg 190021 = c.nreg ALLOC ∧ c'.nreg 190022 = c.nreg ALLOC + 6 ∧
-      c'.nreg 190036 = (transL li n c₀ (triplesOf N)).length ∧
+      c'.nreg 190036 = (transL li n c₀ N.triplesOf).length ∧
       c'.nreg ALLOC = c.nreg ALLOC + 6 + 3 * N.chords.length ∧
-      ChordListAt c'.nmem (c.nreg ALLOC + 6) (transL li n c₀ (triplesOf N)) ∧
+      ChordListAt c'.nmem (c.nreg ALLOC + 6) (transL li n c₀ N.triplesOf) ∧
       c'.nmem (c.nreg ALLOC) = 1 ∧ c'.nmem (c.nreg ALLOC + 1) = (if li then 1 else 0) ∧
-      (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) ∧
-      (∀ r, (r < 190017 ∨ 190043 < r) → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
-      c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
+      sameBelow (c.nreg ALLOC) c'.nmem c.nmem ∧
+      (agreesOn r c' c, (r < 190017 ∨ 190043 < r) → r ≠ ALLOC) ∧
+      sameRest c' c := by
   set A := c.nreg ALLOC with hA
   set Bn := c.nreg 230002 with hBn
-  have hNA := hN.holds
   obtain ⟨hBnA, -⟩ := nfAt_robust_bound hN
   set K₀ := N.chords.length with hK₀
-  have hlen₀ : (triplesOf N).length = K₀ := by unfold triplesOf; rw [List.length_map]
+  have hlen₀ : N.triplesOf.length = K₀ := by grind [Core.NF.triplesOf]
   obtain ⟨c₁, k₁, e₁, hk₁, v21, v22, v23, v24, v17, v18, v99, v30, v31, v35, v36, g₁, mm₁,
-    rr₁, rm₁, o₁⟩ := fSetup_exec (P := P) c hw (A := A) (Bn := Bn) (K₀ := K₀)
-      (CB := c.nmem (Bn + 3)) (b := if li then 1 else 0) rfl rfl hBnA hNA.1 rfl h01 (by omega)
-  have hlow₁ : ∀ a, a < A → c₁.nmem a = c.nmem a := fun a ha => by
-    rw [mm₁, ite_eq_right (by omega), ite_eq_right (by omega)]
-  have hR := recsT_of_nfAt hN hlow₁
-  have hI₁ : FInv c₁.nmem li n c₀ (triplesOf N) (c.nmem (Bn + 3)) (A + 6) c₁ c₁ :=
-    { i_le := by rw [v30]; omega
-      rK := by rw [v23, hlen₀]
-      r31 := by rw [v31, v30]; ring
-      r35 := by rw [v35, v30]; simp [rankF]
-      r36 := by rw [v36, v30]; simp [rankF]
-      r10 := by rw [g₁ _ (by norm_num) (by norm_num), h10]
-      r14 := by rw [g₁ _ (by norm_num) (by norm_num), h14]
-      r15 := by rw [g₁ _ (by norm_num) (by norm_num), h15]
-      r16 := by rw [g₁ _ (by norm_num) (by norm_num), h16]
+    rr₁, rm₁, o₁⟩ := auto fSetup_exec (P := P) c hw (A := A) (K₀ := K₀)
+      (CB := c.nmem (Bn + 3)) rfl rfl hBnA hN.holds.1 rfl
+  have hI₁ : FInv c₁.nmem li n c₀ N.triplesOf (c.nmem (Bn + 3)) (A + 6) c₁ c₁ :=
+    { i_le := by omega
+      rK := by omega
+      r31 := by omega
+      r35 := by grind [rankF]
+      r36 := by grind [rankF]
+      r10 := by grind
+      r14 := by grind
+      r15 := by grind
+      r16 := by grind
       r17 := v17
       r18 := v18
-      fr := fun _ _ => rfl
+      fr := by omega
       rr := rfl
       rm := rfl
       out := rfl
-      mem := fun a => by rw [v30]; unfold memT; simp [rankF] }
-  have hCB : (triplesOf N).length = 0 ∨
-      c.nmem (Bn + 3) + 5 * (triplesOf N).length ≤ A + 6 := by
-    rcases Nat.eq_zero_or_pos (triplesOf N).length with h0 | hpos
-    · left; exact h0
-    · right
-      have := (nfAt_robust_bound hN).2 (K₀ - 1) (by omega)
-      rw [hlen₀]
-      have : c.nmem (Bn + 3) + 5 * (K₀ - 1) + 4 < A := this
-      omega
-  obtain ⟨c₂, k₂, e₂, hw₂, hI₂, h30, hk₂, hk₂'⟩ := fLoop_exec (P := P) hR hCB
-    (by rw [hlen₀]; omega) e₁.wb_right hI₁ v30
+      mem := fun a => by grind [memT, rankF] }
+  obtain ⟨c₂, k₂, e₂, hw₂, hI₂, h30, hk₂, hk₂'⟩ := auto fLoop_exec (P := P) (recsT_of_nfAt hN (show ∀ a, a < A → c₁.nmem a = c.nmem a by grind)) (by
+      rcases Nat.eq_zero_or_pos N.triplesOf.length with h0 | hpos
+      · omega
+      · right
+        have := auto (nfAt_robust_bound hN).2 (K₀ - 1)
+        omega)
+    _ e₁.wb_right hI₁ v30
   rw [hlen₀] at hk₂ hk₂' h30
-  have g₂ : ∀ r, (r < 190030 ∨ 190039 < r) → c₂.nreg r = c₁.nreg r := hI₂.fr
+  have g₂ := hI₂.fr
   refine ⟨c₂, k₁ + k₂, .seq e₁ e₂, by omega, by omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     hI₂.rr.trans rr₁, hI₂.rm.trans rm₁, hI₂.out.trans o₁⟩
-  · rw [g₂ _ (by norm_num), v21]
-  · rw [g₂ _ (by norm_num), v22]
-  · rw [hI₂.r36, h30, ← hlen₀, DownBase.rankF_length]; unfold transL; rw [List.length_map]
-  · show c₂.nreg 9999 = _; rw [g₂ _ (by norm_num), v99]
-  · refine chordListAt_memT (m₀ := c₁.nmem) (fun a => ?_)
+  · grind
+  · grind
+  · rw [hI₂.r36, h30, ← hlen₀, DownBase.rankF_length]; grind [transL]
+  · grind
+  · refine chordListAt_memT (m₀ := c₁.nmem) fun a => ?_
     rw [hI₂.mem a, h30, hlen₀]
-  · rw [hI₂.mem, h30]; unfold memT; rw [ite_eq_right (by omega), mm₁, ite_eq_right (by omega), ite_eq_left rfl]
-  · rw [hI₂.mem, h30]; unfold memT; rw [ite_eq_right (by omega), mm₁, ite_eq_left rfl]
+  · rw [hI₂.mem, h30]; grind [memT]
+  · rw [hI₂.mem, h30]; grind [memT]
   · intro a ha
-    rw [hI₂.mem, h30]; unfold memT; rw [ite_eq_right (by omega), hlow₁ a ha]
-  · intro r hr hra
-    rw [g₂ r (by omega), g₁ r hr hra]
-
-end exec
-
-end
-
-end DrvT
-
-end Chazelle.Core
+    rw [hI₂.mem, h30]; grind [memT]
+  grind

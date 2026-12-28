@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.FactsChain
 public import Chazelle.Mountain.PiecesMain
 
@@ -36,46 +38,56 @@ namespace Chazelle.Core
 @[expose] public section
 
 open Set Filter Topology Metric
-open Chazelle.Chain (SideAttach sideInArc sidePt sideLeft SideClean ChordSystem IsHChordIn
-  sideLeftOf sideCcw sideCross sideDot sideNonSpike sideSector sideLeftOf_not_seg_prev
-  sideLeftOf_not_seg_next sideCcw_or sideCross_out sideLeft_edge sideLeft_zero sidePt_zero)
+open Chazelle.Chain (sideInArc sideLeft SideClean ChordSystem IsHChordIn sideLeftOf sideCcw sideCross sideDot sideNonSpike sideSector sideLeftOf_not_seg_prev sideLeftOf_not_seg_next sideCcw_or sideCross_out sideLeft_edge sideLeft_zero sidePt_zero)
 open Chazelle.Jordan
-open Chazelle.Mountain (LeftInside orient orient_eq eventually_offset_orient)
+open Chazelle.Mountain (orient orient_eq eventually_offset_orient)
 open Chazelle.Geometry (lerp lerp_fst lerp_snd point_ext lerp_mem_segment lerp_zero lerp_one
   lerp_injective)
 open Chazelle.Visibility (hseg)
 
 namespace FactsInterior
 
+variable {S D : Set Point} {x q e e' e₁ e₂ z : Point} {y t t' a b : ℝ} {p p' m k i j : ℕ}
+
 variable {W : Polygon}
 
 /-! ## Being filled is constant on preconnected sets off the boundary -/
 
-theorem filled_iff_of_preconnected (hW : W.Simple) {S : Set Point} (hS : IsPreconnected S)
-    (hSb : S ⊆ W.boundaryᶜ) {x y : Point} (hx : x ∈ S) (hy : y ∈ S) :
+section
+variable (hW : W.Simple) (hS : IsPreconnected S) (hSb : S ⊆ W.boundaryᶜ) (hx : x ∈ S)
+include hW hS hSb hx
+
+theorem filled_iff_of_preconnected
+    {y : Point} (hy : y ∈ S) :
     x ∈ W.filled ↔ y ∈ W.filled := by
   rw [mem_filled_iff hW (hSb hx), mem_filled_iff hW (hSb hy),
-    parity_eq_of_isPreconnected W hS hSb hx hy]
+    auto parity_eq_of_isPreconnected W]
 
 /-- A preconnected set off the boundary meeting the interior lies in the interior. -/
-theorem subset_interior (hW : W.Simple) {S : Set Point} (hS : IsPreconnected S)
-    (hSb : S ⊆ W.boundaryᶜ) {x : Point} (hx : x ∈ S) (hxi : x ∈ W.filled) :
+theorem subset_interior
+    (hxi : x ∈ W.filled) :
     S ⊆ W.filled \ W.boundary := fun _y hy =>
   ⟨(filled_iff_of_preconnected hW hS hSb hx hy).1 hxi, hSb hy⟩
 
 /-- A preconnected set off the boundary meeting the exterior lies in the exterior. -/
-theorem subset_exterior (hW : W.Simple) {S : Set Point} (hS : IsPreconnected S)
-    (hSb : S ⊆ W.boundaryᶜ) {x : Point} (hx : x ∈ S) (hxe : x ∉ W.filled) :
+theorem subset_exterior
+    (hxe : x ∉ W.filled) :
     S ⊆ W.filledᶜ := fun _y hy h =>
   hxe ((filled_iff_of_preconnected hW hS hSb hx hy).2 h)
 
+end
+
 /-! ## Near a point inside an edge -/
+
+section
+variable (hW : W.Simple)
+include hW
 
 /-- **Near a point inside an edge**: the open left half-plane is interior, the open right
 half-plane exterior, and the line of the edge is the boundary. -/
-theorem edge_local (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (hp : p < W.n) {t : ℝ}
-    (ht : t ∈ Ioo (0 : ℝ) 1) :
-    ∃ r > 0, ∀ x ∈ ball (sidePt W p t) r,
+theorem edge_local (hL : orient W = 1) (hp : p < W.n)
+    (ht : t ∈ Ioo 0 1) :
+    ∃ r > 0, ∀ x ∈ ball (W.sidePt p t) r,
       (0 < det (W.vtx p) (W.vtx ((p + 1) % W.n)) x → x ∈ W.filled \ W.boundary) ∧
       (det (W.vtx p) (W.vtx ((p + 1) % W.n)) x < 0 → x ∉ W.filled) ∧
       (det (W.vtx p) (W.vtx ((p + 1) % W.n)) x = 0 → x ∈ W.boundary) := by
@@ -83,78 +95,55 @@ theorem edge_local (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (hp : p < W.n) 
   set v := W.vtx ((p + 1) % W.n) with hv
   have huv : u ≠ v := simple_vtx_succ_ne hW hp
   have hsq := sqLen_pos huv
-  obtain ⟨r, hr, hstrip⟩ := strip hW hp ht
-  have hq : sidePt W p t = lerp u v t := rfl
+  obtain ⟨r, hr, hstrip⟩ := auto strip
+  have hq : W.sidePt p t = lerp u v t := rfl
   refine ⟨r, hr, fun x hx => ⟨fun hdet => ?_, fun hdet => ?_, fun hdet => ?_⟩⟩
   · -- the left half-ball
-    set H := ball (sidePt W p t) r ∩ {y | 0 < 1 * det u v y} with hH
-    have hHc : IsPreconnected H := ((convex_ball _ _).inter (convex_det_pos _ _ 1)).isPreconnected
-    have hHb : H ⊆ W.boundaryᶜ := fun y hy hyb => by
-      have := (hstrip y hy.1).1 hyb
-      have h2 := hy.2
-      simp only [mem_ofPred_eq, one_mul] at h2
-      linarith
-    obtain ⟨δ, hδ1, hδ2, hδ0⟩ := ((eventually_offset_orient hW hp ht).and
+    set H := ball (W.sidePt p t) r ∩ {y | 0 < 1 * det u v y} with hH
+    have hHb : H ⊆ W.boundaryᶜ := by grind
+    obtain ⟨δ, hδ1, hδ2, hδ0⟩ := ((auto eventually_offset_orient).and
       ((eventually_offset_mem 1 isOpen_ball (mem_ball_self hr) (u := u) (v := v) (t := t)).and
         self_mem_nhdsWithin)).exists
     rw [hL, one_mul] at hδ1
     rw [one_mul] at hδ2
-    have hδ : (0 : ℝ) < δ := hδ0
-    have hmem : offset u v t δ ∈ H := ⟨hδ2, by
-      show 0 < 1 * det u v (offset u v t δ)
-      rw [one_mul, det_offset]; exact mul_pos hδ hsq⟩
-    exact subset_interior hW hHc hHb hmem hδ1.1.1 ⟨hx, by simpa using hdet⟩
+    exact subset_interior hW (((convex_ball _ _).inter (convex_det_pos _ _ 1)).isPreconnected) hHb ⟨hδ2, by
+        show 0 < 1 * det u v (offset u v t δ)
+        rw [one_mul, det_offset]; exact mul_pos hδ0 hsq⟩ hδ1.1.1 (by grind)
   · -- the right half-ball
-    set H := ball (sidePt W p t) r ∩ {y | 0 < (-1) * det u v y} with hH
-    have hHc : IsPreconnected H :=
-      ((convex_ball _ _).inter (convex_det_pos _ _ (-1))).isPreconnected
-    have hHb : H ⊆ W.boundaryᶜ := fun y hy hyb => by
-      have := (hstrip y hy.1).1 hyb
-      have h2 := hy.2
-      simp only [mem_ofPred_eq] at h2
-      rw [this] at h2; linarith
-    obtain ⟨δ, hδ1, hδ2, hδ0⟩ := ((eventually_offset_orient hW hp ht).and
+    set H := ball (W.sidePt p t) r ∩ {y | 0 < (-1) * det u v y} with hH
+    have hHb : H ⊆ W.boundaryᶜ := by grind
+    obtain ⟨δ, hδ1, hδ2, hδ0⟩ := ((auto eventually_offset_orient).and
       ((eventually_offset_mem (-1) isOpen_ball (mem_ball_self hr) (u := u) (v := v)
         (t := t)).and self_mem_nhdsWithin)).exists
     rw [hL, one_mul] at hδ1
-    have hδ : (0 : ℝ) < δ := hδ0
-    have e : -δ = (-1) * δ := by ring
-    rw [e] at hδ1
-    have hmem : offset u v t ((-1) * δ) ∈ H := ⟨hδ2, by
-      show 0 < (-1) * det u v (offset u v t ((-1) * δ))
-      rw [det_offset]; nlinarith [mul_pos hδ hsq]⟩
-    exact subset_exterior hW hHc hHb hmem hδ1.2 ⟨hx, by simp only [mem_ofPred_eq]; linarith⟩
-  · exact (hstrip x hx).2 hdet
+    have hδ : 0 < δ := hδ0
+    rw [show -δ = (-1) * δ by ring] at hδ1
+    exact subset_exterior hW (((convex_ball _ _).inter (convex_det_pos _ _ (-1))).isPreconnected) hHb ⟨hδ2, by
+        show 0 < (-1) * det u v (offset u v t ((-1) * δ))
+        rw [det_offset]; nlinarith [mul_pos hδ hsq]⟩ hδ1.2 (by grind)
+  grind
 
 /-! ## Near a vertex -/
 
 /-- The two edges at a vertex of a simple polygon meet only at the vertex. -/
-theorem corner_meet (hW : W.Simple) {p : ℕ} (hp : p < W.n) :
+theorem corner_meet (hp : p < W.n) :
     Chazelle.segment (W.vtx (prevIdx W p)) (W.vtx p) ∩
       Chazelle.segment (W.vtx p) (W.vtx ((p + 1) % W.n)) ⊆ {W.vtx p} := by
   have hn := simple_three_le hW
   set j := prevIdx W p with hj
   have hjn : j < W.n := prevIdx_lt W hp
-  have hji : j ≠ p := prevIdx_ne W hn hp
   have hsucc : (j + 1) % W.n = p := prevIdx_succ W hp
-  have hjs : j ≠ (p + 1) % W.n := prevIdx_ne_succIdx W hn hp
-  have hab : W.vtx j ≠ W.vtx ((p + 1) % W.n) := simple_vtx_ne hW hjn (succIdx_lt W hp) hjs
+  have hab := simple_vtx_ne hW hjn (succIdx_lt W hp) (prevIdx_ne_succIdx W hn hp)
   intro x hx
   have : x ∈ W.edge j ∩ W.edge p := by
-    rw [edge_prevIdx W hp]; exact hx
-  rw [simple_edge_inter hW hjn hp hji] at this
-  obtain ⟨h1, h2⟩ := this
-  rw [hsucc] at h1
-  rcases h1 with rfl | rfl
-  · rcases h2 with h2 | h2
-    · exact h2
-    · exact absurd h2 hab
-  · rfl
+    grind [Polygon.edge]
+  rw [simple_edge_inter hW hjn hp (prevIdx_ne W hn hp)] at this
+  grind [Polygon.commonEndpoints]
 
 /-- The corner at a vertex of a simple polygon is not a spike. -/
-theorem corner_nonSpike (hW : W.Simple) {p : ℕ} (hp : p < W.n) :
+theorem corner_nonSpike (hp : p < W.n) :
     sideNonSpike (W.vtx ((p + 1) % W.n) - W.vtx p) (W.vtx (prevIdx W p) - W.vtx p) := by
-  have hbv : W.vtx p ≠ W.vtx ((p + 1) % W.n) := simple_vtx_succ_ne hW hp
+  have hbv := simple_vtx_succ_ne hW hp
   rintro ⟨hcr, hdot⟩
   rw [sideCross_out] at hcr
   obtain ⟨s, hs_eq⟩ := Geometry.exists_lerp_of_det_eq_zero hbv hcr
@@ -166,23 +155,16 @@ theorem corner_nonSpike (hW : W.Simple) {p : ℕ} (hp : p < W.n) :
     unfold sqLen at hsq
     nlinarith
   set μ := min s 1 / 2 with hμ
-  have hμ0 : 0 < μ := by rw [hμ]; have := lt_min hs one_pos; linarith
-  have hμ1 : μ < 1 := by rw [hμ]; have := min_le_right s 1; linarith
-  have hμs : μ ≤ s := by rw [hμ]; have := min_le_left s 1; linarith
-  have hy1 : lerp (W.vtx p) (W.vtx ((p + 1) % W.n)) μ ∈
-      Chazelle.segment (W.vtx p) (W.vtx ((p + 1) % W.n)) := lerp_mem_segment _ _ hμ0.le hμ1.le
-  have hy2 : lerp (W.vtx p) (W.vtx ((p + 1) % W.n)) μ ∈
-      Chazelle.segment (W.vtx (prevIdx W p)) (W.vtx p) := by
-    rw [hs_eq, Geometry.segment_comm]
-    refine ⟨μ / s, div_nonneg hμ0.le hs.le, (div_le_one hs).2 hμs, ?_⟩
-    apply point_ext <;> simp only [lerp_fst, lerp_snd] <;> field_simp <;> ring
-  have := corner_meet hW hp ⟨hy2, hy1⟩
-  exact lerp_ne_left hbv hμ0 this
+  have hμ0 : 0 < μ := by grind
+  exact lerp_ne_left hbv hμ0 (corner_meet hW hp ⟨by
+      rw [hs_eq, Geometry.segment_comm]
+      refine ⟨μ / s, div_nonneg hμ0.le hs.le, auto (div_le_one hs).2, ?_⟩
+      grind, lerp_mem_segment _ _ hμ0.le (show μ < 1 by grind).le⟩)
 
 /-- **Near a vertex** of a simple polygon with the interior on the left: the open left sector
 of the corner is interior, the open right sector is exterior, and every point off the boundary
 lies in one of them. -/
-theorem vertex_local (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (hp : p < W.n) :
+theorem vertex_local (hL : orient W = 1) (hp : p < W.n) :
     ∃ r > 0, ∀ x ∈ ball (W.vtx p) r,
       (sideLeftOf (W.vtx (prevIdx W p)) (W.vtx p) (W.vtx ((p + 1) % W.n)) x →
         x ∈ W.filled \ W.boundary) ∧
@@ -190,72 +172,49 @@ theorem vertex_local (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (hp : p < W.n
       (x ∉ W.boundary →
         sideLeftOf (W.vtx (prevIdx W p)) (W.vtx p) (W.vtx ((p + 1) % W.n)) x ∨
           sideLeftOf (W.vtx ((p + 1) % W.n)) (W.vtx p) (W.vtx (prevIdx W p)) x) := by
-  have hn := simple_three_le hW
   set j := prevIdx W p with hj
   set a := W.vtx j with ha
   set v := W.vtx p with hv
-  set b := W.vtx ((p + 1) % W.n) with hb
-  have hjn : j < W.n := prevIdx_lt W hp
-  have hji : j ≠ p := prevIdx_ne W hn hp
+  set_b
   have hsucc : (j + 1) % W.n = p := prevIdx_succ W hp
-  have hav : a ≠ v := simple_vtx_ne hW hjn hp hji
+  have hav : a ≠ v := simple_vtx_ne hW (prevIdx_lt W hp) hp (prevIdx_ne W (simple_three_le hW) hp)
   have hbv : b ≠ v := (simple_vtx_succ_ne hW hp).symm
   -- near `v` the boundary is the two edges at `v`
-  have hother : ∀ k ∈ ((Finset.range W.n).erase p).erase j, v ∉ W.edge k := by
-    intro k hk hmem
-    simp only [Finset.mem_erase, Finset.mem_range] at hk
-    rcases (simple_vtx_mem_edge_iff hW hp hk.2.2).1 hmem with h | h
-    · exact hk.2.1 h
-    · exact hk.1 h
-  obtain ⟨r₀, hr₀, hball⟩ := exists_ball_disjoint_edges W _ hother
-  have hS : ∀ x ∈ ball v r₀, x ∈ W.boundary →
-      x ∈ Chazelle.segment a v ∨ x ∈ Chazelle.segment v b := by
-    rintro x hx ⟨k, hk, hxk⟩
-    by_cases hkp : k = p
-    · subst hkp; exact Or.inr hxk
-    · by_cases hkj : k = j
-      · subst hkj
-        left
-        rw [← edge_prevIdx W hp]; exact hxk
-      · exfalso
-        exact hball x hx k (by simp [Finset.mem_erase, Finset.mem_range, hkp, hkj, hk]) hxk
-  -- radius also below the edge lengths (for the coverage)
+  obtain ⟨r₀, hr₀⟩ := exists_ball_disjoint_edges W _ (show ∀ k ∈ ((Finset.range W.n).erase p).erase j, v ∉ W.edge k by
+      intro k hk hmem
+      simp only [Finset.mem_erase, Finset.mem_range] at hk
+      rcases (simple_vtx_mem_edge_iff hW hp hk.2.2).1 hmem with h | h
+      all_goals omega)
   set r := min r₀ (min ‖b - v‖ ‖a - v‖) with hr
   have hbv0 : 0 < ‖b - v‖ := norm_pos_iff.2 (sub_ne_zero.2 hbv)
   have hav0 : 0 < ‖a - v‖ := norm_pos_iff.2 (sub_ne_zero.2 hav)
-  have hr0 : 0 < r := lt_min hr₀ (lt_min hbv0 hav0)
-  have hrr₀ : r ≤ r₀ := min_le_left _ _
-  have hrb : r ≤ ‖b - v‖ := (min_le_right _ _).trans (min_le_left _ _)
-  have hra : r ≤ ‖a - v‖ := (min_le_right _ _).trans (min_le_right _ _)
-  have hSr : ∀ x ∈ ball v r, x ∈ W.boundary →
-      x ∈ Chazelle.segment a v ∨ x ∈ Chazelle.segment v b :=
-    fun x hx => hS x (ball_subset_ball hrr₀ hx)
-  -- the left sector
-  have hSL : ∀ x ∈ ball v r, x ∈ W.boundary → ¬ sideLeftOf a v b x := by
-    intro x hx hxb
-    rcases hSr x hx hxb with h | h
-    · exact sideLeftOf_not_seg_prev hav h
-    · exact sideLeftOf_not_seg_next hbv h
-  have hSR : ∀ x ∈ ball v r, x ∈ W.boundary → ¬ sideLeftOf b v a x := by
-    intro x hx hxb
-    rcases hSr x hx hxb with h | h
-    · rw [Geometry.segment_comm] at h; exact sideLeftOf_not_seg_next hav h
-    · rw [Geometry.segment_comm] at h; exact sideLeftOf_not_seg_prev hbv h
-  obtain ⟨hLb, hLc, hLoff⟩ := sideSector hav hbv hr0 hSL
-  obtain ⟨hRb, hRc, hRoff⟩ := (sideSector hbv hav hr0 hSR).reverse
+  have hr0 : 0 < r := by grind
+  obtain ⟨hLb, hLc, hLoff⟩ := sideSector hav hbv hr0 (by
+      intro x hx hxb
+      rcases (fun x hx => (show ∀ x ∈ ball v r₀, x ∈ W.boundary →
+      x ∈ Chazelle.segment a v ∨ x ∈ Chazelle.segment v b by
+            rintro x hx ⟨k⟩
+            grind [Polygon.edge]) x (ball_subset_ball (min_le_left _ _) hx)) x hx hxb with h | h
+      · exact sideLeftOf_not_seg_prev hav h
+      · exact sideLeftOf_not_seg_next hbv h)
+  obtain ⟨hRb, hRc, hRoff⟩ := (sideSector hbv hav hr0 (by
+      intro x hx hxb
+      rcases (fun x hx => (show ∀ x ∈ ball v r₀, x ∈ W.boundary →
+      x ∈ Chazelle.segment a v ∨ x ∈ Chazelle.segment v b by
+            rintro x hx ⟨k⟩
+            grind [Polygon.edge]) x (ball_subset_ball (min_le_left _ _) hx)) x hx hxb with h | h
+      · rw [Geometry.segment_comm] at h; exact sideLeftOf_not_seg_next hav h
+      · rw [Geometry.segment_comm] at h; exact sideLeftOf_not_seg_prev hbv h)).reverse
   -- a point of the left sector is interior, one of the right sector exterior
-  have hp1 : W.vtx ((p + 1) % W.n) = b := rfl
-  have hs01 : ∀ᶠ s in 𝓝[>] (0 : ℝ), s ∈ Ioo (0 : ℝ) 1 := by
-    filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with s hs; exact hs
-  obtain ⟨s, ⟨hsL, hsR⟩, hs⟩ := ((hLoff.and hRoff).and hs01).exists
-  obtain ⟨δ, ⟨hδL, hδR⟩, hδo⟩ := ((hsL.and hsR).and (eventually_offset_orient hW hp hs)).exists
+  obtain ⟨s, ⟨hsL, hsR⟩, hs⟩ := ((hLoff.and hRoff).and (show ∀ᶠ s in 𝓝[>] 0, s ∈ Ioo (0 : ℝ) 1 by
+      filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with s hs; omega)).exists
+  obtain ⟨δ, ⟨hδL, hδR⟩, hδo⟩ := ((hsL.and hsR).and (auto eventually_offset_orient)).exists
   rw [hL, one_mul] at hδo
   rw [one_mul] at hδL
   have hLin := subset_interior hW hLc hLb hδL.2 hδo.1.1
   have e : (-1) * δ = -δ := by ring
   rw [e] at hδR
-  have hRout := subset_exterior hW hRc hRb hδR.2 hδo.2
-  refine ⟨r, hr0, fun x hx => ⟨fun h => hLin ⟨hx, h⟩, fun h => hRout ⟨hx, h⟩, fun hxb => ?_⟩⟩
+  refine ⟨r, hr0, fun x hx => ⟨fun h => hLin ⟨hx, h⟩, fun h => (subset_exterior hW hRc hRb hδR.2 hδo.2) ⟨hx, h⟩, fun hxb => ?_⟩⟩
   -- coverage
   have hxv : x ≠ v := fun h => hxb (h ▸ Existence.vtx_mem_boundary W hp)
   have hray : ∀ w : Point, w ≠ v → ‖w - v‖ ≥ r → Chazelle.segment v w ⊆ W.boundary →
@@ -269,125 +228,114 @@ theorem vertex_local (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (hp : p < W.n
       simp only [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd] at hd
       unfold sqLen at hsq
       nlinarith
-    have e : lerp v w μ - v = μ • (w - v) := by
-      apply point_ext <;> simp [lerp]
-    have hdist : ‖lerp v w μ - v‖ < r := by rw [← dist_eq_norm]; exact hx
-    rw [e, norm_smul, Real.norm_eq_abs, abs_of_nonneg hμ0] at hdist
-    have hμ1 : μ ≤ 1 := by
-      by_contra h
-      push Not at h
-      have : ‖w - v‖ < μ * ‖w - v‖ := by
-        have := norm_pos_iff.2 (sub_ne_zero.2 hwv); nlinarith
-      linarith
-    exact hxb (hseg (lerp_mem_segment _ _ hμ0 hμ1))
-  have hsegb : Chazelle.segment v b ⊆ W.boundary := Existence.edge_subset_boundary W hp
-  have hsega : Chazelle.segment v a ⊆ W.boundary := by
-    rw [Geometry.segment_comm, ← edge_prevIdx W hp]
-    exact Existence.edge_subset_boundary W hjn
+    have hdist : ‖lerp v w μ - v‖ < r := by exact hx
+    rw [show lerp v w μ - v = μ • (w - v) by
+        apply point_ext <;> simp [lerp], norm_smul, Real.norm_eq_abs, abs_of_nonneg hμ0] at hdist
+    exact hxb (hseg (lerp_mem_segment _ _ hμ0 (by
+        by_contra h
+        have : ‖w - v‖ < μ * ‖w - v‖ := by
+          nlinarith
+        linarith)))
   exact sideCcw_or (sub_ne_zero.2 hbv) (sub_ne_zero.2 hav) (corner_nonSpike hW hp)
-    (hray b hbv (le_trans hrb le_rfl) hsegb) (hray a hav hra hsega)
+    (hray b hbv (auto le_trans _ le_rfl) (Existence.edge_subset_boundary W hp)) (hray a hav (by grind) (by
+      rw [Geometry.segment_comm, ← edge_prevIdx W hp]
+      exact Existence.edge_subset_boundary W (prevIdx_lt W hp)))
 
 /-! ## Walk positions of a simple polygon -/
 
 /-- **A point of a simple polygon is at a single walk position.** -/
-theorem pos_unique (hW : W.Simple) {p p' : ℕ} {t t' : ℝ} (hp : p < W.n) (hp' : p' < W.n)
+theorem pos_unique (hp : p < W.n) (hp' : p' < W.n)
     (ht : 0 ≤ t) (ht1 : t < 1) (ht' : 0 ≤ t') (ht1' : t' < 1)
-    (h : sidePt W p t = sidePt W p' t') : p = p' ∧ t = t' := by
-  have key : ∀ {p p' : ℕ} {t t' : ℝ}, p < W.n → p' < W.n → t ∈ Ioo (0 : ℝ) 1 → 0 ≤ t' →
-      t' < 1 → sidePt W p t = sidePt W p' t' → p = p' ∧ t = t' := by
+    (h : W.sidePt p t = W.sidePt p' t') : p = p' ∧ t = t' := by
+  have key : ∀ {p p' : ℕ} {t t' : ℝ}, p < W.n → p' < W.n → t ∈ Ioo 0 1 → 0 ≤ t' →
+      t' < 1 → W.sidePt p t = W.sidePt p' t' → p = p' ∧ t = t' := by
     intro p p' t t' hp hp' ht ht' ht1' h
     rcases ht'.lt_or_eq with ht'0 | ht'0
     · by_cases hpp : p' = p
       · subst hpp
         exact ⟨rfl, lerp_injective (simple_vtx_succ_ne hW hp) h⟩
-      · have hmem : sidePt W p t ∈ W.edge p' := by
-          rw [h]; exact lerp_mem_segment _ _ ht'0.le ht1'.le
-        exact absurd hmem (simple_openEdge_not_mem_other hW hp ht hp' hpp)
+      · exact absurd (show W.sidePt p t ∈ W.edge p' by
+            rw [h]; exact lerp_mem_segment _ _ ht'0.le ht1'.le) (simple_openEdge_not_mem_other hW hp ht hp' hpp)
     · subst ht'0
       rw [sidePt_zero] at h
       exact absurd h (simple_openEdge_ne_vtx hW hp ht hp')
   rcases ht.lt_or_eq with ht0 | ht0
-  · exact key hp hp' ⟨ht0, ht1⟩ ht' ht1' h
+  · grind
   · subst ht0
     rcases ht'.lt_or_eq with ht'0 | ht'0
-    · obtain ⟨h1, h2⟩ := key hp' hp ⟨ht'0, ht1'⟩ le_rfl zero_lt_one h.symm
-      exact ⟨h1.symm, h2.symm⟩
+    · grind
     · subst ht'0
       rw [sidePt_zero, sidePt_zero] at h
-      exact ⟨simple_vtx_inj hW hp hp' h, rfl⟩
+      exact ⟨auto simple_vtx_inj, rfl⟩
+
+end
 
 /-- A point of the boundary is the point of a walk position. -/
-theorem exists_pos_of_mem_boundary {q : Point} (hq : q ∈ W.boundary) :
-    ∃ p < W.n, ∃ t : ℝ, 0 ≤ t ∧ t < 1 ∧ sidePt W p t = q := by
+theorem exists_pos_of_mem_boundary (hq : q ∈ W.boundary) :
+    ∃ p < W.n, ∃ t, 0 ≤ t ∧ t < 1 ∧ W.sidePt p t = q := by
   obtain ⟨i, hi, hqi⟩ := hq
   obtain ⟨τ, hτ0, hτ1, rfl⟩ := Geometry.mem_segment_iff_lerp.1 hqi
   rcases hτ1.lt_or_eq with h | h
   · exact ⟨i, hi, τ, hτ0, h, rfl⟩
-  · refine ⟨(i + 1) % W.n, Nat.mod_lt _ (by omega), 0, le_rfl, one_pos, ?_⟩
-    rw [sidePt_zero, h, lerp_one]
+  · refine ⟨(i + 1) % W.n, auto Nat.mod_lt, 0, le_rfl, one_pos, ?_⟩
+    grind [Polygon.sidePt]
+
+section
+variable (hW : W.Simple) (hL : orient W = 1) (hp : p < W.n) (ht : 0 ≤ t) (ht1 : t < 1)
+include hW hL hp ht ht1
 
 /-- **Cleanness** of every position of a simple polygon with the interior on the left. -/
-theorem clean (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (hp : p < W.n) {t : ℝ} (ht : 0 ≤ t)
-    (ht1 : t < 1) : SideClean W (W.filled \ W.boundary) p t := by
+theorem clean : SideClean W (W.filled \ W.boundary) p t := by
   rcases ht.lt_or_eq with ht0 | ht0
   · obtain ⟨r, hr, hloc⟩ := edge_local hW hL hp ⟨ht0, ht1⟩
     refine ⟨r, hr, fun x hx hxD hxl => hxD ((hloc x hx).1 ?_)⟩
-    rwa [sideLeft_edge (simple_vtx_succ_ne hW hp) ⟨ht0, ht1⟩] at hxl
+    rwa [sideLeft_edge (simple_vtx_succ_ne hW hp) (by grind)] at hxl
   · subst ht0
-    obtain ⟨r, hr, hloc⟩ := vertex_local hW hL hp
-    refine ⟨r, hr, fun x hx hxD hxl => hxD ((hloc x (by rwa [sidePt_zero] at hx)).1 ?_)⟩
+    obtain ⟨r, hr, hloc⟩ := auto vertex_local
+    refine ⟨r, hr, fun x hx hxD hxl => hxD ((hloc x (by grind [Polygon.sidePt])).1 ?_)⟩
     rwa [sideLeft_zero] at hxl
 
 /-- Near its point, the interior points are in the left sector of a position. -/
-theorem interior_left (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (hp : p < W.n) {t : ℝ}
-    (ht : 0 ≤ t) (ht1 : t < 1) :
-    ∃ r > 0, ∀ x ∈ ball (sidePt W p t) r, x ∈ W.filled \ W.boundary → sideLeft W p t x := by
+theorem interior_left :
+    ∃ r > 0, ∀ x ∈ ball (W.sidePt p t) r, x ∈ W.filled \ W.boundary → sideLeft W p t x := by
   rcases ht.lt_or_eq with ht0 | ht0
   · obtain ⟨r, hr, hloc⟩ := edge_local hW hL hp ⟨ht0, ht1⟩
-    refine ⟨r, hr, fun x hx hxD => ?_⟩
-    rw [sideLeft_edge (simple_vtx_succ_ne hW hp) ⟨ht0, ht1⟩]
-    rcases lt_trichotomy 0 (det (W.vtx p) (W.vtx ((p + 1) % W.n)) x) with h | h | h
-    · exact h
-    · exact absurd ((hloc x hx).2.2 h.symm) hxD.2
-    · exact absurd hxD.1 ((hloc x hx).2.1 h)
+    refine_r_3
+    rw [sideLeft_edge (simple_vtx_succ_ne hW hp) (by grind)]
+    grind
   · subst ht0
-    obtain ⟨r, hr, hloc⟩ := vertex_local hW hL hp
-    refine ⟨r, hr, fun x hx hxD => ?_⟩
+    obtain ⟨r, hr, hloc⟩ := auto vertex_local
+    refine_r_3
     rw [sidePt_zero] at hx
     rw [sideLeft_zero]
-    rcases (hloc x hx).2.2 hxD.2 with h | h
-    · exact h
-    · exact absurd hxD.1 ((hloc x hx).2.1 h)
+    grind [prevIdx]
+
+end
 
 /-- The endpoint condition for a segment `[e, e']` whose open part is interior, at the boundary
 point `e`. -/
-theorem walkEnd (hW : W.Simple) (hL : orient W = 1) {e e' : Point} (hee : e ≠ e')
+theorem walkEnd (hW : W.Simple) (hL : orient W = 1) (hee : e ≠ e')
     (he : e ∈ W.boundary)
-    (hopen : ∀ s ∈ Ioo (0 : ℝ) 1, lerp e e' s ∈ W.filled \ W.boundary) :
+    (hopen : ∀ s ∈ Ioo 0 1, lerp e e' s ∈ W.filled \ W.boundary) :
     WalkEnd W (Chazelle.segment e e') e := by
   refine ⟨?_, fun p p' t t' hp ht ht1 hp' ht' ht1' hne h1 h2 => ?_⟩
   · obtain ⟨p, hp, t, ht, ht1, hpt⟩ := exists_pos_of_mem_boundary he
-    obtain ⟨r, hr, hleft⟩ := interior_left hW hL hp ht ht1
-    have hd : 0 < dist e e' := dist_pos.2 hee
+    obtain ⟨r, hr, hleft⟩ := auto interior_left
     refine ⟨p, t, ⟨hp, ht, ht1, by rw [hpt]; exact Geometry.left_mem_segment _ _,
-      min r (dist e e'), lt_min hr hd, fun x hx hxe hxd => ?_⟩, hpt⟩
+      min r (dist e e'), lt_min hr (dist_pos.2 hee), fun x hx hxe hxd => ?_⟩, hpt⟩
     rw [hpt] at hxe hxd
-    obtain ⟨s, hs0, hs1, rfl⟩ := Geometry.mem_segment_iff_lerp.1 hx
+    obtain_s_3
     have hs0' : 0 < s := by
-      rcases hs0.lt_or_eq with h | h
-      · exact h
-      · exact absurd (by rw [← h, lerp_zero]) hxe
+      grind
     have hs1' : s < 1 := by
       rcases hs1.lt_or_eq with h | h
-      · exact h
+      · omega
       · exfalso
         rw [h, lerp_one, dist_comm] at hxd
-        exact lt_irrefl _ (hxd.trans_le (min_le_right _ _))
-    refine hleft _ ?_ (hopen s ⟨hs0', hs1'⟩)
-    rw [hpt, mem_ball]; exact hxd.trans_le (min_le_left _ _)
-  · exfalso
-    obtain ⟨h3, h4⟩ := pos_unique hW hp hp' ht ht1 ht' ht1' (h1.trans h2.symm)
-    exact hne h3 h4
+        grind
+    refine hleft _ ?_ (by grind)
+    rw [hpt, mem_ball]; grind
+  grind [pos_unique]
 
 /-! ## The chord system of the interior -/
 
@@ -398,38 +346,36 @@ def chordPoly (W : Polygon) (i m : ℕ) (e₁ e₂ : Point) : Polygon :=
 theorem chordPoly_n (W : Polygon) (i m : ℕ) (e₁ e₂ : Point) : (chordPoly W i m e₁ e₂).n = m + 2 := by
   simp [chordPoly, Polygon.n]
 
-theorem chordPoly_vtx_lt (W : Polygon) (i : ℕ) {m : ℕ} (e₁ e₂ : Point) {k : ℕ} (hk : k < m) :
+theorem chordPoly_vtx_lt (W : Polygon) (i : ℕ) (e₁ e₂ : Point) (hk : k < m) :
     (chordPoly W i m e₁ e₂).vtx k = W.vtx ((i + 1 + k) % W.n) := by
-  simp only [chordPoly, Polygon.vtx, List.getD_eq_getElem?_getD]
-  rw [List.getElem?_append_left (by simpa using hk), List.getElem?_map, List.getElem?_range hk]
-  rfl
+  grind [chordPoly, Polygon.vtx]
 
 theorem chordPoly_vtx_m (W : Polygon) (i m : ℕ) (e₁ e₂ : Point) :
     (chordPoly W i m e₁ e₂).vtx m = e₂ := by
-  simp [chordPoly, Polygon.vtx, List.getD_eq_getElem?_getD]
+  grind [chordPoly, Polygon.vtx]
 
 theorem chordPoly_vtx_m1 (W : Polygon) (i m : ℕ) (e₁ e₂ : Point) :
     (chordPoly W i m e₁ e₂).vtx (m + 1) = e₁ := by
-  simp [chordPoly, Polygon.vtx, List.getD_eq_getElem?_getD]
+  grind [chordPoly, Polygon.vtx]
 
-theorem chordPoly_edge_lt (W : Polygon) (i : ℕ) {m : ℕ} (e₁ e₂ : Point) {k : ℕ} (hk : k + 1 < m) :
+theorem chordPoly_edge_lt (W : Polygon) (i : ℕ) (e₁ e₂ : Point) (hk : k + 1 < m) :
     (chordPoly W i m e₁ e₂).edge k = W.edge ((i + 1 + k) % W.n) := by
   unfold Polygon.edge
-  rw [chordPoly_n, Nat.mod_eq_of_lt (by omega : k + 1 < m + 2), chordPoly_vtx_lt W i e₁ e₂ (by omega),
+  rwd [chordPoly_n, Nat.mod_eq_of_lt (by omega : k + 1 < m + 2), chordPoly_vtx_lt,
     chordPoly_vtx_lt W i e₁ e₂ hk, Existence.mod_add_one_mod]
 
-theorem chordPoly_edge_pen (W : Polygon) (i : ℕ) {m : ℕ} (e₁ e₂ : Point) (hm : 0 < m) :
+theorem chordPoly_edge_pen (W : Polygon) (i : ℕ) (e₁ e₂ : Point) (hm : 0 < m) :
     (chordPoly W i m e₁ e₂).edge (m - 1) = Chazelle.segment (W.vtx ((i + m) % W.n)) e₂ := by
   unfold Polygon.edge
-  rw [chordPoly_n, show m - 1 + 1 = m by omega, Nat.mod_eq_of_lt (by omega : m < m + 2),
-    chordPoly_vtx_lt W i e₁ e₂ (by omega), chordPoly_vtx_m, show i + 1 + (m - 1) = i + m by omega]
+  rwd [chordPoly_n, show m - 1 + 1 = m by omega, Nat.mod_eq_of_lt (by omega : m < m + 2),
+    chordPoly_vtx_lt, chordPoly_vtx_m, show i + 1 + (m - 1) = i + m by omega]
 
 theorem chordPoly_edge_m (W : Polygon) (i m : ℕ) (e₁ e₂ : Point) :
     (chordPoly W i m e₁ e₂).edge m = Chazelle.segment e₂ e₁ := by
   unfold Polygon.edge
   rw [chordPoly_n, Nat.mod_eq_of_lt (by omega : m + 1 < m + 2), chordPoly_vtx_m, chordPoly_vtx_m1]
 
-theorem chordPoly_edge_last (W : Polygon) (i : ℕ) {m : ℕ} (e₁ e₂ : Point) (hm : 0 < m) :
+theorem chordPoly_edge_last (W : Polygon) (i : ℕ) (e₁ e₂ : Point) (hm : 0 < m) :
     (chordPoly W i m e₁ e₂).edge (m + 1) = Chazelle.segment e₁ (W.vtx ((i + 1) % W.n)) := by
   unfold Polygon.edge
   rw [chordPoly_n, show m + 1 + 1 = m + 2 by ring, Nat.mod_self, chordPoly_vtx_m1,
@@ -438,35 +384,29 @@ theorem chordPoly_edge_last (W : Polygon) (i : ℕ) {m : ℕ} (e₁ e₂ : Point
 /-- **The parity flip across an interior chord**: for a chord `[e₁, e₂]` of the interior with
 `e₁` on edge `i`, `e₂` on edge `j`, the walk `chordPoly` has its boundary in `∂W ∪ [e₁, e₂]` and
 its parity flips across every interior point of the chord. -/
-theorem chord_parity_flip (hW : W.Simple) {e₁ e₂ : Point} (h12 : e₁.1 ≠ e₂.1)
+theorem chord_parity_flip (hW : W.Simple) (h12 : e₁.1 ≠ e₂.1)
     (hopen : ∀ s ∈ Ioo (0 : ℝ) 1, lerp e₁ e₂ s ∈ W.filled \ W.boundary)
-    {i j : ℕ} (hi : i < W.n) (hj : j < W.n) (he₁ : e₁ ∈ W.edge i) (he₂ : e₂ ∈ W.edge j)
-    {z : Point} (hz : z ∈ Chazelle.segment e₁ e₂) (hzD : z ∈ W.filled \ W.boundary) :
+ (hi : i < W.n) (hj : j < W.n) (he₁ : e₁ ∈ W.edge i) (he₂ : e₂ ∈ W.edge j)
+ (hz : z ∈ Chazelle.segment e₁ e₂) (hzD : z ∈ W.filled \ W.boundary) :
     ∃ Γ : Polygon, Γ.boundary ⊆ W.boundary ∪ Chazelle.segment e₁ e₂ ∧
       ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε < ε₀ →
         (z.1, z.2 + ε) ∉ Γ.boundary ∧ (z.1, z.2 - ε) ∉ Γ.boundary ∧
           parity Γ (z.1, z.2 + ε) ≠ parity Γ (z.1, z.2 - ε) := by
   have hn := simple_three_le hW
-  have hij : i ≠ j := by
-    rintro rfl
-    have hmid := hopen (1 / 2) ⟨by norm_num, by norm_num⟩
-    apply hmid.2
-    exact ⟨i, hi, Geometry.segment_subset_of_convex (Geometry.segment_convex _ _) he₁ he₂
-      (lerp_mem_segment _ _ (by norm_num) (by norm_num))⟩
   set m := (j + W.n - i) % W.n with hm
   have hmv : (0 < m ∧ m < W.n) ∧ (i + m) % W.n = j := by
-    rcases lt_or_gt_of_ne hij with h | h
-    · have e : (j + W.n - i) % W.n = j - i := by
-        rw [show j + W.n - i = (j - i) + W.n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-      rw [hm, e]
-      refine ⟨⟨by omega, by omega⟩, ?_⟩
+    rcases lt_or_gt_of_ne (show i ≠ j by
+        rintro rfl
+        apply (hopen (1 / 2) ⟨by norm_num, by norm_num⟩).2
+        exact ⟨i, hi, Geometry.segment_subset_of_convex (Geometry.segment_convex _ _) he₁ he₂
+          (auto lerp_mem_segment)⟩) with h | h
+    · rw [hm, show (j + W.n - i) % W.n = j - i by
+          rwd [show j + W.n - i = (j - i) + W.n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt]]
+      refine ⟨by omega, ?_⟩
       rw [show i + (j - i) = j by omega, Nat.mod_eq_of_lt hj]
-    · have e : (j + W.n - i) % W.n = j + W.n - i := Nat.mod_eq_of_lt (by omega)
-      rw [hm, e]
-      refine ⟨⟨by omega, by omega⟩, ?_⟩
+    · rw [hm, auto Nat.mod_eq_of_lt]
+      refine ⟨by omega, ?_⟩
       rw [show i + (j + W.n - i) = j + W.n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hj]
-  have hm0 : 0 < m := hmv.1.1
-  have hjm : (i + m) % W.n = j := hmv.2
   set Γ := chordPoly W i m e₁ e₂ with hΓ
   have hΓn : Γ.n = m + 2 := chordPoly_n W i m e₁ e₂
   -- all edges but `m` are in the boundary of `W`
@@ -474,12 +414,12 @@ theorem chord_parity_flip (hW : W.Simple) {e₁ e₂ : Point} (h12 : e₁.1 ≠ 
     intro k hk hkm
     rcases Nat.lt_or_ge (k + 1) m with h | h
     · rw [hΓ, chordPoly_edge_lt W i e₁ e₂ h]
-      exact Existence.edge_subset_boundary W (Nat.mod_lt _ (by omega))
+      exact Existence.edge_subset_boundary W (auto Nat.mod_lt)
     · rcases (show k = m - 1 ∨ k = m + 1 by omega) with rfl | rfl
-      · rw [hΓ, chordPoly_edge_pen W i e₁ e₂ hm0, hjm]
+      · rw [hΓ, chordPoly_edge_pen W i e₁ e₂ hmv.1.1, hmv.2]
         exact (Geometry.segment_subset_of_convex (Geometry.segment_convex _ _)
           (Geometry.left_mem_segment _ _) he₂).trans (Existence.edge_subset_boundary W hj)
-      · rw [hΓ, chordPoly_edge_last W i e₁ e₂ hm0]
+      · rw [hΓ, chordPoly_edge_last W i e₁ e₂ hmv.1.1]
         exact (Geometry.segment_subset_of_convex (Geometry.segment_convex _ _) he₁
           (Geometry.right_mem_segment _ _)).trans (Existence.edge_subset_boundary W hi)
   refine ⟨Γ, ?_, ?_⟩
@@ -489,67 +429,41 @@ theorem chord_parity_flip (hW : W.Simple) {e₁ e₂ : Point} (h12 : e₁.1 ≠ 
     · subst hkm
       right
       rw [hΓ, chordPoly_edge_m, Geometry.segment_comm] at hxk
-      exact hxk
-    · exact Or.inl (hedge k hk hkm hxk)
-  · have hmn : m < Γ.n := by rw [hΓn]; omega
-    have hsucc : (m + 1) % Γ.n = m + 1 := by rw [hΓn]; exact Nat.mod_eq_of_lt (by omega)
-    have hzΓ : z ∈ Γ.edge m := by
-      rw [hΓ, chordPoly_edge_m, Geometry.segment_comm]; exact hz
-    have hne : (Γ.vtx m).1 ≠ (Γ.vtx ((m + 1) % Γ.n)).1 := by
-      rw [hsucc, hΓ, chordPoly_vtx_m, chordPoly_vtx_m1]; exact Ne.symm h12
-    have hzu : z ≠ Γ.vtx m := by
-      rw [hΓ, chordPoly_vtx_m]
-      rintro rfl
-      exact hzD.2 (Existence.edge_subset_boundary W hj he₂)
-    have hzv : z ≠ Γ.vtx ((m + 1) % Γ.n) := by
-      rw [hsucc, hΓ, chordPoly_vtx_m1]
-      rintro rfl
-      exact hzD.2 (Existence.edge_subset_boundary W hi he₁)
-    have hother : ∀ k, k < Γ.n → k ≠ m → z ∉ Γ.edge k := by
-      intro k hk hkm hzk
-      rw [hΓn] at hk
-      exact hzD.2 (hedge k hk hkm hzk)
-    exact parity_flip Γ hmn hzΓ hne hzu hzv hother
+      omega
+    grind
+  · have hmn : m < Γ.n := by omega
+    have hsucc : (m + 1) % Γ.n = m + 1 := by exact auto Nat.mod_eq_of_lt
+    exact auto parity_flip Γ hmn (by rw [hΓ, chordPoly_edge_m, Geometry.segment_comm]; omega) (by grind [chordPoly_vtx_m1, chordPoly_vtx_m]) (by
+        rw [hΓ, chordPoly_vtx_m]
+        rintro rfl
+        grind [Polygon.boundary]) (by grind [chordPoly_vtx_m1, Polygon.boundary])
 
 /-- The endpoints of a horizontal chord of the interior are on the boundary. -/
-theorem hchord_end_mem_boundary {y a b : ℝ}
+theorem hchord_end_mem_boundary
     (h : IsHChordIn (W.filled \ W.boundary) y a b) :
-    ((a, y) : Point) ∈ W.boundary ∧ ((b, y) : Point) ∈ W.boundary := by
+    ((a, y)) ∈ W.boundary ∧ ((b, y)) ∈ W.boundary := by
   have key : ∀ x : ℝ, ((x, y) : Point) ∉ W.filled \ W.boundary →
-      (∀ ε > (0 : ℝ), ∃ x', |x' - x| < ε ∧ ((x', y) : Point) ∈ W.filled \ W.boundary) →
+      (∀ ε > 0, ∃ x', |x' - x| < ε ∧ ((x', y) : Point) ∈ W.filled \ W.boundary) →
       ((x, y) : Point) ∈ W.boundary := by
     intro x hx happ
     by_contra hb
-    have hnf : ((x, y) : Point) ∉ W.filled := fun hf => hx ⟨hf, hb⟩
-    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 (isClosed_filled W).isOpen_compl _ hnf
-    obtain ⟨x', hx', hx'D⟩ := happ r hr
+    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 (isClosed_filled W).isOpen_compl _ (show ((x, y) : Point) ∉ W.filled by grind)
+    obtain ⟨x', hx'⟩ := happ r hr
     apply hball (show ((x', y) : Point) ∈ ball ((x, y) : Point) r by
-      rw [mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-      simp only [sub_self, abs_zero]
-      exact max_lt hx' hr)
-    exact hx'D.1
+      rw_mem_ball
+      grind)
+    grind
   have hlt := h.lt
   refine ⟨key a h.left_not fun ε hε => ?_, key b h.right_not fun ε hε => ?_⟩
   · refine ⟨a + min ε (b - a) / 2, ?_, h.open_mem _ ?_ ?_⟩
-    · rw [add_sub_cancel_left, abs_of_pos (by have := lt_min hε (sub_pos.2 hlt); linarith)]
-      have := min_le_left ε (b - a); linarith
-    · have := lt_min hε (sub_pos.2 hlt); linarith
-    · have := min_le_right ε (b - a); linarith
+    all_goals grind
   · refine ⟨b - min ε (b - a) / 2, ?_, h.open_mem _ ?_ ?_⟩
-    · rw [show b - min ε (b - a) / 2 - b = -(min ε (b - a) / 2) by ring, abs_neg,
-        abs_of_pos (by have := lt_min hε (sub_pos.2 hlt); linarith)]
-      have := min_le_left ε (b - a); linarith
-    · have := min_le_right ε (b - a); linarith
-    · have := lt_min hε (sub_pos.2 hlt); linarith
+    all_goals grind
 
 /-- The open part of `[(a, y), (b, y)]` of a horizontal chord. -/
-theorem hchord_open {D : Set Point} {y a b : ℝ} (h : IsHChordIn D y a b) :
-    ∀ s ∈ Ioo (0 : ℝ) 1, lerp ((a, y) : Point) (b, y) s ∈ D := by
-  intro s hs
-  have e : lerp ((a, y) : Point) (b, y) s = ((a + s * (b - a), y) : Point) := by
-    apply point_ext <;> simp [lerp]
-  rw [e]
-  exact h.open_mem _ (by nlinarith [h.lt, hs.1]) (by nlinarith [h.lt, hs.2])
+theorem hchord_open (h : IsHChordIn D y a b) :
+    ∀ s ∈ Ioo 0 1, lerp ((a, y)) (b, y) s ∈ D := by
+  intro_s_2
 
 /-- **Every finite family of horizontal chords of the interior is a chord system.** -/
 theorem chordSystem (hW : W.Simple) {F : Set (Set Point)} (hfin : F.Finite)
@@ -565,24 +479,22 @@ theorem chordSystem (hW : W.Simple) {F : Set (Set Point)} (hfin : F.Finite)
     obtain ⟨ha, hb⟩ := hchord_end_mem_boundary h
     obtain ⟨i, hi, hai⟩ := ha
     obtain ⟨j, hj, hbj⟩ := hb
-    obtain ⟨Γ, hΓ, hflip⟩ := chord_parity_flip hW (by simp only; exact h.lt.ne) (hchord_open h)
+    obtain ⟨Γ, hΓ, hflip⟩ := chord_parity_flip hW (by exact h.lt.ne) (hchord_open h)
       hi hj hai hbj hz hzD
     refine ⟨Γ, hΓ.trans ?_, hflip⟩
-    rintro x (hx | hx)
-    · exact Or.inl fun hxD => hxD.2 hx
-    · exact Or.inr hx
+    grind
 
 /-! ## Reach -/
 
 /-- **Reach for a simple polygon with the interior on the left.** -/
-theorem reach (hW : W.Simple) (hL : orient W = 1) {z : Point} (hz : z ∈ W.filled \ W.boundary)
+theorem reach (hW : W.Simple) (hL : orient W = 1) (hz : z ∈ W.filled \ W.boundary)
     (hzv : ∀ i < W.n, z.2 ≠ (W.vtx i).2) :
-    ∃ s > (0 : ℝ), (∀ s' ∈ Ico (0 : ℝ) s, ((z.1 + s', z.2) : Point) ∈ W.filled \ W.boundary) ∧
-      ∃ p < W.n, ∃ t ∈ Ioo (0 : ℝ) 1, sidePt W p t = ((z.1 + s, z.2) : Point) ∧
+    ∃ s > 0, (∀ s' ∈ Ico 0 s, ((z.1 + s', z.2)) ∈ W.filled \ W.boundary) ∧
+      ∃ p < W.n, ∃ t ∈ Ioo 0 1, W.sidePt p t = ((z.1 + s, z.2)) ∧
         (W.vtx p).2 < (W.vtx ((p + 1) % W.n)).2 := by
   obtain ⟨s, hs, hseg, hq⟩ := exists_first_exit (isOpen_filled_sdiff_boundary hW) hz
-    (R := coordBound W + 1) (fun x hx => by
-      have := (abs_le.1 (filled_subset_square W hx.1).1).2; linarith)
+    (R := W.coordBound + 1) fun x hx => by
+      have := (abs_le.1 (filled_subset_square W hx.1).1).2; linarith
   refine ⟨s, hs, hseg, ?_⟩
   set q : Point := (z.1 + s, z.2) with hqdef
   -- the exit point is filled, hence on the boundary
@@ -590,44 +502,31 @@ theorem reach (hW : W.Simple) (hL : orient W = 1) {z : Point} (hz : z ∈ W.fill
     by_contra hnf
     obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 (isClosed_filled W).isOpen_compl _ hnf
     set ε := min r s / 2 with hε
-    have hε0 : 0 < ε := by rw [hε]; have := lt_min hr hs; linarith
-    have hεr : ε < r := by rw [hε]; have := min_le_left r s; linarith
-    have hεs : ε < s := by rw [hε]; have := min_le_right r s; linarith
     apply hball (show ((z.1 + (s - ε), z.2) : Point) ∈ ball q r by
-      rw [mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-      simp only [hqdef, sub_self, abs_zero]
-      rw [show z.1 + (s - ε) - (z.1 + s) = -ε by ring, abs_neg, abs_of_pos hε0]
-      exact max_lt hεr hr)
-    exact (hseg (s - ε) ⟨by linarith, by linarith⟩).1
+      rw_mem_ball
+      grind)
+    grind
   have hqb : q ∈ W.boundary := by
-    by_contra hb; exact hq ⟨hqf, hb⟩
-  have hqv : ∀ j, j < W.n → q ≠ W.vtx j := fun j hj h => hzv j hj (by rw [← h])
-  obtain ⟨p, hp, t, ht, hqe⟩ := exists_openEdge_of_mem_boundary W hqb hqv
+    grind
+  obtain ⟨p, hp, t, ht, hqe⟩ := auto exists_openEdge_of_mem_boundary W
   refine ⟨p, hp, t, ht, hqe.symm, ?_⟩
   set u := W.vtx p
   set v := W.vtx ((p + 1) % W.n)
-  have hq2 : z.2 = u.2 + t * (v.2 - u.2) := by
-    have := congrArg Prod.snd hqe; simp only [hqdef, lerp_snd] at this; exact this
   rcases lt_trichotomy u.2 v.2 with h | h | h
-  · exact h
-  · exfalso; apply hzv p hp; rw [hq2, h]; ring
+  · omega
+  · grind
   · exfalso
-    obtain ⟨r, hr, hloc⟩ := edge_local hW hL hp ht
+    obtain ⟨r, hr⟩ := auto edge_local
     set ε := min r s / 2 with hε
-    have hε0 : 0 < ε := by rw [hε]; have := lt_min hr hs; linarith
-    have hεr : ε < r := by rw [hε]; have := min_le_left r s; linarith
-    have hεs : ε < s := by rw [hε]; have := min_le_right r s; linarith
-    have hx : ((z.1 + (s - ε), z.2) : Point) ∈ ball (sidePt W p t) r := by
-      rw [show sidePt W p t = q from hqe.symm, mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-      simp only [hqdef, sub_self, abs_zero]
-      rw [show z.1 + (s - ε) - (z.1 + s) = -ε by ring, abs_neg, abs_of_pos hε0]
-      exact max_lt hεr hr
-    have hq0 : det u v q = 0 := by rw [hqe]; exact Geometry.det_lerp_self _ _ _
+    have_hε0_2
+    have hx : ((z.1 + (s - ε), z.2) : Point) ∈ ball (W.sidePt p t) r := by
+      rw [show W.sidePt p t = q from hqe.symm, mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq]
+      grind
+    have hq0 : det u v q = 0 := by grind
     have hdet : det u v ((z.1 + (s - ε), z.2) : Point) < 0 := by
-      have e : det u v ((z.1 + (s - ε), z.2) : Point) = det u v q + ε * (v.2 - u.2) := by
-        simp only [hqdef, det]; ring
-      rw [e, hq0]; nlinarith
-    exact (hloc _ hx).2.1 hdet (hseg (s - ε) ⟨by linarith, by linarith⟩).1
+      have_e_4
+      nlinarith
+    grind
 
 /-! ## The interior walk -/
 
@@ -637,48 +536,36 @@ theorem rev_n (Q : Polygon) : (⟨Q.vertices.reverse⟩ : Polygon).n = Q.n := by
 
 theorem rev_vtx (Q : Polygon) : ∀ k < Q.n, (⟨Q.vertices.reverse⟩ : Polygon).vtx k =
     Q.vtx (Q.n - 1 - k) := by
-  intro k hk
-  have hk' : k < Q.vertices.reverse.length := by rw [List.length_reverse]; exact hk
-  have hk2 : Q.n - 1 - k < Q.vertices.length := by
-    have : Q.n = Q.vertices.length := rfl
-    omega
-  simp only [Polygon.vtx, List.getD_eq_getElem?_getD]
-  rw [List.getElem?_eq_getElem hk', List.getElem_reverse, List.getElem?_eq_getElem hk2]
-  rfl
+  grind [Polygon.n, Polygon.vtx]
 
 /-- **The interior walk** of a simple polygon is a simple polygon with the same boundary and
 filled region, with the interior on its left. -/
 theorem interiorWalk_spec {Q : Polygon} (hQ : Q.Simple) :
-    (interiorWalk Q).Simple ∧ (interiorWalk Q).boundary = Q.boundary ∧
-      (interiorWalk Q).filled = Q.filled ∧ orient (interiorWalk Q) = 1 := by
+    Q.interiorWalk.Simple ∧ Q.interiorWalk.boundary = Q.boundary ∧
+      Q.interiorWalk.filled = Q.filled ∧ orient Q.interiorWalk = 1 := by
   classical
-  unfold interiorWalk
+  unfold Polygon.interiorWalk
   split_ifs with h
-  · refine ⟨hQ, rfl, rfl, ?_⟩
-    unfold orient; simp [h]
+  · grind [orient]
   · set R : Polygon := ⟨Q.vertices.reverse⟩ with hR
     have hn := rev_n Q
     have hv := rev_vtx Q
-    have hRs : R.Simple := Mountain.rev_simple hn hv hQ
-    have hRf : R.filled = Q.filled := Mountain.rev_filled hn hv
-    refine ⟨hRs, Mountain.rev_boundary hn hv, hRf, ?_⟩
+    have hRs : R.Simple := auto Mountain.rev_simple
+    refine ⟨hRs, Mountain.rev_boundary hn hv, Mountain.rev_filled hn hv, ?_⟩
     have hn3 := simple_three_le hQ
-    have hQo : orient Q = -1 := by unfold orient; simp [h]
-    obtain ⟨e1, e2⟩ := Mountain.rev_endpoints hn hv (k := 0) (by omega)
-    apply Mountain.orient_eq_of_eventually hRs (i := 0) (by rw [hn]; omega)
+    obtain ⟨e1, e2⟩ := auto Mountain.rev_endpoints hn hv (k := 0)
+    apply Mountain.orient_eq_of_eventually hRs (i := 0) (by grind)
       (t := 1 / 2) ⟨by norm_num, by norm_num⟩ (Or.inl rfl)
     set e := Mountain.revEdge Q.n 0 with he
-    have hel : e < Q.n := Mountain.revEdge_lt (by omega)
-    filter_upwards [eventually_offset_orient hQ hel (t := 1 / 2) ⟨by norm_num, by norm_num⟩]
+    filter_upwards [eventually_offset_orient hQ (show e < Q.n by grind) (t := 1 / 2) ⟨by norm_num, by norm_num⟩]
       with δ hδ
-    rw [hRf, e1, e2, one_mul, offset_reverse, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num]
-    rw [hQo, neg_one_mul] at hδ
-    exact hδ.1.1
+    rw [Mountain.rev_filled hn hv, e1, e2, one_mul, offset_reverse, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num]
+    grind [orient]
 
 /-- **Walk axioms from a simple polygon** with the interior on its left. -/
 theorem walkAx_of_simple (hW : W.Simple) (hL : orient W = 1) (M : Model)
     (hMW : M.W = W) (hD : M.D = W.filled \ W.boundary)
-    (hAdm : M.Adm = {c | ∃ y a b : ℝ, IsHChordIn M.D y a b ∧ c = hseg y a b}) : WalkAx M := by
+    (hAdm : M.Adm = {c | ∃ y a b, IsHChordIn M.D y a b ∧ c = hseg y a b}) : WalkAx M := by
   obtain ⟨D, W', counted, Adm, Full⟩ := M
   simp only at hMW hD hAdm
   subst hMW hD hAdm
@@ -688,40 +575,32 @@ theorem walkAx_of_simple (hW : W.Simple) (hL : orient W = 1) (M : Model)
     nonempty := filled_sdiff_boundary_nonempty hW
     nd := fun p hp => simple_vtx_succ_ne hW hp
     trace := fun p hp t ht ht1 hD =>
-      hD.2 (Existence.edge_subset_boundary _ hp (lerp_mem_segment _ _ ht ht1))
-    clean := fun p hp t ht ht1 => clean hW hL hp ht ht1
-    sys := fun F hF hfin => chordSystem hW hfin fun c hc => hF hc
+      hD.2 (Existence.edge_subset_boundary _ hp (auto lerp_mem_segment))
+    clean := fun p hp t ht ht1 => auto clean
+    sys := fun F hF hfin => auto chordSystem
     ends := by
       intro c hc
       obtain ⟨y, a, b, h, rfl⟩ := hc
       obtain ⟨ha, hb⟩ := hchord_end_mem_boundary h
       have hopen := hchord_open h
-      have hab : ((a, y) : Point) ≠ (b, y) := fun e => h.lt.ne (congrArg Prod.fst e)
+      have_hab
       have hseg := FactsChain.hseg_eq_segment (y := y) h.lt.le
       refine ⟨(a, y), (b, y), hab, hseg, rfl, hopen, ?_, ?_⟩
-      · rw [hseg]; exact walkEnd hW hL hab ha hopen
+      · grind [walkEnd]
       · rw [hseg, Geometry.segment_comm]
         exact walkEnd hW hL hab.symm hb (WalkAx.open_rev hopen)
-    reach := fun z hz hzv => reach hW hL hz hzv }
+    reach := fun z hz hzv => auto reach }
 
 end FactsInterior
 
 /-- **The interior model of a simple polygon satisfies the walk axioms.** -/
-theorem walkAx_interiorModel {Q : Polygon} (hQ : Q.Simple) : WalkAx (interiorModel Q) := by
-  obtain ⟨hs, hb, hf, ho⟩ := FactsInterior.interiorWalk_spec hQ
-  exact FactsInterior.walkAx_of_simple hs ho (interiorModel Q) rfl (by
-    show Q.filled \ Q.boundary = _; rw [hb, hf]) rfl
+theorem walkAx_interiorModel {Q : Polygon} (hQ : Q.Simple) : WalkAx Q.interiorModel := by
+  grind [FactsInterior.interiorWalk_spec, FactsInterior.walkAx_of_simple, Polygon.interiorModel]
 
 /-- **The chain model of a chain of a simple polygon satisfies the walk axioms.** -/
-theorem walkAx_chainModel {C : Chain} (hP : C.P.Simple) : WalkAx (chainModel C) :=
+theorem walkAx_chainModel {C : Chain} (hP : C.P.Simple) : WalkAx C.model :=
   FactsChain.walkAx C hP
 
 /-- **Every good model satisfies the walk axioms.** -/
-theorem walkAx_of_goodModel {M : Model} (h : GoodModel M) : WalkAx M := by
-  rcases h with ⟨C, hC, rfl⟩ | ⟨Q, hQ, rfl⟩
-  · exact walkAx_chainModel hC
-  · exact walkAx_interiorModel hQ
-
-end
-
-end Chazelle.Core
+theorem walkAx_of_goodModel {M : Model} (h : M.GoodModel) : WalkAx M := by
+  grind [Core.Model.GoodModel, walkAx_interiorModel, walkAx_chainModel]

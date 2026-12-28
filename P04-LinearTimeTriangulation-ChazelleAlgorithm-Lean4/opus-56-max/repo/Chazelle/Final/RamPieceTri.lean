@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Final.PieceTri
 public import Chazelle.Mountain.RamSubTheorem
 
@@ -59,27 +60,33 @@ walk `≤ 16 m + 7`, min `≤ 16 m + 5`, dir `≤ 18`, copy `≤ 7 m + 5`, setup
 
 namespace Chazelle.Final
 
-open Machine Machine.Stmt Programs
-open Chazelle.Mountain
-open Chazelle.EarClip (subPoly relabelList n_subPoly)
+open Machine Machine.Stmt Programs Chazelle.Mountain
+open Chazelle.EarClip (relabelList n_subPoly)
 open Chazelle.Existence (WeakTriangulates)
 
 @[expose] public section
 
 /-! ### The input -/
 
+variable {NB s m a1 a2 b1 b2 K a : ℕ} {c₀ c₁ c₂ c : Config}
+
 /-- The `i`-th node of the cyclic linked list with successor array at `NB` in memory `mem`,
 starting from `s`. -/
 def nodeSeq (mem : ℕ → ℕ) (NB s i : ℕ) : ℕ := (fun x => mem (NB + x))^[i] s
 
-theorem nodeSeq_zero (mem : ℕ → ℕ) (NB s : ℕ) : nodeSeq mem NB s 0 = s := rfl
+section
+variable (mem : ℕ → ℕ)
 
-theorem nodeSeq_succ (mem : ℕ → ℕ) (NB s i : ℕ) :
+theorem nodeSeq_zero (NB s : ℕ) : nodeSeq mem NB s 0 = s := rfl
+
+theorem nodeSeq_succ (NB s i : ℕ) :
     nodeSeq mem NB s (i + 1) = mem (NB + nodeSeq mem NB s i) :=
   Function.iterate_succ_apply' _ _ _
 
+end
+
 /-- A cyclic list of period `m` can be read modulo `m`. -/
-theorem nodeSeq_mod {mem : ℕ → ℕ} {NB s m : ℕ} (h : nodeSeq mem NB s m = s) (i : ℕ) :
+theorem nodeSeq_mod {mem : ℕ → ℕ} (h : nodeSeq mem NB s m = s) (i : ℕ) :
     nodeSeq mem NB s i = nodeSeq mem NB s (i % m) := by
   unfold nodeSeq at *
   conv_lhs => rw [← Nat.mod_add_div i m]
@@ -110,20 +117,14 @@ structure PieceInput (W : ℕ) (l : List ℕ) (c : Config) : Prop where
 registers outside `80 … 83`, natural memory outside the work band (of `c₀`), the real memory
 and the output are unchanged. -/
 def PFrame (c₀ c : Config) : Prop :=
-  (∀ r, (r < 85 ∨ 94 < r) → c.nreg r = c₀.nreg r) ∧
+  (agreesOn r c c₀, (r < 85 ∨ 94 < r)) ∧
   (∀ r, (r < 80 ∨ 83 < r) → c.rreg r = c₀.rreg r) ∧
   (∀ a, (a < c₀.nreg 84 ∨ c₀.nreg 84 + 4 * c₀.nreg 83 ≤ a) → c.nmem a = c₀.nmem a) ∧
   c.rmem = c₀.rmem ∧ c.output = c₀.output
 
-theorem pFrame_trans {c₀ c₁ c₂ : Config} (h₁ : PFrame c₀ c₁) (h₂ : PFrame c₁ c₂) :
+theorem pFrame_trans (h₁ : PFrame c₀ c₁) (h₂ : PFrame c₁ c₂) :
     PFrame c₀ c₂ := by
-  obtain ⟨n₁, r₁, m₁, q₁, o₁⟩ := h₁
-  obtain ⟨n₂, r₂, m₂, q₂, o₂⟩ := h₂
-  have e83 : c₁.nreg 83 = c₀.nreg 83 := n₁ 83 (by omega)
-  have e84 : c₁.nreg 84 = c₀.nreg 84 := n₁ 84 (by omega)
-  refine ⟨fun r hr => by rw [n₂ r hr, n₁ r hr], fun r hr => by rw [r₂ r hr, r₁ r hr],
-    fun a ha => ?_, by rw [q₂, q₁], by rw [o₂, o₁]⟩
-  rw [m₂ a (by rw [e83, e84]; exact ha), m₁ a ha]
+  grind [PFrame]
 
 /-! ### The lexicographic test -/
 
@@ -137,30 +138,26 @@ variable {P : Polygon} {W : ℕ}
 
 /-- **Spec lemma for `ylexTest`**: if both branches satisfy `post` within cost `K`, the test
 does within `K + 6`. -/
-theorem ylexTest_exec {a1 a2 b1 b2 : ℕ} {t e : Stmt} {K : ℕ} {post : Config → Prop}
+theorem ylexTest_exec {t e : Stmt} {post : Config → Prop}
     (c : Config)
     (ht : ylexLT (c.rreg a1, c.rreg a2) (c.rreg b1, c.rreg b2) →
-      ∃ c' k, Exec P W t c c' k ∧ k ≤ K ∧ post c')
+      runs P W t c K c', post c')
     (he : ¬ ylexLT (c.rreg a1, c.rreg a2) (c.rreg b1, c.rreg b2) →
-      ∃ c' k, Exec P W e c c' k ∧ k ≤ K ∧ post c') :
-    ∃ c' k, Exec P W (ylexTest a1 a2 b1 b2 t e) c c' k ∧ k ≤ K + 6 ∧ post c' := by
+      runs P W e c K c', post c') :
+    runs P W (ylexTest a1 a2 b1 b2 t e) c (K + 6) c', post c' := by
   unfold ylexTest
   by_cases h1 : c.rreg a2 < c.rreg b2
   · obtain ⟨c', k, ex, hk, hp⟩ := ht (Or.inl h1)
     exact ⟨c', k + 1, .ifLtR_true h1 ex, by omega, hp⟩
   · by_cases h2 : c.rreg b2 < c.rreg a2
-    · obtain ⟨c', k, ex, hk, hp⟩ := he (fun h => by
-        rcases h with h | ⟨h, -⟩ <;> dsimp only at h <;> linarith)
+    · obtain ⟨c', k, ex, hk, hp⟩ := he fun h => by
+        grind [ylexLT]
       exact ⟨c', k + 1 + 2, .ifLtR_false h1 (.ifLtR_true h2 ex), by omega, hp⟩
-    · have heq : c.rreg a2 = c.rreg b2 := le_antisymm (not_lt.1 h2) (not_lt.1 h1)
-      by_cases h3 : c.rreg a1 < c.rreg b1
-      · obtain ⟨c', k, ex, hk, hp⟩ := ht (Or.inr ⟨heq, h3⟩)
+    · by_cases h3 : c.rreg a1 < c.rreg b1
+      · obtain ⟨c', k, ex, hk, hp⟩ := ht (auto Or.inr)
         exact ⟨c', k + 1 + 2 + 2, .ifLtR_false h1 (.ifLtR_false h2 (.ifLtR_true h3 ex)),
           by omega, hp⟩
-      · obtain ⟨c', k, ex, hk, hp⟩ := he (fun h => by
-          rcases h with h | ⟨-, h⟩ <;> dsimp only at h
-          · exact h1 h
-          · exact h3 h)
+      · obtain ⟨c', k, ex, hk, hp⟩ := he (by grind [ylexLT])
         exact ⟨c', k + 2 + 2 + 2, .ifLtR_false h1 (.ifLtR_false h2 (.ifLtR_false h3 ex)),
           by omega, hp⟩
 
@@ -191,7 +188,7 @@ def minRead : Stmt := block [.loadN 89 86, .loadN 91 90, .readX 80 89, .readY 81
 def minUpdate : Stmt := ylexTest 80 81 82 83 (.instr (.copyN 90 86)) .skip
 
 /-- One step of the minimum scan. -/
-def minBody : Stmt := .seq minRead (.seq minUpdate (.instr (.addN 86 86 88)))
+def minBody : Stmt := minRead ;; minUpdate ;; .instr (.addN 86 86 88)
 
 /-- The minimum scan: `while q < WB + m do minBody`. -/
 def minLoop : Stmt := .whileLtN 86 87 minBody
@@ -225,8 +222,8 @@ def fragInit : Stmt := block [.addN 60 84 83, .addN 60 60 83, .addN 61 60 83, .c
 
 /-- **The piece triangulator.** -/
 def pieceTriStmt : Stmt :=
-  .seq (.seq ptInit walkLoop) (.seq (.seq minInit minLoop) (.seq (.seq dirRead dirSel)
-    (.seq (.seq copyInit copyLoop) (.seq fragInit mountainSubStmt))))
+  (ptInit ;; walkLoop) ;; (minInit ;; minLoop) ;; (dirRead ;; dirSel) ;;
+    (copyInit ;; copyLoop) ;; fragInit ;; mountainSubStmt
 
 /-! ### Phase 1: the walk -/
 
@@ -245,50 +242,40 @@ variable {P : Polygon} {W : ℕ} {l : List ℕ}
 
 set_option maxHeartbeats 800000 in
 /-- **One step of the walk** preserves `WalkInv`, costs `6` and advances `p`. -/
-theorem walkBody_inv {c₀ : Config} (hin : PieceInput W l c₀) (c : Config)
+theorem walkBody_inv (hin : PieceInput W l c₀) (c : Config)
     (hI : WalkInv W l c₀ c) (ht : c.nreg 86 < c.nreg 87) :
     ∃ c' k, Exec P W walkBody c c' k ∧ WalkInv W l c₀ c' ∧ k ≤ 6 ∧
       c₀.nreg 84 + 2 * l.length - c'.nreg 86 < c₀.nreg 84 + 2 * l.length - c.nreg 86 := by
   obtain ⟨hw, hF, h88, h87, hlo, hhi, h85, htab⟩ := hI
   have hF' := hF
-  obtain ⟨hFn, hFr, hFm, hFrm, hFo⟩ := hF
-  have e80 : c.nreg 80 = c₀.nreg 80 := hFn 80 (by omega)
-  have e81 : c.nreg 81 = c₀.nreg 81 := hFn 81 (by omega)
-  have e83 : c₀.nreg 83 = l.length := hin.len
+  obtain ⟨hFn⟩ := hF
+  have e80 : c.nreg 80 = c₀.nreg 80 := by grind
+  have e81 : c.nreg 81 = c₀.nreg 81 := by grind
+  have e83 := hin.len
   rw [h87] at ht
-  have hm0 : 0 < l.length := by omega
-  have him : (c.nreg 86 - c₀.nreg 84) % l.length < l.length := Nat.mod_lt _ hm0
+  have him : (c.nreg 86 - c₀.nreg 84) % l.length < l.length := auto Nat.mod_lt
   have hnode : c.nreg 85 =
       nodeSeq c₀.nmem (c₀.nreg 80) (c₀.nreg 82) ((c.nreg 86 - c₀.nreg 84) % l.length) := by
-    rw [h85, nodeSeq_mod hin.cyc]
+    grind [PieceInput.cyc, nodeSeq_mod]
   have hvW := hin.vtxW _ him
   have hnW := hin.nxtW _ him
   have hvO := hin.vtxOut _ him
   have hnO := hin.nxtOut _ him
   have hW := hin.work
   rw [← hnode] at hvW hnW hvO hnO
-  have hvmem : c.nmem (c.nreg 81 + c.nreg 85) = l.getD ((c.nreg 86 - c₀.nreg 84) % l.length) 0 := by
-    rw [e81, hFm _ (by rw [e83]; exact hvO), hnode]
-    exact hin.vtx _ him
-  have hne : c.nreg 80 + c.nreg 85 ≠ c.nreg 86 := by rw [e80]; omega
-  have hnmem : c.nmem (c.nreg 80 + c.nreg 85) = c₀.nmem (c₀.nreg 80 + c.nreg 85) := by
-    rw [e80, hFm _ (by rw [e83]; exact hnO)]
-  unfold walkBody
   exec_block
-  · rw [e81]; exact hvW
-  · config_simp; rw [e80]; exact hnW
-  · config_simp; rw [h88]; omega
-  · refine ⟨⟨‹_›, pFrame_trans hF' ⟨fun r hr => ?_, fun r _ => rfl, fun a ha => ?_, rfl, rfl⟩,
-      by config_simp; exact h88, by config_simp; exact h87, by config_simp; omega,
-      by config_simp; omega, ?_, ?_⟩, by omega, by config_simp; omega⟩
-    · have h1 : r ≠ 85 := by omega
-      have h2 : r ≠ 86 := by omega
-      have h3 : r ≠ 89 := by omega
-      simp [h1, h2, h3]
+  · omega
+  · grind
+  · grind
+  · refine ⟨⟨‹_›, pFrame_trans hF' ⟨fun r hr => ?_, by grind, fun a ha => ?_, rfl, rfl⟩,
+      by grind, by grind, by grind,
+      by grind, ?_, ?_⟩, by grind⟩
+    · simp [show r ≠ 85 by omega, show r ≠ 86 by omega, show r ≠ 89 by omega]
     · config_simp
-      rw [Machine.upd_other _ _ _ (by rw [hFn 84 (by omega), hFn 83 (by omega)] at ha; omega)]
+      rw [auto Machine.upd_other]
     · config_simp
-      rw [Machine.upd_other _ _ _ hne, hnmem, h88,
+      rwd [Machine.upd_other, show c.nmem (c.nreg 80 + c.nreg 85) = c₀.nmem (c₀.nreg 80 + c.nreg 85) by
+          grind, h88,
         show c.nreg 86 + 1 - c₀.nreg 84 = c.nreg 86 - c₀.nreg 84 + 1 by omega, nodeSeq_succ,
         h85]
     · intro k hk
@@ -296,15 +283,16 @@ theorem walkBody_inv {c₀ : Config} (hin : PieceInput W l c₀) (c : Config)
       rw [h88] at hk
       config_simp
       by_cases hk' : k = c.nreg 86 - c₀.nreg 84
-      · rw [show c₀.nreg 84 + k = c.nreg 86 by omega, Machine.upd_same, hvmem, hk']
-      · rw [Machine.upd_other _ _ _ (by omega)]
-        exact htab k (by omega)
+      · rw [show c₀.nreg 84 + k = c.nreg 86 by omega, Machine.upd_same, show c.nmem (c.nreg 81 + c.nreg 85) = l.getD ((c.nreg 86 - c₀.nreg 84) % l.length) 0 by
+            grind [PieceInput.vtx], hk']
+      · rwd [Machine.upd_other]
+        exact auto htab k
 
 /-- **Spec lemma for the walk phase** `ptInit; walkLoop`: cost `≤ 16 m + 7`; afterwards the
 cells `WB + i`, `i < 2m`, hold `l[i % m]`, `nreg 88 = 1`, within the frame `PFrame`. -/
 theorem walkPhase_exec (c : Config) (hc : WordsBounded W c) (hin : PieceInput W l c)
     (hm1 : 1 ≤ l.length) :
-    ∃ c' k, Exec P W (.seq ptInit walkLoop) c c' k ∧ k ≤ 16 * l.length + 7 ∧ PFrame c c' ∧
+    runs P W (ptInit ;; walkLoop) c (16 * l.length + 7) c', PFrame c c' ∧
       c'.nreg 88 = 1 ∧
       ∀ i, i < 2 * l.length → c'.nmem (c.nreg 84 + i) = l.getD (i % l.length) 0 := by
   have hW := hin.work
@@ -313,25 +301,18 @@ theorem walkPhase_exec (c : Config) (hc : WordsBounded W c) (hin : PieceInput W 
   refine spec_seq ?_
   exec_block
   · omega
-  · config_simp; omega
-  · config_simp; omega
+  · grind
+  · grind
   refine spec_imp (Exec.whileLtN_bounded (WalkInv W l c)
     (fun d => c.nreg 84 + 2 * l.length - d.nreg 86) 6 (fun _ h => h.1)
-    (fun d hd ht => walkBody_inv (P := P) hin d hd ht) ?_) ?_
-  · refine ⟨‹_›, ⟨fun r hr => ?_, fun r _ => rfl, fun a _ => rfl, rfl, rfl⟩,
-      by config_simp, by config_simp; omega, by config_simp; exact le_rfl, by config_simp; omega,
+    (fun d hd ht => walkBody_inv hin d hd ht) ?_) ?_
+  · refine ⟨‹_›, ⟨fun r hr => ?_, by grind, by grind, rfl, rfl⟩,
+      by config_simp, by grind, by grind, by grind,
       ?_, ?_⟩
-    · have h1 : r ≠ 85 := by omega
-      have h2 : r ≠ 86 := by omega
-      have h3 : r ≠ 87 := by omega
-      have h4 : r ≠ 88 := by omega
-      simp [h1, h2, h3, h4]
+    · simp [show r ≠ 85 by omega, show r ≠ 86 by omega, show r ≠ 87 by omega, show r ≠ 88 by omega]
     · config_simp; rw [Nat.sub_self]; rfl
-    · intro k hk; config_simp at hk; omega
-  · rintro c' k ⟨⟨hw, hF, h88, h87, hlo, hhi, h85, htab⟩, hexit, hk⟩
-    config_simp at hk
-    rw [h87] at hexit
-    refine ⟨by omega, hF, h88, fun i hi => htab i (by omega)⟩
+    · intro k hk; grind
+  grind [WalkInv]
 
 end walk
 
@@ -343,29 +324,27 @@ variable {P : Polygon} {W : ℕ} {l : List ℕ}
 /-- **Spec lemma for the update of the minimum**: cost `≤ 7`; `mp := q` exactly when
 `(rreg 80, rreg 81) <_ylex (rreg 82, rreg 83)`; nothing else changes. -/
 theorem minUpdate_exec (c : Config) (hc : WordsBounded W c) :
-    ∃ c' k, Exec P W minUpdate c c' k ∧ k ≤ 7 ∧
+    runs P W minUpdate c 7 c',
       (ylexLT (c.rreg 80, c.rreg 81) (c.rreg 82, c.rreg 83) → c'.nreg 90 = c.nreg 86) ∧
       (¬ ylexLT (c.rreg 80, c.rreg 81) (c.rreg 82, c.rreg 83) → c'.nreg 90 = c.nreg 90) ∧
-      (∀ r, r ≠ 90 → c'.nreg r = c.nreg r) ∧ c'.rreg = c.rreg ∧ c'.nmem = c.nmem ∧
+      keeps c' c [90] ∧ c'.rreg = c.rreg ∧ c'.nmem = c.nmem ∧
       c'.rmem = c.rmem ∧ c'.output = c.output := by
-  unfold minUpdate
-  refine ylexTest_exec (K := 1) c (fun h => ?_) (fun h => ?_)
-  · refine ⟨_, 1, Exec.copyN hc 90 86, le_rfl, fun _ => by config_simp,
-      fun h' => absurd h h', fun r hr => by simp [hr], rfl, rfl, rfl, rfl⟩
-  · exact ⟨c, 0, .skip hc, by omega, fun h' => absurd h' h, fun _ => rfl, fun _ _ => rfl, rfl,
+  refine ylexTest_exec c (fun h => ?_) fun h => ?_
+  · refine ⟨_, 1, Exec.copyN hc 90 86, le_rfl, by grind,
+      by grind, by grind, rfl, rfl, rfl, rfl⟩
+  · exact ⟨c, 0, .skip hc, by omega, by grind, fun _ => rfl, by omega, rfl,
       rfl, rfl, rfl⟩
 
 /-- **Spec lemma for one step of the minimum scan**: cost `≤ 14`; `mp := q` exactly when
 `vtx (nmem q) <_ylex vtx (nmem mp)`; `q := q + nreg 88`; natural registers other than
 `86, 89, 90, 91`, real registers outside `80 … 83`, memories and output unchanged. -/
 theorem minBody_exec (c : Config) (hc : WordsBounded W c) (hW : c.nreg 86 + c.nreg 88 ≤ W) :
-    ∃ c' k, Exec P W minBody c c' k ∧ k ≤ 14 ∧
-      (ylexLT (P.vtx (c.nmem (c.nreg 86))) (P.vtx (c.nmem (c.nreg 90))) →
+    runs P W minBody c 14 c', (ylexLT (P.vtx (c.nmem (c.nreg 86))) (P.vtx (c.nmem (c.nreg 90))) →
         c'.nreg 90 = c.nreg 86) ∧
       (¬ ylexLT (P.vtx (c.nmem (c.nreg 86))) (P.vtx (c.nmem (c.nreg 90))) →
         c'.nreg 90 = c.nreg 90) ∧
       c'.nreg 86 = c.nreg 86 + c.nreg 88 ∧
-      (∀ r, r ≠ 86 → r ≠ 89 → r ≠ 90 → r ≠ 91 → c'.nreg r = c.nreg r) ∧
+      keeps c' c [86, 89, 90, 91] ∧
       (∀ r, (r < 80 ∨ 83 < r) → c'.rreg r = c.rreg r) ∧
       c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold minBody minRead
@@ -373,26 +352,17 @@ theorem minBody_exec (c : Config) (hc : WordsBounded W c) (hW : c.nreg 86 + c.nr
   exec_block
   refine spec_seq (spec_use (minUpdate_exec _ ‹_›) ?_)
   intro c₁ k₁ hk₁ hw₁ ⟨hlt, hnlt, hfr, hrr, hnm, hrm, hout⟩
-  config_simp at hlt
-  config_simp at hnlt
-  config_simp at hfr
-  config_simp at hrr
-  config_simp at hnm
-  config_simp at hrm
-  config_simp at hout
-  simp only [Prod.mk.eta] at hlt hnlt
-  have hn86 : c₁.nreg 86 = c.nreg 86 := by rw [hfr 86 (by omega)]; config_simp
-  have hn88 : c₁.nreg 88 = c.nreg 88 := by rw [hfr 88 (by omega)]; config_simp
-  refine spec_instr (Exec.addN hw₁ 86 86 88 (by rw [hn86, hn88]; exact hW)) fun _ => ?_
+  have hn86 : c₁.nreg 86 = c.nreg 86 := by grind
+  have hn88 : c₁.nreg 88 = c.nreg 88 := by grind
+  refine spec_instr (auto Exec.addN hw₁ 86 86 88) fun _ => ?_
   refine ⟨by omega, fun h => ?_, fun h => ?_, ?_, fun r h86 h89 h90 h91 => ?_, fun r hr => ?_,
     hnm, hrm, hout⟩
-  · config_simp; exact hlt h
-  · config_simp; exact hnlt h
-  · config_simp; rw [hn86, hn88]
-  · config_simp; rw [Machine.upd_other _ _ _ h86, hfr r h90]; simp [h89, h91]
-  · config_simp; rw [hrr]
-    simp [show r ≠ 80 by omega, show r ≠ 81 by omega, show r ≠ 82 by omega,
-      show r ≠ 83 by omega]
+  · grind
+  · grind
+  · grind
+  · config_simp; rw [auto Machine.upd_other, hfr r h90]; simp [h89, h91]
+  · rw [hrr]
+    grind
 
 /-- The invariant of the minimum scan, relative to the configuration `c₀` at the start of the
 phase: `q = nreg 86`, `mp = nreg 90 < q`, and position `mp - WB` is `ylexLT`-minimal among the
@@ -405,58 +375,31 @@ def MinInv (P : Polygon) (W : ℕ) (l : List ℕ) (c₀ c : Config) : Prop :=
       ¬ ylexLT (ptAt P l j) (ptAt P l (c.nreg 90 - c₀.nreg 84))
 
 /-- Reading the doubled table `D[i] = l[i % m]` at an address of the first copy. -/
-theorem tab_read {c₀ c : Config} (htab : ∀ i, i < 2 * l.length →
+theorem tab_read (htab : ∀ i, i < 2 * l.length →
       c₀.nmem (c₀.nreg 84 + i) = l.getD (i % l.length) 0)
-    (hnm : c.nmem = c₀.nmem) {a : ℕ} (hlo : c₀.nreg 84 ≤ a) (hhi : a < c₀.nreg 84 + l.length) :
+    (hnm : c.nmem = c₀.nmem) (hlo : c₀.nreg 84 ≤ a) (hhi : a < c₀.nreg 84 + l.length) :
     P.vtx (c.nmem a) = ptAt P l (a - c₀.nreg 84) := by
-  rw [hnm, show a = c₀.nreg 84 + (a - c₀.nreg 84) by omega, htab _ (by omega),
-    Nat.mod_eq_of_lt (by omega), Nat.add_sub_cancel_left]
+  rwd [hnm, show a = c₀.nreg 84 + (a - c₀.nreg 84) by omega, htab,
+    Nat.mod_eq_of_lt, Nat.add_sub_cancel_left]
   rfl
 
-set_option maxHeartbeats 400000 in
 /-- **One step of the minimum scan** preserves `MinInv`, costs `≤ 14` and advances `q`. -/
-theorem minBody_inv {c₀ : Config} (hW : c₀.nreg 84 + 4 * l.length ≤ W)
+theorem minBody_inv (hW : c₀.nreg 84 + 4 * l.length ≤ W)
     (htab : ∀ i, i < 2 * l.length → c₀.nmem (c₀.nreg 84 + i) = l.getD (i % l.length) 0)
     (c : Config) (hI : MinInv P W l c₀ c) (ht : c.nreg 86 < c.nreg 87) :
     ∃ c' k, Exec P W minBody c c' k ∧ MinInv P W l c₀ c' ∧ k ≤ 14 ∧
       c₀.nreg 84 + l.length - c'.nreg 86 < c₀.nreg 84 + l.length - c.nreg 86 := by
-  obtain ⟨hw, hF, hnm, h88, h87, hlo, hhi, hmlo, hmhi, hmin⟩ := hI
+  obtain ⟨hw, hF, hnm, h88, h87, hlo⟩ := hI
   rw [h87] at ht
   obtain ⟨c', k, ex, hk, hlt, hnlt, h86', hfn, hfr, hnm', hrm', hout'⟩ :=
-    minBody_exec (P := P) c hw (by rw [h88]; omega)
-  have eq : P.vtx (c.nmem (c.nreg 86)) = ptAt P l (c.nreg 86 - c₀.nreg 84) :=
-    tab_read htab hnm (by omega) (by omega)
+    auto minBody_exec (P := P) c
   have em : P.vtx (c.nmem (c.nreg 90)) = ptAt P l (c.nreg 90 - c₀.nreg 84) :=
-    tab_read htab hnm (by omega) (by omega)
-  rw [eq, em] at hlt hnlt
-  have hF' : PFrame c c' := ⟨fun r hr => hfn r (by omega) (by omega) (by omega) (by omega),
-    fun r hr => hfr r hr, fun a _ => by rw [hnm'], hrm', hout'⟩
-  refine ⟨c', k, ex, ⟨ex.wb_right, pFrame_trans hF hF', by rw [hnm', hnm], ?_, ?_, ?_, ?_, ?_,
+    auto tab_read
+  rw [auto tab_read, em] at hlt hnlt
+  refine ⟨c', k, ex, ⟨ex.wb_right, pFrame_trans hF ⟨by grind,
+      by omega, by grind, hrm', hout'⟩, by grind, by grind, by grind, ?_, ?_, ?_,
     ?_, ?_⟩, hk, ?_⟩
-  · rw [hfn 88 (by omega) (by omega) (by omega) (by omega), h88]
-  · rw [hfn 87 (by omega) (by omega) (by omega) (by omega), h87]
-  · rw [h86']; omega
-  · rw [h86', h88]; omega
-  · by_cases hl : ylexLT (ptAt P l (c.nreg 86 - c₀.nreg 84)) (ptAt P l (c.nreg 90 - c₀.nreg 84))
-    · rw [hlt hl]; omega
-    · rw [hnlt hl]; omega
-  · by_cases hl : ylexLT (ptAt P l (c.nreg 86 - c₀.nreg 84)) (ptAt P l (c.nreg 90 - c₀.nreg 84))
-    · rw [hlt hl, h86', h88]; omega
-    · rw [hnlt hl, h86', h88]; omega
-  · intro j hj
-    rw [h86', h88] at hj
-    by_cases hl : ylexLT (ptAt P l (c.nreg 86 - c₀.nreg 84)) (ptAt P l (c.nreg 90 - c₀.nreg 84))
-    · rw [hlt hl]
-      rcases Nat.lt_or_ge j (c.nreg 86 - c₀.nreg 84) with hj' | hj'
-      · exact fun h' => hmin j hj' (ylexLT_trans h' hl)
-      · rw [show j = c.nreg 86 - c₀.nreg 84 by omega]
-        exact ylexLT_irrefl _
-    · rw [hnlt hl]
-      rcases Nat.lt_or_ge j (c.nreg 86 - c₀.nreg 84) with hj' | hj'
-      · exact hmin j hj'
-      · rw [show j = c.nreg 86 - c₀.nreg 84 by omega]
-        exact hl
-  · rw [h86', h88]; omega
+  all_goals grind [ylexLT]
 
 /-- **Spec lemma for the minimum phase** `minInit; minLoop`: cost `≤ 16 m + 5`; afterwards
 `mp = nreg 90 ≥ WB` and `mp - WB` is a minimum position of `l` (`IsMinPos`); the memory is
@@ -464,35 +407,22 @@ unchanged, `nreg 88 = 1`, within `PFrame`. -/
 theorem minPhase_exec (c : Config) (hc : WordsBounded W c) (hm1 : 1 ≤ l.length)
     (h83 : c.nreg 83 = l.length) (hW : c.nreg 84 + 4 * l.length ≤ W) (h88 : c.nreg 88 = 1)
     (htab : ∀ i, i < 2 * l.length → c.nmem (c.nreg 84 + i) = l.getD (i % l.length) 0) :
-    ∃ c' k, Exec P W (.seq minInit minLoop) c c' k ∧ k ≤ 16 * l.length + 5 ∧ PFrame c c' ∧
+    runs P W (minInit ;; minLoop) c (16 * l.length + 5) c', PFrame c c' ∧
       c'.nmem = c.nmem ∧ c'.nreg 88 = 1 ∧ c.nreg 84 ≤ c'.nreg 90 ∧
       IsMinPos P l (c'.nreg 90 - c.nreg 84) := by
   unfold minInit
   refine spec_seq ?_
   exec_block
-  · config_simp; rw [h88]; omega
-  · config_simp; omega
+  · grind
+  · grind
   refine spec_imp (Exec.whileLtN_bounded (MinInv P W l c)
     (fun d => c.nreg 84 + l.length - d.nreg 86) 14 (fun _ h => h.1)
-    (fun d hd ht => minBody_inv (P := P) hW htab d hd ht) ?_) ?_
-  · refine ⟨‹_›, ⟨fun r hr => ?_, fun r _ => rfl, fun a _ => rfl, rfl, rfl⟩, rfl,
-      by config_simp; exact h88, by config_simp; rw [h83], by config_simp; omega,
-      by config_simp; omega, by config_simp; exact le_rfl, by config_simp; omega, ?_⟩
-    · have h1 : r ≠ 86 := by omega
-      have h2 : r ≠ 87 := by omega
-      have h3 : r ≠ 90 := by omega
-      simp [h1, h2, h3]
-    · intro j hj
-      config_simp at hj
-      config_simp
-      rw [h88] at hj
-      rw [show j = 0 by omega, Nat.sub_self]
-      exact ylexLT_irrefl _
-  · rintro c' k ⟨⟨hw, hF, hnm, h88', h87, hlo, hhi, hmlo, hmhi, hmin⟩, hexit, hk⟩
-    config_simp at hk
-    rw [h88] at hk
-    rw [h87] at hexit
-    refine ⟨by omega, hF, hnm, h88', hmlo, by omega, fun j hj => hmin j (by omega)⟩
+    (fun d hd ht => minBody_inv hW htab d hd ht) ?_) ?_
+  · refine ⟨‹_›, ⟨by grind, by grind, by grind, rfl, rfl⟩, rfl,
+      by grind, by grind, by grind,
+      by grind, by grind, by grind, ?_⟩
+    all_goals grind [ylexLT]
+  grind [IsMinPos, MinInv]
 
 end minimum
 
@@ -506,30 +436,17 @@ variable {P : Polygon} {W : ℕ} {l : List ℕ}
 set-up (`a := mp + m, inc := 0, dec := 1`) otherwise; nothing else changes. -/
 theorem dirSel_exec (c : Config) (hc : WordsBounded W c) (h1 : 1 ≤ W)
     (hW : c.nreg 90 + c.nreg 83 ≤ W) :
-    ∃ c' k, Exec P W dirSel c c' k ∧ k ≤ 9 ∧
-      (ylexLT (c.rreg 80, c.rreg 81) (c.rreg 82, c.rreg 83) →
+    runs P W dirSel c 9 c', (ylexLT (c.rreg 80, c.rreg 81) (c.rreg 82, c.rreg 83) →
         c'.nreg 86 = c.nreg 90 ∧ c'.nreg 92 = 1 ∧ c'.nreg 93 = 0) ∧
       (¬ ylexLT (c.rreg 80, c.rreg 81) (c.rreg 82, c.rreg 83) →
         c'.nreg 86 = c.nreg 90 + c.nreg 83 ∧ c'.nreg 92 = 0 ∧ c'.nreg 93 = 1) ∧
-      (∀ r, r ≠ 86 → r ≠ 92 → r ≠ 93 → c'.nreg r = c.nreg r) ∧ c'.rreg = c.rreg ∧
+      keeps c' c [86, 92, 93] ∧ c'.rreg = c.rreg ∧
       c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  unfold dirSel
-  refine ylexTest_exec (K := 3) c (fun h => ?_) (fun h => ?_)
-  · unfold fwdSetup
-    exec_block
-    · omega
-    · omega
-    · refine ⟨by omega, fun _ => ⟨by config_simp, by config_simp, by config_simp⟩,
-        fun h' => absurd h h', fun r h86 h92 h93 => by simp [h86, h92, h93], rfl, rfl, rfl,
-        rfl⟩
-  · unfold bwdSetup
-    exec_block
-    · exact hW
-    · omega
-    · omega
-    · refine ⟨by omega, fun h' => absurd h' h,
-        fun _ => ⟨by config_simp, by config_simp, by config_simp⟩,
-        fun r h86 h92 h93 => by simp [h86, h92, h93], rfl, rfl, rfl, rfl⟩
+  refine ylexTest_exec c (fun h => ?_) fun h => ?_
+  · exec_block
+    all_goals grind
+  · exec_block
+    all_goals grind
 
 set_option maxHeartbeats 400000 in
 /-- **Spec lemma for the direction phase** `dirRead; dirSel`: with `mp = nreg 90`,
@@ -538,7 +455,7 @@ theorem dirPhase_exec (c : Config) (hc : WordsBounded W c) (hm1 : 1 ≤ l.length
     (h83 : c.nreg 83 = l.length) (hW : c.nreg 84 + 4 * l.length ≤ W) (h88 : c.nreg 88 = 1)
     (htab : ∀ i, i < 2 * l.length → c.nmem (c.nreg 84 + i) = l.getD (i % l.length) 0)
     (hlo : c.nreg 84 ≤ c.nreg 90) (hi0 : c.nreg 90 - c.nreg 84 < l.length) :
-    ∃ c' k, Exec P W (.seq dirRead dirSel) c c' k ∧ k ≤ 18 ∧ PFrame c c' ∧ c'.nmem = c.nmem ∧
+    runs P W (dirRead ;; dirSel) c 18 c', PFrame c c' ∧ c'.nmem = c.nmem ∧
       c'.nreg 88 = 1 ∧ c'.nreg 90 = c.nreg 90 ∧
       (DirFwd P l (c.nreg 90 - c.nreg 84) →
         c'.nreg 86 = c.nreg 90 ∧ c'.nreg 92 = 1 ∧ c'.nreg 93 = 0) ∧
@@ -546,43 +463,32 @@ theorem dirPhase_exec (c : Config) (hc : WordsBounded W c) (hm1 : 1 ≤ l.length
         c'.nreg 86 = c.nreg 90 + l.length ∧ c'.nreg 92 = 0 ∧ c'.nreg 93 = 1) := by
   have hq : ∀ a, c.nreg 84 ≤ a → a - c.nreg 84 < 2 * l.length →
       P.vtx (c.nmem a) = ptAt P l ((a - c.nreg 84) % l.length) := by
-    intro a ha1 ha2
-    rw [show a = c.nreg 84 + (a - c.nreg 84) by omega, htab _ ha2, Nat.add_sub_cancel_left]
-    rfl
-  have enx : P.vtx (c.nmem (c.nreg 90 + c.nreg 88)) =
-      ptAt P l ((c.nreg 90 - c.nreg 84 + 1) % l.length) := by
-    rw [hq _ (by omega) (by omega), h88, show c.nreg 90 + 1 - c.nreg 84 =
-      c.nreg 90 - c.nreg 84 + 1 by omega]
-  have epr : P.vtx (c.nmem (c.nreg 90 + c.nreg 83 - c.nreg 88)) =
-      ptAt P l ((c.nreg 90 - c.nreg 84 + l.length - 1) % l.length) := by
-    rw [hq _ (by omega) (by omega), h88, h83, show c.nreg 90 + l.length - 1 - c.nreg 84 =
-      c.nreg 90 - c.nreg 84 + l.length - 1 by omega]
+    grind [ptAt]
   unfold dirRead
   refine spec_seq ?_
   exec_block
-  · rw [h88]; omega
-  · config_simp; rw [h83]; omega
-  refine spec_use (dirSel_exec _ ‹_› (by omega) (by config_simp; rw [h83]; omega)) ?_
+  · omega
+  · grind
+  refine spec_use (auto dirSel_exec _ ‹_›) ?_
   intro c' k hk hw' ⟨hf, hb, hfn, hrr, hnm, hrm, hout⟩
   config_simp at hf
   config_simp at hb
-  config_simp at hfn
-  config_simp at hrr
-  config_simp at hnm
-  config_simp at hrm
-  config_simp at hout
   simp only [Prod.mk.eta] at hf hb
-  rw [enx, epr] at hf hb
+  rw [show P.vtx (c.nmem (c.nreg 90 + c.nreg 88)) =
+      ptAt P l ((c.nreg 90 - c.nreg 84 + 1) % l.length) by
+      rw [auto hq, h88, show c.nreg 90 + 1 - c.nreg 84 =
+        c.nreg 90 - c.nreg 84 + 1 by omega], show P.vtx (c.nmem (c.nreg 90 + c.nreg 83 - c.nreg 88)) =
+      ptAt P l ((c.nreg 90 - c.nreg 84 + l.length - 1) % l.length) by
+      grind] at hf hb
   rw [h83] at hb
-  refine ⟨by omega, ⟨fun r hr => ?_, fun r hr => ?_, fun a _ => by rw [hnm], hrm, hout⟩, hnm,
-    ?_, ?_, fun hd => hf hd, fun hd => hb hd⟩
-  · rw [hfn r (by omega) (by omega) (by omega)]
+  refine ⟨by omega, ⟨fun r hr => ?_, fun r hr => ?_, by grind, hrm, hout⟩, hnm,
+    ?_, ?_, hf, hb⟩
+  · rwd [hfn]
     simp [show r ≠ 89 by omega, show r ≠ 91 by omega]
   · rw [hrr]
     simp [show r ≠ 80 by omega, show r ≠ 81 by omega, show r ≠ 82 by omega,
       show r ≠ 83 by omega]
-  · rw [hfn 88 (by omega) (by omega) (by omega)]; config_simp; exact h88
-  · rw [hfn 90 (by omega) (by omega) (by omega)]; config_simp
+  all_goals grind
 
 end direction
 
@@ -612,7 +518,7 @@ variable {P : Polygon} {W : ℕ} {l : List ℕ}
 
 set_option maxHeartbeats 800000 in
 /-- **One step of the copy** preserves `CopyInv`, costs `5` and advances `b`. -/
-theorem copyBody_inv {c₀ : Config} (h83 : c₀.nreg 83 = l.length)
+theorem copyBody_inv (h83 : c₀.nreg 83 = l.length)
     (hW : c₀.nreg 84 + 4 * l.length ≤ W)
     (htab : ∀ i, i < 2 * l.length → c₀.nmem (c₀.nreg 84 + i) = l.getD (i % l.length) 0)
     (hlo : c₀.nreg 84 ≤ c₀.nreg 90) (hi0 : c₀.nreg 90 - c₀.nreg 84 < l.length)
@@ -621,64 +527,31 @@ theorem copyBody_inv {c₀ : Config} (h83 : c₀.nreg 83 = l.length)
       c₀.nreg 84 + 3 * l.length - c'.nreg 94 < c₀.nreg 84 + 3 * l.length - c.nreg 94 := by
   obtain ⟨hw, hF, h88, h87, hblo, hbhi, hfwd, hbwd, hD, hT⟩ := hI
   have hF' := hF
-  obtain ⟨hFn, hFr, hFm, hFrm, hFo⟩ := hF
-  have e83 : c.nreg 83 = c₀.nreg 83 := hFn 83 (by omega)
-  have e84 : c.nreg 84 = c₀.nreg 84 := hFn 84 (by omega)
+  obtain ⟨hFn⟩ := hF
+  have e83 : c.nreg 83 = c₀.nreg 83 := by grind
+  have e84 : c.nreg 84 = c₀.nreg 84 := by grind
   rw [h87] at ht
   have hval : c.nmem (c.nreg 86) = (reorient P l (c₀.nreg 90 - c₀.nreg 84)).getD
       (c.nreg 94 - (c₀.nreg 84 + 2 * l.length)) 0 := by
     by_cases hd : DirFwd P l (c₀.nreg 90 - c₀.nreg 84)
-    · obtain ⟨e86, -, -⟩ := hfwd hd
-      rw [show c.nreg 86 = c₀.nreg 84 + (c₀.nreg 90 - c₀.nreg 84 +
-          (c.nreg 94 - (c₀.nreg 84 + 2 * l.length))) by omega, hD _ (by omega),
-        htab _ (by omega)]
+    · rwd [show c.nreg 86 = c₀.nreg 84 + (c₀.nreg 90 - c₀.nreg 84 +
+          (c.nreg 94 - (c₀.nreg 84 + 2 * l.length))) by grind, hD,
+        htab]
       unfold reorient
-      rw [ite_eq_left hd, getD_fwdList _ _ (by omega)]
-    · obtain ⟨e86, -, -⟩ := hbwd hd
-      rw [show c.nreg 86 = c₀.nreg 84 + (c₀.nreg 90 - c₀.nreg 84 + l.length -
-          (c.nreg 94 - (c₀.nreg 84 + 2 * l.length))) by omega, hD _ (by omega),
-        htab _ (by omega)]
+      rwd [ite_eq_left hd, getD_fwdList]
+    · rwd [show c.nreg 86 = c₀.nreg 84 + (c₀.nreg 90 - c₀.nreg 84 + l.length -
+          (c.nreg 94 - (c₀.nreg 84 + 2 * l.length))) by grind, hD,
+        htab]
       unfold reorient
-      rw [ite_eq_right hd, getD_bwdList _ _ (by omega)]
-  have hside : c.nreg 86 + c.nreg 92 ≤ W := by
-    by_cases hd : DirFwd P l (c₀.nreg 90 - c₀.nreg 84)
-    · obtain ⟨e86, e92, -⟩ := hfwd hd
-      rw [e86, e92]; omega
-    · obtain ⟨-, e92, -⟩ := hbwd hd
-      rw [e92, Nat.add_zero]; exact hw.1 86
-  unfold copyBody
+      rwd [ite_eq_right hd, getD_bwdList]
   exec_block
-  · exact hside
-  · config_simp; rw [h88]; omega
-  · refine ⟨⟨‹_›, pFrame_trans hF' ⟨fun r hr => ?_, fun r _ => rfl, fun a ha => ?_, rfl, rfl⟩,
-      by config_simp; exact h88, by config_simp; exact h87, by config_simp; omega,
-      by config_simp; omega, fun hd => ?_, fun hd => ?_, fun i hi => ?_, fun j hj => ?_⟩,
-      by omega, by config_simp; omega⟩
-    · have h1 : r ≠ 86 := by omega
-      have h2 : r ≠ 89 := by omega
-      have h3 : r ≠ 94 := by omega
-      simp [h1, h2, h3]
-    · config_simp
-      rw [Machine.upd_other _ _ _ (by rw [e83, e84, h83] at ha; omega)]
-    · obtain ⟨e86, e92, e93⟩ := hfwd hd
-      config_simp
-      rw [e86, e92, e93, h88]
-      omega
-    · obtain ⟨e86, e92, e93⟩ := hbwd hd
-      config_simp
-      rw [e92, e93, h88]
-      omega
-    · config_simp
-      rw [Machine.upd_other _ _ _ (by omega)]
-      exact hD i hi
-    · config_simp at hj
-      rw [h88] at hj
-      config_simp
-      by_cases hj' : j = c.nreg 94 - (c₀.nreg 84 + 2 * l.length)
-      · rw [show c₀.nreg 84 + 2 * l.length + j = c.nreg 94 by omega, Machine.upd_same, hval,
-          hj']
-      · rw [Machine.upd_other _ _ _ (by omega)]
-        exact hT j (by omega)
+  · grind [DirFwd]
+  · grind
+  · refine ⟨⟨‹_›, pFrame_trans hF' ⟨by grind, by grind, by grind, rfl, rfl⟩,
+      by grind, by grind, by grind,
+      by grind, fun hd => ?_, fun hd => ?_, by grind, fun j hj => ?_⟩,
+      by grind⟩
+    all_goals grind
 
 /-- **Spec lemma for the copy phase** `copyInit; copyLoop`: after the direction set-up, the
 cells `WB + 2m + j` (`j < m`) receive `(reorient P l i0)[j]`; cost `≤ 7 m + 5`; `PFrame`. -/
@@ -690,41 +563,19 @@ theorem copyPhase_exec (c : Config) (hc : WordsBounded W c) (h83 : c.nreg 83 = l
       c.nreg 86 = c.nreg 90 ∧ c.nreg 92 = 1 ∧ c.nreg 93 = 0)
     (hbwd : ¬ DirFwd P l (c.nreg 90 - c.nreg 84) →
       c.nreg 86 = c.nreg 90 + l.length ∧ c.nreg 92 = 0 ∧ c.nreg 93 = 1) :
-    ∃ c' k, Exec P W (.seq copyInit copyLoop) c c' k ∧ k ≤ 7 * l.length + 5 ∧ PFrame c c' ∧
+    runs P W (copyInit ;; copyLoop) c (7 * l.length + 5) c', PFrame c c' ∧
       ∀ j, j < l.length → c'.nmem (c.nreg 84 + 2 * l.length + j) =
         (reorient P l (c.nreg 90 - c.nreg 84)).getD j 0 := by
   unfold copyInit
   refine spec_seq ?_
   exec_block
-  · rw [h83]; omega
-  · config_simp; rw [h83]; omega
-  · config_simp; rw [h83]; omega
+  · omega
+  · grind
+  · grind
   refine spec_imp (Exec.whileLtN_bounded (CopyInv P W l c)
     (fun d => c.nreg 84 + 3 * l.length - d.nreg 94) 5 (fun _ h => h.1)
-    (fun d hd ht => copyBody_inv (P := P) h83 hW htab hlo hi0 d hd ht) ?_) ?_
-  · refine ⟨‹_›, ⟨fun r hr => ?_, fun r _ => rfl, fun a _ => rfl, rfl, rfl⟩,
-      by config_simp; exact h88, by config_simp; rw [h83]; omega, by config_simp; rw [h83]; omega,
-      by config_simp; rw [h83]; omega, fun hd => ?_, fun hd => ?_, fun i _ => rfl, ?_⟩
-    · have h1 : r ≠ 87 := by omega
-      have h2 : r ≠ 94 := by omega
-      simp [h1, h2]
-    · obtain ⟨e86, e92, e93⟩ := hfwd hd
-      config_simp
-      rw [e86, e92, e93, h83]
-      omega
-    · obtain ⟨e86, e92, e93⟩ := hbwd hd
-      config_simp
-      rw [e86, e92, e93, h83]
-      omega
-    · intro j hj
-      config_simp at hj
-      rw [h83] at hj
-      omega
-  · rintro c' k ⟨⟨hw, hF, h88', h87, hblo, hbhi, -, -, -, hT⟩, hexit, hk⟩
-    config_simp at hk
-    rw [h83] at hk
-    rw [h87] at hexit
-    refine ⟨by omega, hF, fun j hj => hT j (by omega)⟩
+    (fun d hd ht => copyBody_inv h83 hW htab hlo hi0 d hd ht) ?_) ?_
+  all_goals grind [PFrame, CopyInv]
 
 end copy
 
@@ -739,11 +590,11 @@ weak triangulation `T` of `subPoly P l'`, at cost `≤ 73 m + 4`, using the stac
 `[WB + 3m, WB + 4m)`. -/
 theorem fragPhase_exec {l' : List ℕ} (c : Config) (hc : WordsBounded W c)
     (h83 : c.nreg 83 = l'.length) (hW : c.nreg 84 + 4 * l'.length ≤ W)
-    (hM : IsMountain (subPoly P l'))
+    (hM : IsMountain (P.subPoly l'))
     (htab : ∀ j, j < l'.length → c.nmem (c.nreg 84 + 2 * l'.length + j) = l'.getD j 0) :
-    ∃ c' k, Exec P W (.seq fragInit mountainSubStmt) c c' k ∧ k ≤ 73 * l'.length + 4 ∧
-      (∃ T, WeakTriangulates (subPoly P l') T ∧ c'.output = c.output ++ T.map (relabelList l')) ∧
-      (∀ r, (r < 60 ∨ 74 < r) → c'.nreg r = c.nreg r) ∧
+    runs P W (fragInit ;; mountainSubStmt) c (73 * l'.length + 4) c',
+      (∃ T, WeakTriangulates (P.subPoly l') T ∧ c'.output = c.output ++ T.map (relabelList l')) ∧
+      (agreesOn r c' c, (r < 60 ∨ 74 < r)) ∧
       (∀ r, (r < 61 ∨ 72 < r) → c'.rreg r = c.rreg r) ∧
       (∀ a, (a < c.nreg 84 + 3 * l'.length ∨ c.nreg 84 + 4 * l'.length ≤ a) →
         c'.nmem a = c.nmem a) ∧
@@ -751,26 +602,13 @@ theorem fragPhase_exec {l' : List ℕ} (c : Config) (hc : WordsBounded W c)
   unfold fragInit
   refine spec_seq ?_
   exec_block
-  · rw [h83]; omega
-  · config_simp; rw [h83]; omega
-  · config_simp; rw [h83]; omega
-  obtain ⟨c', k, T, ex, hk, hT, hout, hn, hr, hnm, hrm⟩ :=
-    mountainSub_exec_weak (P := P) (W := W) hM _ ‹_›
-      (fun i hi => by
-        config_simp
-        rw [h83, show c.nreg 84 + l'.length + l'.length + i = c.nreg 84 + 2 * l'.length + i by
-          omega]
-        exact htab i hi)
-      (by config_simp; exact h83) (Or.inl (by config_simp; rw [h83]))
-      (by config_simp; rw [h83]; omega) (by config_simp; rw [h83]; omega)
-  refine ⟨c', k, ex, by omega, ⟨T, hT, by rw [hout]⟩, fun r hr' => ?_, fun r hr' => ?_,
-    fun a ha => ?_, hrm⟩
-  · rw [hn r (by omega)]
-    simp [show r ≠ 60 by omega, show r ≠ 61 by omega, show r ≠ 62 by omega]
-  · rw [hr r hr']
-  · rw [hnm a (by config_simp; rw [h83]; omega)]
+  · omega
+  · grind
+  · grind
+  obtain ⟨c'⟩ :=
+    auto mountainSub_exec_weak hM _ ‹_›
+  grind
 
-set_option maxHeartbeats 800000 in
 /-- **The piece triangulator.**  Let the piece `l` be given as a cyclic linked list
 (`PieceInput W l c`, registers `80 … 84`), and let it be a rotated, possibly reversed,
 monotone mountain (the conclusion of `Chazelle.Mountain.piece_isMountain`).  Then
@@ -781,74 +619,61 @@ the inputs `80 … 84`), real registers outside `61 … 72` and `80 … 83`, the
 outside the work band `[WB, WB + 4m)` (in particular the linked arrays) and the real memory
 are unchanged. -/
 theorem pieceTri_exec {l : List ℕ}
-    (hmount : ∃ s, IsMountain ((subPoly P l).rotate s) ∨
-      IsMountain ((subPoly P l.reverse).rotate s))
+    (hmount : ∃ s, IsMountain ((P.subPoly l).rotate s) ∨
+      IsMountain ((P.subPoly l.reverse).rotate s))
     (c : Config) (hc : WordsBounded W c) (hin : PieceInput W l c) :
-    ∃ c' k, Exec P W pieceTriStmt c c' k ∧ k ≤ 112 * l.length + 39 ∧
-      (∃ T, WeakTriangulates (subPoly P l) T ∧ c'.output = c.output ++ T.map (relabelList l)) ∧
-      (∀ r, (r < 60 ∨ (74 < r ∧ r < 85) ∨ 94 < r) → c'.nreg r = c.nreg r) ∧
+    runs P W pieceTriStmt c (112 * l.length + 39) c',
+      (∃ T, WeakTriangulates (P.subPoly l) T ∧ c'.output = c.output ++ T.map (relabelList l)) ∧
+      (agreesOn r c' c, (r < 60 ∨ (74 < r ∧ r < 85) ∨ 94 < r)) ∧
       (∀ r, (r < 61 ∨ (72 < r ∧ r < 80) ∨ 83 < r) → c'.rreg r = c.rreg r) ∧
       (∀ a, (a < c.nreg 84 ∨ c.nreg 84 + 4 * l.length ≤ a) → c'.nmem a = c.nmem a) ∧
       c'.rmem = c.rmem := by
   have h3 : 3 ≤ l.length := by
-    obtain ⟨s, h | h⟩ := hmount
-    · have := h.1.1
-      rwa [Chazelle.Existence.n_rotate, n_subPoly] at this
-    · have := h.1.1
-      rwa [Chazelle.Existence.n_rotate, n_subPoly, List.length_reverse] at this
+    grind [Polygon.n, Polygon.rotate, IsMountain, Polygon.subPoly, Polygon.Simple]
   have hW := hin.work
   have h83 := hin.len
   -- phase 1
-  obtain ⟨c₁, k₁, ex₁, hk₁, hF₁, h88₁, htab₁⟩ := walkPhase_exec (P := P) c hc hin (by omega)
-  have e83₁ : c₁.nreg 83 = l.length := by rw [hF₁.1 83 (by omega), h83]
-  have e84₁ : c₁.nreg 84 = c.nreg 84 := hF₁.1 84 (by omega)
+  obtain ⟨c₁, k₁, ex₁, hk₁, hF₁, h88₁, htab₁⟩ := auto walkPhase_exec (P := P) c
+  have e83₁ : c₁.nreg 83 = l.length := by rwd [hF₁.1, h83]
+  have e84₁ := auto hF₁.1 84
   rw [← e84₁] at htab₁
   -- phase 2
-  obtain ⟨c₂, k₂, ex₂, hk₂, hF₂, hnm₂, h88₂, hlo₂, hmin₂⟩ := minPhase_exec (P := P) c₁
-    ex₁.wb_right (by omega) e83₁ (by rw [e84₁]; exact hW) h88₁ htab₁
-  have e83₂ : c₂.nreg 83 = l.length := by rw [hF₂.1 83 (by omega), e83₁]
-  have e84₂ : c₂.nreg 84 = c₁.nreg 84 := hF₂.1 84 (by omega)
+  obtain ⟨c₂, k₂, ex₂, hk₂, hF₂, hnm₂, h88₂, hlo₂, hmin₂⟩ := auto minPhase_exec (P := P) c₁
+    ex₁.wb_right _ e83₁ _ h88₁ htab₁
+  have e83₂ : c₂.nreg 83 = l.length := by rwd [hF₂.1, e83₁]
+  have e84₂ := auto hF₂.1 84
   have htab₂ : ∀ i, i < 2 * l.length →
       c₂.nmem (c₂.nreg 84 + i) = l.getD (i % l.length) 0 := by
-    rw [hnm₂, e84₂]; exact htab₁
+    grind
   -- phase 3
-  obtain ⟨c₃, k₃, ex₃, hk₃, hF₃, hnm₃, h88₃, h90₃, hf₃, hb₃⟩ := dirPhase_exec (P := P) c₂
-    ex₂.wb_right (by omega) e83₂ (by rw [e84₂, e84₁]; exact hW) h88₂ htab₂
-    (by rw [e84₂]; exact hlo₂) (by rw [e84₂]; exact hmin₂.1)
-  have e83₃ : c₃.nreg 83 = l.length := by rw [hF₃.1 83 (by omega), e83₂]
-  have e84₃ : c₃.nreg 84 = c₁.nreg 84 := by rw [hF₃.1 84 (by omega), e84₂]
+  obtain ⟨c₃, k₃, ex₃, hk₃, hF₃, hnm₃, h88₃, h90₃, hf₃, hb₃⟩ := auto dirPhase_exec (P := P) c₂
+    ex₂.wb_right _ e83₂ _ h88₂ htab₂
+    _ (by rw [e84₂]; exact hmin₂.1)
+  have e83₃ : c₃.nreg 83 = l.length := by rwd [hF₃.1, e83₂]
+  have e84₃ : c₃.nreg 84 = c₁.nreg 84 := by rwd [hF₃.1, e84₂]
   have htab₃ : ∀ i, i < 2 * l.length →
       c₃.nmem (c₃.nreg 84 + i) = l.getD (i % l.length) 0 := by
-    rw [hnm₃, e84₃, ← e84₂]; exact htab₂
+    grind
   rw [e84₂] at hf₃ hb₃
   -- phase 4
-  obtain ⟨c₄, k₄, ex₄, hk₄, hF₄, htab₄⟩ := copyPhase_exec (P := P) c₃ ex₃.wb_right e83₃
-    (by rw [e84₃, e84₁]; exact hW) h88₃ htab₃ (by rw [e84₃, h90₃]; exact hlo₂)
-    (by rw [e84₃, h90₃]; exact hmin₂.1) (by rw [e84₃, h90₃]; exact hf₃)
-    (by rw [e84₃, h90₃]; exact hb₃)
-  rw [e84₃, h90₃] at htab₄
+  obtain ⟨c₄, k₄, ex₄, hk₄, hF₄, htab₄⟩ := auto copyPhase_exec (P := P) c₃ ex₃.wb_right e83₃
+    _ h88₃ htab₃ _
+    (by rw [e84₃, h90₃]; exact hmin₂.1)
   have hF := pFrame_trans hF₁ (pFrame_trans hF₂ (pFrame_trans hF₃ hF₄))
-  have e83₄ : c₄.nreg 83 = l.length := by rw [hF.1 83 (by omega), h83]
-  have e84₄ : c₄.nreg 84 = c.nreg 84 := hF.1 84 (by omega)
+  have e83₄ : c₄.nreg 83 = l.length := by rwd [hF.1, h83]
+  have e84₄ := auto hF.1 84
   -- phase 5
   have hlen := length_reorient P l (c₂.nreg 90 - c₁.nreg 84)
   have hM := isMountain_reorient hmount hmin₂
   obtain ⟨c₅, k₅, ex₅, hk₅, ⟨T, hT, hout⟩, hn₅, hr₅, hnm₅, hrm₅⟩ :=
-    fragPhase_exec (P := P) (W := W) (l' := reorient P l (c₂.nreg 90 - c₁.nreg 84)) c₄
-      ex₄.wb_right (by rw [e83₄, hlen]) (by rw [e84₄, hlen]; exact hW) hM
-      (fun j hj => by rw [e84₄, hlen, ← e84₁]; exact htab₄ j (by rw [hlen] at hj; exact hj))
+    auto fragPhase_exec c₄
+      ex₄.wb_right _ _ hM
   obtain ⟨T', hT', heq⟩ := goodTri_piece_of_mountain hmin₂ ⟨T, hT, rfl⟩
   rw [hlen] at hk₅
   rw [e84₄, hlen] at hnm₅
   refine ⟨c₅, _, Exec.seq ex₁ (Exec.seq ex₂ (Exec.seq ex₃ (Exec.seq ex₄ ex₅))), by omega,
     ⟨T', hT', by rw [hout, heq, hF.2.2.2.2]⟩, fun r hr => ?_, fun r hr => ?_, fun a ha => ?_,
     by rw [hrm₅, hF.2.2.2.1]⟩
-  · rw [hn₅ r (by omega), hF.1 r (by omega)]
-  · rw [hr₅ r (by omega), hF.2.1 r (by omega)]
-  · rw [hnm₅ a (by omega), hF.2.2.1 a (by rw [h83]; exact ha)]
-
-end main
-
-end
-
-end Chazelle.Final
+  · rwd [hn₅, hF.1]
+  · rwd [hr₅, hF.2.1]
+  · rwd [hnm₅, hF.2.2.1]

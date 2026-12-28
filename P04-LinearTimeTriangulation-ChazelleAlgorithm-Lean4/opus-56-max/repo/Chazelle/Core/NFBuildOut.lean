@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.NFBuildRegFill
 
 /-!
@@ -10,13 +12,13 @@ public import Chazelle.Core.NFBuildRegFill
   `RT`, `QT`, `LT`, an (empty) decomposition, root `0`, and the handle into `r40003`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.BuildRam
 
-namespace BuildRam
-
-open Machine Machine.Stmt Programs SignK
+open Machine Machine.Stmt Programs
 
 @[expose] public section
+
+variable {A QT K R CT AT RT LT H : ℕ}
 
 /-- The sequence table. -/
 def seqLoop : Stmt :=
@@ -33,43 +35,40 @@ section exec
 variable {P : Polygon} {W : ℕ}
 
 /-- **The sequence table.** -/
-theorem seqLoop_exec (d : Config) (hw : WordsBounded W d) {A QT : ℕ} (hA : d.nreg 43102 = A)
+theorem seqLoop_exec (d : Config) (hw : WordsBounded W d) (hA : d.nreg 43102 = A)
     (hQT : d.nreg 44004 = QT) (h1 : d.nreg 43011 = 1) (hi : d.nreg 43201 = 0)
     (hQW : QT + A ≤ W) :
-    ∃ d' k, Exec P W seqLoop d d' k ∧ k ≤ 5 * A + 2 ∧ WordsBounded W d' ∧
+    runs P W seqLoop d (5 * A + 2) d', WordsBounded W d' ∧
       FrameM (fun r => decide (r = 43201 ∨ r = 43230)) d d' ∧
       d'.nmem = seqMem d.nmem QT A := by
-  obtain ⟨d', k, e, ⟨hw', j, hj', hjA, hf, hm'⟩, htest, hk⟩ := Exec.whileLtN_potential
-    (P := P) (W := W) (a := 43201) (b := 43102) (body := _)
+  obtain ⟨d', k, e, ⟨hw', j, hj', hjA, hf, hm'⟩, htest⟩ := auto Exec.whileLtN_potential (W := W) (b := 43102)
     (fun e => WordsBounded W e ∧ ∃ j, e.nreg 43201 = j ∧ j ≤ A ∧
       FrameM (fun r => decide (r = 43201 ∨ r = 43230)) d e ∧ e.nmem = seqMem d.nmem QT j)
-    (fun e => 5 * (A - e.nreg 43201)) (fun e he => he.1)
+    (fun e => 5 * (A - e.nreg 43201)) _
     (fun e ⟨hwe, j, hje, hjA, hfe, hme⟩ htest => by
-      have r1 : e.nreg 44004 = QT := by rw [hfe.1 _ (by decide), hQT]
-      have r2 : e.nreg 43011 = 1 := by rw [hfe.1 _ (by decide), h1]
-      have r3 : e.nreg 43102 = A := by rw [hfe.1 _ (by decide), hA]
+      have r1 : e.nreg 44004 = QT := by grind
+      have r2 : e.nreg 43011 = 1 := by grind
+      have r3 : e.nreg 43102 = A := by grind
       rw [hje, r3] at htest
-      have X : ∃ e' k, Exec P W (block [.addN 43230 44004 43201, .storeN 43230 43201,
-          .addN 43201 43201 43011]) e e' k ∧ k = 3 ∧ e'.nreg 43201 = j + 1 ∧
+      have X : runsEq P W (block [.addN 43230 44004 43201, .storeN 43230 43201,
+          .addN 43201 43201 43011]) e 3 e', e'.nreg 43201 = j + 1 ∧
           e'.nmem = seqMem d.nmem QT (j + 1) := by
         exec_block
-        · rw [r1, hje]; omega
-        · config_simp; rw [hje, r2]; omega
+        · omega
+        · grind
         · refine ⟨rfl, ?_, ?_⟩ <;> config_simp
-          · rw [hje, r2]
+          · omega
           · rw [r1, hje, hme]
-            funext a
-            simp only [upd_apply, seqMem]
-            split_ifs <;> omega
+            grind [seqMem]
       obtain ⟨e', k, x, hk, hj', hm'⟩ := X
-      exact ⟨e', k, x, ⟨x.wb_right, j + 1, hj', by omega, hfe.trans (exec_frameM x (by decide)),
-        hm'⟩, by rw [hj', hje]; omega⟩)
+      exact ⟨e', k, x, ⟨x.wb_right, j + 1, hj', by omega, hfe.trans (auto exec_frameM),
+        hm'⟩, by omega⟩)
     ⟨hw, 0, hi, Nat.zero_le _, FrameM.refl _ _, by
-      funext a; simp only [seqMem]; rw [ite_eq_right (by omega)]⟩
+      funext a; simp only [seqMem]; rwd [ite_eq_right]⟩
   have hjA' : j = A := by
-    rw [hj', hf.1 _ (by decide), hA] at htest; omega
+    grind
   subst hjA'
-  exact ⟨d', k, e, by rw [hi] at hk; omega, hw', hf, hm'⟩
+  exact_d
 
 end exec
 
@@ -93,17 +92,19 @@ def hdrW (K A R CT AT RT QT LT H : ℕ) (f : ℕ) : ℕ :=
   else if f = 4 then AT else if f = 5 then RT else if f = 6 then QT else if f = 7 then LT
   else if f = 8 then H else if f = 9 then 0 else if f = 10 then H else 0
 
+attribute [grind =] hdrW
+
 section exec
 
 variable {P : Polygon} {W : ℕ}
 
 /-- **The header.** -/
-theorem hdrB_exec (d : Config) (hw : WordsBounded W d) {K A R CT AT RT QT LT H : ℕ}
+theorem hdrB_exec (d : Config) (hw : WordsBounded W d)
     (hH : d.nreg 44000 = H) (hK : d.nreg 43002 = K) (hA : d.nreg 43102 = A)
     (hR : d.nreg 43200 = R) (hCT : d.nreg 44001 = CT) (hAT : d.nreg 44002 = AT)
     (hRT : d.nreg 44003 = RT) (hQT : d.nreg 44004 = QT) (hLT : d.nreg 44005 = LT)
     (h0 : d.nreg 43010 = 0) (h1 : d.nreg 43011 = 1) (hHW : H + 12 ≤ W) :
-    ∃ d' k, Exec P W hdrB d d' k ∧ k = 25 ∧ WordsBounded W d' ∧
+    runsEq P W hdrB d 25 d', WordsBounded W d' ∧
       FrameM (fun r => decide (r = 43231 ∨ r = 40003)) d d' ∧ d'.nreg 40003 = H ∧
       (∀ f, f < 12 → d'.nmem (H + f) = hdrW K A R CT AT RT QT LT H f) ∧
       (∀ a, (a < H ∨ H + 12 ≤ a) → d'.nmem a = d.nmem a) := by
@@ -112,22 +113,13 @@ theorem hdrB_exec (d : Config) (hw : WordsBounded W d) {K A R CT AT RT QT LT H :
       (∀ a, (a < H ∨ H + 12 ≤ a) → d'.nmem a = d.nmem a) by
     obtain ⟨d', k, x, hk, a1, a2, a3⟩ := X
     exact ⟨d', k, x, hk, x.wb_right, exec_frameM x wr_hdrB, a1, a2, a3⟩
-  unfold hdrB
   exec_block
   all_goals first
     | (config_simp; simp (config := { failIfUnchanged := false }) only [hH, h1]; omega)
     | skip
   refine ⟨rfl, ?_, fun f hf => ?_, fun a ha => ?_⟩ <;> config_simp
-  · rw [hH]
+  · omega
   · simp only [hH, hK, hA, hR, hCT, hAT, hRT, hQT, hLT, h0, h1, upd_apply, hdrW]
     interval_cases f <;> ifs_omega
   · simp only [hH, h1, upd_apply]
     ifs_omega
-
-end exec
-
-end
-
-end BuildRam
-
-end Chazelle.Core

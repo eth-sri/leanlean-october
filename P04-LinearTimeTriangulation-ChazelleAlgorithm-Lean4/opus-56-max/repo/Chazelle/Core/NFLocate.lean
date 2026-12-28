@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.NFLocateMath
 
 /-!
@@ -24,31 +25,22 @@ discussion): positions of the walk proper (query and arc starts), the normal for
 the allocator, and the WP-B fact `NFLoc.ArcCoverSpec`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.NFLoc
 
-namespace NFLoc
-
-open Machine Machine.Stmt Programs SignK SearchR WalkKey
+open Machine Machine.Stmt Programs SignK WalkKey
 open Chazelle.Chain (sideInArc)
 
 @[expose] public section
 
 /-! ## Frames -/
 
+variable {B j : ℕ} {m : ℕ → ℕ} {N N' : NF}
+
 /-- A register-frame (`FrameB`) whose written registers lie in the bands `S` and avoid `ALLOC` is
 a `Frame S`. -/
 theorem frame_of_frameB {B : ℕ → Bool} {S : Finset ℕ} {c c' : Config} (h : FrameB B c c')
     (hB : ∀ r, B r = true → bandOf r ∈ S ∧ r ≠ ALLOC) (k : ℕ) : Frame S c c' k := by
-  have hA : B ALLOC = false := by
-    by_contra h'
-    exact (hB ALLOC (by simpa using h')).2 rfl
-  have hal := h.1 ALLOC hA
-  refine ⟨fun r hr _ => h.1 r ?_, fun r hr => h.2.1 r ?_, fun a _ => by rw [h.2.2.1],
-    fun a _ => by rw [h.2.2.2.1], h.2.2.2.2, by rw [hal], by rw [hal]; omega⟩
-  · by_contra h'
-    exact hr (hB r (by simpa using h')).1
-  · by_contra h'
-    exact hr (hB r (by simpa using h')).1
+  grind
 
 /-! ## The direction procedure -/
 
@@ -61,8 +53,8 @@ writes only `Bdir`, and leaves in `10502` the direction code of the query edge `
 described at `lr 0`. -/
 def DirOK (dirS : Stmt) (κd : ℕ) (DPre : Polygon → ℕ → Config → Prop) : Prop :=
   ∀ P W c, WordsBounded W c → DPre P W c →
-    ∃ c' k, Exec P W dirS c c' k ∧ k ≤ κd ∧ FrameB Bdir c c' ∧
-      ∀ M, ModelDescAt c.nmem (c.nreg 50000) (Qof P) M →
+    runs P W dirS c κd c', FrameB Bdir c c' ∧
+      ∀ M, ModelDescAt c.nmem (c.nreg 50000) P.sheared M →
         c'.nreg 10502 = dirCode M (c.nreg 50002)
 
 /-! ## The program -/
@@ -81,85 +73,64 @@ def Bloc (r : ℕ) : Bool :=
   decide (10500 ≤ r ∧ r < 10506) || decide (50000 ≤ r ∧ r < 50030) ||
     decide (50100 ≤ r ∧ r < 50117)
 
+attribute [grind =] Bdir locCost Bloc
+
 theorem wr_locSetup : wr Bloc locSetup = true := by decide
 
 theorem Bloc_band (r : ℕ) (h : Bloc r = true) : bandOf r ∈ ({bLocate, bSign} : Finset ℕ) ∧
     r ≠ ALLOC := by
-  unfold Bloc at h
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h
-  unfold bandOf bLocate bSign ALLOC
-  simp only [Finset.mem_insert, Finset.mem_singleton]
-  omega
+  grind
 
 theorem Bdir_band (r : ℕ) (h : Bdir r = true) : bandOf r ∈ ({bLocate, bSign} : Finset ℕ) ∧
     r ≠ ALLOC := by
-  unfold Bdir at h
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h
-  unfold bandOf bLocate bSign ALLOC
-  simp only [Finset.mem_insert, Finset.mem_singleton]
-  omega
+  grind
 
 /-! ## Uniqueness of what the layout determines -/
 
 theorem aRec_ext {a b : ARec} (h1 : a.reg = b.reg) (h2 : a.s.edge = b.s.edge)
     (h3 : a.s.hgt = b.s.hgt) (h4 : a.e.edge = b.e.edge) (h5 : a.e.hgt = b.e.hgt) : a = b := by
-  obtain ⟨_, ⟨_, _⟩, ⟨_, _⟩⟩ := a
-  obtain ⟨_, ⟨_, _⟩, ⟨_, _⟩⟩ := b
-  simp_all
+  obtain__
 
 theorem cRec_ext {a b : CRec} (h1 : a.h = b.h) (h2 : a.lp = b.lp) (h3 : a.rp = b.rp)
     (h4 : a.up = b.up) (h5 : a.dn = b.dn) : a = b := by
-  obtain ⟨_, _, _, _, _⟩ := a
-  obtain ⟨_, _, _, _, _⟩ := b
-  simp_all
+  obtain___2
+
+section
+variable (h : NFAt m B N) (h' : NFAt m B N')
+include h h'
 
 /-- The layout determines the arc records. -/
-theorem nfAt_arcs_eq {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h' : NFAt m B N') :
+theorem nfAt_arcs_eq :
     N'.arcs = N.arcs := by
-  have hl : N'.arcs.length = N.arcs.length := h'.2.1.symm.trans h.2.1
-  apply List.ext_getElem hl
+  apply List.ext_getElem (h'.2.1.symm.trans h.2.1)
   intro j hj hj'
   have e := h.2.2.2.2.2.2.1 j hj'
   have e' := h'.2.2.2.2.2.2.1 j hj
-  have a1 : N.arc j = N.arcs[j] := getD_of_lt _ hj'
-  have a2 : N'.arc j = N'.arcs[j] := getD_of_lt _ hj
-  rw [← a1, ← a2]
-  exact aRec_ext (e'.1.symm.trans e.1) (e'.2.1.symm.trans e.2.1) (e'.2.2.1.symm.trans e.2.2.1)
-    (e'.2.2.2.1.symm.trans e.2.2.2.1) (e'.2.2.2.2.symm.trans e.2.2.2.2)
+  grind [NF.arc, aRec_ext]
 
 /-- The layout determines the chord records. -/
-theorem nfAt_chords_eq {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h' : NFAt m B N') :
+theorem nfAt_chords_eq :
     N'.chords = N.chords := by
-  have hl : N'.chords.length = N.chords.length := h'.1.symm.trans h.1
-  apply List.ext_getElem hl
+  apply List.ext_getElem (h'.1.symm.trans h.1)
   intro j hj hj'
   have e := h.2.2.2.2.2.1 j hj'
   have e' := h'.2.2.2.2.2.1 j hj
-  have a1 : N.chord j = N.chords[j] := getD_of_lt _ hj'
-  have a2 : N'.chord j = N'.chords[j] := getD_of_lt _ hj
-  rw [← a1, ← a2]
-  exact cRec_ext (e'.1.symm.trans e.1) (e'.2.1.symm.trans e.2.1) (e'.2.2.1.symm.trans e.2.2.1)
-    (e'.2.2.2.1.symm.trans e.2.2.2.1) (e'.2.2.2.2.symm.trans e.2.2.2.2)
+  grind [NF.chord, cRec_ext]
+
+end
 
 /-! ## Correctness of the procedure -/
 
 /-- On table entries, the predicate of the search is `KeyPred`. -/
-theorem cmpPr_eq {P : Polygon} {M : Model} {N : NF} {m : ℕ → ℕ} {B : ℕ} (hN : NFAt m B N)
-    (x : WPos) (hx : ProperPos M (Qof P) P.n x)
-    (hst : ∀ j, j < N.arcs.length → ProperPos M (Qof P) P.n (N.arc j).s) {j : ℕ}
+theorem cmpPr_eq {P : Polygon} {M : Model} (hN : NFAt m B N)
+    (x : WPos) (hx : M.ProperPos P.sheared P.n x)
+    (hst : ∀ j, j < N.arcs.length → M.ProperPos P.sheared P.n (N.arc j).s)
     (hj : j < N.arcs.length) :
     cmpPr P x (dirCode M x.edge) (m (B + 4)) N.arcs.length m j = true ↔
-      KeyPred M (Qof P) x (N.arc j).s := by
+      KeyPred M P.sheared x (N.arc j).s := by
   unfold cmpPr
   rw [ite_eq_left hj]
   obtain ⟨-, e1, e2, -⟩ := hN.2.2.2.2.2.2.1 j hj
-  have hs : (⟨m (m (B + 4) + 5 * j + 1), m (m (B + 4) + 5 * j + 2)⟩ : WPos) = (N.arc j).s := by
-    rw [e1, e2]
-  rw [hs]
+  rw [show (⟨m (m (B + 4) + 5 * j + 1), m (m (B + 4) + 5 * j + 2)⟩ : WPos) = (N.arc j).s by
+      rw [e1, e2]]
   exact keyDec_iff hx (hst j hj)
-
-end
-
-end NFLoc
-
-end Chazelle.Core

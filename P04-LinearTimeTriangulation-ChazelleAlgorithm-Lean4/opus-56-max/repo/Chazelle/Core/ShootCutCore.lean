@@ -19,7 +19,7 @@ namespace Chazelle.Core
 
 @[expose] public section
 
-open Machine Machine.Stmt Programs SignK
+open Machine Programs SignK
 
 namespace ShootCut
 
@@ -39,14 +39,16 @@ def Scr (r : ℕ) : Bool :=
   decide (150020 ≤ r ∧ r < 150100) || decide (10000 ≤ r ∧ r < 20000) ||
     decide (50000 ≤ r ∧ r < 60000)
 
+attribute [grind =] Keep Scr
+
 /-- **The contract of `emit`**: its invariant survives the core's scratch writes, and it extends
 the list by any valid piece. -/
 structure EmitOK (P : Polygon) (W : ℕ) (emit : Stmt) (A₀ : ℕ) (Pv : Pc → Prop)
     (I : List Pc → Config → Prop) (K : ℕ) : Prop where
   stable : ∀ ps c c', I ps c → FrameB Scr c c' → I ps c'
   run : ∀ ps pc c, WordsBounded W c → I ps c → PcRegs c pc → Pv pc →
-    ∃ c' k, Exec P W emit c c' k ∧ k ≤ K ∧ I (ps ++ [pc]) c' ∧
-      (∀ r, Keep r → c'.nreg r = c.nreg r) ∧ (∀ a, a < A₀ → c'.nmem a = c.nmem a)
+    runs P W emit c K c', I (ps ++ [pc]) c' ∧
+      (agreesOn r c' c, Keep r) ∧ (sameBelow A₀ c'.nmem c.nmem)
 
 /-- The list of pieces goes from `s` to the walk position `v`, consecutively. -/
 def Chained : WPos → List Pc → WPos → Prop
@@ -55,7 +57,7 @@ def Chained : WPos → List Pc → WPos → Prop
 
 theorem Chained.append {s v : WPos} : ∀ {ps : List Pc}, Chained s ps v → ∀ pc : Pc, pc.s = v →
     Chained s (ps ++ [pc]) pc.e
-  | [], h, pc, hpc => by simp only [Chained] at h; subst h; exact ⟨hpc, rfl⟩
+  | [], h, pc, hpc => by grind [Chained]
   | _ :: _, h, pc, hpc => ⟨h.1, Chained.append h.2 pc hpc⟩
 
 /-- The fixed registers of the core (after `cPre`). -/
@@ -79,9 +81,3 @@ structure CoreRegs (P : Polygon) (C : Chain) (H : Host) (Hh MD h γ mode : ℕ) 
   h36 : c.nreg 150036 = m₀ (h + 1) + 2
   h90 : c.nreg 150090 = 0
   h92 : c.nreg 150092 = 2
-
-end ShootCut
-
-end
-
-end Chazelle.Core

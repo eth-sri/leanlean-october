@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Merge.Conformal
 
 /-!
@@ -74,41 +75,39 @@ open Set
 open Chazelle.Chain (ChordSystem regionsIn TouchesIn regionsIn_nonempty regionsIn_eq_of_subset
   exists_regionsIn_superset)
 
+variable {S : Set (Set Point)} {c X P R₁ R₂ U c' : Set Point}
+  {wt : Set (Set Point) → Set Point → ℕ} {γ : ℕ}
+
 variable {D : Set Point} {F : Set (Set Point)}
 
 /-! ### Removing one chord: bookkeeping -/
 
 /-- Removing `c ∈ S`: the open part of `c` lies in a region `P` of `S \ {c}`, which `c` splits
 into the two regions `R₁`, `R₂` of `S` touched by `c`. -/
-theorem exists_removal_split (hF : ChordSystem D F) {S : Set (Set Point)} (hS : S ⊆ F)
-    {c : Set Point} (hc : c ∈ S) :
-    ∃ P R₁ R₂ : Set Point, IsSplit D (S \ {c}) c P R₁ R₂ := by
-  have hT : S \ {c} ⊆ F := fun _ h => hS h.1
-  have hcT : c ∉ S \ {c} := fun h => h.2 rfl
-  obtain ⟨P, hP, hcP⟩ := exists_region_of_chord hF hT (hS hc) hcT
-  obtain ⟨R₁, R₂, h⟩ := exists_split hF hT (hS hc) hcT hP hcP
-  exact ⟨P, R₁, R₂, h⟩
+theorem exists_removal_split (hF : ChordSystem D F) (hS : S ⊆ F)
+ (hc : c ∈ S) :
+    ∃ P R₁ R₂, IsSplit D (S \ {c}) c P R₁ R₂ := by
+  have hT : S \ {c} ⊆ F := by grind
+  obtain ⟨P, hP, hcP⟩ := auto exists_region_of_chord hF hT (hS hc)
+  obtain ⟨R₁⟩ := auto exists_split hF hT (hS hc)
+  grind
 
-theorem insert_sdiff_self {S : Set (Set Point)} {c : Set Point} (hc : c ∈ S) :
+theorem insert_sdiff_self (hc : c ∈ S) :
     insert c (S \ {c}) = S :=
-  insert_sdiff_singleton.trans (insert_eq_of_mem hc)
+  by grind
 
 /-- A region of `S` not touched by `c ∈ S` is still a region of `S \ {c}`, with the same exit
 chords. -/
-theorem mem_sdiff_of_not_touches (hF : ChordSystem D F) {S : Set (Set Point)} (hS : S ⊆ F)
-    {c : Set Point} (hc : c ∈ S) {X : Set Point} (hX : X ∈ regionsIn D S)
+theorem mem_sdiff_of_not_touches (hF : ChordSystem D F) (hS : S ⊆ F)
+ (hc : c ∈ S) (hX : X ∈ regionsIn D S)
     (hcX : ¬ TouchesIn D c X) :
     X ∈ regionsIn D (S \ {c}) ∧ exitsIn D (S \ {c}) X = exitsIn D S X := by
-  have hT : S \ {c} ⊆ F := fun _ h => hS h.1
-  have hcT : c ∉ S \ {c} := fun h => h.2 rfl
-  obtain ⟨P, R₁, R₂, h⟩ := exists_removal_split hF hS hc
+  obtain ⟨P, R₁, R₂, h⟩ := auto exists_removal_split
   have hins := insert_sdiff_self hc
-  have hX' : X ∈ regionsIn D (insert c (S \ {c})) := by rw [hins]; exact hX
-  rcases h.mem_cases hX' with ⟨hXT, hXP⟩ | rfl | rfl
-  · refine ⟨hXT, ?_⟩
-    rw [← h.exits_other hF hT hXT hXP, hins]
-  · exact absurd (h.touches₁ hF hT (hS hc) hcT) hcX
-  · exact absurd (h.touches₂ hF hT (hS hc) hcT) hcX
+  rcases h.mem_cases (show X ∈ regionsIn D (insert c (S \ {c})) by grind) with ⟨hXT⟩ | rfl | rfl
+  · grind [exitsIn]
+  · exact absurd (auto h.touches₁ hF _ (hS hc)) hcX
+  · exact absurd (auto h.touches₂ hF _ (hS hc)) hcX
 
 /-! ### Removable chords and granularity -/
 
@@ -136,28 +135,27 @@ def WeightLocal (D : Set Point) (F : Set (Set Point))
   ∀ S ⊆ F, ∀ c ∈ S, ∀ X ∈ regionsIn D S, ¬ TouchesIn D c X → wt (S \ {c}) X = wt S X
 
 /-- **Condition (ii) holds iff no chord is removable.** -/
-theorem contractionCondIn_iff {wt : Set (Set Point) → Set Point → ℕ} {S : Set (Set Point)}
-    {γ : ℕ} : ContractionCondIn D wt S γ ↔ ∀ c, ¬ Removable D wt γ S c := by
+theorem contractionCondIn_iff : ContractionCondIn D wt S γ ↔ ∀ c, ¬ Removable D wt γ S c := by
   constructor
   · rintro h c ⟨hc, U, hU, V, hV, hne, hcU, hcV, hlow, hW⟩
     obtain ⟨W, hW', hUW⟩ := exists_regionsIn_superset (sdiff_subset : S \ {c} ⊆ S) hU
     exact absurd (hW W hW' hUW) (not_le.2 (h c hc U hU V hV hne hcU hcV hlow W hW' hUW))
   · intro h c hc U hU V hV hne hcU hcV hlow W hW hUW
     by_contra hle
-    push Not at hle
     refine h c ⟨hc, U, hU, V, hV, hne, hcU, hcV, hlow, fun W' hW' hUW' => ?_⟩
     rw [regionsIn_eq_of_subset hW' hW (regionsIn_nonempty hU) hUW' hUW]
-    exact hle
+    omega
+
+section
+variable (hF : ChordSystem D F)
+include hF
 
 /-- The two regions touched by a removable chord are the two halves `R₁`, `R₂` of the removal
 split. -/
-theorem IsSplit.eq_pair_of_touches (hF : ChordSystem D F) {S : Set (Set Point)} (hS : S ⊆ F)
-    {c P R₁ R₂ : Set Point} (hc : c ∈ S) (h : IsSplit D (S \ {c}) c P R₁ R₂) {U : Set Point}
+theorem IsSplit.eq_pair_of_touches (hS : S ⊆ F)
+ (hc : c ∈ S) (h : IsSplit D (S \ {c}) c P R₁ R₂)
     (hU : U ∈ regionsIn D S) (hcU : TouchesIn D c U) : U = R₁ ∨ U = R₂ := by
-  have hT : S \ {c} ⊆ F := fun _ h => hS h.1
-  have hcT : c ∉ S \ {c} := fun h => h.2 rfl
-  have hU' : U ∈ regionsIn D (insert c (S \ {c})) := by rw [insert_sdiff_self hc]; exact hU
-  exact (h.touches_iff hF hT (hS hc) hcT U hU').1 hcU
+  exact (auto h.touches_iff hF _ (hS hc) _ U (by grind [insert_sdiff_self])).1 hcU
 
 /-! ### Which chords can become removable -/
 
@@ -168,69 +166,54 @@ it was already removable before.  So a removal can only change the status of the
 (at most `4 + 4 - 2` other) exit chords of the merged region; the literal claim is false (see the
 module docstring), and a correct linear-time procedure re-examines those chords after each
 removal (a worklist), or simply iterates to a fixpoint as in `lemma_3_5`. -/
-theorem removable_of_removable_sdiff (hF : ChordSystem D F)
-    {wt : Set (Set Point) → Set Point → ℕ} {γ : ℕ} (hloc : WeightLocal D F wt)
-    {S : Set (Set Point)} (hS : S ⊆ F) {c c' : Set Point} (hc' : c' ∈ S) (hcc : c ≠ c')
+theorem removable_of_removable_sdiff
+    (hloc : WeightLocal D F wt)
+ (hS : S ⊆ F) (hc' : c' ∈ S) (hcc : c ≠ c')
     (hsep : ∀ X ∈ regionsIn D S, TouchesIn D c' X → ¬ TouchesIn D c X)
     (h : Removable D wt γ (S \ {c'}) c) : Removable D wt γ S c := by
-  obtain ⟨hcT', U, hU, V, hV, hne, hcU, hcV, hlow, hW⟩ := h
-  have hc : c ∈ S := hcT'.1
-  have hT' : S \ {c'} ⊆ F := fun _ h => hS h.1
-  have hc'T' : c' ∉ S \ {c'} := fun h => h.2 rfl
+  obtain ⟨hcT', U, hU, V, hV, hne, hcU, hcV, hlow⟩ := h
+  have hc := hcT'.1
   have hins' := insert_sdiff_self hc'
   obtain ⟨P', R₁', R₂', hs'⟩ := exists_removal_split hF hS hc'
   -- `c` does not touch the region merged by the removal of `c'`
   have hnotP' : ∀ X, X = P' → ¬ TouchesIn D c X := by
     rintro X rfl hcX
-    have hR₁' : R₁' ∈ regionsIn D S := by rw [← hins']; exact hs'.mem₁
-    have hR₂' : R₂' ∈ regionsIn D S := by rw [← hins']; exact hs'.mem₂
     rcases hF.touches_split_or (hS hc') (hS hc) hcc.symm hs'.union hcX with h1 | h1
-    · exact hsep R₁' hR₁' (hs'.touches₁ hF hT' (hS hc') hc'T') h1
-    · exact hsep R₂' hR₂' (hs'.touches₂ hF hT' (hS hc') hc'T') h1
+    · exact hsep R₁' (by rw [← hins']; exact hs'.mem₁) (hs'.touches₁ hF (by grind) (hS hc') (by grind)) h1
+    · exact hsep R₂' (by rw [← hins']; exact hs'.mem₂) (hs'.touches₂ hF (by grind) (hS hc') (by grind)) h1
   -- hence the regions `U`, `V` of `S \ {c'}` are regions of `S`, with the same exit chords
   have hold : ∀ X ∈ regionsIn D (S \ {c'}), TouchesIn D c X →
       X ∈ regionsIn D S ∧ exitsIn D S X = exitsIn D (S \ {c'}) X := by
     intro X hX hcX
-    have hXP : X ≠ P' := fun h' => hnotP' X h' hcX
-    have e := hs'.exits_other hF hT' hX hXP
+    have e := hs'.exits_other hF (by grind) hX (by grind)
     rw [hins'] at e
-    exact ⟨by rw [← hins']; exact hs'.mem_of_ne hX hXP, e⟩
+    exact ⟨by rw [← hins']; exact hs'.mem_of_ne hX (by grind), e⟩
   obtain ⟨hUS, eU⟩ := hold U hU hcU
   obtain ⟨hVS, eV⟩ := hold V hV hcV
-  refine ⟨hc, U, hUS, V, hVS, hne, hcU, hcV, by rw [eU, eV]; exact hlow, ?_⟩
+  refine ⟨hc, U, hUS, V, hVS, hne, hcU, hcV, by grind, ?_⟩
   -- the merged region of `c` is not touched by `c'`, so its weight is unchanged
   intro W hW' hUW
-  have hS1 : S \ {c} ⊆ F := fun _ h => hS h.1
-  have hc'1 : c' ∈ S \ {c} := ⟨hc', fun h' => hcc (mem_singleton_iff.1 h').symm⟩
+  have hS1 : S \ {c} ⊆ F := by grind
   obtain ⟨P, R₁, R₂, hs⟩ := exists_removal_split hF hS hc
-  have hWP : W = P := by
-    refine regionsIn_eq_of_subset hW' hs.mem (regionsIn_nonempty hUS) hUW ?_
-    rcases hs.eq_pair_of_touches hF hS hc hUS hcU with rfl | rfl
-    · exact hs.sub₁
-    · exact hs.sub₂
   have hc'W : ¬ TouchesIn D c' W := by
     intro hc'W
-    rw [hWP] at hc'W
-    have hR₁ : R₁ ∈ regionsIn D S := by rw [← insert_sdiff_self hc]; exact hs.mem₁
-    have hR₂ : R₂ ∈ regionsIn D S := by rw [← insert_sdiff_self hc]; exact hs.mem₂
-    have hc1 : c ∉ S \ {c} := fun h => h.2 rfl
+    rw [show W = P by
+        refine regionsIn_eq_of_subset hW' hs.mem (regionsIn_nonempty hUS) hUW ?_
+        rcases hs.eq_pair_of_touches hF hS hc hUS hcU with rfl | rfl
+        · exact hs.sub₁
+        · exact hs.sub₂] at hc'W
     rcases hF.touches_split_or (hS hc) (hS hc') hcc hs.union hc'W with h1 | h1
-    · exact hsep R₁ hR₁ h1 (hs.touches₁ hF hS1 (hS hc) hc1)
-    · exact hsep R₂ hR₂ h1 (hs.touches₂ hF hS1 (hS hc) hc1)
-  obtain ⟨hWmem, -⟩ := mem_sdiff_of_not_touches hF hS1 hc'1 hW' hc'W
+    · exact hsep R₁ (by rw [← insert_sdiff_self hc]; exact hs.mem₁) h1 (auto hs.touches₁ hF hS1 (hS hc))
+    · exact hsep R₂ (by rw [← insert_sdiff_self hc]; exact hs.mem₂) h1 (auto hs.touches₂ hF hS1 (hS hc))
+  obtain ⟨hWmem, -⟩ := auto mem_sdiff_of_not_touches hF hS1 _ hW' hc'W
   have hcomm : (S \ {c}) \ {c'} = (S \ {c'}) \ {c} := sdiff_right_comm _ _ _
-  rw [← hloc (S \ {c}) hS1 c' hc'1 W hW' hc'W, hcomm]
-  rw [hcomm] at hWmem
-  exact hW W hWmem hUW
+  rw [← auto hloc (S \ {c}) hS1 c' _ W, hcomm]
+  grind
+
+end
 
 /-! ### The chain instances -/
 
 section ChainInstance
 
 variable (C : Chain)
-
-end ChainInstance
-
-end
-
-end Chazelle.Merge

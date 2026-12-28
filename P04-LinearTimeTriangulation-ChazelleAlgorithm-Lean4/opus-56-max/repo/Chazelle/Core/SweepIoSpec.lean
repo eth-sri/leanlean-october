@@ -47,14 +47,11 @@ side-0 candidate step (`Cand0Spec`, `S0CandSpec`).
   `Side0MathSpec`, `S0CandSpec`, `Lab0Spec`; `Cand1Spec` from `BruteSpec`).
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepIo
 
-namespace SweepIo
-
-open Machine Machine.Stmt Programs SweepRam SweepPrim WalkEmbed Sweep
+open Machine Programs SweepRam Sweep
 open Chazelle.Visibility (rayPt)
-open Chazelle.Chain (sidePt sideLeft sideInArc)
-open Chazelle.Merge (FreeAt)
+open Chazelle.Chain (sideLeft sideInArc)
 
 @[expose] public section
 
@@ -73,19 +70,21 @@ def qJ : ℕ := sw 3227
 output register `sw 3230` writes it). -/
 def sO : ℕ := sw 3231
 
+attribute [grind =] bL bR qJ sO
+
 /-- **The chain of an accumulator tag** under the bits `l = bL`, `r = bR`: tag `0` is `C₁` when
 `l = 1`, tag `1` is `C₂` when `r = 1`, every other case is `C`.  (A candidate of `C₁` (`C₂`) is
 offered only for a query point not above the top of `C₁` (`C₂`); then the winner of the
 accumulator is a tour, top or box-wall position of its model, which converts to the walk of `C`.)
 -/
-def ModB (J : Merge.Junction) (l r t : ℕ) : Chain :=
+def _root_.Chazelle.Merge.Junction.ModB (J : Merge.Junction) (l r t : ℕ) : Chain :=
   if t = 0 ∧ l = 1 then J.left else if t = 1 ∧ r = 1 then J.right else J.whole
 
 /-- **The origin of a stop record** `(e, h, kind, k, b)`: the shared vertex (`kind = 0`), the end
 of chord `k` of `N₂` (`kind = 1`, the left end for the direction east), or the top of `C₂`. -/
 noncomputable def stopOrig (J : Merge.Junction) (Q : Polygon) (N : NF) (kind k b : ℕ) : Point :=
   if kind = 0 then J.shared
-  else if kind = 1 then endOrigin J Q N (2 * k + (if dirOf b = 1 then 0 else 1))
+  else if kind = 1 then J.endOrigin Q N (2 * k + (if dirOf b = 1 then 0 else 1))
   else J.right.top
 
 /-- **The environment of the answer phase** at its base configuration `c₀`: the facts of the
@@ -95,21 +94,21 @@ answers (constants `K0 … K6`, the table of powers at `TBR` of length `TLR`, la
 arcs of `N₁`, `N₂` and for the stops, the log and the table). -/
 structure AEnv (P : Polygon) (W : ℕ) (X : MemCtx) (Ok : Polygon → Model → Prop)
     (J : Merge.Junction) (H : Host) (N₁ N₂ : NF) (E : ℕ) (c₀ : Config) : Prop where
-  hG : GoodEnv P
+  hG : P.GoodEnv
   hWh : hostWords P.n ≤ W
   hX : X.holds P c₀.nmem (c₀.nreg (sw 10)) (c₀.nreg ALLOC)
   hcap : c₀.nreg (sw 5) ≤ X.cap P c₀.nmem (c₀.nreg (sw 10))
   hP : J.P.Simple
-  hOk₁ : Ok P (chainModel J.left)
-  hOk₂ : Ok P (chainModel J.right)
+  hOk₁ : Ok P J.left.model
+  hOk₂ : Ok P J.right.model
   hN₁ : NFWithin c₀.nmem (c₀.nreg (sw 3)) E N₁
   hN₂ : NFWithin c₀.nmem (c₀.nreg (sw 4)) E N₂
-  hNF₁ : IsNF (chainModel J.left) (Qof P) N₁
-  hNF₂ : IsNF (chainModel J.right) (Qof P) N₂
-  hdeg₁ : (chainModel J.left).DegLe (N₁.F (chainModel J.left) (Qof P)) (c₀.nreg (sw 6))
-  hdeg₂ : (chainModel J.right).DegLe (N₂.F (chainModel J.right) (Qof P)) (c₀.nreg (sw 6))
-  hsg₁ : (chainModel J.left).Semigranular (N₁.F (chainModel J.left) (Qof P)) (c₀.nreg (sw 5))
-  hsg₂ : (chainModel J.right).Semigranular (N₂.F (chainModel J.right) (Qof P)) (c₀.nreg (sw 5))
+  hNF₁ : J.left.model.IsNF P.sheared N₁
+  hNF₂ : J.right.model.IsNF P.sheared N₂
+  hdeg₁ : J.left.model.DegLe (N₁.F J.left.model P.sheared) (c₀.nreg (sw 6))
+  hdeg₂ : J.right.model.DegLe (N₂.F J.right.model P.sheared) (c₀.nreg (sw 6))
+  hsg₁ : J.left.model.Semigranular (N₁.F J.left.model P.sheared) (c₀.nreg (sw 5))
+  hsg₂ : J.right.model.Semigranular (N₂.F J.right.model P.sheared) (c₀.nreg (sw 5))
   hst : SweepEv.St0S P c₀ H J
   hE : E ≤ c₀.nreg ALLOC
   hWm : 2 * J.whole.m + 7 ≤ W
@@ -135,17 +134,17 @@ structure AEnv (P : Polygon) (W : ℕ) (X : MemCtx) (Ok : Polygon → Model → 
 bands, outside `sw 1000 … sw 3199`, `sw 3300 … sw 3399` and `sw 4000 … sw 4799`, other than the
 allocator, are kept; the allocator grows; memory below it is kept. -/
 def PartFr (c c' : Config) : Prop :=
-  (∀ r, bandOf r ∉ oracleBands → ¬ (sw 1000 ≤ r ∧ r < sw 3200) → ¬ (sw 3300 ≤ r ∧ r < sw 3400) →
-    ¬ (sw 4000 ≤ r ∧ r < sw 4800) → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
-  c.nreg ALLOC ≤ c'.nreg ALLOC ∧ (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a)
+  (agreesOn r c' c, bandOf r ∉ oracleBands → ¬ (sw 1000 ≤ r ∧ r < sw 3200) → ¬ (sw 3300 ≤ r ∧ r < sw 3400) →
+    ¬ (sw 4000 ≤ r ∧ r < sw 4800) → r ≠ ALLOC) ∧
+  c.nreg ALLOC ≤ c'.nreg ALLOC ∧ (sameBelow (c.nreg ALLOC) c'.nmem c.nmem)
 
 /-- **The frame of a candidate step** (`Cand0Spec`, `Cand1Spec`): registers outside the oracle
 bands, outside `sw 1000 … sw 3199`, `sw 3230 … sw 3399` and `sw 4000 … sw 4999`, other than the
 allocator, are kept; the allocator grows; memory below it is kept. -/
 def CandFr (c c' : Config) : Prop :=
-  (∀ r, bandOf r ∉ oracleBands → ¬ (sw 1000 ≤ r ∧ r < sw 3200) → ¬ (sw 3230 ≤ r ∧ r < sw 3400) →
-    ¬ (sw 4000 ≤ r ∧ r < sw 5000) → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
-  c.nreg ALLOC ≤ c'.nreg ALLOC ∧ (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a)
+  (agreesOn r c' c, bandOf r ∉ oracleBands → ¬ (sw 1000 ≤ r ∧ r < sw 3200) → ¬ (sw 3230 ≤ r ∧ r < sw 3400) →
+    ¬ (sw 4000 ≤ r ∧ r < sw 5000) → r ≠ ALLOC) ∧
+  c.nreg ALLOC ≤ c'.nreg ALLOC ∧ (sameBelow (c.nreg ALLOC) c'.nmem c.nmem)
 
 /-- **The state of a query at the candidate step** (side `i`, query point `z`): the query
 `(qE, qH, qD)` is a valid query of side `i` (in the model of `C₁` for `i = 0`, of `C₂` for
@@ -154,18 +153,18 @@ def CandFr (c c' : Config) : Prop :=
 of `C` (the ray in its left sector), and the bits `bL`, `bR` say whether `z` is not above the top
 of `C₁`, `C₂`. -/
 structure QState (P : Polygon) (J : Merge.Junction) (i : ℕ) (z : Point) (c : Config) : Prop where
-  hq : QueryOK J (Qof P) i (c.nreg qE, c.nreg qH, c.nreg qD)
-  hht : ((chainModel (sideChain J i)).pos (Qof P) ⟨c.nreg qE, c.nreg qH⟩).2 =
-    ((Qof P).vtx (c.nreg qH - 1)).2
-  hz : (chainModel (sideChain J i)).pos (Qof P) ⟨c.nreg qE, c.nreg qH⟩ = z
-  hzE : c.nreg zE < (chainModel J.whole).W.n
-  hzpp : ProperPos (chainModel J.whole) (Qof P) P.n ⟨c.nreg zE, c.nreg qH⟩
-  hzM : (chainModel J.whole).pos (Qof P) ⟨c.nreg zE, c.nreg qH⟩ = z
-  hfree : FreeAt J.whole z (dirOf (c.nreg qD))
-  hzP : c.nreg zP < (chainModel J.whole).W.n
-  hzPp : ProperPos (chainModel J.whole) (Qof P) P.n ⟨c.nreg zP, c.nreg zPh⟩
-  harr : Arrival (chainModel J.whole).W z (-dirOf (c.nreg qD)) (c.nreg zP)
-    ((chainModel J.whole).param (Qof P) ⟨c.nreg zP, c.nreg zPh⟩)
+  hq : QueryOK J P.sheared i (c.nreg qE, c.nreg qH, c.nreg qD)
+  hht : ((J.sideChain i).model.pos P.sheared ⟨c.nreg qE, c.nreg qH⟩).2 =
+    (P.sheared.vtx (c.nreg qH - 1)).2
+  hz : (J.sideChain i).model.pos P.sheared ⟨c.nreg qE, c.nreg qH⟩ = z
+  hzE : c.nreg zE < J.whole.model.W.n
+  hzpp : J.whole.model.ProperPos P.sheared P.n ⟨c.nreg zE, c.nreg qH⟩
+  hzM : J.whole.model.pos P.sheared ⟨c.nreg zE, c.nreg qH⟩ = z
+  hfree : J.whole.FreeAt z (dirOf (c.nreg qD))
+  hzP : c.nreg zP < J.whole.model.W.n
+  hzPp : J.whole.model.ProperPos P.sheared P.n ⟨c.nreg zP, c.nreg zPh⟩
+  harr : Arrival J.whole.model.W z (-dirOf (c.nreg qD)) (c.nreg zP)
+    (J.whole.model.param P.sheared ⟨c.nreg zP, c.nreg zPh⟩)
   hbL : c.nreg bL ≤ 1 ∧ (c.nreg bL = 1 ↔ z.2 ≤ J.left.top.2)
   hbR : c.nreg bR ≤ 1 ∧ (c.nreg bR = 1 ↔ z.2 ≤ J.right.top.2)
 
@@ -173,8 +172,8 @@ structure QState (P : Polygon) (J : Merge.Junction) (i : ℕ) (z : Point) (c : C
 candidates of the ray from `z`, all of them hits of `C` or of the box at positive parameters,
 among them the first hit of `C`. -/
 def CandOut (P : Polygon) (J : Merge.Junction) (z : Point) (c c' : Config) : Prop :=
-  ∃ L, AccOK P accA (ModB J (c.nreg bL) (c.nreg bR)) J.whole.radius z (dirOf (c.nreg qD)) L c' ∧
-    (∀ τ ∈ L, 0 < τ ∧ OnCB J.whole (rayPt z (dirOf (c.nreg qD)) τ)) ∧
+  ∃ L, AccOK P accA (J.ModB (c.nreg bL) (c.nreg bR)) J.whole.radius z (dirOf (c.nreg qD)) L c' ∧
+    (∀ τ ∈ L, 0 < τ ∧ J.whole.OnCB (rayPt z (dirOf (c.nreg qD)) τ)) ∧
     J.whole.hitParam z (dirOf (c.nreg qD)) ∈ L
 
 /-- The key of the log entry `i` (its offset is compared with the offset of a position). -/
@@ -190,8 +189,8 @@ noncomputable def logLab (J : Merge.Junction) (Q : Polygon) (N : NF)
 /-- **`i` is the log entry of the key `x`**: the last log key whose offset is not after it. -/
 def LogIdx (J : Merge.Junction) (Q : Polygon) (N : NF) (ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ))
     (x : ℝ) (i : ℕ) : Prop :=
-  i < ls.length ∧ oW J (logKey J Q N ls i) ≤ oW J x ∧
-    (i + 1 < ls.length → oW J x < oW J (logKey J Q N ls (i + 1)))
+  i < ls.length ∧ J.oW (logKey J Q N ls i) ≤ J.oW x ∧
+    (i + 1 < ls.length → J.oW x < J.oW (logKey J Q N ls (i + 1)))
 
 /-! ## Contract 1: the cases of a side-0 query (mathematics) -/
 
@@ -211,42 +210,42 @@ vertex, not above the top of `C₂`, with a free direction `σ` for `C`), from i
 def Side0MathSpec : Prop :=
   ∀ (P : Polygon) (J : Merge.Junction) (N₂ : NF) (rs : List (ℕ × ℕ × ℕ × ℕ × ℕ))
     (ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ)) (T : ℕ → Option (ℕ × ℝ)),
-    GoodEnv P → J.P.Simple → IsNF (chainModel J.right) (Qof P) N₂ →
-    LogOK J (N₂.F (chainModel J.right) (Qof P)) (logOf J (Qof P) N₂ ls) →
-    StopsOK J (N₂.F (chainModel J.right) (Qof P)) (stopsOf J (Qof P) N₂ rs) →
-    TabOK J (Qof P) N₂ T →
+    P.GoodEnv → J.P.Simple → J.right.model.IsNF P.sheared N₂ →
+    LogOK J (N₂.F J.right.model P.sheared) (logOf J P.sheared N₂ ls) →
+    StopsOK J (N₂.F J.right.model P.sheared) (stopsOf J P.sheared N₂ rs) →
+    TabOK J P.sheared N₂ T →
     ∀ (z : Point) (σ : ℝ), (σ = 1 ∨ σ = -1) → z ∈ J.left.set → z ≠ J.shared →
-      z.2 ≤ J.right.top.2 → FreeAt J.whole z σ →
-      ∀ (pz : ℕ) (tz : ℝ), Arrival (chainModel J.whole).W z (-σ) pz tz →
-      (Lst J : ℝ) ≤ oW J (pz + tz) ∧
-      ∀ i, LogIdx J (Qof P) N₂ ls (pz + tz) i →
+      z.2 ≤ J.right.top.2 → J.whole.FreeAt z σ →
+      ∀ (pz : ℕ) (tz : ℝ), Arrival J.whole.model.W z (-σ) pz tz →
+      (Lst J : ℝ) ≤ J.oW (pz + tz) ∧
+      ∀ i, LogIdx J P.sheared N₂ ls (pz + tz) i →
         -- (C1)
         J.left.hitParam z σ = J.whole.hitParam z σ ∨
         -- (C2)
         (J.right.hitParam z σ = J.whole.hitParam z σ ∧
-          ∃ V ∈ (chainModel J.right).regions (N₂.F (chainModel J.right) (Qof P)),
-            (V ∈ logLab J (Qof P) N₂ ls i ∨ (0 < i ∧ V ∈ logLab J (Qof P) N₂ ls (i - 1)) ∨
-              GapLab J (N₂.F (chainModel J.right) (Qof P)) V) ∧
+          ∃ V ∈ J.right.model.regions (N₂.F J.right.model P.sheared),
+            (V ∈ logLab J P.sheared N₂ ls i ∨ (0 < i ∧ V ∈ logLab J P.sheared N₂ ls (i - 1)) ∨
+              J.GapLab (N₂.F J.right.model P.sheared) V) ∧
             ∀ᶠ s in nhdsWithin (0 : ℝ) (Set.Ioi 0), rayPt z σ s ∈ V) ∨
         -- (C3)
-        (∃ r ∈ rs, r.1 = pz ∧ (chainModel J.whole).param (Qof P) ⟨r.1, r.2.1⟩ = tz ∧
+        (∃ r ∈ rs, r.1 = pz ∧ J.whole.model.param P.sheared ⟨r.1, r.2.1⟩ = tz ∧
           dirOf r.2.2.2.2 = -σ ∧
-          stopOrig J (Qof P) N₂ r.2.2.1 r.2.2.2.1 r.2.2.2.2 = rayPt z σ (J.whole.hitParam z σ)) ∨
+          stopOrig J P.sheared N₂ r.2.2.1 r.2.2.2.1 r.2.2.2.2 = rayPt z σ (J.whole.hitParam z σ)) ∨
         -- (C4)
         (∃ j, j < 2 * N₂.nChords ∧ T j = some (pz, tz) ∧ endDir j = -σ ∧
-          endOrigin J (Qof P) N₂ j ∈ J.right.set ∧ endOrigin J (Qof P) N₂ j ≠ J.shared ∧
-          endOrigin J (Qof P) N₂ j ≠ J.right.top ∧
-          endOrigin J (Qof P) N₂ j = rayPt z σ (J.whole.hitParam z σ))
+          J.endOrigin P.sheared N₂ j ∈ J.right.set ∧ J.endOrigin P.sheared N₂ j ≠ J.shared ∧
+          J.endOrigin P.sheared N₂ j ≠ J.right.top ∧
+          J.endOrigin P.sheared N₂ j = rayPt z σ (J.whole.hitParam z σ))
 
 /-! ## Contract 2: endpoint queries at the top of `C₂` (mathematics) -/
 
 /-- **At most two endpoint queries start at the top of `C₂`** (one per direction: two chords of a
 normal form starting at one point in one direction are equal). -/
 def TopCountSpec : Prop :=
-  ∀ (P : Polygon) (J : Merge.Junction) (N₂ : NF), GoodEnv P → J.P.Simple →
-    IsNF (chainModel J.right) (Qof P) N₂ →
+  ∀ (P : Polygon) (J : Merge.Junction) (N₂ : NF), P.GoodEnv → J.P.Simple →
+    J.right.model.IsNF P.sheared N₂ →
     ((List.range (2 * N₂.nChords)).filter
-      (fun j => decide (endOrigin J (Qof P) N₂ j = J.right.top))).length ≤ 2
+      fun j => decide (J.endOrigin P.sheared N₂ j = J.right.top)).length ≤ 2
 
 /-! ## Contract 3: the brute-force shot in the model of `C₁` (RAM) -/
 
@@ -262,18 +261,18 @@ def BruteSpec : Prop :=
     ∀ (P : Polygon) (W : ℕ) (c₀ c : Config) (J : Merge.Junction) (H : Host) (N₁ N₂ : NF)
       (E : ℕ) (L : Set ℝ) (s : SymPt) (z : Point),
       AEnv P W X Ok J H N₁ N₂ E c₀ → IInv W c₀ c →
-      SymPtIn c sO s → s.Lt P.n → s.eval (Qof P) = z → z ∉ J.left.set →
+      c.SymPtIn sO s → s.Lt P.n → s.eval P.sheared = z → z ∉ J.left.set →
       |z.1| < J.whole.radius → |z.2| < J.whole.radius → z.2 ≤ J.left.top.2 → c.nreg bL = 1 →
-      AccOK P accA (ModB J (c.nreg bL) (c.nreg bR)) J.whole.radius z (dirOf (c.nreg qD)) L c →
+      AccOK P accA (J.ModB (c.nreg bL) (c.nreg bR)) J.whole.radius z (dirOf (c.nreg qD)) L c →
       c.nreg ALLOC + κB * (N₁.arcs.length + 1) * (F (c₀.nreg (sw 5)) + 1) ≤ W →
       IRS P W c₀ (bruteS sh) c (κB * (N₁.arcs.length + 1) * (F (c₀.nreg (sw 5)) + 1))
-        (fun c' =>
-          (∃ L', AccOK P accA (ModB J (c.nreg bL) (c.nreg bR)) J.whole.radius z
+        fun c' =>
+          (∃ L', AccOK P accA (J.ModB (c.nreg bL) (c.nreg bR)) J.whole.radius z
               (dirOf (c.nreg qD)) L' c' ∧ L ⊆ L' ∧
-            (∀ τ ∈ L', τ ∈ L ∨ (0 < τ ∧ OnCB J.left (rayPt z (dirOf (c.nreg qD)) τ))) ∧
-            (FreeAt J.left z (dirOf (c.nreg qD)) →
+            (∀ τ ∈ L', τ ∈ L ∨ (0 < τ ∧ J.left.OnCB (rayPt z (dirOf (c.nreg qD)) τ))) ∧
+            (J.left.FreeAt z (dirOf (c.nreg qD)) →
               J.left.hitParam z (dirOf (c.nreg qD)) ∈ L')) ∧
-          PartFr c c')
+          PartFr c c'
 
 /-! ## Contract 4: the stop and table candidates of a side-0 query (RAM) -/
 
@@ -314,39 +313,72 @@ def S0CandSpec : Prop :=
       (H : Host) (N₁ N₂ : NF) (E : ℕ) (c₀ c : Config) (L : Set ℝ) (z : Point),
       AEnv P W X Ok J H N₁ N₂ E c₀ → Aux P J N₂ c₀ → IInv W c₀ c →
       z ∈ J.left.set → z ≠ J.shared → z.2 ≤ J.right.top.2 →
-      FreeAt J.whole z (dirOf (c.nreg qD)) →
-      c.nreg zP < (chainModel J.whole).W.n →
-      ProperPos (chainModel J.whole) (Qof P) P.n ⟨c.nreg zP, c.nreg zPh⟩ →
-      Arrival (chainModel J.whole).W z (-dirOf (c.nreg qD)) (c.nreg zP)
-        ((chainModel J.whole).param (Qof P) ⟨c.nreg zP, c.nreg zPh⟩) →
+      J.whole.FreeAt z (dirOf (c.nreg qD)) →
+      c.nreg zP < J.whole.model.W.n →
+      J.whole.model.ProperPos P.sheared P.n ⟨c.nreg zP, c.nreg zPh⟩ →
+      Arrival J.whole.model.W z (-dirOf (c.nreg qD)) (c.nreg zP)
+        (J.whole.model.param P.sheared ⟨c.nreg zP, c.nreg zPh⟩) →
       c.nreg bL = 1 → c.nreg bR = 1 →
-      AccOK P accA (ModB J (c.nreg bL) (c.nreg bR)) J.whole.radius z (dirOf (c.nreg qD)) L c →
+      AccOK P accA (J.ModB (c.nreg bL) (c.nreg bR)) J.whole.radius z (dirOf (c.nreg qD)) L c →
       c.nreg ALLOC + κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) ≤ W →
       IRS P W c₀ candC c (κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1))
-        (fun c' =>
-          (∃ L', AccOK P accA (ModB J (c.nreg bL) (c.nreg bR)) J.whole.radius z
+        fun c' =>
+          (∃ L', AccOK P accA (J.ModB (c.nreg bL) (c.nreg bR)) J.whole.radius z
               (dirOf (c.nreg qD)) L' c' ∧ L ⊆ L' ∧
-            (∀ τ ∈ L', τ ∈ L ∨ (0 < τ ∧ OnCB J.whole (rayPt z (dirOf (c.nreg qD)) τ))) ∧
+            (∀ τ ∈ L', τ ∈ L ∨ (0 < τ ∧ J.whole.OnCB (rayPt z (dirOf (c.nreg qD)) τ))) ∧
             -- the stop records at the position
             (∀ (rs : List (ℕ × ℕ × ℕ × ℕ × ℕ)), rs.length = rd c₀ bSweep 201 →
               StopRecsAt c₀.nmem (rd c₀ bSweep 200) rs →
               ∀ r ∈ rs, r.1 = c.nreg zP →
-                (chainModel J.whole).param (Qof P) ⟨r.1, r.2.1⟩ =
-                  (chainModel J.whole).param (Qof P) ⟨c.nreg zP, c.nreg zPh⟩ →
+                J.whole.model.param P.sheared ⟨r.1, r.2.1⟩ =
+                  J.whole.model.param P.sheared ⟨c.nreg zP, c.nreg zPh⟩ →
                 dirOf r.2.2.2.2 = -dirOf (c.nreg qD) →
-                ∀ τ, 0 < τ → stopOrig J (Qof P) N₂ r.2.2.1 r.2.2.2.1 r.2.2.2.2 =
+                ∀ τ, 0 < τ → stopOrig J P.sheared N₂ r.2.2.1 r.2.2.2.1 r.2.2.2.2 =
                   rayPt z (dirOf (c.nreg qD)) τ → τ ∈ L') ∧
             -- the table entries at the position
             (∀ j, j < 2 * N₂.nChords →
-              tabOf J (Qof P) c₀.nmem (rd c₀ bSweep 302) j =
-                some (c.nreg zP, (chainModel J.whole).param (Qof P) ⟨c.nreg zP, c.nreg zPh⟩) →
-              endDir j = -dirOf (c.nreg qD) → endOrigin J (Qof P) N₂ j ∈ J.right.set →
-              endOrigin J (Qof P) N₂ j ≠ J.shared → endOrigin J (Qof P) N₂ j ≠ J.right.top →
-              ∀ τ, 0 < τ → endOrigin J (Qof P) N₂ j = rayPt z (dirOf (c.nreg qD)) τ →
+              tabOf J P.sheared c₀.nmem (rd c₀ bSweep 302) j =
+                some (c.nreg zP, J.whole.model.param P.sheared ⟨c.nreg zP, c.nreg zPh⟩) →
+              endDir j = -dirOf (c.nreg qD) → J.endOrigin P.sheared N₂ j ∈ J.right.set →
+              J.endOrigin P.sheared N₂ j ≠ J.shared → J.endOrigin P.sheared N₂ j ≠ J.right.top →
+              ∀ τ, 0 < τ → J.endOrigin P.sheared N₂ j = rayPt z (dirOf (c.nreg qD)) τ →
                 τ ∈ L')) ∧
-          PartFr c c')
+          PartFr c c'
 
 /-! ## Contract 5: the label candidates of a side-0 query (RAM) -/
+
+/-- The judgement of `Lab0Spec`. -/
+def Lab0On (lab0 : Stmt → Stmt) (κ : ℕ → ℕ) : Prop :=
+  ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
+    (Ok : Polygon → Model → Prop), ShooterOK sh Bs F X Ok → Bs ⊆ oracleBands → X.CapLocal →
+    ∀ (P : Polygon) (W : ℕ) (c₀ c : Config) (J : Merge.Junction) (H : Host) (N₁ N₂ : NF)
+      (E : ℕ) (L : Set ℝ) (s : SymPt) (z : Point),
+      AEnv P W X Ok J H N₁ N₂ E c₀ → IInv W c₀ c →
+      z ∈ J.left.set → z ≠ J.shared → z.2 ≤ J.right.top.2 →
+      J.whole.FreeAt z (dirOf (c.nreg qD)) →
+      c.nreg zP < J.whole.model.W.n →
+      J.whole.model.ProperPos P.sheared P.n ⟨c.nreg zP, c.nreg zPh⟩ →
+      Arrival J.whole.model.W z (-dirOf (c.nreg qD)) (c.nreg zP)
+        (J.whole.model.param P.sheared ⟨c.nreg zP, c.nreg zPh⟩) →
+      c.SymPtIn sO s → s.Lt P.n → s.eval P.sheared = z →
+      c.nreg bR = 1 →
+      AccOK P accA (J.ModB (c.nreg bL) (c.nreg bR)) J.whole.radius z (dirOf (c.nreg qD)) L c →
+      c.nreg ALLOC + κ (c₀.nreg (sw 6)) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1) ≤ W →
+      IRS P W c₀ (lab0 sh) c (κ (c₀.nreg (sw 6)) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1))
+        fun c' =>
+          (∃ L', AccOK P accA (J.ModB (c.nreg bL) (c.nreg bR)) J.whole.radius z
+              (dirOf (c.nreg qD)) L' c' ∧ L ⊆ L' ∧
+            (∀ τ ∈ L', τ ∈ L ∨ (0 < τ ∧ J.right.OnCB (rayPt z (dirOf (c.nreg qD)) τ))) ∧
+            ∀ (ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ)), ls.length = rd c₀ bSweep 301 →
+              LogRecsAt c₀.nmem (rd c₀ bSweep 300) ls →
+              ∀ i, LogIdx J P.sheared N₂ ls
+                  (c.nreg zP + J.whole.model.param P.sheared ⟨c.nreg zP, c.nreg zPh⟩) i →
+                ∀ V ∈ J.right.model.regions (N₂.F J.right.model P.sheared),
+                  (V ∈ logLab J P.sheared N₂ ls i ∨ (0 < i ∧ V ∈ logLab J P.sheared N₂ ls (i - 1)) ∨
+                    J.GapLab (N₂.F J.right.model P.sheared) V) →
+                  (∀ᶠ s in nhdsWithin (0 : ℝ) (Set.Ioi 0), rayPt z (dirOf (c.nreg qD)) s ∈ V) →
+                  J.right.hitParam z (dirOf (c.nreg qD)) ∈ L') ∧
+          PartFr c c'
 
 /-- **The label candidates of a side-0 query.**  For a query point `z` of `C₁` (not the shared
 vertex, not above the top of `C₂`, so `bR = 1`) with its arrival position `(zP, zPh)` in the walk
@@ -357,36 +389,7 @@ regions (`GapLab`), offering the hits to the accumulator with tag `1`.  Every ne
 point of `C₂` or of the box on the ray at a positive parameter; for every such region in which
 the ray starts, the first hit of `C₂` is offered.  Cost `κ D (F γ + TLR + 1)`. -/
 def Lab0Spec : Prop :=
-  ∃ (lab0 : Stmt → Stmt) (κ : ℕ → ℕ), ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
-    (Ok : Polygon → Model → Prop), ShooterOK sh Bs F X Ok → Bs ⊆ oracleBands → X.CapLocal →
-    ∀ (P : Polygon) (W : ℕ) (c₀ c : Config) (J : Merge.Junction) (H : Host) (N₁ N₂ : NF)
-      (E : ℕ) (L : Set ℝ) (s : SymPt) (z : Point),
-      AEnv P W X Ok J H N₁ N₂ E c₀ → IInv W c₀ c →
-      z ∈ J.left.set → z ≠ J.shared → z.2 ≤ J.right.top.2 →
-      FreeAt J.whole z (dirOf (c.nreg qD)) →
-      c.nreg zP < (chainModel J.whole).W.n →
-      ProperPos (chainModel J.whole) (Qof P) P.n ⟨c.nreg zP, c.nreg zPh⟩ →
-      Arrival (chainModel J.whole).W z (-dirOf (c.nreg qD)) (c.nreg zP)
-        ((chainModel J.whole).param (Qof P) ⟨c.nreg zP, c.nreg zPh⟩) →
-      SymPtIn c sO s → s.Lt P.n → s.eval (Qof P) = z →
-      c.nreg bR = 1 →
-      AccOK P accA (ModB J (c.nreg bL) (c.nreg bR)) J.whole.radius z (dirOf (c.nreg qD)) L c →
-      c.nreg ALLOC + κ (c₀.nreg (sw 6)) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1) ≤ W →
-      IRS P W c₀ (lab0 sh) c (κ (c₀.nreg (sw 6)) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1))
-        (fun c' =>
-          (∃ L', AccOK P accA (ModB J (c.nreg bL) (c.nreg bR)) J.whole.radius z
-              (dirOf (c.nreg qD)) L' c' ∧ L ⊆ L' ∧
-            (∀ τ ∈ L', τ ∈ L ∨ (0 < τ ∧ OnCB J.right (rayPt z (dirOf (c.nreg qD)) τ))) ∧
-            ∀ (ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ)), ls.length = rd c₀ bSweep 301 →
-              LogRecsAt c₀.nmem (rd c₀ bSweep 300) ls →
-              ∀ i, LogIdx J (Qof P) N₂ ls
-                  (c.nreg zP + (chainModel J.whole).param (Qof P) ⟨c.nreg zP, c.nreg zPh⟩) i →
-                ∀ V ∈ (chainModel J.right).regions (N₂.F (chainModel J.right) (Qof P)),
-                  (V ∈ logLab J (Qof P) N₂ ls i ∨ (0 < i ∧ V ∈ logLab J (Qof P) N₂ ls (i - 1)) ∨
-                    GapLab J (N₂.F (chainModel J.right) (Qof P)) V) →
-                  (∀ᶠ s in nhdsWithin (0 : ℝ) (Set.Ioi 0), rayPt z (dirOf (c.nreg qD)) s ∈ V) →
-                  J.right.hitParam z (dirOf (c.nreg qD)) ∈ L') ∧
-          PartFr c c')
+  ∃ (lab0 : Stmt → Stmt) (κ : ℕ → ℕ), Lab0On lab0 κ
 
 /-! ## Contracts 6, 7: the candidate steps of the two sides (RAM drivers) -/
 
@@ -415,7 +418,9 @@ def Cand0Spec : Prop :=
       c.nreg accA = 0 →
       c.nreg ALLOC + κ (c₀.nreg (sw 6)) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1) ≤ W →
       IRS P W c₀ (cand0 sh) c (κ (c₀.nreg (sw 6)) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1))
-        (fun c' => CandOut P J z c c' ∧ CandFr c c')
+        fun c' => CandOut P J z c c' ∧ CandFr c c'
+
+attribute [grind =] Side0MathSpec TopCountSpec BruteSpec S0CandSpec Lab0Spec Cand0Spec
 
 /-- **A brute-force query of side `1`**: a point query (index at least `2 K₂`) or an endpoint
 query from the top of `C₂`. -/
@@ -450,10 +455,6 @@ def Cand1Spec : Prop :=
         (κ (c₀.nreg (sw 6)) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1) +
           (if BruteQ J N₂ (c.nreg qJ) z then
             κ (c₀.nreg (sw 6)) * (N₁.arcs.length + 1) * (F (c₀.nreg (sw 5)) + 1) else 0))
-        (fun c' => CandOut P J z c c' ∧ CandFr c c')
+        fun c' => CandOut P J z c c' ∧ CandFr c c'
 
-end
-
-end SweepIo
-
-end Chazelle.Core
+attribute [grind =] Cand1Spec

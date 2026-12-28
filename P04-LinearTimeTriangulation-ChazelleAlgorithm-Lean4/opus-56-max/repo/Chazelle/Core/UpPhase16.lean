@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.UpPhase15
 
 /-!
@@ -16,6 +18,8 @@ namespace Chazelle.Core.Up
 open Machine Machine.Stmt Programs Chazelle Chazelle.Core.L41
 
 @[expose] public section
+
+variable {c : Config} {A h g j T T' Al : ℕ}
 
 /-- The header of the new record. -/
 def recA : Stmt := block [.copyN 170051 9999, .addN 170052 170007 170020, .storeN 170051 170052,
@@ -45,7 +49,7 @@ def recB1 : Stmt := block [.addN 170055 170056 170007, .storeN 170055 170044,
   .constN 170015 0, .constN 170016 0, .constN 170035 0, .constN 170036 1]
 
 /-- The new row, and the registers of the next grade (with the chain count). -/
-def recB : Stmt := .seq recB1 (block [.addN 170008 170009 170020])
+def recB : Stmt := recB1 ;; block [.addN 170008 170009 170020]
 
 /-- The registers of `gamS`. -/
 def gamA : Stmt := block [.constN 160024 1, .constN 160080 2, .addN 160021 170000 170021,
@@ -54,7 +58,7 @@ def gamA : Stmt := block [.constN 160024 1, .constN 160080 2, .addN 160021 17000
   .loadN 170054 170053, .addN 170053 160021 170054, .loadN 160032 170053]
 
 /-- `γ'_{g}` for the grade `g` in `170007`, in `170011`. -/
-def gamS : Stmt := .seq gamA (.seq clogS (.seq mulS (block [.copyN 170011 160032])))
+def gamS : Stmt := gamA ;; clogS ;; mulS ;; block [.copyN 170011 160032]
 
 /-- The registers written by `recA` (besides the allocator). -/
 def RecRG (r : ℕ) : Prop := 170050 ≤ r ∧ r ≤ 170057
@@ -62,80 +66,64 @@ def RecRG (r : ℕ) : Prop := 170050 ≤ r ∧ r ≤ 170057
 /-- The registers written by `copyL` (besides the allocator). -/
 def CopyRG (r : ℕ) : Prop := r = 170050 ∨ r = 170053 ∨ r = 170054 ∨ r = 170055
 
+attribute [grind =] RecRG CopyRG
+
 section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 64000000 in
-theorem recA_exec {c : Config} (hw : WordsBounded W c) {A h g : ℕ}
+section
+variable (hw : WordsBounded W c)
+include hw
+
+theorem recA_exec
     (hA : c.nreg ALLOC = A) (h05 : c.nreg 170005 = h) (h07 : c.nreg 170007 = g)
     (h20 : c.nreg 170020 = 1) (h21 : c.nreg 170021 = 2) (h22 : c.nreg 170022 = 3)
     (h25 : c.nreg 170025 = 4) (hh : h + 4 ≤ A) (hWA : A + 4 ≤ W) (hWg : g + 1 ≤ W) :
-    ∃ c' k, Exec P W recA c c' k ∧ k = 18 ∧ WordsBounded W c' ∧
+    runsEq P W recA c 18 c', WordsBounded W c' ∧
       c'.nreg ALLOC = A + 4 ∧ c'.nreg 170051 = A ∧ c'.nreg 170052 = g + 1 ∧
       c'.nreg 170056 = A + 4 ∧ c'.nreg 170057 = c.nmem (h + 2) ∧ c'.nreg 170050 = 0 ∧
       c'.nmem A = g + 1 ∧ c'.nmem (A + 1) = c.nmem (h + 1) ∧ c'.nmem (A + 2) = A + 4 ∧
       c'.nmem (A + 3) = c.nmem (h + 3) ∧
       (∀ a, (a < A ∨ A + 4 ≤ a) → c'.nmem a = c.nmem a) ∧
-      (∀ r, ¬ RecRG r → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
-      c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  have hAl : ALLOC = 9999 := rfl
-  rw [hAl] at hA ⊢
-  unfold recA
+      (agreesOn r c' c, ¬ RecRG r → r ≠ ALLOC) ∧
+      sameRest c' c := by
+  rw_ALLOC
   exec_block
   all_goals try (config_simp; (try simp only [hA, h05, h07, h20, h21, h22, h25]); omega)
   refine ⟨rfl, ‹_›, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun a h1 => ?_, fun r h1 h2 => ?_,
     rfl, rfl, rfl⟩
-  · config_simp; simp only [hA, h25]
-  · config_simp; simp only [hA]
-  · config_simp; simp only [h07, h20]
-  · config_simp; simp only [hA, h25]
-  · config_simp; simp only [h05, h21, hA, h20, h22, Machine.upd_apply]
-    split_ifs <;> first | omega
+  · grind
+  · config_simp; omega
+  · config_simp; omega
+  · grind
+  · grind
   · config_simp
-  · config_simp; simp only [hA, h05, h07, h20, h21, h22, h25, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [hA, h05, h07, h20, h21, h22, h25, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [hA, h05, h07, h20, h21, h22, h25, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [hA, h05, h07, h20, h21, h22, h25, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [hA, h05, h07, h20, h21, h22, h25, Machine.upd_apply]
-    split_ifs <;> first | omega
+  · grind
+  · grind
+  · grind
+  · grind
+  · simp only [hA, h05, h07, h20, h21, h22, h25, Machine.upd_apply]
+    grind
   · unfold RecRG at h1
     simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
+    repeat (rw [auto Machine.upd_other])
 
-set_option maxHeartbeats 16000000 in
-theorem copyBody_exec {c : Config} (hw : WordsBounded W c) {j T T' Al : ℕ}
+theorem copyBody_exec
     (h50 : c.nreg 170050 = j) (h57 : c.nreg 170057 = T) (h56 : c.nreg 170056 = T')
     (hA : c.nreg ALLOC = Al) (h20 : c.nreg 170020 = 1) (hWT : T + j ≤ W) (hWT' : T' + j ≤ W)
     (hWA : Al + 1 ≤ W) (hWj : j + 1 ≤ W) :
-    ∃ c' k, Exec P W copyBody c c' k ∧ k = 6 ∧ WordsBounded W c' ∧
+    runsEq P W copyBody c 6 c', WordsBounded W c' ∧
       c'.nreg 170050 = j + 1 ∧ c'.nreg ALLOC = Al + 1 ∧ c'.nmem (T' + j) = c.nmem (T + j) ∧
       (∀ a, a ≠ T' + j → c'.nmem a = c.nmem a) ∧
-      (∀ r, ¬ CopyRG r → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
-      c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  have hAl : ALLOC = 9999 := rfl
-  rw [hAl] at hA ⊢
-  unfold copyBody
+      (agreesOn r c' c, ¬ CopyRG r → r ≠ ALLOC) ∧
+      sameRest c' c := by
+  rw_ALLOC
   exec_block
-  all_goals try (config_simp; (try simp only [hA, h50, h56, h57, h20]); omega)
-  refine ⟨rfl, ‹_›, ?_, ?_, ?_, fun a h1 => ?_, fun r h1 h2 => ?_, rfl, rfl, rfl⟩
-  · config_simp; simp only [h50, h20]
-  · config_simp; simp only [hA, h20]
-  · config_simp; simp only [h50, h56, h57, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [h50, h56, h57, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · unfold CopyRG at h1
-    simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  all_goals grind
 
-set_option maxHeartbeats 16000000 in
 /-- **The rows of the old grades**: `T'[j] = T[j]` for `j < g`. -/
-theorem copyL_exec {c : Config} (hw : WordsBounded W c) {g T T' Al : ℕ}
+theorem copyL_exec
     (h50 : c.nreg 170050 = 0) (h07 : c.nreg 170007 = g) (h57 : c.nreg 170057 = T)
     (h56 : c.nreg 170056 = T') (hA : c.nreg ALLOC = Al) (h20 : c.nreg 170020 = 1)
     (hTT : T + g ≤ T') (hWA : Al + g + 1 ≤ W) (hWT' : T' + g ≤ W) (hWg : g + 1 ≤ W) :
@@ -143,47 +131,33 @@ theorem copyL_exec {c : Config} (hw : WordsBounded W c) {g T T' Al : ℕ}
       c'.nreg ALLOC = Al + g ∧ c'.nreg ALLOC ≤ Al + k ∧
       (∀ j, j < g → c'.nmem (T' + j) = c.nmem (T + j)) ∧
       (∀ a, (a < T' ∨ T' + g ≤ a) → c'.nmem a = c.nmem a) ∧
-      (∀ r, ¬ CopyRG r → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
-      c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  have hAl : ALLOC = 9999 := rfl
+      (agreesOn r c' c, ¬ CopyRG r → r ≠ ALLOC) ∧
+      sameRest c' c := by
   let I : Config → Prop := fun c' => ∃ j, j ≤ g ∧ WordsBounded W c' ∧ c'.nreg 170050 = j ∧
     c'.nreg ALLOC = Al + j ∧
     (∀ j', j' < j → c'.nmem (T' + j') = c.nmem (T + j')) ∧
     (∀ a, (a < T' ∨ T' + j ≤ a) → c'.nmem a = c.nmem a) ∧
-    (∀ r, ¬ CopyRG r → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
+    (agreesOn r c' c, ¬ CopyRG r → r ≠ ALLOC) ∧
     c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output
-  have hI0 : I c := ⟨0, by omega, hw, h50, by omega, fun _ h => absurd h (by omega),
-    fun _ _ => rfl, fun _ _ _ => rfl, rfl, rfl, rfl⟩
-  obtain ⟨c', k, e, ⟨j, hj, hw', j50, jA, hcp, hmem, fr, hrr, hrm, ho⟩, htest, hk, hψ⟩ :=
-    whileLtN_potential_lb' (P := P) (W := W) (a := 170050) (b := 170007) (body := copyBody) I
-      (fun c' => 8 * (g - c'.nreg 170050)) (fun c' => c'.nreg ALLOC) (fun c' ⟨_, _, h, _⟩ => h)
-      (fun c2 ⟨j, hj, hw2, j50, jA, hcp, hmem, fr, hrr, hrm, ho⟩ htest => by
+  have hI0 : I c := ⟨0, by omega, hw, h50, by omega, by omega,
+    by omega, by omega, rfl, rfl, rfl⟩
+  obtain ⟨c', k, e, ⟨j, hj⟩, htest⟩ :=
+    auto whileLtN_potential_lb' (W := W) (b := 170007) I
+      (fun c' => 8 * (g - c'.nreg 170050)) (fun c' => c'.nreg ALLOC) _
+      fun c2 ⟨j, hj, hw2, j50, jA, hcp, hmem, fr, hrr, hrm, ho⟩ htest => by
         have k07 : c2.nreg 170007 = g := by
-          rw [fr _ (by unfold CopyRG; omega) (by rw [hAl]; omega)]; exact h07
+          grind
         rw [j50, k07] at htest
-        obtain ⟨c3, k3, e3, hk3, hw3, l50, lA, lw, lm, fr3, hrr3, hrm3, ho3⟩ :=
-          copyBody_exec (P := P) (T := T) (T' := T') hw2 j50
-            (by rw [fr _ (by unfold CopyRG; omega) (by rw [hAl]; omega)]; exact h57)
-            (by rw [fr _ (by unfold CopyRG; omega) (by rw [hAl]; omega)]; exact h56) jA
-            (by rw [fr _ (by unfold CopyRG; omega) (by rw [hAl]; omega)]; exact h20)
-            (by omega) (by omega) (by omega) (by omega)
-        refine ⟨c3, k3, e3, ⟨j + 1, by omega, hw3, l50, by rw [lA]; ring, fun j' h' => ?_,
-          fun a ha => by rw [lm a (by omega), hmem a (by omega)],
-          fun r h1 h2 => by rw [fr3 r h1 h2, fr r h1 h2], by rw [hrr3, hrr], by rw [hrm3, hrm],
-          by rw [ho3, ho]⟩, by rw [l50, j50]; omega, by rw [lA]; omega⟩
+        obtain ⟨c3, k3, e3, hk3, hw3, l50, lA, lw, lm, fr3⟩ :=
+          auto copyBody_exec (P := P) (T := T) (T' := T')
+        refine ⟨c3, k3, e3, ⟨j + 1, by omega, hw3, l50, by omega, fun j' h' => ?_,
+          by grind⟩, by grind⟩
         rcases Nat.lt_or_ge j' j with h1 | h1
-        · rw [lm _ (by omega), hcp j' h1]
+        · rwd [lm, hcp j' h1]
         · have : j' = j := by omega
           subst this
-          rw [lw, hmem _ (Or.inl (by omega))]) hI0
+          rw [lw, hmem _ (auto Or.inl)]
   have hjg : j = g := by
-    rw [j50, fr _ (by unfold CopyRG; omega) (by rw [hAl]; omega), h07] at htest; omega
+    grind
   subst hjg
-  exact ⟨c', k, e, by rw [h50] at hk; omega, hw', jA, by rw [hA] at hψ; exact hψ, hcp, hmem, fr,
-    hrr, hrm, ho⟩
-
-end proofs
-
-end
-
-end Chazelle.Core.Up
+  exact by grind [copyL]

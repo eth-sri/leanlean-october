@@ -23,11 +23,7 @@ Consequences, all honest about the half-open convention:
   some edge is hit.
 -/
 
-namespace Chazelle
-
-namespace Programs
-
-open Machine
+namespace Chazelle.Programs
 
 @[expose] public section
 
@@ -48,13 +44,6 @@ variable {P : Polygon} {q : Point} {x y : ℝ}
 
 /-- The first hit is strictly to the right of `q`. -/
 theorem FirstHitRight.lt (h : FirstHitRight P q x) : q.1 < x := by
-  obtain ⟨⟨i, hi, hhit, rfl⟩, -⟩ := h
-  exact hhit.2
+  grind [FirstHitRight, HitsRight]
 
 /-! ### The program computes the first hit -/
-
-end
-
-end Programs
-
-end Chazelle

@@ -15,13 +15,11 @@ predicate is downward closed in the record index.  Binary search with the table 
 the allocator.  Cost `κ (TLR + 1)`.
 -/
 
-namespace Chazelle.Core
-
-namespace SweepIo
+namespace Chazelle.Core.SweepIo
 
 namespace S0C
 
-open Machine Machine.Stmt Programs SweepRam SweepPrim WalkEmbed Sweep
+open Machine Programs SweepRam WalkEmbed
 
 @[expose] public section
 
@@ -37,9 +35,9 @@ def LSet (r : ℕ) : Prop := sw 4000 ≤ r ∧ r ≤ sw 4019
 /-- **The predicate of the search**: the key of log record `j` (in memory `m` at base `AL`) has
 a smaller offset from `G` than the target `x`. -/
 def lsPr (P : Polygon) (J : Merge.Junction) (m : ℕ → ℕ) (AL G : ℕ) (x : WPos) (j : ℕ) : Prop :=
-  off (chainModel J.whole).W.n G
-      ((chainModel J.whole).key (Qof P) ⟨m (AL + 7 * j), m (AL + 7 * j + 1)⟩) <
-    off (chainModel J.whole).W.n G ((chainModel J.whole).key (Qof P) x)
+  off J.whole.model.W.n G
+      (J.whole.model.key P.sheared ⟨m (AL + 7 * j), m (AL + 7 * j + 1)⟩) <
+    off J.whole.model.W.n G (J.whole.model.key P.sheared x)
 
 /-- **The contract of the binary search in the log.** -/
 def LSearchSpec : Prop :=
@@ -49,27 +47,21 @@ def LSearchSpec : Prop :=
     c.nreg TBR + c.nreg TLR ≤ c.nreg ALLOC →
     c.nreg (sw 301) < 2 ^ c.nreg TLR →
     c.nreg (sw 300) + 7 * c.nreg (sw 301) ≤ c.nreg ALLOC →
-    c.nreg (sw 40) < (chainModel J.whole).W.n →
-    (∀ j, j < c.nreg (sw 301) → SweepEv.PosW P J (c.nmem (c.nreg (sw 300) + 7 * j))
+    c.nreg (sw 40) < J.whole.model.W.n →
+    (∀ j, j < c.nreg (sw 301) → P.PosW J (c.nmem (c.nreg (sw 300) + 7 * j))
       (c.nmem (c.nreg (sw 300) + 7 * j + 1))) →
-    SweepEv.PosW P J (c.nreg lsxE) (c.nreg lsxH) →
+    P.PosW J (c.nreg lsxE) (c.nreg lsxH) →
     (∀ i j, i ≤ j → j < c.nreg (sw 301) →
       lsPr P J c.nmem (c.nreg (sw 300)) (c.nreg (sw 40)) ⟨c.nreg lsxE, c.nreg lsxH⟩ j →
       lsPr P J c.nmem (c.nreg (sw 300)) (c.nreg (sw 40)) ⟨c.nreg lsxE, c.nreg lsxH⟩ i) →
     c.nreg ALLOC + κ * (c.nreg TLR + 1) ≤ W →
-    IRS P W c₀ lsearch c (κ * (c.nreg TLR + 1)) (fun c' =>
+    IRS P W c₀ lsearch c (κ * (c.nreg TLR + 1)) fun c' =>
       c'.nreg lsI ≤ c.nreg (sw 301) ∧
       (∀ j, j < c'.nreg lsI →
         lsPr P J c.nmem (c.nreg (sw 300)) (c.nreg (sw 40)) ⟨c.nreg lsxE, c.nreg lsxH⟩ j) ∧
       (∀ j, c'.nreg lsI ≤ j → j < c.nreg (sw 301) →
         ¬ lsPr P J c.nmem (c.nreg (sw 300)) (c.nreg (sw 40)) ⟨c.nreg lsxE, c.nreg lsxH⟩ j) ∧
-      (∀ r, bandOf r ∉ oracleBands → ¬ LSet r → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
-      c.nreg ALLOC ≤ c'.nreg ALLOC ∧ (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a))
+      (agreesOn r c' c, bandOf r ∉ oracleBands → ¬ LSet r → r ≠ ALLOC) ∧
+      c.nreg ALLOC ≤ c'.nreg ALLOC ∧ sameBelow (c.nreg ALLOC) c'.nmem c.nmem
 
-end
-
-end S0C
-
-end SweepIo
-
-end Chazelle.Core
+attribute [grind =] lsI lsxE lsxH LSet LSearchSpec

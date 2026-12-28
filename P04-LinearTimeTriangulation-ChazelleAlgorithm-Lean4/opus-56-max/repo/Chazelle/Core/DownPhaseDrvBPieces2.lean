@@ -17,11 +17,9 @@ The region loop (`RegLoopSpec`) is then: an initialisation establishing `RSt E 0
 `RSt E (K + 1)` (with `DrvB.bktMath`).
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.DrvB
 
-namespace DrvB
-
-open Machine Machine.Stmt
+open Machine
 
 @[expose] public section
 
@@ -43,10 +41,4 @@ def RegStepSpec (s : Stmt) (κR : ℕ) : Prop :=
     c.nreg ALLOC + κR * (E.S₀ + 1) * (E.Cm + 1) ≤ E.W →
     ∃ c' k, Exec E.P E.W s c c' k ∧ k ≤ κR * (E.S₀ + 1) * (E.Cm + 1) ∧ RSt E (r + 1) c' ∧
       Restore.RF DrvR.drvBands E.B₂ c c' k ∧
-      (∀ q, (FixB q ∨ q = 212013 ∨ q = 216006) → c'.nreg q = c.nreg q)
-
-end
-
-end DrvB
-
-end Chazelle.Core
+      (agreesOn q c' c, (FixB q ∨ q = 212013 ∨ q = 216006))

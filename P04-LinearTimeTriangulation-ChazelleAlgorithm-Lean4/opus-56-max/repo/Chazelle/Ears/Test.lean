@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Ears.Basic
 public import Chazelle.Existence.Diagonal
 
@@ -30,20 +32,19 @@ namespace Chazelle.Ears
 
 @[expose] public section
 
-open Chazelle.Jordan
-open Chazelle.Existence
+open Chazelle.Jordan Chazelle.Existence
 open Chazelle.Geometry (lerp lerp_zero lerp_one lerp_mem_segment)
 
 variable (P : Polygon) (i : ℕ)
 
 /-- The closed ear triangle at vertex `i`. -/
 def earHull (P : Polygon) (i : ℕ) : Set Point :=
-  convexHull ℝ ({P.vtx (prevIdx P i), P.vtx i, P.vtx ((i + 1) % P.n)} : Set Point)
+  convexHull ℝ ({P.vtx (prevIdx P i), P.vtx i, P.vtx ((i + 1) % P.n)})
 
 /-- The two endpoints of the ear chord are distinct. -/
 theorem vtx_prev_ne_vtx_succ (hP : P.Simple) (hi : i < P.n) :
     P.vtx (prevIdx P i) ≠ P.vtx ((i + 1) % P.n) :=
-  simple_vtx_ne hP (prevIdx_lt P hi) (Nat.mod_lt _ (by omega))
+  simple_vtx_ne hP (prevIdx_lt P hi) (auto Nat.mod_lt)
     (prevIdx_ne_succIdx P hP.1 hi)
 
 /-- The open ear chord avoids the boundary (the chord condition of `IsEar`, unfolded). -/
@@ -52,25 +53,28 @@ theorem open_chord_not_mem_boundary_of_isEar (hi : i < P.n) (he : IsEar P i) :
       p ≠ P.vtx (prevIdx P i) → p ≠ P.vtx ((i + 1) % P.n) → p ∉ P.boundary := by
   have h := he.1.2.2
   rw [prevIdx_mod P hi, prevIdx_add_two_mod P hi] at h
-  exact h
+  omega
 
 /-! ### The forward direction -/
 
+section
+variable (hP : P.Simple) (hi : i < P.n) (he : IsEar P i)
+include hP hi he
+
 /-- The filled region of the ear arc is the closed ear triangle. -/
-theorem filled_earArc (hP : P.Simple) (hi : i < P.n) (he : IsEar P i) :
+theorem filled_earArc :
     (P.arc (prevIdx P i) 2).filled = earHull P i := by
   rw [filled_eq_triangle _ (simple_earArc P i hP he) (n_arc P _ _)]
-  obtain ⟨h0, h1, h2⟩ := vtx_earArc P i hi
-  rw [h0, h1, h2]
-  rfl
+  obtain ⟨h0⟩ := vtx_earArc P i hi
+  grind [earHull]
 
 /-- **No other vertex in an ear.**  If `i` is the apex of an ear, no vertex of `P` other than
 `prev i`, `i`, `next i` lies in the closed ear triangle. -/
-theorem not_mem_earHull_of_isEar (hP : P.Simple) (hi : i < P.n) (he : IsEar P i)
+theorem not_mem_earHull_of_isEar
     {j : ℕ} (hj : j < P.n) (h1 : j ≠ prevIdx P i) (h2 : j ≠ i) (h3 : j ≠ (i + 1) % P.n) :
     P.vtx j ∉ earHull P i := by
   intro hmem
-  rw [← filled_earArc P i hP hi he] at hmem
+  rw [← auto filled_earArc P i] at hmem
   obtain ⟨k, hk, hkj⟩ := exists_arc_vertex_of_mem_filled P (prevIdx P i) 2 he.1
     (filled_arcs_meet_on_chord P _ 2 hP he.1 (chord_ear_subset_filled P i hi he)) hj hmem
   obtain ⟨e0, e1, e2⟩ := vtx_earArc P i hi
@@ -80,18 +84,18 @@ theorem not_mem_earHull_of_isEar (hP : P.Simple) (hi : i < P.n) (he : IsEar P i)
   · rw [e1] at hkj
     exact h2 (simple_vtx_inj hP hj hi hkj.symm)
   · rw [e2] at hkj
-    exact h3 (simple_vtx_inj hP hj (Nat.mod_lt _ (by omega)) hkj.symm)
+    exact h3 (simple_vtx_inj hP hj (auto Nat.mod_lt) hkj.symm)
 
 /-- **The midpoint of an ear chord is inside.** -/
-theorem parity_mid_of_isEar (hP : P.Simple) (hi : i < P.n) (he : IsEar P i) :
+theorem parity_mid_of_isEar :
     parity P (lerp (P.vtx (prevIdx P i)) (P.vtx ((i + 1) % P.n)) (1 / 2)) = true := by
   have hab := vtx_prev_ne_vtx_succ P i hP hi
-  have hmB : lerp (P.vtx (prevIdx P i)) (P.vtx ((i + 1) % P.n)) (1 / 2) ∉ P.boundary :=
-    open_chord_not_mem_boundary_of_isEar P i hi he _
-      (lerp_mem_segment _ _ (by norm_num) (by norm_num)) (lerp_ne_left hab (by norm_num))
-      (lerp_ne_right hab (by norm_num))
-  rw [← mem_filled_iff hP hmB]
-  exact he.2 (lerp_mem_segment _ _ (by norm_num) (by norm_num))
+  rw [← mem_filled_iff hP (open_chord_not_mem_boundary_of_isEar P i hi he _
+        (auto lerp_mem_segment) (by grind)
+        (by grind))]
+  exact he.2 (auto lerp_mem_segment)
+
+end
 
 /-! ### The backward direction -/
 
@@ -100,65 +104,54 @@ theorem vtx_rotate_fan (hn : 2 ≤ P.n) (hi : i < P.n) :
     (P.rotate i).vtx ((P.rotate i).n - 1) = P.vtx (prevIdx P i) ∧
     (P.rotate i).vtx 0 = P.vtx i ∧
     (P.rotate i).vtx 1 = P.vtx ((i + 1) % P.n) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [n_rotate, vtx_rotate P i (by omega)]
-    unfold prevIdx
-    congr 2; omega
-  · rw [vtx_rotate P i (by omega), Nat.add_zero, Nat.mod_eq_of_lt hi]
-  · rw [vtx_rotate P i (by omega)]
+  refine_script
+  · grind [Polygon.n, Polygon.rotate, prevIdx, Polygon.vtx]
+  · rwd [vtx_rotate, Nat.add_zero, Nat.mod_eq_of_lt hi]
+  grind [Polygon.rotate, Polygon.vtx]
+
+section
+variable (hP : P.Simple) (h4 : 4 ≤ P.n) (hi : i < P.n)
+  (hdet : det (P.vtx (prevIdx P i)) (P.vtx i) (P.vtx ((i + 1) % P.n)) ≠ 0)
+  (hnone : ∀ j, j < P.n → j ≠ prevIdx P i → j ≠ i → j ≠ (i + 1) % P.n → P.vtx j ∉ earHull P i)
+include hP h4 hi hdet hnone
 
 /-- **No crossing, at an arbitrary vertex.**  If the ear triangle at `i` is nondegenerate and
 contains no vertex other than its corners, the open chord from `prev i` to `next i` avoids the
 boundary. -/
-theorem open_chord_not_mem_boundary_of_test (hP : P.Simple) (h4 : 4 ≤ P.n) (hi : i < P.n)
-    (hdet : det (P.vtx (prevIdx P i)) (P.vtx i) (P.vtx ((i + 1) % P.n)) ≠ 0)
-    (hnone : ∀ j, j < P.n → j ≠ prevIdx P i → j ≠ i → j ≠ (i + 1) % P.n →
-      P.vtx j ∉ earHull P i) :
+theorem open_chord_not_mem_boundary_of_test :
     ∀ p ∈ Chazelle.segment (P.vtx (prevIdx P i)) (P.vtx ((i + 1) % P.n)),
       p ≠ P.vtx (prevIdx P i) → p ≠ P.vtx ((i + 1) % P.n) → p ∉ P.boundary := by
-  have hn : 0 < P.n := by omega
   set Q := P.rotate i with hQdef
   have hQ : Q.Simple := simple_rotate P i hP
   have hQn : Q.n = P.n := n_rotate P i
-  obtain ⟨ea, ev, eb⟩ := vtx_rotate_fan P i (by omega) hi
-  have hQ4 : 4 ≤ Q.n := by rw [hQn]; exact h4
-  have hdetQ : det (Q.vtx (Q.n - 1)) (Q.vtx 0) (Q.vtx 1) ≠ 0 := by
-    rw [ea, ev, eb]; exact hdet
-  have hnoneQ : ∀ j, j < Q.n →
-      Q.vtx j ∈ convexHull ℝ ({Q.vtx (Q.n - 1), Q.vtx 0, Q.vtx 1} : Set Point) →
-        j = 0 ∨ j = 1 ∨ j = Q.n - 1 := by
-    intro j hj hmem
-    rw [ea, ev, eb] at hmem
-    rw [hQn] at hj ⊢
-    have hQj : Q.vtx j = P.vtx ((i + j) % P.n) := vtx_rotate P i hj
-    rw [hQj] at hmem
-    by_contra hcon
-    simp only [not_or] at hcon
-    obtain ⟨hj0, hj1, hjn⟩ := hcon
-    refine hnone ((i + j) % P.n) (Nat.mod_lt _ hn) ?_ ?_ ?_ hmem
-    · intro h
-      unfold prevIdx at h
-      rw [show i + P.n - 1 = i + (P.n - 1) by omega] at h
-      exact hjn (rot_index_inj hj (by omega) h)
-    · intro h
-      exact hj0 (rot_index_inj hj hn (by rw [h, Nat.add_zero, Nat.mod_eq_of_lt hi]))
-    · intro h
-      exact hj1 (rot_index_inj hj (by omega) h)
-  have hchord := chord_base_not_mem_boundary hQ hQ4 hdetQ hnoneQ
+  obtain ⟨ea, ev, eb⟩ := auto vtx_rotate_fan P i
+  have hchord := chord_base_not_mem_boundary hQ (by omega) (by grind) (by
+      intro_j_3
+      by_contra hcon
+      simp only [not_or] at hcon
+      obtain ⟨hj0, hj1, hjn⟩ := hcon
+      refine hnone ((i + j) % P.n) (auto Nat.mod_lt) ?_ ?_ ?_ hmem
+      · intro h
+        unfold prevIdx at h
+        rw [show i + P.n - 1 = i + (P.n - 1) by omega] at h
+        exact hjn (auto rot_index_inj)
+      · intro h
+        exact hj0 (auto rot_index_inj hj _ (by rw [h, Nat.add_zero, Nat.mod_eq_of_lt hi]))
+      · intro h
+        exact hj1 (auto rot_index_inj))
   rw [ea, eb, boundary_rotate] at hchord
   intro p hp hp1 hp2
   rw [segment_comm] at hp
-  exact hchord p hp hp2 hp1
+  grind
 
 /-- **The ear chord is a diagonal** under the arithmetic test. -/
-theorem isDiagonal_of_test (hP : P.Simple) (h4 : 4 ≤ P.n) (hi : i < P.n)
-    (hdet : det (P.vtx (prevIdx P i)) (P.vtx i) (P.vtx ((i + 1) % P.n)) ≠ 0)
-    (hnone : ∀ j, j < P.n → j ≠ prevIdx P i → j ≠ i → j ≠ (i + 1) % P.n →
-      P.vtx j ∉ earHull P i) :
+theorem isDiagonal_of_test :
     IsDiagonal P (prevIdx P i) 2 := by
   refine ⟨le_rfl, h4, ?_⟩
   rw [chord_ear_eq P i hi, prevIdx_mod P hi, prevIdx_add_two_mod P hi]
-  exact open_chord_not_mem_boundary_of_test P i hP h4 hi hdet hnone
+  grind [open_chord_not_mem_boundary_of_test]
+
+end
 
 /-- **The ear chord is inside** under the arithmetic test: its open part avoids the boundary
 and its midpoint has odd parity. -/
@@ -168,15 +161,14 @@ theorem chord_subset_filled_of_test (hP : P.Simple) (hi : i < P.n)
     (hpar : parity P (lerp (P.vtx (prevIdx P i)) (P.vtx ((i + 1) % P.n)) (1 / 2)) = true) :
     Chazelle.segment (P.vtx (prevIdx P i)) (P.vtx ((i + 1) % P.n)) ⊆ P.filled := by
   have hab := vtx_prev_ne_vtx_succ P i hP hi
-  have hoff' : ∀ t ∈ Set.Ioo (0 : ℝ) 1,
+  have hoff' : ∀ t ∈ Set.Ioo 0 1,
       lerp (P.vtx (prevIdx P i)) (P.vtx ((i + 1) % P.n)) t ∉ P.boundary :=
     fun t ht => hoff _ (lerp_mem_segment _ _ ht.1.le ht.2.le) (lerp_ne_left hab ht.1)
       (lerp_ne_right hab ht.2)
-  have hmid : (1 / 2 : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   exact segment_subset_filled_of_open hP
     (Jordan.boundary_subset_filled P (vtx_mem_boundary P (prevIdx_lt P hi)))
-    (Jordan.boundary_subset_filled P (vtx_mem_boundary P (Nat.mod_lt _ (by omega))))
-    hoff' hmid ((mem_filled_iff hP (hoff' _ hmid)).2 hpar)
+    (Jordan.boundary_subset_filled P (vtx_mem_boundary P (auto Nat.mod_lt)))
+    hoff' ⟨by norm_num, by norm_num⟩ ((mem_filled_iff hP (hoff' _ ⟨by norm_num, by norm_num⟩)).2 hpar)
 
 /-! ### The ear test -/
 
@@ -189,18 +181,13 @@ theorem isEar_iff (hP : P.Simple) (h4 : 4 ≤ P.n) (hi : i < P.n) :
       det (P.vtx (prevIdx P i)) (P.vtx i) (P.vtx ((i + 1) % P.n)) ≠ 0 ∧
       (∀ j, j < P.n → j ≠ prevIdx P i → j ≠ i → j ≠ (i + 1) % P.n →
         P.vtx j ∉ convexHull ℝ
-          ({P.vtx (prevIdx P i), P.vtx i, P.vtx ((i + 1) % P.n)} : Set Point)) ∧
+          ({P.vtx (prevIdx P i), P.vtx i, P.vtx ((i + 1) % P.n)})) ∧
       parity P (lerp (P.vtx (prevIdx P i)) (P.vtx ((i + 1) % P.n)) (1 / 2)) = true := by
   constructor
   · intro he
     exact ⟨det_ear_ne_zero P i hP hi he,
       fun j hj h1 h2 h3 => not_mem_earHull_of_isEar P i hP hi he hj h1 h2 h3,
-      parity_mid_of_isEar P i hP hi he⟩
+      auto parity_mid_of_isEar P i⟩
   · rintro ⟨hdet, hnone, hpar⟩
-    have hd := isDiagonal_of_test P i hP h4 hi hdet hnone
-    exact ⟨hd, chord_subset_filled_of_test P i hP hi
+    exact ⟨auto isDiagonal_of_test P i, chord_subset_filled_of_test P i hP hi
       (open_chord_not_mem_boundary_of_test P i hP h4 hi hdet hnone) hpar⟩
-
-end
-
-end Chazelle.Ears

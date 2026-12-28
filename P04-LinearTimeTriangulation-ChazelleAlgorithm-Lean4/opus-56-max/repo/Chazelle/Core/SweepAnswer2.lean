@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.SweepDetect2
 
 /-!
@@ -28,51 +29,40 @@ open Set Filter Topology Metric
 open Chazelle.Chain (freeIn regionsIn)
 open Chazelle.Visibility (rayPt rayPt_fst rayPt_snd)
 open Chazelle.Geometry (point_ext)
-open Chazelle.Merge (FreeAt)
 
 namespace Sweep
 
 section ChainModel
 
+variable {σ τ : ℝ}
+
 variable (C : Chain)
 
 /-- **A ray along an admissible chord from one endpoint** first leaves the domain at the other
 endpoint. -/
-theorem genuine_along_chord {e : Set Point} (he : e ∈ Merge.augChords C) {z : Point}
-    (hze : z ∈ e) (hzD : z ∉ C.dom) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) {τ : ℝ} (hτ : 0 < τ)
+theorem genuine_along_chord {e : Set Point} (he : e ∈ C.augChords) {z : Point}
+    (hze : z ∈ e) (hzD : z ∉ C.dom) (hσ : σ = 1 ∨ σ = -1) (hτ : 0 < τ)
     (hwe : rayPt z σ τ ∈ e) (hwD : rayPt z σ τ ∉ C.dom) : Genuine C z σ τ := by
-  obtain ⟨y, l, r, hH, -, rfl, -, -⟩ := Merge.augChords_spec he
-  obtain ⟨hzy, hzl, hzr⟩ := hze
+  obtain_y_4
+  obtain ⟨hzy, hzl⟩ := hze
   obtain ⟨-, hwl, hwr⟩ := hwe
-  simp only [rayPt_fst] at hwl hwr
-  have hend : ∀ x : ℝ, l ≤ x → x ≤ r → ((x, y) : Point) ∉ C.dom → x = l ∨ x = r := by
-    intro x h1 h2 hx
-    rcases h1.lt_or_eq with h1 | h1
-    · rcases h2.lt_or_eq with h2 | h2
-      · exact absurd (hH.open_mem x h1 h2) hx
-      · exact Or.inr h2
-    · exact Or.inl h1.symm
-  have hz := hend z.1 hzl hzr (by rw [show ((z.1, y) : Point) = z from Prod.ext rfl hzy.symm]; exact hzD)
-  have hw := hend (z.1 + σ * τ) hwl hwr (by
-    rw [show ((z.1 + σ * τ, y) : Point) = rayPt z σ τ from
-      point_ext (by simp [rayPt]) (by simp [rayPt, hzy])]; exact hwD)
+  have hw := (show ∀ x : ℝ, l ≤ x → x ≤ r → ((x, y) : Point) ∉ C.dom → x = l ∨ x = r by
+      intro x h1 h2 hx
+      rcases h1.lt_or_eq with h1 | h1
+      · rcases h2.lt_or_eq with h2 | h2
+        · exact absurd (hH.open_mem x h1 h2) hx
+        grind
+      grind) (z.1 + σ * τ) hwl hwr (by
+    rwa [show ((z.1 + σ * τ, y) : Point) = rayPt z σ τ from
+      point_ext (by simp [rayPt]) (by simp [rayPt, hzy])])
   refine ⟨hτ, fun s h0 h1 => ?_, hwD⟩
   rw [show rayPt z σ s = ((z.1 + σ * s, y) : Point) from
-    point_ext (by simp [rayPt]) (by simp [rayPt, hzy])]
-  have hlr := hH.lt
-  apply hH.open_mem <;> rcases hσ with rfl | rfl <;> rcases hz with hz | hz <;>
-    rcases hw with hw | hw <;> nlinarith
+    (by grind)]
+  apply hH.open_mem <;> rcases hσ with rfl | rfl <;> grind <;>
+    grind <;> nlinarith
 
 end ChainModel
 
 section Junction
 
 variable (J : Merge.Junction)
-
-end Junction
-
-end Sweep
-
-end
-
-end Chazelle.Core

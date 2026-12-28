@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.DownPhaseTransWt
 
 /-!
@@ -11,47 +13,39 @@ to the interior of `Q` (`pieces Q F₀`), a chord family of the interior model (
 most `D` (T2), weight at most `2γ + 1` (T3) and at most `|F₀|` chords (T4) (`transition`).
 -/
 
-namespace Chazelle.Core
-
-namespace Trans
+namespace Chazelle.Core.Trans
 
 @[expose] public section
 
+variable {F₀ : Set (Set Point)} {γ d : ℕ}
+
 variable {Q : Polygon} {C : Chain}
 
+section
+variable (hQ : Q.Simple) (T : Top Q C) (hD : DistinctH Q) (hF₀ : C.model.ChordFamily C.P F₀)
+  (hγ : C.model.Semigranular F₀ γ)
+include hQ T hD hF₀ hγ
+
 /-- **(T3) Semigranularity after the transition.** -/
-theorem semigranular_pieces (hQ : Q.Simple) (T : Top Q C) (hD : DistinctH Q)
-    {F₀ : Set (Set Point)} (hF₀ : (chainModel C).ChordFamily C.P F₀) {γ : ℕ}
-    (hγ : (chainModel C).Semigranular F₀ γ) :
-    (interiorModel Q).Semigranular (pieces Q F₀) (2 * γ + 1) := by
-  have hP : C.P.Simple := by rw [T.hP]; exact hQ
-  obtain ⟨c₀, h6, hle, hvtx⟩ := exists_shift hQ T hD
-  have H : Shift Q C c₀ := ⟨h6, hle, hvtx⟩
+theorem semigranular_pieces :
+    Q.interiorModel.Semigranular (pieces Q F₀) (2 * γ + 1) := by
+  obtain ⟨c₀, h6, hle, hvtx⟩ := auto exists_shift
   intro V hV
   obtain ⟨U, hU, hVU⟩ := exists_chain_region hQ T hF₀.2.1 hV
   apply csSup_le'
-  rintro _ ⟨⟨a, b⟩, hab, rfl⟩
-  have := arcWt_le_trans H T hQ hP hF₀.2.1 hF₀.1 hU hVU hab
+  rintro _ ⟨⟨a⟩, hab, rfl⟩
+  have := auto arcWt_le_trans ⟨h6, hle, hvtx⟩ T hQ (by rw [T.hP]; omega) hF₀.2.1 hF₀.1
   have hw := hγ U hU
-  simp only at this ⊢
-  omega
+  grind
 
 /-- **The transition** (T1–T4). -/
-theorem transition (hQ : Q.Simple) (T : Top Q C) (hD : DistinctH Q)
-    {F₀ : Set (Set Point)} (hF₀ : (chainModel C).ChordFamily C.P F₀) {γ d : ℕ}
-    (hγ : (chainModel C).Semigranular F₀ γ) (hd : (chainModel C).DegLe F₀ d) :
-    (interiorModel Q).ChordFamily Q (pieces Q F₀) ∧
-      (interiorModel Q).DegLe (pieces Q F₀) d ∧
-      (interiorModel Q).Semigranular (pieces Q F₀) (2 * γ + 1) ∧
+theorem transition
+    (hd : C.model.DegLe F₀ d) :
+    Q.interiorModel.ChordFamily Q (pieces Q F₀) ∧
+      Q.interiorModel.DegLe (pieces Q F₀) d ∧
+      Q.interiorModel.Semigranular (pieces Q F₀) (2 * γ + 1) ∧
       (pieces Q F₀).ncard ≤ F₀.ncard := by
-  have hmn := T.hm
-  have hm1 := C.one_le
-  have hh : (Q.vtx C.m).2 ≠ (Q.vtx 0).2 := hD C.m 0 (by omega) (by omega) (by omega)
-  obtain ⟨hfam, hcard⟩ := chordFamily_pieces T hF₀ hQ hh
+  have_hmn_2
+  have hh := hD C.m 0 (by omega) (by omega) (by omega)
+  obtain ⟨hfam, hcard⟩ := auto chordFamily_pieces
   exact ⟨hfam, degLe_pieces hQ T hh hF₀ hd, semigranular_pieces hQ T hD hF₀ hγ, hcard⟩
-
-end
-
-end Trans
-
-end Chazelle.Core

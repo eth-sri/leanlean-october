@@ -27,11 +27,9 @@ Registers of `bDownDrv`: inputs `210001` (model descriptor), `210002` (`B`), `21
 source), `210066`, `210067` (`3K`), `210068`, `210069` (padding).
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.DrvR
 
-namespace DrvR
-
-open Machine Machine.Stmt Programs SortL BuildRam SignK
+open Machine Machine.Stmt BuildRam
 
 @[expose] public section
 
@@ -70,9 +68,3 @@ def spl7 : Stmt :=
 /-- The outputs. -/
 def spl8 : Stmt :=
   block [.copyN 210002 210026, .copyN 210003 210025, .copyN 210004 210071, .copyN 210005 40003]
-
-end
-
-end DrvR
-
-end Chazelle.Core

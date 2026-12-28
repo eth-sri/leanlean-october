@@ -25,9 +25,7 @@ degree `D`.  Outputs: `81007` a flag, and when it is `1`, `81008 … 81010` a ch
 * cost `κ d · F γ · G γ · (H γ + ⌈log₂ γ⌉ + 1)`.
 -/
 
-namespace Chazelle.Core
-
-namespace Restore
+namespace Chazelle.Core.Restore
 
 @[expose] public section
 
@@ -35,54 +33,50 @@ open Chazelle.Machine (Stmt)
 open Chazelle.Chain (regionsIn)
 
 /-- The region data of a valid normal form for the region correspondence `reg`. -/
-def NFRegs (M : Model) (Q : Polygon) (N : NF) (reg : ℕ → Set Point) : Prop :=
+def _root_.Chazelle.Core.Model.NFRegs (M : Model) (Q : Polygon) (N : NF) (reg : ℕ → Set Point) : Prop :=
   RegionCorr M Q N reg ∧ ChordSidesOK M Q N reg ∧ ArcsOK M Q N reg ∧ RegionsOK M Q N reg
 
 /-- **The contract of a splitting step.** -/
 def FindOK (s : Stmt) (κ : ℕ → ℕ) (F G H : ℕ → ℕ) (X : MemCtx)
     (Ok : Polygon → Model → Prop) (Bo : Finset ℕ) : Prop :=
   Meets s (restoreBands ∪ Bo)
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧
       X.holds P c.nmem (c.nreg 81004) (c.nreg ALLOC) ∧
       c.nreg 81003 ≤ X.cap P c.nmem (c.nreg 81004) ∧
       ModelDescWF P (c.nreg ALLOC) c.nmem (c.nreg 81000) ∧
-      (c.nmem (c.nreg 81000) = 0 → ∀ H C, ChainDescAt c.nmem (c.nreg 81000 + 1) (Qof P) H C →
-        HostRegular (Qof P).n H) ∧
-      (c.nmem (c.nreg 81000) = 0 → ∀ H C, ChainDescAt c.nmem (c.nreg 81000 + 1) (Qof P) H C →
+      (c.nmem (c.nreg 81000) = 0 → ∀ H C, ChainDescAt c.nmem (c.nreg 81000 + 1) P.sheared H C →
+        HostRegular P.sheared.n H) ∧
+      (c.nmem (c.nreg 81000) = 0 → ∀ H C, ChainDescAt c.nmem (c.nreg 81000 + 1) P.sheared H C →
         C.P.Simple) ∧
-      ∃ M N, ModelDescAt c.nmem (c.nreg 81000) (Qof P) M ∧ GoodModel M ∧ Ok P M ∧
-        NFWithin c.nmem (c.nreg 81001) (c.nreg ALLOC) N ∧ IsNF M (Qof P) N ∧
-        M.DegLe (N.F M (Qof P)) (c.nreg 81005) ∧
-        M.Semigranular (N.F M (Qof P)) (c.nreg 81003) ∧ c.nreg 81002 < N.nRegions)
-    (fun P c c' => (∀ q, bandOf q = bRestore → q < 81000 → c'.nreg q = c.nreg q) ∧
+      ∃ M N, ModelDescAt c.nmem (c.nreg 81000) P.sheared M ∧ M.GoodModel ∧ Ok P M ∧
+        NFWithin c.nmem (c.nreg 81001) (c.nreg ALLOC) N ∧ M.IsNF P.sheared N ∧
+        M.DegLe (N.F M P.sheared) (c.nreg 81005) ∧
+        M.Semigranular (N.F M P.sheared) (c.nreg 81003) ∧ c.nreg 81002 < N.nRegions)
+    (fun P c c' => (agreesOn q c' c, bandOf q = bRestore → q < 81000) ∧
       c'.nreg 81007 ≤ 1 ∧
-      ∀ M N reg, ModelDescAt c.nmem (c.nreg 81000) (Qof P) M → NFAt c.nmem (c.nreg 81001) N →
-        IsNF M (Qof P) N → NFRegs M (Qof P) N reg →
+      ∀ M N reg, ModelDescAt c.nmem (c.nreg 81000) P.sheared M → NFAt c.nmem (c.nreg 81001) N →
+        M.IsNF P.sheared N → M.NFRegs P.sheared N reg →
         (c'.nreg 81007 = 1 →
-          (recOf (c'.nreg 81008, c'.nreg 81009, c'.nreg 81010)).Attached M (Qof P) ∧
-          c'.nreg 81008 < (Qof P).n ∧
-          (recOf (c'.nreg 81008, c'.nreg 81009, c'.nreg 81010)).toSet M (Qof P) ∈ M.Adm ∧
-          SplitsWell M (N.F M (Qof P)) (reg (c.nreg 81002))
-            ((recOf (c'.nreg 81008, c'.nreg 81009, c'.nreg 81010)).toSet M (Qof P))) ∧
-        (M.FullDegLe (Qof P) (c.nreg 81006) →
-          c.nreg 81006 < M.deg (N.F M (Qof P)) (reg (c.nreg 81002)) → c'.nreg 81007 = 1))
-    (fun _ c => κ (c.nreg 81005) * F (c.nreg 81003) * G (c.nreg 81003) *
-      (H (c.nreg 81003) + Nat.clog 2 (c.nreg 81003) + 1))
+          (recOf (c'.nreg 81008, c'.nreg 81009, c'.nreg 81010)).Attached M P.sheared ∧
+          c'.nreg 81008 < P.sheared.n ∧
+          (recOf (c'.nreg 81008, c'.nreg 81009, c'.nreg 81010)).toSet M P.sheared ∈ M.Adm ∧
+          SplitsWell M (N.F M P.sheared) (reg (c.nreg 81002))
+            ((recOf (c'.nreg 81008, c'.nreg 81009, c'.nreg 81010)).toSet M P.sheared)) ∧
+        (M.FullDegLe P.sheared (c.nreg 81006) →
+          c.nreg 81006 < M.deg (N.F M P.sheared) (reg (c.nreg 81002)) → c'.nreg 81007 = 1))
+    fun _ c => κ (c.nreg 81005) * F (c.nreg 81003) * G (c.nreg 81003) *
+      (H (c.nreg 81003) + Nat.clog 2 (c.nreg 81003) + 1)
 
 /-- **The splitting step exists** for all oracles (the procedure is built from the oracle
 statements, like `RestoreSpec`'s), for chain models of `OkModel` and for the interior model of
 `Q` (finding E7-B: the down phase restores conformality in the interior model). -/
 def FindSpec : Prop :=
-  ∃ (mk : Stmt → Stmt → Stmt) (κ : ℕ → ℕ), ∀ (sh cu : Stmt)
-    (Bs Bc : Finset ℕ) (F G H : ℕ → ℕ) (X : MemCtx) (Ok : Polygon → Model → Prop),
-    ∀ Bo : Finset ℕ, oracleBands ⊆ Bo → bRestore ∉ Bo →
-    X.CapLocal → X.Halves → (∀ P M, Ok P M → OkModel P M ∨ M = interiorModel (Qof P)) →
+  ∃ (mk : Stmt → Stmt → Stmt) (κ : ℕ → ℕ), ∀ sh cu
+    Bs Bc F G H X Ok,
+    ∀ Bo, oracleBands ⊆ Bo → bRestore ∉ Bo →
+    X.CapLocal → X.Halves → (∀ P M, Ok P M → OkModel P M ∨ M = P.sheared.interiorModel) →
     Bs ⊆ Bo → Bc ⊆ Bo →
     ShooterOK sh Bs F X Ok → CutterOK cu Bc G H X Ok →
     FindOK (mk sh cu) κ F G H X Ok Bo
 
-end
-
-end Restore
-
-end Chazelle.Core
+attribute [grind =] FindSpec

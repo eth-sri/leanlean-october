@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.SweepPrimCls
 
 /-!
@@ -21,32 +23,31 @@ The edge `E` (`hostEdgeIdx`) is read off the two host points of the tour edge (r
 `hostEdge_onLine`).
 -/
 
-namespace Chazelle.Core
-
-namespace SweepPrim
+namespace Chazelle.Core.SweepPrim
 
 open Machine Machine.Stmt Programs SignK WalkKey NFLoc
-open Chazelle.Chain (sideE sideLeft sidePt)
+open Chazelle.Chain (sideE sideLeft)
 
 @[expose] public section
 
 /-! ## The line of an edge of `Q` -/
 
-/-- The point lies on the line of edge `E` of `Q` (as a graph over the height). -/
-def OnLine (Q : Polygon) (E : ℕ) (p : Point) : Prop := p.1 = Visibility.edgeX Q E p.2
+variable {Q P : Polygon} {E n q i hc W e r : ℕ} {s₁ s₂ : SymPt} {H : Host} {C : Chain}
+  {c : Config} {x R : ℝ}
 
-theorem onLine_lerp {Q : Polygon} {E : ℕ} {a b : Point} (ha : OnLine Q E a) (hb : OnLine Q E b)
+/-- The point lies on the line of edge `E` of `Q` (as a graph over the height). -/
+def OnLine (Q : Polygon) (E : ℕ) (p : Point) : Prop := p.1 = Q.edgeX E p.2
+
+theorem onLine_lerp {a b : Point} (ha : OnLine Q E a) (hb : OnLine Q E b)
     (t : ℝ) : OnLine Q E (Geometry.lerp a b t) := by
-  unfold OnLine Visibility.edgeX Visibility.xAt at *
-  simp only [Geometry.lerp_fst, Geometry.lerp_snd]
-  rw [ha, hb]; ring
+  grind [Visibility.xAt, Polygon.edgeX, OnLine]
 
 theorem onLine_left (Q : Polygon) (E : ℕ) : OnLine Q E (Q.vtx E) := by
-  unfold OnLine Visibility.edgeX; rw [Visibility.xAt_left]
+  unfold OnLine Polygon.edgeX; rw [Visibility.xAt_left]
 
-theorem onLine_right {Q : Polygon} {E : ℕ} (h : (Q.vtx E).2 ≠ (Q.vtx ((E + 1) % Q.n)).2) :
+theorem onLine_right (h : (Q.vtx E).2 ≠ (Q.vtx ((E + 1) % Q.n)).2) :
     OnLine Q E (Q.vtx ((E + 1) % Q.n)) := by
-  unfold OnLine Visibility.edgeX; rw [Visibility.xAt_right h]
+  unfold OnLine Polygon.edgeX; rw [Visibility.xAt_right h]
 
 theorem onLine_onEdge (Q : Polygon) (E h : ℕ) : OnLine Q E ((SymPt.onEdge E h).eval Q) := rfl
 
@@ -56,19 +57,27 @@ def hostEdgeIdx (n : ℕ) : SymPt → SymPt → ℕ
   | .vtx _, .onEdge e _ => e
   | .vtx i, .vtx j => if j = (i + 1) % n then i else j
 
-theorem hostEdgeOK_symm {n : ℕ} {s₁ s₂ : SymPt} (h : HostEdgeOK n s₁ s₂) : HostEdgeOK n s₂ s₁ := by
-  cases s₁ <;> cases s₂ <;> simp only [HostEdgeOK] at h ⊢ <;> omega
+theorem hostEdgeOK_symm (h : HostEdgeOK n s₁ s₂) : HostEdgeOK n s₂ s₁ := by
+  cases s₁ <;> cases s₂ <;> grind [HostEdgeOK] <;> omega
 
-theorem edge_heights_ne {Q : Polygon} (hD : DistinctHeights Q) (hn : 2 ≤ Q.n) {E : ℕ}
+theorem edge_heights_ne (hD : Q.DistinctHeights) (hn : 2 ≤ Q.n)
     (hE : E < Q.n) : (Q.vtx E).2 ≠ (Q.vtx ((E + 1) % Q.n)).2 := by
-  refine hD _ _ hE (Nat.mod_lt _ (by omega)) ?_
+  refine hD _ _ hE (auto Nat.mod_lt) ?_
   intro h
   rcases Nat.lt_or_ge (E + 1) Q.n with h' | h'
-  · rw [Nat.mod_eq_of_lt h'] at h; omega
+  · rw_mod_eq_of_lt_2
   · rw [show E + 1 = Q.n by omega, Nat.mod_self] at h; omega
 
+set_option hygiene false
+
+local macro "obtain_c₂_6" : tactic => `(tactic| (
+    obtain ⟨c₂, e₂, h₂⟩ := auto fin 0 _ (by grind [AbsRec])))
+
+local macro "simp_HostEdgeOK" : tactic => `(tactic| (
+    simp only [HostEdgeOK, hostEdgeIdx, SymPt.Lt, SymPt.eval] at hok hl₁ hl₂ ⊢))
+
 /-- **Both ends of a non-horizontal host edge lie on the line of the edge `hostEdgeIdx`.** -/
-theorem hostEdge_onLine {Q : Polygon} (hD : DistinctHeights Q) (hn : 2 ≤ Q.n) {s₁ s₂ : SymPt}
+theorem hostEdge_onLine (hD : Q.DistinctHeights) (hn : 2 ≤ Q.n)
     (hl₁ : s₁.Lt Q.n) (hl₂ : s₂.Lt Q.n) (hok : HostEdgeOK Q.n s₁ s₂)
     (hnh : (s₁.eval Q).2 ≠ (s₂.eval Q).2) :
     hostEdgeIdx Q.n s₁ s₂ < Q.n ∧ OnLine Q (hostEdgeIdx Q.n s₁ s₂) (s₁.eval Q) ∧
@@ -77,37 +86,26 @@ theorem hostEdge_onLine {Q : Polygon} (hD : DistinctHeights Q) (hn : 2 ≤ Q.n) 
   | onEdge e h =>
     cases s₂ with
     | vtx j =>
-      simp only [HostEdgeOK, hostEdgeIdx, SymPt.Lt, SymPt.eval] at hok hl₁ hl₂ ⊢
+      simp_HostEdgeOK
       refine ⟨hl₁.1, onLine_onEdge Q e h, ?_⟩
       rcases hok with rfl | rfl
-      · exact onLine_left Q j
-      · exact onLine_right (edge_heights_ne hD hn hl₁.1)
+      all_goals grind [edge_heights_ne, onLine_right, onLine_left]
     | onEdge e' h' =>
       simp only [HostEdgeOK, hostEdgeIdx, SymPt.Lt, SymPt.eval] at hok hl₁ hl₂ hnh ⊢
-      rcases hok with rfl | rfl
-      · exact absurd rfl hnh
-      · exact ⟨hl₁.1, onLine_onEdge Q e h, onLine_onEdge Q e h'⟩
+      grind [edgeXAt, OnLine]
   | vtx i =>
     cases s₂ with
     | onEdge e h =>
-      simp only [HostEdgeOK, hostEdgeIdx, SymPt.Lt, SymPt.eval] at hok hl₁ hl₂ ⊢
+      simp_HostEdgeOK
       refine ⟨hl₂.1, ?_, onLine_onEdge Q e h⟩
       rcases hok with rfl | rfl
-      · exact onLine_left Q i
-      · exact onLine_right (edge_heights_ne hD hn hl₂.1)
+      all_goals grind [edge_heights_ne, onLine_right, onLine_left]
     | vtx j =>
-      simp only [HostEdgeOK, hostEdgeIdx, SymPt.Lt, SymPt.eval] at hok hl₁ hl₂ ⊢
-      by_cases hj : j = (i + 1) % Q.n
-      · rw [ite_eq_left hj]
-        refine ⟨hl₁, onLine_left Q i, ?_⟩
-        rw [hj]; exact onLine_right (edge_heights_ne hD hn hl₁)
-      · rw [ite_eq_right hj]
-        have hi : i = (j + 1) % Q.n := by rcases hok with h | h; exacts [absurd h hj, h]
-        refine ⟨hl₂, ?_, onLine_left Q j⟩
-        rw [hi]; exact onLine_right (edge_heights_ne hD hn hl₂)
+      simp_HostEdgeOK
+      grind [edge_heights_ne, onLine_right, onLine_left]
 
 /-- The heights of `Qof P` are distinct in a good environment. -/
-theorem distinct_Qof {P : Polygon} (hG : GoodEnv P) : DistinctHeights (Qof P) :=
+theorem distinct_Qof (hG : P.GoodEnv) : P.sheared.DistinctHeights :=
   (goodShear_epsOf hG.2).2.1
 
 /-! ## Abscissa records -/
@@ -116,71 +114,65 @@ theorem distinct_Qof {P : Polygon} (hG : GoodEnv P) : DistinctHeights (Qof P) :=
 point of `Qof P` in range at `r + 1` with abscissa `x`, `|x| < R`. -/
 def AbsRec (P : Polygon) (c : Config) (r : ℕ) (x R : ℝ) : Prop :=
   0 < R ∧ ((c.nreg r = 0 ∧ x = -R) ∨ (c.nreg r = 2 ∧ x = R) ∨
-    (c.nreg r = 1 ∧ |x| < R ∧ ∃ s : SymPt, SymPtIn c (r + 1) s ∧ s.Lt P.n ∧ (s.eval (Qof P)).1 = x))
+    (c.nreg r = 1 ∧ |x| < R ∧ ∃ s, c.SymPtIn (r + 1) s ∧ s.Lt P.n ∧ (s.eval P.sheared).1 = x))
 
 
 /-! ## The point inside a tour edge -/
 
-theorem getD_of_getElem? {α : Type} {l : List α} {q : ℕ} {a d : α} (h : l[q]? = some a) :
+theorem getD_of_getElem? {α : Type} {l : List α} {a d : α} (h : l[q]? = some a) :
     l.getD q d = a := by
-  rw [List.getD_eq_getElem?_getD, h]; rfl
+  grind
 
 /-- **The abscissa of a point inside a tour edge** is that of the point `onEdge E (h - 1)` of the
 edge `E = hostEdgeIdx` of `Q` carrying the host edge. -/
-theorem tour_abs {P : Polygon} (hG : GoodEnv P) {H : Host} {C : Chain} (_hCP : C.P = H.poly (Qof P))
-    (hreg : HostRegular P.n H) (hNn : C.P.n = (H.pts P.n).length) {i : ℕ} (hi : i < 2 * C.m)
-    {s₁ s₂ : SymPt}
+theorem tour_abs (hG : P.GoodEnv) (_hCP : C.P = H.poly P.sheared)
+    (hreg : HostRegular P.n H) (hNn : C.P.n = (H.pts P.n).length) (hi : i < 2 * C.m)
     (h1 : (H.pts P.n)[(C.s + C.sideIdx C.sideBeta i) % (H.pts P.n).length]? = some s₁)
     (h2 : (H.pts P.n)[(C.s + C.sideIdx C.sideBeta (i + 1)) % (H.pts P.n).length]? = some s₂)
     (hl₁ : s₁.Lt P.n) (hl₂ : s₂.Lt P.n)
-    (hv₁ : s₁.eval (Qof P) = (chainModel C).W.vtx (i + 6))
-    (hv₂ : s₂.eval (Qof P) = (chainModel C).W.vtx ((i + 1) + 6)) {hc : ℕ}
-    (ht : 0 < (chainModel C).param (Qof P) ⟨i + 6, hc⟩) :
+    (hv₁ : s₁.eval P.sheared = C.model.W.vtx (i + 6))
+    (hv₂ : s₂.eval P.sheared = C.model.W.vtx ((i + 1) + 6))
+    (ht : 0 < C.model.param P.sheared ⟨i + 6, hc⟩) :
     hostEdgeIdx P.n s₁ s₂ < P.n ∧
-      ((chainModel C).pos (Qof P) ⟨i + 6, hc⟩).1 =
-        ((SymPt.onEdge (hostEdgeIdx P.n s₁ s₂) (hc - 1)).eval (Qof P)).1 := by
-  have hQn : (Qof P).n = P.n := shear_n _ _
-  have hn3 : 3 ≤ P.n := hG.1.1
+      (C.model.pos P.sheared ⟨i + 6, hc⟩).1 =
+        ((SymPt.onEdge (hostEdgeIdx P.n s₁ s₂) (hc - 1)).eval P.sheared).1 := by
+  have_hQn
+  have hn3 := hG.1.1
   set N := (H.pts P.n).length with hN
-  have hN0 : 0 < N := by rw [← hNn]; exact C.n_pos
+  have hN0 : 0 < N := by grind
   set L := H.pts P.n
   -- the host edge
   have hok : HostEdgeOK P.n s₁ s₂ := by
     have hstep := C.sideTour_step C.sideBeta i
-    have hmod : ∀ a, ((a % N) + 1) % N = (a + 1) % N := fun a => by
-      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+    have hmod : ∀ a, ((a % N) + 1) % N = (a + 1) % N := by grind
     rcases hstep with h | h
     · have := hreg ((C.s + C.sideIdx C.sideBeta i) % N) (Nat.mod_lt _ hN0)
       rw [getD_of_getElem? h1, hmod, show C.s + C.sideIdx C.sideBeta i + 1 =
         C.s + C.sideIdx C.sideBeta (i + 1) by omega, getD_of_getElem? h2] at this
-      exact this
+      omega
     · have := hreg ((C.s + C.sideIdx C.sideBeta (i + 1)) % N) (Nat.mod_lt _ hN0)
       rw [getD_of_getElem? h2, hmod, show C.s + C.sideIdx C.sideBeta (i + 1) + 1 =
         C.s + C.sideIdx C.sideBeta i by omega, getD_of_getElem? h1] at this
       exact hostEdgeOK_symm this
   -- the walk edge
-  have hwa : (chainModel C).wa (i + 6) = s₁.eval (Qof P) := hv₁.symm
-  have hwb : (chainModel C).wb (i + 6) = s₂.eval (Qof P) := by
+  have hwa : C.model.wa (i + 6) = s₁.eval P.sheared := hv₁.symm
+  have hwb : C.model.wb (i + 6) = s₂.eval P.sheared := by
     rw [hv₂]; show (C.sideWalk C.sideBeta).vtx ((i + 6 + 1) % (C.sideWalk C.sideBeta).n) = _
     rw [C.sideWalk_next_tour _ hi]; rfl
   have hne := ne_of_param_pos ht
   rw [hwa, hwb] at hne
   have hD := distinct_Qof hG
   rw [← hQn] at hok hl₁ hl₂ ⊢
-  obtain ⟨hE, hon₁, hon₂⟩ := hostEdge_onLine hD (by omega) hl₁ hl₂ hok hne
+  obtain ⟨hE, hon₁⟩ := auto hostEdge_onLine hD _ hl₁ hl₂ hok hne
   refine ⟨hE, ?_⟩
-  have hpos : OnLine (Qof P) (hostEdgeIdx (Qof P).n s₁ s₂) ((chainModel C).pos (Qof P) ⟨i + 6, hc⟩) := by
-    show OnLine _ _ (Geometry.lerp ((chainModel C).wa (i + 6)) ((chainModel C).wb (i + 6)) _)
-    rw [hwa, hwb]; exact onLine_lerp hon₁ hon₂ _
+  have hpos : OnLine P.sheared (hostEdgeIdx P.sheared.n s₁ s₂) (C.model.pos P.sheared ⟨i + 6, hc⟩) := by
+    grind [onLine_lerp, Model.pos]
   rw [hpos]
-  have hne' : ((chainModel C).wa (i + 6)).2 ≠ ((chainModel C).wb (i + 6)).2 := by
-    rw [hwa, hwb]; exact hne
-  rw [Model.pos_snd (Q := Qof P) (x := ⟨i + 6, hc⟩) hne']
-  have hc1 : 1 ≤ hc := by
-    rcases Nat.eq_zero_or_pos hc with rfl | h
-    · exact absurd (show (chainModel C).param (Qof P) ⟨i + 6, 0⟩ = 0 from rfl) (ne_of_gt ht)
-    · exact h
-  obtain ⟨h', rfl⟩ : ∃ h', hc = h' + 1 := ⟨hc - 1, by omega⟩
+  have hne' : (C.model.wa (i + 6)).2 ≠ (C.model.wb (i + 6)).2 := by
+    grind
+  rw [Model.pos_snd hne']
+  have_hc1_2
+  obtain_h_2
   rfl
 
 
@@ -191,87 +183,71 @@ theorem tour_abs {P : Polygon} (hG : GoodEnv P) {H : Host} {C : Chain} (_hCP : C
 def edgeIdxS : Stmt :=
   .ifLtN 50130 50032
     (.ifLtN 50136 50032
-      (.seq (block [.addN 50140 50131 50032, .inputSize 50141])
-        (.seq (.ifLtN 50140 50141 .skip (.instr (.constN 50140 0)))
-          (.ifLtN 50140 50137 (.instr (.copyN 50142 50137))
-            (.ifLtN 50137 50140 (.instr (.copyN 50142 50137)) (.instr (.copyN 50142 50131))))))
+      (block [.addN 50140 50131 50032, .inputSize 50141] ;;
+        .ifLtN 50140 50141 .skip (.instr (.constN 50140 0)) ;;
+          .ifLtN 50140 50137 (.instr (.copyN 50142 50137))
+            (.ifLtN 50137 50140 (.instr (.copyN 50142 50137)) (.instr (.copyN 50142 50131))))
       (.instr (.copyN 50142 50137)))
     (.instr (.copyN 50142 50131))
 
-theorem edgeIdxS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
-    (hW : P.n + 1 ≤ W) (h32 : c.nreg 50032 = 1) {s₁ s₂ : SymPt} (h1 : SymPtIn c 50130 s₁)
-    (h2 : SymPtIn c 50136 s₂) (hl₁ : s₁.Lt P.n) (hl₂ : s₂.Lt P.n) :
-    ∃ c' k, Exec P W edgeIdxS c c' k ∧ k ≤ 12 ∧ c'.nreg 50142 = hostEdgeIdx P.n s₁ s₂ ∧
-      ∀ r, r ≠ 50140 → r ≠ 50141 → r ≠ 50142 → c'.nreg r = c.nreg r := by
-  unfold edgeIdxS
+theorem edgeIdxS_exec (c : Config) (hw : WordsBounded W c)
+    (hW : P.n + 1 ≤ W) (h32 : c.nreg 50032 = 1) (h1 : c.SymPtIn 50130 s₁)
+    (h2 : c.SymPtIn 50136 s₂) (hl₁ : s₁.Lt P.n) (hl₂ : s₂.Lt P.n) :
+    runs P W edgeIdxS c 12 c', c'.nreg 50142 = hostEdgeIdx P.n s₁ s₂ ∧
+      keeps c' c [50140, 50141, 50142] := by
   cases s₁ with
   | onEdge e h =>
     obtain ⟨k1, k2, -⟩ := h1
-    refine spec_ifLtN_false (by rw [k1, h32]; omega) (spec_instr (Exec.copyN hw _ _)
-      fun _ => ⟨by omega, by simp [k2, hostEdgeIdx], fun r h1 h2 h3 => by simp [h3]⟩)
+    refine auto spec_ifLtN_false _ (spec_instr (auto Exec.copyN)
+      (by grind [hostEdgeIdx]))
   | vtx i =>
     obtain ⟨k1, k2⟩ := h1
-    refine spec_ifLtN_true (by rw [k1, h32]; omega) ?_
+    refine spec_ifLtN_true (by omega) ?_
     cases s₂ with
     | onEdge e h =>
       obtain ⟨j1, j2, -⟩ := h2
-      refine spec_ifLtN_false (by rw [j1, h32]; omega) (spec_instr (Exec.copyN hw _ _)
-        fun _ => ⟨by omega, by simp [j2, hostEdgeIdx], fun r h1 h2 h3 => by simp [h3]⟩)
+      refine auto spec_ifLtN_false _ (spec_instr (auto Exec.copyN)
+        (by grind [hostEdgeIdx]))
     | vtx j =>
-      obtain ⟨j1, j2⟩ := h2
+      obtain ⟨j1⟩ := h2
       have k2' : c.nreg 50131 = i := k2
-      have j2' : c.nreg 50137 = j := j2
       simp only [SymPt.Lt] at hl₁ hl₂
-      have e₁ := Exec.addN (P := P) hw 50140 50131 50032 (by rw [k2', h32]; omega)
-      set c₁ : Config := { c with nreg := upd c.nreg 50140 (c.nreg 50131 + c.nreg 50032) }
+      have e₁ := auto Exec.addN (P := P) hw 50140 50131 50032
+      set c₁ := { c with nreg := upd c.nreg 50140 (c.nreg 50131 + c.nreg 50032) }
         with hc₁
-      have w₁ := e₁.wb_right
-      have e₂ := Exec.inputSize (P := P) w₁ 50141 (by omega)
-      set c₂ : Config := { c₁ with nreg := upd c₁.nreg 50141 P.n } with hc₂
-      have w₂ := e₂.wb_right
-      have q40 : c₂.nreg 50140 = i + 1 := by rw [hc₂, hc₁]; simp [k2', h32]
-      have q41 : c₂.nreg 50141 = P.n := by rw [hc₂]; simp
-      have r₂ : ∀ r, r ≠ 50140 → r ≠ 50141 → c₂.nreg r = c.nreg r := fun r h1 h2 => by
-        rw [hc₂, hc₁]; simp [h1, h2]
-      obtain ⟨c₃, k₃, e₃, hk₃, q40', r₃⟩ : ∃ c₃ k₃, Exec P W (.ifLtN 50140 50141 .skip
-          (.instr (.constN 50140 0))) c₂ c₃ k₃ ∧ k₃ ≤ 3 ∧ c₃.nreg 50140 = (i + 1) % P.n ∧
-          ∀ r, r ≠ 50140 → c₃.nreg r = c₂.nreg r := by
+      have e₂ := auto Exec.inputSize (P := P) e₁.wb_right 50141
+      set c₂ := { c₁ with nreg := upd c₁.nreg 50141 P.n } with hc₂
+      have q40 : c₂.nreg 50140 = i + 1 := by grind
+      have q41 : c₂.nreg 50141 = P.n := by grind
+      have r₂ : keeps c₂ c [50140, 50141] := by grind
+      obtain ⟨c₃, k₃, e₃, hk₃⟩ : runs P W (.ifLtN 50140 50141 .skip
+          (.instr (.constN 50140 0))) c₂ 3 c₃,
+        c₃.nreg 50140 = (i + 1) % P.n ∧
+          keeps c₃ c₂ [50140] := by
         by_cases hl : i + 1 < P.n
-        · exact spec_ifLtN_true (by rw [q40, q41]; exact hl) (spec_skip w₂
-            ⟨by omega, by rw [q40, Nat.mod_eq_of_lt hl], fun _ _ => rfl⟩)
-        · refine spec_ifLtN_false (by rw [q40, q41]; exact hl) (spec_instr (Exec.constN w₂ _ _
-            (by omega)) fun _ => ⟨by omega, ?_, fun r hr => by simp [hr]⟩)
+        · exact auto spec_ifLtN_true _ (spec_skip e₂.wb_right
+            ⟨by omega, by rw [q40, Nat.mod_eq_of_lt hl], by omega⟩)
+        · refine spec_ifLtN_false (by omega) (spec_instr (auto Exec.constN e₂.wb_right) fun _ => ⟨by omega, ?_, by grind⟩)
           simp only [upd_same]
           rw [show i + 1 = P.n by omega, Nat.mod_self]
-      have w₃ := e₃.wb_right
-      have j3 : c₃.nreg 50137 = j := by rw [r₃ _ (by decide), r₂ _ (by decide) (by decide), j2']
-      have i3 : c₃.nreg 50131 = i := by rw [r₃ _ (by decide), r₂ _ (by decide) (by decide), k2']
       have eb : Exec P W (block [.addN 50140 50131 50032, .inputSize 50141]) c c₂ 2 :=
-        Exec.block_cons e₁ (Exec.block_cons e₂ (Exec.block_nil w₂))
-      have t0 : c.nreg 50130 < c.nreg 50032 := by rw [k1, h32]; omega
-      have t1 : c.nreg 50136 < c.nreg 50032 := by rw [j1, h32]; omega
+        Exec.block_cons e₁ (Exec.block_cons e₂ (Exec.block_nil e₂.wb_right))
       have fin : ∀ a, a = 50137 ∨ a = 50131 → ∃ c₄, Exec P W (.instr (.copyN 50142 a)) c₃ c₄ 1 ∧
-          c₄.nreg 50142 = c₃.nreg a ∧ ∀ r, r ≠ 50140 → r ≠ 50141 → r ≠ 50142 →
-            c₄.nreg r = c.nreg r := fun a ha =>
-        ⟨_, Exec.copyN w₃ _ _, by simp, fun r h1 h2 h3 => by
-          simp only [upd_other _ _ _ h3]; rw [r₃ r h1, r₂ r h1 h2]⟩
+          c₄.nreg 50142 = c₃.nreg a ∧ keeps c₄ c [50140, 50141, 50142] := fun a ha =>
+        ⟨_, Exec.copyN e₃.wb_right _ _, by simp, by grind⟩
       by_cases ha : (i + 1) % P.n < j
-      · have t2 : c₃.nreg 50140 < c₃.nreg 50137 := by rw [q40', j3]; exact ha
-        obtain ⟨c₄, e₄, v₄, r₄⟩ := fin 50137 (Or.inl rfl)
-        refine ⟨c₄, _, .ifLtN_true t1 (.seq eb (.seq e₃ (.ifLtN_true t2 e₄))), by omega, ?_, r₄⟩
-        rw [v₄, j3]; simp only [hostEdgeIdx]; rw [ite_eq_right (by omega)]
-      have t2 : ¬ c₃.nreg 50140 < c₃.nreg 50137 := by rw [q40', j3]; exact ha
+      · obtain ⟨c₄, e₄, v₄, r₄⟩ := fin 50137 (Or.inl rfl)
+        refine ⟨c₄, _, auto .ifLtN_true _ (eb ;; e₃ ;; auto .ifLtN_true), by omega, ?_, r₄⟩
+        grind [hostEdgeIdx]
       by_cases hb : j < (i + 1) % P.n
-      · have t3 : c₃.nreg 50137 < c₃.nreg 50140 := by rw [q40', j3]; exact hb
-        obtain ⟨c₄, e₄, v₄, r₄⟩ := fin 50137 (Or.inl rfl)
-        refine ⟨c₄, _, .ifLtN_true t1 (.seq eb (.seq e₃ (.ifLtN_false t2 (.ifLtN_true t3 e₄)))),
+      · obtain ⟨c₄, e₄, v₄, r₄⟩ := fin 50137 (Or.inl rfl)
+        refine ⟨c₄, _, auto .ifLtN_true _ (eb ;; e₃ ;; auto .ifLtN_false _ (auto .ifLtN_true)),
           by omega, ?_, r₄⟩
-        rw [v₄, j3]; simp only [hostEdgeIdx]; rw [ite_eq_right (by omega)]
-      · have t3 : ¬ c₃.nreg 50137 < c₃.nreg 50140 := by rw [q40', j3]; exact hb
-        obtain ⟨c₄, e₄, v₄, r₄⟩ := fin 50131 (Or.inr rfl)
-        refine ⟨c₄, _, .ifLtN_true t1 (.seq eb (.seq e₃ (.ifLtN_false t2 (.ifLtN_false t3 e₄)))),
+        grind [hostEdgeIdx]
+      · obtain ⟨c₄, e₄, v₄, r₄⟩ := fin 50131 (Or.inr rfl)
+        refine ⟨c₄, _, auto .ifLtN_true _ (eb ;; e₃ ;; auto .ifLtN_false _ (auto .ifLtN_false)),
           by omega, ?_, r₄⟩
-        rw [v₄, i3]; simp only [hostEdgeIdx]; rw [ite_eq_left (by omega)]
+        grind [hostEdgeIdx]
 
 
 /-! ## The machine: `absKey` -/
@@ -281,186 +257,121 @@ def outE : Stmt :=
   block [.constN 50210 1, .constN 50211 1, .copyN 50212 50142, .subN 50213 50202 50032]
 /-- The abscissa of the top of the chain (a point of the slit). -/
 def absTop : Stmt :=
-  .seq (.instr (.constN 50120 0)) (.seq (tvLoad 50211) (.instr (.constN 50210 1)))
+  .instr (.constN 50120 0) ;; tvLoad 50211 ;; .instr (.constN 50210 1)
 /-- The box block: the left side, the right side, or the slit. -/
 def absBox : Stmt :=
   .ifLtN 50201 50082 (.instr (.constN 50210 0))
     (.ifLtN 50201 50084 (.instr (.constN 50210 2)) absTop)
 /-- A tour vertex. -/
 def absVtx : Stmt :=
-  .seq (.instr (.subN 50120 50201 50081)) (.seq (tvLoad 50211) (.instr (.constN 50210 1)))
+  .instr (.subN 50120 50201 50081) ;; tvLoad 50211 ;; .instr (.constN 50210 1)
 /-- Inside a tour edge. -/
 def absTour : Stmt :=
-  .seq (tvLoad 50130) (.seq (.instr (.addN 50120 50120 50032)) (.seq (tvLoad 50136)
-    (.seq edgeIdxS outE)))
+  tvLoad 50130 ;; .instr (.addN 50120 50120 50032) ;; tvLoad 50136 ;;
+    edgeIdxS ;; outE
 /-- Inside a tour edge or the up-slit edge. -/
 def absInt : Stmt :=
-  .seq (block [.subN 50120 50201 50081, .addN 50143 50053 50053])
-    (.ifLtN 50120 50143 absTour absTop)
+  block [.subN 50120 50201 50081, .addN 50143 50053 50053] ;;
+    .ifLtN 50120 50143 absTour absTop
 
 /-- **The primitive `absKey`.** -/
-def absKey : Stmt := .seq pHead (classify absBox absVtx absInt)
+def absKey : Stmt := pHead ;; classify absBox absVtx absInt
 
 theorem wr_absKey : wr Bprim absKey = true := by decide
 
-theorem absTop_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
+theorem absTop_exec (c : Config)
     (hE : CEnv P W H C c) :
-    ∃ c' k, Exec P W absTop c c' k ∧ k ≤ 27 * H.length + 45 ∧
-      AbsRec P c' 50210 C.top.1 C.radius := by
-  have e₁ := Exec.constN (P := P) hE.wb 50120 0 (by omega)
-  have hE₁ : CEnv P W H C _ := hE.step e₁ (by decide)
-  obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, sp, isp, lsp, vsp, -⟩ := tvLoad_exec _ hE₁ (i := 0)
-    (by simp) (by omega) (dst := 50211) (by norm_num)
-  have e₃ := Exec.constN (P := P) e₂.wb_right 50210 1 (by have := hE.hW; omega)
-  refine ⟨_, _, .seq e₁ (.seq e₂ e₃), by omega, C.radius_pos, Or.inr (Or.inr ⟨by simp,
-    C.abs_top_fst_lt_radius, sp, symPtIn_of_eq isp fun j h1 h2 => by simp [show j ≠ 50210 by
-      omega], lsp, ?_⟩)⟩
+    runs P W absTop c (27 * H.length + 45) c', AbsRec P c' 50210 C.top.1 C.radius := by
+  have e₁ := auto Exec.constN (P := P) hE.wb 50120 0
+  obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, sp, isp, lsp, vsp, -⟩ := auto tvLoad_exec _ (auto hE.step) (i := 0)
+    (by simp) _ (dst := 50211)
+  refine ⟨_, _, e₁ ;; e₂ ;; Exec.constN (P := P) e₂.wb_right 50210 1 (by have := hE.hW; omega), by omega, C.radius_pos, Or.inr (Or.inr ⟨by simp,
+    C.abs_top_fst_lt_radius, sp, auto symPtIn_of_eq, lsp, ?_⟩)⟩
   rw [vsp, zero_add, walk_vtx_six]
 
-theorem absBox_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
-    (hE : CEnv P W H C c) {e hc : ℕ} (h01 : c.nreg 50201 = e)
-    (hd : c.nreg 10502 = dirCode (chainModel C) e) (he : e < 6)
-    (ht : 0 < (chainModel C).param (Qof P) ⟨e, hc⟩) :
-    ∃ c' k, Exec P W absBox c c' k ∧ k ≤ 27 * H.length + 50 ∧
-      AbsRec P c' 50210 ((chainModel C).pos (Qof P) ⟨e, hc⟩).1 C.radius := by
+theorem absBox_exec (c : Config)
+    (hE : CEnv P W H C c) (h01 : c.nreg 50201 = e)
+    (hd : c.nreg 10502 = dirCode C.model e) (he : e < 6)
+    (ht : 0 < C.model.param P.sheared ⟨e, hc⟩) :
+    runs P W absBox c (27 * H.length + 50) c',
+      AbsRec P c' 50210 (C.model.pos P.sheared ⟨e, hc⟩).1 C.radius := by
   have hne := ne_of_param_pos ht
-  have hdir : dirCode (chainModel C) e ≠ 0 := by
-    unfold dirCode; split_ifs with h1 h2
-    · omega
-    · omega
-    · exact absurd (le_antisymm (not_lt.1 h2) (not_lt.1 h1)) hne
+  have hdir : dirCode C.model e ≠ 0 := by
+    grind [dirCode]
   rw [chain_dirCode_small C he] at hdir
-  have hR := C.radius_pos
   have hW := hE.hW
-  obtain ⟨-, e1, -, e3, -, e5, -⟩ := C.sidePt_box C.sideBeta ((chainModel C).param (Qof P) ⟨e, hc⟩)
-  have hpos : (chainModel C).pos (Qof P) ⟨e, hc⟩ =
-      sidePt (C.sideWalk C.sideBeta) e ((chainModel C).param (Qof P) ⟨e, hc⟩) := rfl
+  obtain ⟨-, e1, -, e3, -, e5, -⟩ := C.sidePt_box C.sideBeta (C.model.param P.sheared ⟨e, hc⟩)
+  have hpos : C.model.pos P.sheared ⟨e, hc⟩ =
+      (C.sideWalk C.sideBeta).sidePt e (C.model.param P.sheared ⟨e, hc⟩) := rfl
   by_cases h1 : e < 2
-  · have he1 : e = 1 := by split_ifs at hdir <;> omega
+  · have he1 : e = 1 := by grind
     subst he1
-    refine ⟨_, _, .ifLtN_true (by rw [h01, hE.r82]; omega) (Exec.constN hE.wb _ _ (by omega)),
-      by omega, hR, Or.inl ⟨by simp, ?_⟩⟩
+    refine ⟨_, _, .ifLtN_true (by rw [h01, hE.r82]; omega) (auto Exec.constN hE.wb),
+      by omega, C.radius_pos, Or.inl ⟨by simp, ?_⟩⟩
     rw [hpos, e1]
   by_cases h3 : e < 4
-  · have he3 : e = 3 := by split_ifs at hdir <;> omega
+  · have he3 : e = 3 := by grind
     subst he3
     refine ⟨_, _, .ifLtN_false (by rw [h01, hE.r82]; omega) (.ifLtN_true
-      (by rw [h01, hE.r84]; omega) (Exec.constN hE.wb _ _ (by omega))), by omega, hR,
+      (by rw [h01, hE.r84]; omega) (auto Exec.constN hE.wb)), by omega, C.radius_pos,
       Or.inr (Or.inl ⟨by simp, ?_⟩)⟩
     rw [hpos, e3]
-  · have he5 : e = 5 := by split_ifs at hdir <;> omega
+  · have he5 : e = 5 := by grind
     subst he5
-    obtain ⟨c', k', ex, hk, hrec⟩ := absTop_exec c hE
+    obtain ⟨c', k', ex, hk⟩ := absTop_exec c hE
     refine ⟨c', _, .ifLtN_false (by rw [h01, hE.r82]; omega) (.ifLtN_false
       (by rw [h01, hE.r84]; omega) ex), by omega, ?_⟩
-    rw [hpos, e5]; exact hrec
+    grind
 
-theorem absVtx_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
-    (hE : CEnv P W H C c) {e hc : ℕ} (h01 : c.nreg 50201 = e) (he6 : 6 ≤ e)
-    (hen : e < 2 * C.m + 7) (hpar : (chainModel C).param (Qof P) ⟨e, hc⟩ = 0) :
-    ∃ c' k, Exec P W absVtx c c' k ∧ k ≤ 27 * H.length + 45 ∧
-      AbsRec P c' 50210 ((chainModel C).pos (Qof P) ⟨e, hc⟩).1 C.radius := by
-  have e₁ := Exec.subN (P := P) hE.wb 50120 50201 50081
-  have hE₁ : CEnv P W H C _ := hE.step e₁ (by decide)
-  obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, sp, isp, lsp, vsp, -⟩ := tvLoad_exec _ hE₁ (i := e - 6)
-    (by simp [h01, hE.r81]) (by omega) (dst := 50211) (by norm_num)
-  have e₃ := Exec.constN (P := P) e₂.wb_right 50210 1 (by have := hE.hW; omega)
-  have hv : (chainModel C).pos (Qof P) ⟨e, hc⟩ = (chainModel C).W.vtx (e - 6 + 6) := by
-    rw [pos_eq_sidePt, hpar, Chazelle.Chain.sidePt_zero, show e - 6 + 6 = e by omega]
-  have hmem : (chainModel C).W.vtx (e - 6 + 6) ∈ C.set := by
-    rw [walk_vtx_tour C (by omega)]; exact C.vertex_mem_set (C.sideIdx_le _ _)
-  refine ⟨_, _, .seq e₁ (.seq e₂ e₃), by omega, C.radius_pos, Or.inr (Or.inr ⟨by simp, ?_,
-    sp, symPtIn_of_eq isp fun j h1 h2 => by simp [show j ≠ 50210 by omega], lsp, ?_⟩)⟩
+theorem absVtx_exec (c : Config)
+    (hE : CEnv P W H C c) (h01 : c.nreg 50201 = e) (he6 : 6 ≤ e)
+    (hen : e < 2 * C.m + 7) (hpar : C.model.param P.sheared ⟨e, hc⟩ = 0) :
+    runs P W absVtx c (27 * H.length + 45) c',
+      AbsRec P c' 50210 (C.model.pos P.sheared ⟨e, hc⟩).1 C.radius := by
+  have_e₁_2
+  have_hv_3
+  refine ⟨_, _, e₁ ;; e₂ ;; Exec.constN (P := P) e₂.wb_right 50210 1 (by have := hE.hW; omega), by omega, C.radius_pos, Or.inr (Or.inr ⟨by simp, ?_,
+    sp, auto symPtIn_of_eq, lsp, ?_⟩)⟩
   · rw [hv]
-    exact lt_of_le_of_lt (C.abs_le_coordBound_of_mem_set hmem).1 C.coordBound_lt_radius
-  · rw [vsp, hv]
+    exact lt_of_le_of_lt (C.abs_le_coordBound_of_mem_set (by rwd [walk_vtx_tour]; exact C.vertex_mem_set (C.sideIdx_le _ _))).1 C.coordBound_lt_radius
+  grind
 
 
-theorem absInt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
-    (hE : CEnv P W H C c) (hreg : HostRegular P.n H) {e hc : ℕ} (h01 : c.nreg 50201 = e)
+theorem absInt_exec (c : Config)
+    (hE : CEnv P W H C c) (hreg : HostRegular P.n H) (h01 : c.nreg 50201 = e)
     (h02 : c.nreg 50202 = hc) (he6 : 6 ≤ e) (hen : e < 2 * C.m + 7)
-    (ht : 0 < (chainModel C).param (Qof P) ⟨e, hc⟩) (ht1 : (chainModel C).param (Qof P) ⟨e, hc⟩ < 1)
+    (ht : 0 < C.model.param P.sheared ⟨e, hc⟩) (ht1 : C.model.param P.sheared ⟨e, hc⟩ < 1)
     (hhn : hc ≤ P.n) :
-    ∃ c' k, Exec P W absInt c c' k ∧ k ≤ 60 * H.length + 200 ∧
-      AbsRec P c' 50210 ((chainModel C).pos (Qof P) ⟨e, hc⟩).1 C.radius := by
+    runs P W absInt c (60 * H.length + 200) c',
+      AbsRec P c' 50210 (C.model.pos P.sheared ⟨e, hc⟩).1 C.radius := by
   have hW := hE.hW
-  have hm1 := C.one_le
   have hNW := hE.NW
   have hNn := hE.n_eq
   have hmN := C.m_lt
-  obtain ⟨c₁, k₁, e₁, hk₁, q⟩ : ∃ c₁ k₁, Exec P W (block [.subN 50120 50201 50081,
-      .addN 50143 50053 50053]) c c₁ k₁ ∧ k₁ = 2 ∧ (c₁.nreg 50120 = e - 6 ∧
-        c₁.nreg 50143 = 2 * C.m ∧ ∀ r, r ≠ 50120 → r ≠ 50143 → c₁.nreg r = c.nreg r) := by
-    have hw := hE.wb
-    exec_block
-    · config_simp; rw [hE.r53]; omega
-    · refine ⟨rfl, by config_simp; rw [h01, hE.r81], by config_simp; rw [hE.r53]; ring,
-        fun r h1 h2 => by simp [h1, h2]⟩
-  obtain ⟨q20, q43, r₁⟩ := q
-  have hE₁ : CEnv P W H C c₁ := hE.keep e₁.wb_right
-    (exec_frameB e₁ (B := fun r => r == 50120 || r == 50143) (by decide)).2.2.1
-    (fun r hr => r₁ r (ne_of_mem_of_not_mem hr (by decide)) (ne_of_mem_of_not_mem hr (by decide)))
+  obtain_c₁
+  have_hE₁
   by_cases hlt : e - 6 < 2 * C.m
   · set i := e - 6 with hi
-    obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, s₁, i₁, l₁, v₁, x₁⟩ := tvLoad_exec c₁ hE₁ (i := i) q20
-      hlt.le (dst := 50130) (by norm_num)
-    have w₂ := e₂.wb_right
-    have e₃ := Exec.addN (P := P) w₂ 50120 50120 50032
-      (by rw [f₂.1 _ (by decide), q20, hE₂.r32]; omega)
-    set c₃ : Config := { c₂ with nreg := upd c₂.nreg 50120 (c₂.nreg 50120 + c₂.nreg 50032) }
-      with hc₃
-    have hE₃ : CEnv P W H C c₃ := hE₂.step e₃ (by decide)
-    obtain ⟨c₄, k₄, e₄, hk₄, f₄, hE₄, s₂, i₂, l₂, v₂, x₂⟩ := tvLoad_exec c₃ hE₃ (i := i + 1)
-      (by rw [hc₃]; simp [f₂.1 _ (by decide : Btv 50130 50120 = false) ▸ q20, hE₂.r32])
-      (by omega) (dst := 50136) (by norm_num)
-    have i₁' : SymPtIn c₄ 50130 s₁ := symPtIn_keep (symPtIn_of_eq i₁ fun j h1 h2 => by
-      rw [hc₃]; simp [show j ≠ 50120 by omega]) f₄
-      (by intro j h1 h2; interval_cases j <;> decide)
-    obtain ⟨c₅, k₅, e₅, hk₅, v₅, r₅⟩ := edgeIdxS_exec (P := P) c₄ e₄.wb_right (by omega)
-      hE₄.r32 i₁' i₂ l₁ l₂
-    have q02 : c₅.nreg 50202 = hc := by
-      rw [r₅ _ (by decide) (by decide) (by decide), f₄.1 _ (by decide), hc₃]
-      simp only
-      rw [upd_other _ _ _ (by decide), f₂.1 _ (by decide), r₁ _ (by decide) (by decide), h02]
-    have q32 : c₅.nreg 50032 = 1 := by
-      rw [r₅ _ (by decide) (by decide) (by decide), hE₄.r32]
-    obtain ⟨hEi, hx⟩ := tour_abs hE.hG hE.hP hreg hNn hlt x₁ x₂ l₁ l₂ v₁ v₂
-      (hc := hc) (by rw [show i + 6 = e by omega]; exact ht)
-    have hc1 : 1 ≤ hc := by
-      rcases Nat.eq_zero_or_pos hc with rfl | h
-      · exact absurd (show (chainModel C).param (Qof P) ⟨e, 0⟩ = 0 from rfl) (ne_of_gt ht)
-      · exact h
-    obtain ⟨c₆, k₆, e₆, hk₆, q⟩ : ∃ c₆ k₆, Exec P W outE c₅ c₆ k₆ ∧ k₆ = 4 ∧
-        (c₆.nreg 50210 = 1 ∧ SymPtIn c₆ 50211 (.onEdge (hostEdgeIdx P.n s₁ s₂) (hc - 1))) := by
-      unfold outE
-      have hw₅ := e₅.wb_right
-      exec_block
-      all_goals try omega
-      refine ⟨rfl, by config_simp, by config_simp, by config_simp; exact v₅, ?_⟩
-      config_simp; rw [q02, q32]
+    obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, s₁, i₁, l₁, v₁, x₁⟩ := auto tvLoad_exec c₁ hE₁ q20
+      hlt.le (dst := 50130)
+    have_e₃
+    have_q02
+    have_q32
     obtain ⟨q10, q11⟩ := q
-    have ex : Exec P W absInt c c₆ (k₁ + (k₂ + (1 + (k₄ + (k₅ + k₆))) + 1)) :=
-      .seq e₁ (.ifLtN_true (by rw [q20, q43]; exact hlt) (.seq e₂ (.seq e₃ (.seq e₄
-        (.seq e₅ e₆)))))
-    have hmem : (chainModel C).pos (Qof P) ⟨e, hc⟩ ∈ C.set := by
-      have hei : e = i + 6 := by omega
-      rw [pos_eq_sidePt]
-      rw [hei] at ht ht1 ⊢
-      exact C.sideWalk_tour_pt_mem _ hlt.le (fun h => absurd h (by omega)) ht.le ht1
-    refine ⟨c₆, _, ex, by have := hE.hlen; omega, C.radius_pos, Or.inr (Or.inr ⟨q10,
-      lt_of_le_of_lt (C.abs_le_coordBound_of_mem_set hmem).1 C.coordBound_lt_radius,
+    refine ⟨c₆, _, e₁ ;; auto .ifLtN_true _ (e₂ ;; e₃ ;; e₄ ;;
+          e₅ ;; e₆), by omega, C.radius_pos, Or.inr (Or.inr ⟨q10,
+      lt_of_le_of_lt (C.abs_le_coordBound_of_mem_set (by
+        rw [pos_eq_sidePt]
+        rw [show e = i + 6 by omega] at ht ht1 ⊢
+        exact auto C.sideWalk_tour_pt_mem _ hlt.le _ ht.le)).1 C.coordBound_lt_radius,
       _, q11, ⟨hEi, by omega⟩, ?_⟩)⟩
-    rw [show e = i + 6 by omega, hx]
-  · have he' : e = 2 * C.m + 6 := by omega
-    obtain ⟨c₂, k₂, e₂, hk₂, hrec⟩ := absTop_exec c₁ hE₁
-    refine ⟨c₂, _, .seq e₁ (.ifLtN_false (by rw [q20, q43]; exact hlt) e₂), by omega, ?_⟩
-    subst he'
-    obtain ⟨-, -, -, -, -, -, e6⟩ := C.sidePt_box C.sideBeta
-      ((chainModel C).param (Qof P) ⟨2 * C.m + 6, hc⟩)
-    rw [pos_eq_sidePt, show (chainModel C).W = C.sideWalk C.sideBeta from rfl]
-    simp only
-    rw [e6]
-    exact hrec
+    grind
+  · have_he
+    obtain ⟨c₂, k₂, e₂, hk₂⟩ := absTop_exec c₁ hE₁
+    refine ⟨c₂, _, e₁ ;; auto .ifLtN_false, by omega, ?_⟩
+    subst_he
+    rw [pos_eq_sidePt, show C.model.W = C.sideWalk C.sideBeta from rfl]
+    grind
 
 
 /-! ## The contracts -/
@@ -472,67 +383,62 @@ def AbsKeyIn (P : Polygon) (W : ℕ) (C : Chain) (c : Config) : Prop :=
 /-- The output condition of `absKey`: an abscissa record of the point of `(e, h)`, with the radius
 of the chain's box. -/
 def AbsKeyOut (P : Polygon) (C : Chain) (c c' : Config) : Prop :=
-  AbsRec P c' 50210 ((chainModel C).pos (Qof P) ⟨c.nreg 50201, c.nreg 50202⟩).1 C.radius
+  AbsRec P c' 50210 (C.model.pos P.sheared ⟨c.nreg 50201, c.nreg 50202⟩).1 C.radius
 
 /-- **Contract of `absKey`** (at most `16700` steps). -/
 theorem absKey_meets : Meets absKey primBands (PrimPre AbsKeyIn) (PrimPost AbsKeyOut)
     (fun _ _ => 16700) := by
-  refine prim_meets (K := 15900) (fun r h => h) wr_absKey ?_
+  refine prim_meets (by grind) wr_absKey ?_
   intro P W H C c₀ c hC hE ⟨⟨hen, ⟨hp0, hp1, hhn⟩, hy⟩, hreg⟩ hinp
-  have hregH := hreg H hC.1
-  have hn : (chainModel C).W.n = 2 * C.m + 7 := C.sideWalk_n _
+  have_hn_2
   have hlen := hE.hlen
-  obtain ⟨c', k, ex, hk, hr⟩ := classify_exec (Kb := 27 * H.length + 50)
-    (Kv := 27 * H.length + 45) (Ki := 60 * H.length + 200)
-    (R := fun c' => AbsRec P c' 50210 ((chainModel C).pos (Qof P)
-      ⟨c₀.nreg 50201, c₀.nreg 50202⟩).1 C.radius) c₀ c hE hinp hen hp0 hp1 hhn hy
-    (fun c₂ hE₂ g₂ d₂ he hpos => absBox_exec c₂ hE₂ (g₂ 50201 (by norm_num) (by norm_num)) d₂ he
-      hpos)
-    (fun c₂ hE₂ g₂ h6 hpar => absVtx_exec c₂ hE₂ (g₂ 50201 (by norm_num) (by norm_num)) h6
-      (by omega) hpar)
-    (fun c₂ hE₂ g₂ _ h6 hpos => absInt_exec c₂ hE₂ hregH (g₂ 50201 (by norm_num) (by norm_num))
-      (g₂ 50202 (by norm_num) (by norm_num)) h6 (by omega) hpos hp1 hhn)
-  exact ⟨c', k, ex, by omega, hr⟩
+  obtain ⟨c'⟩ := classify_exec c₀ c hE hinp hen hp0 hhn hy
+    (fun c₂ hE₂ g₂ d₂ he hpos => auto absBox_exec c₂ hE₂ (auto g₂ 50201))
+    (fun c₂ hE₂ g₂ h6 hpar => auto absVtx_exec c₂ hE₂ (auto g₂ 50201))
+    fun c₂ hE₂ g₂ _ h6 hpos => auto absInt_exec c₂ hE₂ (hreg H hC.1) (auto g₂ 50201)
+      (auto g₂ 50202)
+  grind [AbsKeyOut]
 
 /-- **`absCmp`**: the bit `x₁ < x₂` of the abscissa records at `50201` and `50205` into `50210`. -/
 def absCmp : Stmt :=
-  .seq (.instr (.constN 50032 1))
-    (.ifLtN 50201 50032
+  .instr (.constN 50032 1) ;;
+    .ifLtN 50201 50032
       (.ifLtN 50205 50032 (.instr (.constN 50210 0)) (.instr (.constN 50210 1)))
       (.ifLtN 50032 50201 (.instr (.constN 50210 0))
         (.ifLtN 50205 50032 (.instr (.constN 50210 0))
           (.ifLtN 50032 50205 (.instr (.constN 50210 1))
-            (kbit 50202 50206 50202 0 50210)))))
+            (kbit 50202 50206 50202 0 50210))))
 
 theorem wr_absCmp : wr Bprim absCmp = true := by decide
 
+section
+variable (h : AbsRec P c r x R)
+include h
+
 /-- The kind of an abscissa record is `0`, `1` or `2`. -/
-theorem AbsRec.kind {P : Polygon} {c : Config} {r : ℕ} {x R : ℝ} (h : AbsRec P c r x R) :
+theorem AbsRec.kind :
     c.nreg r ≤ 2 := by
   rcases h.2 with ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ <;> omega
 
-theorem AbsRec.le {P : Polygon} {c : Config} {r : ℕ} {x R : ℝ} (h : AbsRec P c r x R) :
+theorem AbsRec.le :
     -R ≤ x ∧ x ≤ R := by
-  obtain ⟨hR, h⟩ := h
-  rcases h with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, hx, -⟩
-  · constructor <;> linarith
-  · constructor <;> linarith
-  · exact ⟨(abs_lt.1 hx).1.le, (abs_lt.1 hx).2.le⟩
+  grind [AbsRec]
+
+end
 
 /-- **Contract of `absCmp`** (at most `260` steps): for any abscissa records of `x₁`, `x₂` with a
 common radius, the bit of `x₁ < x₂`. -/
 theorem absCmp_meets : Meets absCmp primBands
-    (fun P W c => GoodEnv P ∧ P.n + 3 ≤ W ∧
-      ∃ x₁ x₂ R : ℝ, AbsRec P c 50201 x₁ R ∧ AbsRec P c 50205 x₂ R)
-    (fun P c c' => ∀ x₁ x₂ R : ℝ, AbsRec P c 50201 x₁ R → AbsRec P c 50205 x₂ R →
+    (fun P W c => P.GoodEnv ∧ P.n + 3 ≤ W ∧
+      ∃ x₁ x₂ R, AbsRec P c 50201 x₁ R ∧ AbsRec P c 50205 x₂ R)
+    (fun P c c' => ∀ x₁ x₂ R, AbsRec P c 50201 x₁ R → AbsRec P c 50205 x₂ R →
       BitIs c' 50210 (x₁ < x₂))
     (fun _ _ => 260) := by
   intro P W c hw ⟨hG, hW, y₁, y₂, R₀, hy₁, hy₂⟩ hroom
-  have e₁ := Exec.constN (P := P) hw 50032 1 (by omega)
-  set c₁ : Config := { c with nreg := upd c.nreg 50032 1 } with hc₁
-  have w₁ := e₁.wb_right
-  have r₁ : ∀ r, r ≠ 50032 → c₁.nreg r = c.nreg r := fun r hr => by rw [hc₁]; simp [hr]
-  have p₁ : c₁.nreg 50032 = 1 := by rw [hc₁]; simp
+  have e₁ := auto Exec.constN (P := P) hw 50032 1
+  set c₁ := { c with nreg := upd c.nreg 50032 1 } with hc₁
+  have r₁ : keeps c₁ c [50032] := by grind
+  have p₁ : c₁.nreg 50032 = 1 := by grind
   have k₁ := hy₁.kind
   have k₂ := hy₂.kind
   -- the answer as a function of the kinds, when it does not need the kernel
@@ -540,76 +446,54 @@ theorem absCmp_meets : Meets absCmp primBands
       (v = 1 ↔ x₁ < x₂)) → ∃ c₂, Exec P W (.instr (.constN 50210 v)) c₁ c₂ 1 ∧
       ∀ x₁ x₂ R : ℝ, AbsRec P c 50201 x₁ R → AbsRec P c 50205 x₂ R →
         BitIs c₂ 50210 (x₁ < x₂) := fun v hv hvt =>
-    ⟨_, Exec.constN w₁ _ _ (by omega), fun x₁ x₂ R h₁ h₂ =>
-      ⟨by simp [hv], by simp only [upd_same]; exact hvt x₁ x₂ R h₁ h₂⟩⟩
+    ⟨_, auto Exec.constN e₁.wb_right, fun x₁ x₂ R h₁ h₂ =>
+      ⟨by grind, by grind⟩⟩
   have frame : ∀ c₂ k, Exec P W absCmp c c₂ k → Frame primBands c c₂ k := fun c₂ k ex =>
-    frame_of_frameB (exec_frameB ex wr_absCmp) (fun r hr => Bprim_band r hr) _
-  have u01 : c₁.nreg 50201 = c.nreg 50201 := r₁ _ (by decide)
-  have u05 : c₁.nreg 50205 = c.nreg 50205 := r₁ _ (by decide)
+    auto frame_of_frameB (exec_frameB ex wr_absCmp)
+  have u01 : c₁.nreg 50201 = c.nreg 50201 := by grind
+  have u05 : c₁.nreg 50205 = c.nreg 50205 := by grind
   by_cases a0 : c.nreg 50201 < 1
-  · have t0 : c₁.nreg 50201 < c₁.nreg 50032 := by rw [u01, p₁]; exact a0
-    by_cases b0 : c.nreg 50205 < 1
-    · obtain ⟨c₂, e₂, h₂⟩ := fin 0 (by omega) (fun x₁ x₂ R h₁ h₂ => by
-        rcases h₁.2 with ⟨-, rfl⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> [skip; omega; omega]
-        rcases h₂.2 with ⟨-, rfl⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> [skip; omega; omega]
-        simp)
+  · by_cases b0 : c.nreg 50205 < 1
+    · obtain_c₂_6
       have ex : Exec P W absCmp c c₂ _ :=
-        .seq e₁ (.ifLtN_true t0 (.ifLtN_true (by rw [u05, p₁]; exact b0) e₂))
-      exact ⟨c₂, _, ex, by show _ ≤ 260; omega, h₂, frame _ _ ex⟩
-    · obtain ⟨c₂, e₂, h₂⟩ := fin 1 le_rfl (fun x₁ x₂ R h₁ h₂ => by
-        have hR := h₁.1
-        rcases h₁.2 with ⟨-, rfl⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> [skip; omega; omega]
-        rcases h₂.2 with ⟨h, -⟩ | ⟨-, rfl⟩ | ⟨-, hx, -⟩
-        · omega
-        · simp; linarith
-        · simp; linarith [(abs_lt.1 hx).1])
+        e₁ ;; auto .ifLtN_true _ (auto .ifLtN_true)
+      grind
+    · obtain ⟨c₂, e₂, h₂⟩ := fin 1 le_rfl (by grind [AbsRec])
       have ex : Exec P W absCmp c c₂ _ :=
-        .seq e₁ (.ifLtN_true t0 (.ifLtN_false (by rw [u05, p₁]; exact b0) e₂))
-      exact ⟨c₂, _, ex, by show _ ≤ 260; omega, h₂, frame _ _ ex⟩
-  have t0 : ¬ c₁.nreg 50201 < c₁.nreg 50032 := by rw [u01, p₁]; exact a0
+        e₁ ;; auto .ifLtN_true _ (auto .ifLtN_false)
+      grind
+  have t0 : ¬ c₁.nreg 50201 < c₁.nreg 50032 := by omega
   by_cases a2 : 1 < c.nreg 50201
-  · obtain ⟨c₂, e₂, h₂⟩ := fin 0 (by omega) (fun x₁ x₂ R h₁ h₂ => by
-      rcases h₁.2 with ⟨h, -⟩ | ⟨-, rfl⟩ | ⟨h, -⟩ <;> [omega; skip; omega]
-      have := h₂.le
-      simp; linarith)
+  · obtain_c₂_6
     have ex : Exec P W absCmp c c₂ _ :=
-      .seq e₁ (.ifLtN_false t0 (.ifLtN_true (by rw [u01, p₁]; exact a2) e₂))
-    exact ⟨c₂, _, ex, by show _ ≤ 260; omega, h₂, frame _ _ ex⟩
-  have t1 : ¬ c₁.nreg 50032 < c₁.nreg 50201 := by rw [u01, p₁]; exact a2
+      e₁ ;; .ifLtN_false t0 (auto .ifLtN_true)
+    grind
   by_cases b0 : c.nreg 50205 < 1
-  · obtain ⟨c₂, e₂, h₂⟩ := fin 0 (by omega) (fun x₁ x₂ R h₁ h₂ => by
-      rcases h₂.2 with ⟨-, rfl⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;> [skip; omega; omega]
-      have := h₁.le
-      simp; linarith)
+  · obtain_c₂_6
     have ex : Exec P W absCmp c c₂ _ :=
-      .seq e₁ (.ifLtN_false t0 (.ifLtN_false t1 (.ifLtN_true (by rw [u05, p₁]; exact b0) e₂)))
-    exact ⟨c₂, _, ex, by show _ ≤ 260; omega, h₂, frame _ _ ex⟩
-  have t2 : ¬ c₁.nreg 50205 < c₁.nreg 50032 := by rw [u05, p₁]; exact b0
+      e₁ ;; .ifLtN_false t0 (auto .ifLtN_false _ (auto .ifLtN_true))
+    grind
   by_cases b2 : 1 < c.nreg 50205
-  · obtain ⟨c₂, e₂, h₂⟩ := fin 1 le_rfl (fun x₁ x₂ R h₁ h₂ => by
+  · obtain ⟨c₂, e₂, h₂⟩ := fin 1 le_rfl fun x₁ x₂ R h₁ h₂ => by
       have hR := h₁.1
       rcases h₂.2 with ⟨h, -⟩ | ⟨-, rfl⟩ | ⟨h, -⟩ <;> [omega; skip; omega]
       rcases h₁.2 with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, hx, -⟩ <;> [omega; omega; skip]
-      simp; linarith [(abs_lt.1 hx).2])
+      grind
     have ex : Exec P W absCmp c c₂ _ :=
-      .seq e₁ (.ifLtN_false t0 (.ifLtN_false t1 (.ifLtN_false t2
-        (.ifLtN_true (by rw [u05, p₁]; exact b2) e₂))))
-    exact ⟨c₂, _, ex, by show _ ≤ 260; omega, h₂, frame _ _ ex⟩
-  have t3 : ¬ c₁.nreg 50032 < c₁.nreg 50205 := by rw [u05, p₁]; exact b2
-  -- both are symbolic points
-  have k1 : c.nreg 50201 = 1 := by omega
-  have k2 : c.nreg 50205 = 1 := by omega
+      e₁ ;; .ifLtN_false t0 (auto .ifLtN_false _ (auto .ifLtN_false _
+        (auto .ifLtN_true)))
+    grind
   obtain ⟨-, h₁⟩ := hy₁
   obtain ⟨-, h₂⟩ := hy₂
   rcases h₁ with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, -, s₁, i₁, l₁, -⟩ <;> [omega; omega; skip]
   rcases h₂ with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, -, s₂, i₂, l₂, -⟩ <;> [omega; omega; skip]
-  have i₁' : SymPtIn c₁ 50202 s₁ := symPtIn_of_eq i₁ fun j h1 h2 => r₁ j (by omega)
-  have i₂' : SymPtIn c₁ 50206 s₂ := symPtIn_of_eq i₂ fun j h1 h2 => r₁ j (by omega)
-  obtain ⟨c₂, k₂', e₂, hk₂, f₂, b₂, t₂⟩ := kbit_exec (op := 0) (dst := 50210) hG hW c₁ w₁
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) l₁ l₂ l₁ i₁' i₂' i₁'
+  have i₁' : c₁.SymPtIn 50202 s₁ := auto symPtIn_of_eq
+  have i₂' : c₁.SymPtIn 50206 s₂ := auto symPtIn_of_eq
+  obtain ⟨c₂, k₂', e₂, hk₂, f₂, b₂, t₂⟩ := auto kbit_exec (op := 0) (dst := 50210) hG hW c₁ e₁.wb_right
+    _ _ _ _ _ l₁ l₂ l₁ i₁' i₂' i₁'
   have ex : Exec P W absCmp c c₂ _ :=
-    .seq e₁ (.ifLtN_false t0 (.ifLtN_false t1 (.ifLtN_false t2 (.ifLtN_false t3 e₂))))
-  refine ⟨c₂, _, ex, by show _ ≤ 260; omega, fun x₁ x₂ R h₁ h₂ => ⟨b₂, ?_⟩, frame _ _ ex⟩
+    e₁ ;; .ifLtN_false t0 (auto .ifLtN_false _ (auto .ifLtN_false _ (auto .ifLtN_false)))
+  refine ⟨c₂, _, ex, by grind, fun x₁ x₂ R h₁ h₂ => ⟨b₂, ?_⟩, auto frame⟩
   rw [t₂]
   simp only [SignTest]
   obtain ⟨-, h₁⟩ := h₁
@@ -617,9 +501,3 @@ theorem absCmp_meets : Meets absCmp primBands
   rcases h₁ with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, -, s₁', i₁'', -, v₁⟩ <;> [omega; omega; skip]
   rcases h₂ with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, -, s₂', i₂'', -, v₂⟩ <;> [omega; omega; skip]
   rw [symPtIn_unique i₁ i₁'', symPtIn_unique i₂ i₂'', v₁, v₂]
-
-end
-
-end SweepPrim
-
-end Chazelle.Core

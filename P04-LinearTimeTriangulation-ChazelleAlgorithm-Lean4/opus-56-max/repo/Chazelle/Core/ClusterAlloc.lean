@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.ClusterLabelStage
 public import Chazelle.Core.SortRam
 
@@ -30,32 +31,18 @@ theorem bumpS_exec {c : Config} (hw : WordsBounded W c) {E : ℕ} (h1 : c.nreg 1
     (hE : c.nreg 130086 = E) (hA : c.nreg ALLOC ≤ E) (hEW : E ≤ W) :
     ∃ c' k, Exec P W bumpS c c' k ∧ k ≤ 3 * (E - c.nreg ALLOC) + 2 ∧ WordsBounded W c' ∧
       c'.nreg ALLOC = E ∧ c'.nreg ALLOC ≤ c.nreg ALLOC + k ∧
-      (∀ r, r ≠ ALLOC → c'.nreg r = c.nreg r) ∧ c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧
-      c'.rmem = c.rmem ∧ c'.output = c.output := by
-  have hAl : ALLOC = 9999 := rfl
-  obtain ⟨c', k, e, ⟨hw', hA', hr', hm', hrr', hrm', ho'⟩, htest, hk, hψ⟩ :=
-    SortR.whileLtN_potential_lb (P := P) (W := W) (a := ALLOC) (b := 130086)
+      keeps c' c [ALLOC] ∧ c'.nmem = c.nmem ∧ sameRest c' c := by
+  obtain ⟨c', k, e, ⟨hw'⟩, htest, hk⟩ :=
+    auto SortR.whileLtN_potential_lb (P := P) (W := W) (a := ALLOC)
     (body := .instr (.addN ALLOC ALLOC 130001))
-    (fun c' => WordsBounded W c' ∧ c'.nreg ALLOC ≤ E ∧ (∀ r, r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
-      c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output)
-    (fun c' => 3 * (E - c'.nreg ALLOC)) (fun c' => c'.nreg ALLOC) (fun c' h => h.1)
+    (fun c' => WordsBounded W c' ∧ c'.nreg ALLOC ≤ E ∧ keeps c' c [ALLOC] ∧
+      c'.nmem = c.nmem ∧ sameRest c' c)
+    (fun c' => 3 * (E - c'.nreg ALLOC)) (fun c' => c'.nreg ALLOC) _
     (fun c1 ⟨hw1, hA1, hr1, hm1, hrr1, hrm1, ho1⟩ htest => by
-      have e1 : c1.nreg 130001 = 1 := by rw [hr1 _ (by rw [hAl]; omega)]; exact h1
-      have e2 : c1.nreg 130086 = E := by rw [hr1 _ (by rw [hAl]; omega)]; exact hE
-      rw [e2] at htest
-      have ex := Exec.addN (P := P) hw1 ALLOC ALLOC 130001 (by rw [e1]; omega)
-      refine ⟨_, 1, ex, ⟨ex.wb_right, ?_, fun r hr => ?_, hm1, hrr1, hrm1, ho1⟩, ?_, ?_⟩
-      · simp only [Machine.upd_same]; rw [e1]; omega
-      · simp only; rw [Machine.upd_other _ _ _ hr]; exact hr1 r hr
-      · simp only [Machine.upd_same]; rw [e1]; omega
-      · simp only [Machine.upd_same]; rw [e1])
+      have e1 : c1.nreg 130001 = 1 := by grind
+      rw [show c1.nreg 130086 = E by grind] at htest
+      have ex := auto Exec.addN (P := P) hw1 ALLOC ALLOC 130001
+      refine (by grind [WordsBounded])
+      all_goals grind)
     ⟨hw, hA, fun r _ => rfl, rfl, rfl, rfl, rfl⟩
-  have e2 : c'.nreg 130086 = E := by rw [hr' _ (by rw [hAl]; omega)]; exact hE
-  rw [e2] at htest
-  exact ⟨c', k, e, hk, hw', by omega, hψ, hr', hm', hrr', hrm', ho'⟩
-
-end proofs
-
-end
-
-end Chazelle.Core.Cluster
+  exact by grind [bumpS]

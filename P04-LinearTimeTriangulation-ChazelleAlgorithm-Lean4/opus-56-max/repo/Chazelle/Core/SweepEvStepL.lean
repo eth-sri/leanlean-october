@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.SweepEvStepL9
 
 /-!
@@ -10,16 +11,12 @@ next key and its labels, gap regions, stop pointer, log, measure, table) and low
 keys left.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
+open Set SweepIo
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000 in
 /-- **Task L1: one iteration that does not finish.** -/
 theorem stepTask : StepTask := by
   intro sh Bs F X Ok P W c₀ J N₁ N₂ c cw cs co c' E L hI hd
@@ -27,31 +24,30 @@ theorem stepTask : StepTask := by
   obtain ⟨rs, ax, hD⟩ := L.stops
   have S : SCtx sh Bs F X Ok P W c₀ J N₁ N₂ c cw cs co c' A rs ax :=
     ⟨E, L, hI, hd, hBA, hBA.val, hD⟩
-  obtain ⟨hlt, hpw, -⟩ := stp_next_key E L hI hd
-  obtain ⟨hmlt, hmeas, -, -⟩ := stp_meas_step E L hI hd
-  obtain ⟨hstops, hso⟩ := stp_stops_c' E L hI hd
-  obtain ⟨esB, eaB, esC, -, -⟩ := stp_arrays_c' E L hI hd
-  obtain ⟨-, hptr, hptrL, -⟩ := stp_ptr_c' E L hI hd
+  obtain ⟨hlt, hpw, -⟩ := auto stp_next_key
+  obtain ⟨hmlt, hmeas, -⟩ := auto stp_meas_step
+  obtain ⟨hstops, hso⟩ := auto stp_stops_c'
+  obtain ⟨esB, eaB, esC, -⟩ := auto stp_arrays_c'
+  obtain ⟨-, hptr, hptrL, -⟩ := auto stp_ptr_c'
   obtain ⟨hlabR, hinv⟩ := S.labels
-  have hsome := stp_key_some hI hd
-  obtain ⟨-, -, -, -, -, -, -, -, -, hkN4, -⟩ := hI.2.2.2.2.2.2.2 hsome
-  have eTB : c'.nreg cTB = c.nreg cTB := stp_iter_keep hI (k := 661) (by omega)
-  have elB : c'.nreg lB = c.nreg lB := stp_iter_keep hI (k := 2430) (by omega)
-  have egN : c'.nreg gN = c.nreg gN := stp_iter_keep hI (k := 2440) (by omega)
+  obtain ⟨-, -, -, -, -, -, -, -, -, hkN4, -⟩ := hI.2.2.2.2.2.2.2 (stp_key_some hI hd)
+  have eTB : c'.nreg cTB = c.nreg cTB := auto stp_iter_keep
+  have elB : c'.nreg lB = c.nreg lB := auto stp_iter_keep
+  have egN : c'.nreg gN = c.nreg gN := auto stp_iter_keep
   have egR : ∀ u, u < 2 → c'.nreg (gR + u) = c.nreg (gR + u) := fun u hu => by
-    have := stp_iter_keep hI (k := 2441 + u) (by omega)
-    rwa [show sw (2441 + u) = gR + u by unfold gR sw; omega] at this
+    have := auto stp_iter_keep hI (k := 2441 + u)
+    grind
   have hAl := stp_alloc_mono hI
   have hgN := L.gapN
   refine ⟨{
     stops := hstops
     sorted := fun i i' hii hi' => by
       rw [esC] at hi'
-      rw [(hso i (by omega)).2.2, (hso i' hi').2.2]
+      rw [(auto hso i).2.2, (hso i' hi').2.2]
       exact L.sorted i i' hii hi'
     two := fun i hi => by
       rw [esC] at hi
-      rw [(hso i (by omega)).2.2, (hso (i + 2) hi).2.2]
+      rw [(auto hso i).2.2, (hso (i + 2) hi).2.2]
       exact L.two i hi
     tab0 := by rw [eTB]; exact L.tab0
     lay1 := by rw [eTB, elB]; exact L.lay1
@@ -64,23 +60,17 @@ theorem stepTask : StepTask := by
     labN := hkN4
     labR := hlabR
     inv := hinv
-    gapN := by rw [egN]; exact L.gapN
+    gapN := by omega
     gapR := fun i hi => by
       rw [egN] at hi
-      rw [egR i (by omega)]
+      rwd [egR]
       exact L.gapR i hi
     gap := fun V hV => by
-      obtain ⟨i, hi, hiV⟩ := L.gap V hV
-      exact ⟨i, by rw [egN]; exact hi, by rw [egR i (by omega)]; exact hiV⟩
+      obtain ⟨i⟩ := L.gap V hV
+      grind
     ptr := hptr
     ptrL := hptrL
     log := S.log'
     meas := hmeas
     tab := S.tab'
     done0 := hd }, hmlt⟩
-
-end
-
-end SweepEv
-
-end Chazelle.Core

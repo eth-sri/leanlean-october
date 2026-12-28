@@ -21,6 +21,8 @@ open Machine Machine.Stmt Programs
 
 @[expose] public section
 
+variable {c : Config} {T g q rp d nf hp cnt PW x : ℕ}
+
 /-- The address computation: descriptor `160017`, NF handle `160018`, entry `160016`. -/
 def entB : Stmt := block [.addN 160016 160022 160012, .loadN 160016 160016,
   .addN 160016 160016 160013, .addN 160016 160016 160013, .addN 160016 160016 160013,
@@ -43,13 +45,15 @@ def advB : Stmt := block [.addN 160015 160019 160024, .addN 160014 160014 160024
   .addN 160016 160021 160012, .loadN 160016 160016, .addN 160010 160010 160016]
 
 /-- One piece. -/
-def coverBody : Stmt := .seq ascS (.seq entB (.seq recB advB))
+def coverBody : Stmt := ascS ;; entB ;; recB ;; advB
 
 /-- **The cover loop.** -/
 def coverS : Stmt := .whileLtN 160010 160011 coverBody
 
 /-- The registers written by `coverS`. -/
 def CovRG (r : ℕ) : Prop := AscRG r ∨ r = 160010 ∨ r = 160014 ∨ r = 160015
+
+attribute [grind =] CovRG
 
 /-- The record of piece `q` at slot `k`: host handle, the four descriptor words of the table
 entry of chain `(q.1, q.2 / 2^q.1)`, its NF handle. -/
@@ -63,81 +67,58 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
+section
+variable (hw : WordsBounded W c)
+include hw
+
 /-- The entry of chain `(g, q)`. -/
-theorem entB_exec {c : Config} (hw : WordsBounded W c) {T g q : ℕ}
+theorem entB_exec
     (h22 : c.nreg 160022 = T) (h12 : c.nreg 160012 = g) (h13 : c.nreg 160013 = q)
     (h24 : c.nreg 160024 = 1)
     (hW1 : T + g ≤ W) (hW2 : c.nmem (T + g) + 3 * q + 1 ≤ W) :
-    ∃ c' k, Exec P W entB c c' k ∧ k = 8 ∧ WordsBounded W c' ∧
+    runsEq P W entB c 8 c', WordsBounded W c' ∧
       c'.nreg 160017 = c.nmem (c.nmem (T + g) + 3 * q) ∧
       c'.nreg 160018 = c.nmem (c.nmem (T + g) + 3 * q + 1) ∧
-      (∀ r, r ≠ 160016 → r ≠ 160017 → r ≠ 160018 → c'.nreg r = c.nreg r) ∧
-      c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  unfold entB
+      keeps c' c [160016, 160017, 160018] ∧
+      c'.nmem = c.nmem ∧ sameRest c' c := by
   exec_block
-  all_goals try (config_simp; simp only [h22, h12, h13, h24]; omega)
-  refine ⟨rfl, ‹_›, ?_, ?_, fun r a1 a2 a3 => ?_, rfl, rfl, rfl, rfl⟩
-  · config_simp; simp only [h22, h12, h13]
-    rw [show c.nmem (T + g) + q + q + q = c.nmem (T + g) + 3 * q by ring]
-  · config_simp; simp only [h22, h12, h13, h24]
-    rw [show c.nmem (T + g) + q + q + q + 1 = c.nmem (T + g) + 3 * q + 1 by ring]
-  · simp only [Machine.upd_apply]
-    split_ifs <;> first | omega
+  all_goals grind
 
 set_option maxHeartbeats 16000000 in
 /-- The record stores. -/
-theorem recB_exec {c : Config} (hw : WordsBounded W c) {rp d nf hp : ℕ}
+theorem recB_exec
     (h15 : c.nreg 160015 = rp) (h17 : c.nreg 160017 = d) (h18 : c.nreg 160018 = nf)
     (h27 : c.nreg 160027 = hp) (h24 : c.nreg 160024 = 1)
     (hd : d + 4 < rp) (hW : rp + 6 ≤ W) :
-    ∃ c' k, Exec P W recB c c' k ∧ k = 19 ∧ WordsBounded W c' ∧
+    runsEq P W recB c 19 c', WordsBounded W c' ∧
       c'.nmem rp = hp ∧ (∀ j, 1 ≤ j → j ≤ 4 → c'.nmem (rp + j) = c.nmem (d + j)) ∧
       c'.nmem (rp + 5) = nf ∧ (∀ a, (a < rp ∨ rp + 6 ≤ a) → c'.nmem a = c.nmem a) ∧
       c'.nreg 160019 = rp + 5 ∧
-      (∀ r, r ≠ 160016 → r ≠ 160017 → r ≠ 160019 → c'.nreg r = c.nreg r) ∧
-      c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  unfold recB
+      keeps c' c [160016, 160017, 160019] ∧
+      sameRest c' c := by
   exec_block
   all_goals try (config_simp; simp only [h15, h17, h18, h27, h24]; omega)
   refine ⟨rfl, ‹_›, ?_, fun j hj1 hj4 => ?_, ?_, fun a ha => ?_, ?_, fun r a1 a2 a3 => ?_, rfl, rfl,
     rfl⟩
-  · config_simp; simp only [h15, h17, h18, h27, h24, Machine.upd_apply]
+  · grind
+  · grind
+  · simp only [h15, h17, h18, h27, h24, Machine.upd_apply]
     split_ifs <;> first | omega
-  · interval_cases j <;>
-    · config_simp; simp only [h15, h17, h18, h27, h24, Machine.upd_apply]
-      split_ifs <;> first | omega | rfl
-  · config_simp; simp only [h15, h17, h18, h27, h24, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [h15, h17, h18, h27, h24, Machine.upd_apply]
+  · simp only [h15, h17, h18, h27, h24, Machine.upd_apply]
     split_ifs <;> first | omega
   · config_simp; simp only [h15, h24]
   · simp only [Machine.upd_apply]
-    split_ifs <;> first | omega
+    grind
 
-set_option maxHeartbeats 4000000 in
 /-- The advance. -/
-theorem advB_exec {c : Config} (hw : WordsBounded W c) {rp cnt PW g x : ℕ}
+theorem advB_exec
     (h19 : c.nreg 160019 = rp) (h14 : c.nreg 160014 = cnt) (h21 : c.nreg 160021 = PW)
     (h12 : c.nreg 160012 = g) (h10 : c.nreg 160010 = x) (h24 : c.nreg 160024 = 1)
     (hp : c.nmem (PW + g) = 2 ^ g) (hW1 : rp + 1 ≤ W) (hW2 : cnt + 1 ≤ W) (hW3 : PW + g ≤ W)
     (hW4 : x + 2 ^ g ≤ W) :
-    ∃ c' k, Exec P W advB c c' k ∧ k = 5 ∧ WordsBounded W c' ∧
+    runsEq P W advB c 5 c', WordsBounded W c' ∧
       c'.nreg 160015 = rp + 1 ∧ c'.nreg 160014 = cnt + 1 ∧ c'.nreg 160010 = x + 2 ^ g ∧
-      (∀ r, r ≠ 160015 → r ≠ 160014 → r ≠ 160016 → r ≠ 160010 → c'.nreg r = c.nreg r) ∧
-      c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  unfold advB
+      keeps c' c [160015, 160014, 160016, 160010] ∧
+      c'.nmem = c.nmem ∧ sameRest c' c := by
   exec_block
-  all_goals try (config_simp; simp only [h19, h14, h21, h12, h10, h24, hp]; omega)
-  refine ⟨rfl, ‹_›, ?_, ?_, ?_, fun r a1 a2 a3 a4 => ?_, rfl, rfl, rfl, rfl⟩
-  · config_simp; simp only [h19, h24]
-  · config_simp; simp only [h14, h24]
-  · config_simp; simp only [h21, h12, h10, hp]
-  · simp only [Machine.upd_apply]
-    split_ifs <;> first | omega
-
-end proofs
-
-end
-
-end Chazelle.Core.L41
+  all_goals grind

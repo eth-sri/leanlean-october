@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Programs.Steps
 public import Chazelle.Separator.Clusters
 
 /-!
@@ -56,13 +57,18 @@ def starOpp : Perm (D ⊕ D ⊕ D) where
   left_inv x := by rcases x with d | d | d <;> simp [M.opp_opp]
   right_inv x := by rcases x with d | d | d <;> simp [M.opp_opp]
 
-@[simp] theorem starRot_inl (d : D) : starRot M (.inl d) = .inr (.inr (M.rot d)) := rfl
-@[simp] theorem starRot_inl_inr (d : D) : starRot M (.inr (.inl d)) = .inr (.inl (M.fperm⁻¹ d)) :=
+section
+variable (d : D)
+
+@[simp] theorem starRot_inl : starRot M (.inl d) = .inr (.inr (M.rot d)) := rfl
+@[simp] theorem starRot_inl_inr : starRot M (.inr (.inl d)) = .inr (.inl (M.fperm⁻¹ d)) :=
   rfl
-@[simp] theorem starRot_inr_inr (d : D) : starRot M (.inr (.inr d)) = .inl d := rfl
-@[simp] theorem starOpp_inl (d : D) : starOpp M (.inl d) = .inl (M.opp d) := rfl
-@[simp] theorem starOpp_inl_inr (d : D) : starOpp M (.inr (.inl d)) = .inr (.inr d) := rfl
-@[simp] theorem starOpp_inr_inr (d : D) : starOpp M (.inr (.inr d)) = .inr (.inl d) := rfl
+@[simp] theorem starRot_inr_inr : starRot M (.inr (.inr d)) = .inl d := rfl
+@[simp] theorem starOpp_inl : starOpp M (.inl d) = .inl (M.opp d) := rfl
+@[simp] theorem starOpp_inl_inr : starOpp M (.inr (.inl d)) = .inr (.inr d) := rfl
+@[simp] theorem starOpp_inr_inr : starOpp M (.inr (.inr d)) = .inr (.inl d) := rfl
+
+end
 
 /-- The tail vertex in the star map. -/
 def starVert : D ⊕ D ⊕ D → V ⊕ F
@@ -76,23 +82,28 @@ def starFace : D ⊕ D ⊕ D → D
   | .inr (.inl d) => d
   | .inr (.inr d) => M.fperm⁻¹ d
 
-@[simp] theorem starVert_inl (d : D) : starVert M (.inl d) = .inl (M.vert d) := rfl
-@[simp] theorem starVert_inl_inr (d : D) : starVert M (.inr (.inl d)) = .inr (M.face d) := rfl
-@[simp] theorem starVert_inr_inr (d : D) : starVert M (.inr (.inr d)) = .inl (M.vert d) := rfl
-@[simp] theorem starFace_inl (d : D) : starFace M (.inl d) = d := rfl
-@[simp] theorem starFace_inl_inr (d : D) : starFace M (.inr (.inl d)) = d := rfl
-@[simp] theorem starFace_inr_inr (d : D) : starFace M (.inr (.inr d)) = M.fperm⁻¹ d := rfl
+section
+variable (d : D)
+
+@[simp] theorem starVert_inl : starVert M (.inl d) = .inl (M.vert d) := rfl
+@[simp] theorem starVert_inl_inr : starVert M (.inr (.inl d)) = .inr (M.face d) := rfl
+@[simp] theorem starVert_inr_inr : starVert M (.inr (.inr d)) = .inl (M.vert d) := rfl
+@[simp] theorem starFace_inl : starFace M (.inl d) = d := rfl
+@[simp] theorem starFace_inl_inr : starFace M (.inr (.inl d)) = d := rfl
+@[simp] theorem starFace_inr_inr : starFace M (.inr (.inr d)) = M.fperm⁻¹ d := rfl
 
 /-- The face permutation of the star map, explicitly. -/
-theorem starFperm_inl (d : D) : (starRot M * starOpp M) (.inl d) = .inr (.inr (M.fperm d)) := by
+theorem starFperm_inl : (starRot M * starOpp M) (.inl d) = .inr (.inr (M.fperm d)) := by
   simp [Perm.mul_apply, M.fperm_apply]
 
-theorem starFperm_inr_inr (d : D) :
+theorem starFperm_inr_inr :
     (starRot M * starOpp M) (.inr (.inr d)) = .inr (.inl (M.fperm⁻¹ d)) := by
   simp [Perm.mul_apply]
 
-theorem starFperm_inl_inr (d : D) : (starRot M * starOpp M) (.inr (.inl d)) = .inl d := by
+theorem starFperm_inl_inr : (starRot M * starOpp M) (.inr (.inl d)) = .inl d := by
   simp [Perm.mul_apply]
+
+end
 
 variable [Finite D]
 
@@ -174,12 +185,17 @@ def star : CombMap (V ⊕ F) D (D ⊕ D ⊕ D) where
 @[simp] theorem star_vert : (star M).vert = starVert M := rfl
 @[simp] theorem star_face : (star M).face = starFace M := rfl
 
-theorem star_fperm_inl (d : D) : (star M).fperm (.inl d) = .inr (.inr (M.fperm d)) :=
+section
+variable (d : D)
+
+theorem star_fperm_inl : (star M).fperm (.inl d) = .inr (.inr (M.fperm d)) :=
   starFperm_inl M d
-theorem star_fperm_inr_inr (d : D) : (star M).fperm (.inr (.inr d)) = .inr (.inl (M.fperm⁻¹ d)) :=
+theorem star_fperm_inr_inr : (star M).fperm (.inr (.inr d)) = .inr (.inl (M.fperm⁻¹ d)) :=
   starFperm_inr_inr M d
-theorem star_fperm_inl_inr (d : D) : (star M).fperm (.inr (.inl d)) = .inl d :=
+theorem star_fperm_inl_inr : (star M).fperm (.inr (.inl d)) = .inl d :=
   starFperm_inl_inr M d
+
+end
 
 /-- **Every face of the star map is a triangle.** -/
 theorem star_faceDeg [Fintype D] [DecidableEq D] (g : D) : (star M).faceDeg g = 3 := by
@@ -188,7 +204,7 @@ theorem star_faceDeg [Fintype D] [DecidableEq D] (g : D) : (star M).faceDeg g = 
   have : Finset.univ.filter (fun x => (star M).face x = g) =
       {.inl g, .inr (.inl g), .inr (.inr (M.fperm g))} := by
     ext x
-    rcases x with d | d | d
+    rcases_x
     · simp [eq_comm]
     · simp [eq_comm]
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
@@ -196,31 +212,26 @@ theorem star_faceDeg [Fintype D] [DecidableEq D] (g : D) : (star M).faceDeg g = 
       show M.fperm⁻¹ d = g ↔ _
       rw [Perm.inv_eq_iff_eq]
       simp
-  rw [this]
-  rw [Finset.card_insert_of_notMem (by simp), Finset.card_insert_of_notMem (by simp),
-    Finset.card_singleton]
+  grind
 
 /-- **Connectivity is preserved.** -/
 theorem star_connected (hM : M.Connected) : (star M).Connected := by
   intro S hrot hopp x hx y
   -- the old darts in `S` form a nonempty rotation- and opposite-closed set
-  have hinv : ∀ z ∈ S, (starRot M)⁻¹ z ∈ S := fun z hz => mem_of_inv_mem (starRot M) S hrot hz
-  set S0 : Set D := {d | Sum.inl d ∈ S}
-  have h0rot : ∀ d ∈ S0, M.rot d ∈ S0 := by
-    intro d hd
-    exact hrot _ (hrot _ hd)
-  have h0opp : ∀ d ∈ S0, M.opp d ∈ S0 := fun d hd => hopp _ hd
+  set S0 := {d | Sum.inl d ∈ S}
   have hS0 : ∃ d, d ∈ S0 := by
-    rcases x with d | d | d
+    rcases_x
     · exact ⟨d, hx⟩
     · exact ⟨d, hrot _ (hopp _ hx)⟩
     · exact ⟨d, hrot _ hx⟩
   obtain ⟨d0, hd0⟩ := hS0
-  have hall : ∀ d, Sum.inl d ∈ S := fun d => hM S0 h0rot h0opp d0 hd0 d
+  have hall : ∀ d, Sum.inl d ∈ S := (hM S0 (by
+      intro d hd
+      exact hrot _ (hrot _ hd)) (fun d hd => hopp _ hd) d0 hd0)
   rcases y with d | d | d
-  · exact hall d
-  · exact hopp _ (hinv _ (hall d))
-  · exact hinv _ (hall d)
+  · grind
+  · exact hopp _ ((fun z hz => mem_of_inv_mem (starRot M) S hrot hz) _ (hall d))
+  · exact (fun z hz => mem_of_inv_mem (starRot M) S hrot hz) _ (hall d)
 
 /-- **The Euler characteristic is preserved.** -/
 theorem star_euler [Fintype V] [Fintype F] [Fintype D] [DecidableEq D] :
@@ -228,7 +239,6 @@ theorem star_euler [Fintype V] [Fintype F] [Fintype D] [DecidableEq D] :
   have h1 := (star M).two_mul_euler
   have h2 := M.two_mul_euler
   simp only [Fintype.card_sum] at h1
-  push_cast at h1
   omega
 
 /-- **The star map of a planar map is planar.** -/
@@ -267,7 +277,3 @@ def starTree {M : CombMap V F D} (T : CombMap.SpanTree M) (a : F → D)
 
 @[simp] theorem starTree_root {M : CombMap V F D} (T : CombMap.SpanTree M) (a : F → D)
     (ha : ∀ g, M.face (a g) = g) : (starTree T a ha).root = .inl T.root := rfl
-
-end
-
-end Chazelle.Core.Cluster

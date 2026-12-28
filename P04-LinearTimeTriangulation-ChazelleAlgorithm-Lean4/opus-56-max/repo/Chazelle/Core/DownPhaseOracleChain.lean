@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.ShootCutPiece
 public import Chazelle.Core.Lemma41Host
 public import Chazelle.Core.DownPhaseTransSide
@@ -18,14 +20,14 @@ vertices `a, a + 1, …, a + m` (indices modulo `n`) is served through the chain
   the chain model's walk, or two meeting at its top.
 -/
 
-namespace Chazelle.Core
-
-namespace IOrc
+namespace Chazelle.Core.IOrc
 
 @[expose] public section
 
 open Set
 open Chazelle.Chain (sideE)
+
+variable {n r d : ℕ}
 
 /-- **The chain of the input vertices `a, …, a + m`** of `Q`. -/
 def subChain (Q : Polygon) (a m : ℕ) (hm1 : 1 ≤ m) (hm : m + 1 ≤ Q.n) : Chain :=
@@ -36,38 +38,37 @@ variable {Q : Polygon} {a m : ℕ} {hm1 : 1 ≤ m} {hm : m + 1 ≤ Q.n}
 theorem subChain_vertex (k : ℕ) : (subChain Q a m hm1 hm).vertex k = Q.vtx ((a + k) % Q.n) := rfl
 
 /-- **The chain model of a chain of the geometry polygon is served by the oracles.** -/
-theorem okModel_sub {P : Polygon} (hG : GoodEnv P) {hm' : m + 1 ≤ (Qof P).n} :
-    OkModel P (chainModel (subChain (Qof P) a m hm1 hm')) := by
-  have hQn : (Qof P).n = P.n := shear_n _ _
-  have hn : 1 ≤ P.n := by have := hG.1.1; omega
-  refine ⟨Host.whole P.n, subChain (Qof P) a m hm1 hm', by simp [HostOk, Host.whole],
-    by rw [hQn]; exact L41.hostRegular_whole hn, ?_, ?_, rfl⟩
-  · have := L41.poly_whole (Qof P) (by omega); rw [hQn] at this; exact this.symm
-  · exact (shearInvariance (epsOf P) P).1 hG.1
+theorem okModel_sub {P : Polygon} (hG : P.GoodEnv) {hm' : m + 1 ≤ P.sheared.n} :
+    OkModel P (subChain P.sheared a m hm1 hm').model := by
+  have_hQn
+  refine ⟨Host.whole P.n, subChain P.sheared a m hm1 hm', by simp [HostOk, Host.whole],
+    by rw [hQn]; exact L41.hostRegular_whole (by omega), ?_, ?_, rfl⟩
+  · have := auto L41.poly_whole P.sheared; rw [hQn] at this; exact this.symm
+  · exact (shearInvariance P.epsOf P).1 hG.1
 
 /-- The start of the interior walk's pass along the chain. -/
 noncomputable def uStart (Q : Polygon) (a m : ℕ) : ℕ := by
   classical
-  exact if Mountain.LeftInside Q then a % Q.n else Q.n - 1 - (a + m) % Q.n
+  exact if Q.LeftInside then a % Q.n else Q.n - 1 - (a + m) % Q.n
 
 /-- The tour position of the chain from which the interior walk reads it. -/
 noncomputable def jStart (Q : Polygon) (m : ℕ) : ℕ := by
   classical
-  exact if Mountain.LeftInside Q then 0 else m
+  exact if Q.LeftInside then 0 else m
 
 /-- Reversed indices: `n - 1 - ((n - 1 - r + d) mod n) = (r + n - d) mod n`. -/
-theorem rev_idx {n r d : ℕ} (hr : r < n) (hd : d < n) :
+theorem rev_idx (hr : r < n) (hd : d < n) :
     n - 1 - ((n - 1 - r + d) % n) = (r + n - d) % n := by
   rcases Nat.lt_or_ge d (r + 1) with h | h
   · rw [Nat.mod_eq_of_lt (by omega : n - 1 - r + d < n),
-      show r + n - d = (r - d) + n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+      show r + n - d = (r - d) + n by omega, Nat.add_mod_right, auto Nat.mod_eq_of_lt]
     omega
   · rw [show n - 1 - r + d = (d - r - 1) + n by omega, Nat.add_mod_right,
-      Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+      auto Nat.mod_eq_of_lt, auto Nat.mod_eq_of_lt]
     omega
 
 /-- `(a + (m - d)) mod n = ((a + m) mod n + n - d) mod n` for `d ≤ m`, `d < n`. -/
-theorem sub_idx {n a m d : ℕ} (hn : 0 < n) (hd : d ≤ m) (hdn : d < n) :
+theorem sub_idx {a m : ℕ} (hn : 0 < n) (hd : d ≤ m) (hdn : d < n) :
     (a + (m - d)) % n = ((a + m) % n + n - d) % n := by
   have h1 := Nat.div_add_mod (a + m) n
   have hr : (a + m) % n < n := Nat.mod_lt _ hn
@@ -76,33 +77,23 @@ theorem sub_idx {n a m d : ℕ} (hn : 0 < n) (hd : d ≤ m) (hdn : d < n) :
   rcases Nat.lt_or_ge r d with h | h
   · obtain ⟨q', rfl⟩ : ∃ q', q = q' + 1 := by
       rcases Nat.eq_zero_or_pos q with h0 | h0
-      · subst h0; rw [mul_zero, zero_add] at h1; omega
+      · grind
       · exact ⟨q - 1, by omega⟩
-    have e2 : n * (q' + 1) = n * q' + n := by rw [mul_add, mul_one]
-    have e : a + (m - d) = (r + n - d) + n * q' := by omega
-    rw [e, Nat.add_mul_mod_self_left]
-  · have e : a + (m - d) = (r - d) + n * q := by omega
-    rw [e, Nat.add_mul_mod_self_left, show r + n - d = (r - d) + n by omega, Nat.add_mod_right]
+    rw [show a + (m - d) = (r + n - d) + n * q' by grind, Nat.add_mul_mod_self_left]
+  · rw [show a + (m - d) = (r - d) + n * q by omega, Nat.add_mul_mod_self_left, show r + n - d = (r - d) + n by omega, Nat.add_mod_right]
 
 /-- **The interior walk visits the tour of the chain.** -/
-theorem iw_tour (hQn : 1 ≤ Q.n) {d : ℕ} (hd : d ≤ m) :
-    (interiorWalk Q).vtx ((uStart Q a m + d) % (interiorWalk Q).n) =
-      WalkEmbed.tourV (subChain Q a m hm1 hm) (jStart Q m) d := by
-  have hn : (interiorWalk Q).n = Q.n := Trans.iw_n
+theorem iw_tour (hQn : 1 ≤ Q.n) (hd : d ≤ m) :
+    Q.interiorWalk.vtx ((uStart Q a m + d) % Q.interiorWalk.n) =
+      (subChain Q a m hm1 hm).tourV (jStart Q m) d := by
+  have hn : Q.interiorWalk.n = Q.n := Trans.iw_n
   rw [hn]
   unfold uStart jStart
-  by_cases hL : Mountain.LeftInside Q
+  by_cases hL : Q.LeftInside
   · simp only [hL, ↓reduceIte]
     rw [ShootCut.tourV_up _ hd, Trans.iw_vtx_left hL, subChain_vertex, Nat.mod_add_mod]
   · simp only [hL, ↓reduceIte]
-    have e : WalkEmbed.tourV (subChain Q a m hm1 hm) m d =
-        (subChain Q a m hm1 hm).vertex (m - d) := ShootCut.tourV_down _ hd
-    rw [e, Trans.iw_vtx_right hL (Nat.mod_lt _ (by omega)), subChain_vertex]
+    rw [show (subChain Q a m hm1 hm).tourV m d =
+        (subChain Q a m hm1 hm).vertex (m - d) from ShootCut.tourV_down _ hd, Trans.iw_vtx_right hL (auto Nat.mod_lt), subChain_vertex]
     congr 1
-    rw [rev_idx (Nat.mod_lt _ (by omega)) (by omega), sub_idx (by omega) hd (by omega)]
-
-end
-
-end IOrc
-
-end Chazelle.Core
+    rwd [auto rev_idx (auto Nat.mod_lt), sub_idx]

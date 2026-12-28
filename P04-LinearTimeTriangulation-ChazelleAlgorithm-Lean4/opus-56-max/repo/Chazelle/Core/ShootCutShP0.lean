@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.ShootCutShMerge
 
 /-!
@@ -19,6 +21,8 @@ open Chazelle.Geometry (lerp lerp_fst lerp_snd)
 
 namespace ShootCut
 
+variable {n sE eE d N : ℕ} {x y : WPos}
+
 /-- The start of the `d`-th segment. -/
 def pcU (n : ℕ) (x : WPos) (d : ℕ) : WPos := if d = 0 then x else ⟨pcEdge n x.edge d, 0⟩
 
@@ -26,7 +30,7 @@ def pcU (n : ℕ) (x : WPos) (d : ℕ) : WPos := if d = 0 then x else ⟨pcEdge 
 def pcV (n : ℕ) (x y : WPos) (D d : ℕ) : WPos :=
   if d = D then y else ⟨pcEdge n x.edge (d + 1), 0⟩
 
-theorem pcEdge_D {n sE eE : ℕ} (hs : sE < n) (he : eE < n) : pcEdge n sE (pcD n sE eE) = eE := by
+theorem pcEdge_D (hs : sE < n) (he : eE < n) : pcEdge n sE (pcD n sE eE) = eE := by
   unfold pcEdge pcD
   rcases Nat.lt_or_ge eE sE with h | h
   · rw [Nat.mod_eq_of_lt (show eE + n - sE < n by omega),
@@ -35,25 +39,24 @@ theorem pcEdge_D {n sE eE : ℕ} (hs : sE < n) (he : eE < n) : pcEdge n sE (pcD 
       Nat.mod_eq_of_lt (show eE - sE < n by omega), show sE + (eE - sE) = eE by omega,
       Nat.mod_eq_of_lt he]
 
-theorem pcEdge_lt {n sE : ℕ} (hn : 0 < n) (d : ℕ) : pcEdge n sE d < n := Nat.mod_lt _ hn
+theorem pcEdge_lt (hn : 0 < n) (d : ℕ) : pcEdge n sE d < n := Nat.mod_lt _ hn
 
 theorem pcEdge_succ (n sE d : ℕ) : pcEdge n sE (d + 1) = (pcEdge n sE d + 1) % n := by
-  unfold pcEdge; rw [Nat.add_comm ((sE + d) % n) 1, Nat.add_mod_mod, ← Nat.add_assoc,
-    Nat.add_comm 1]
+  unfold pcEdge; grind
 
 variable {C : Chain} {Q : Polygon}
 
 /-- **The ends of the `d`-th segment** as points of the walk edge. -/
-theorem pc0_pts {x y : WPos} (hxn : x.edge < 2 * C.m + 7) (hyn : y.edge < 2 * C.m + 7) {d : ℕ}
+theorem pc0_pts (hxn : x.edge < 2 * C.m + 7) (hyn : y.edge < 2 * C.m + 7)
     (hd : d ≤ pcD (2 * C.m + 7) x.edge y.edge) :
-    (chainModel C).pos Q (pcU (2 * C.m + 7) x d) =
-        lerp ((chainModel C).wa (pcEdge (2 * C.m + 7) x.edge d))
-          ((chainModel C).wb (pcEdge (2 * C.m + 7) x.edge d)) (pcA ((chainModel C).param Q x) d) ∧
-      (chainModel C).pos Q (pcV (2 * C.m + 7) x y (pcD (2 * C.m + 7) x.edge y.edge) d) =
-        lerp ((chainModel C).wa (pcEdge (2 * C.m + 7) x.edge d))
-          ((chainModel C).wb (pcEdge (2 * C.m + 7) x.edge d))
-          (pcB (pcD (2 * C.m + 7) x.edge y.edge) ((chainModel C).param Q y) d) := by
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
+    C.model.pos Q (pcU (2 * C.m + 7) x d) =
+        lerp (C.model.wa (pcEdge (2 * C.m + 7) x.edge d))
+          (C.model.wb (pcEdge (2 * C.m + 7) x.edge d)) (pcA (C.model.param Q x) d) ∧
+      C.model.pos Q (pcV (2 * C.m + 7) x y (pcD (2 * C.m + 7) x.edge y.edge) d) =
+        lerp (C.model.wa (pcEdge (2 * C.m + 7) x.edge d))
+          (C.model.wb (pcEdge (2 * C.m + 7) x.edge d))
+          (pcB (pcD (2 * C.m + 7) x.edge y.edge) (C.model.param Q y) d) := by
+  have hnW := chainModel_n C
   set n := 2 * C.m + 7
   set D := pcD n x.edge y.edge
   constructor
@@ -64,26 +67,16 @@ theorem pc0_pts {x y : WPos} (hxn : x.edge < 2 * C.m + 7) (hyn : y.edge < 2 * C.
       rw [show pcEdge n x.edge 0 = x.edge by unfold pcEdge; rw [Nat.add_zero, Nat.mod_eq_of_lt hxn]]
       rfl
     · simp only [h0, ↓reduceIte]; rfl
-  · unfold pcV pcB
-    by_cases hD : d = D
-    · subst hD
-      simp only [↓reduceIte]
-      rw [pcEdge_D hxn hyn]; rfl
-    · simp only [hD, ↓reduceIte]
-      rw [lerp_one']
-      show lerp ((chainModel C).wa _) ((chainModel C).wb _) 0 = _
-      rw [lerp_zero']
-      unfold Model.wa Model.wb
-      rw [hnW, pcEdge_succ]
+  grind [Model.wa, pcEdge_succ, pcEdge_D, Model.wb, Model.pos, pcV, Model.param, pcB]
 
-theorem pc0_ab {x y : WPos} {N : ℕ} (hx : ProperPos (chainModel C) Q N x)
-    (hy : ProperPos (chainModel C) Q N y) (hxn : x.edge < 2 * C.m + 7)
+theorem pc0_ab (hx : C.model.ProperPos Q N x)
+    (hy : C.model.ProperPos Q N y) (hxn : x.edge < 2 * C.m + 7)
     (hyn : y.edge < 2 * C.m + 7)
-    (hwt : (chainModel C).arcWt ((chainModel C).key Q x) ((chainModel C).key Q y) ≤ 1) (d : ℕ) :
-    0 ≤ pcA ((chainModel C).param Q x) d ∧
-      pcA ((chainModel C).param Q x) d ≤ pcB (pcD (2 * C.m + 7) x.edge y.edge)
-        ((chainModel C).param Q y) d ∧
-      pcB (pcD (2 * C.m + 7) x.edge y.edge) ((chainModel C).param Q y) d ≤ 1 := by
+    (hwt : C.model.arcWt (C.model.key Q x) (C.model.key Q y) ≤ 1) (d : ℕ) :
+    0 ≤ pcA (C.model.param Q x) d ∧
+      pcA (C.model.param Q x) d ≤ pcB (pcD (2 * C.m + 7) x.edge y.edge)
+        (C.model.param Q y) d ∧
+      pcB (pcD (2 * C.m + 7) x.edge y.edge) (C.model.param Q y) d ≤ 1 := by
   have hx0 := hx.1
   have hx1 := hx.2.1
   have hy0 := hy.1
@@ -92,57 +85,50 @@ theorem pc0_ab {x y : WPos} {N : ℕ} (hx : ProperPos (chainModel C) Q N x)
   by_cases h0 : d = 0 <;> by_cases hD : d = pcD (2 * C.m + 7) x.edge y.edge
   · -- one edge
     rw [ite_eq_left h0, ite_eq_left hD]
-    have hxy : x.edge = y.edge := by
-      have := pcEdge_D (n := 2 * C.m + 7) hxn hyn
-      rw [← hD, h0] at this
-      unfold pcEdge at this; rw [Nat.add_zero, Nat.mod_eq_of_lt hxn] at this; exact this
-    exact ⟨hx0, (piece0_nowrap hx hy hxy hxn hwt).le, hy1.le⟩
-  · rw [ite_eq_left h0, ite_eq_right hD]; exact ⟨hx0, hx1.le, le_rfl⟩
-  · rw [ite_eq_right h0, ite_eq_left hD]; exact ⟨le_rfl, hy0, hy1.le⟩
-  · rw [ite_eq_right h0, ite_eq_right hD]; exact ⟨le_rfl, zero_le_one, le_rfl⟩
+    exact ⟨hx0, (piece0_nowrap hx hy (by
+        have := pcEdge_D hxn hyn
+        rw [← hD, h0] at this
+        unfold pcEdge at this; rw [Nat.add_zero, Nat.mod_eq_of_lt hxn] at this; omega) hxn hwt).le, hy1.le⟩
+  all_goals grind
 
 
 /-- The segments `0 … d' - 1` of a kind-0 piece. -/
 def segSet (C : Chain) (Q : Polygon) (x y : WPos) (d' : ℕ) : Set Point :=
-  ⋃ d ∈ List.range d', seg ((chainModel C).pos Q (pcU (2 * C.m + 7) x d))
-    ((chainModel C).pos Q (pcV (2 * C.m + 7) x y (pcD (2 * C.m + 7) x.edge y.edge) d))
+  ⋃ d ∈ List.range d', seg (C.model.pos Q (pcU (2 * C.m + 7) x d))
+    (C.model.pos Q (pcV (2 * C.m + 7) x y (pcD (2 * C.m + 7) x.edge y.edge) d))
 
 theorem segSet_zero (x y : WPos) : segSet C Q x y 0 = ∅ := by
   unfold segSet; simp
 
 theorem segSet_succ (x y : WPos) (d : ℕ) : segSet C Q x y (d + 1) = segSet C Q x y d ∪
-    seg ((chainModel C).pos Q (pcU (2 * C.m + 7) x d))
-      ((chainModel C).pos Q (pcV (2 * C.m + 7) x y (pcD (2 * C.m + 7) x.edge y.edge) d)) := by
+    seg (C.model.pos Q (pcU (2 * C.m + 7) x d))
+      (C.model.pos Q (pcV (2 * C.m + 7) x y (pcD (2 * C.m + 7) x.edge y.edge) d)) := by
   unfold segSet
   rw [List.range_succ]
   ext p; simp [or_comm]
 
+set_option hygiene false
+
+local macro "rintro_d_2" : tactic => `(tactic| (
+    rintro ⟨d, hd, hp⟩
+    refine ⟨d, hd, ?_⟩
+    obtain ⟨hU, hV⟩ := auto pc0_pts (Q := Q) hxn hyn (d := d)))
+
 /-- **The segments of a kind-0 piece cover it.** -/
-theorem segSet_full {N : ℕ} {x y : WPos} (hx : ProperPos (chainModel C) Q N x)
-    (hy : ProperPos (chainModel C) Q N y) (hxn : x.edge < 2 * C.m + 7)
+theorem segSet_full (hx : C.model.ProperPos Q N x)
+    (hy : C.model.ProperPos Q N y) (hxn : x.edge < 2 * C.m + 7)
     (hyn : y.edge < 2 * C.m + 7)
-    (hwt : (chainModel C).arcWt ((chainModel C).key Q x) ((chainModel C).key Q y) ≤ 1) :
+    (hwt : C.model.arcWt (C.model.key Q x) (C.model.key Q y) ≤ 1) :
     segSet C Q x y (pcD (2 * C.m + 7) x.edge y.edge + 1) =
-      (chainModel C).arcSet ((chainModel C).key Q x) ((chainModel C).key Q y) := by
-  rw [piece0_union hx hy hxn hyn hwt]
+      C.model.arcSet (C.model.key Q x) (C.model.key Q y) := by
+  rw [auto piece0_union]
   unfold segSet pcSet
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
   ext p
   simp only [mem_iUnion, List.mem_range, exists_prop]
   constructor
-  · rintro ⟨d, hd, hp⟩
-    refine ⟨d, hd, ?_⟩
-    obtain ⟨hU, hV⟩ := pc0_pts (Q := Q) hxn hyn (d := d) (by omega)
-    obtain ⟨a0, ab, b1⟩ := pc0_ab hx hy hxn hyn hwt d
-    rw [hnW, subSeg_eq_seg _ _ ab, ← hU, ← hV]; exact hp
-  · rintro ⟨d, hd, hp⟩
-    refine ⟨d, hd, ?_⟩
-    obtain ⟨hU, hV⟩ := pc0_pts (Q := Q) hxn hyn (d := d) (by omega)
-    obtain ⟨a0, ab, b1⟩ := pc0_ab hx hy hxn hyn hwt d
-    rw [hnW, subSeg_eq_seg _ _ ab, ← hU, ← hV] at hp; exact hp
-
-end ShootCut
-
-end
-
-end Chazelle.Core
+  · rintro_d_2
+    obtain_a0_3
+    rw [chainModel_n C, auto subSeg_eq_seg, ← hU, ← hV]; omega
+  · rintro_d_2
+    obtain_a0_3
+    rw [chainModel_n C, auto subSeg_eq_seg, ← hU, ← hV] at hp; omega

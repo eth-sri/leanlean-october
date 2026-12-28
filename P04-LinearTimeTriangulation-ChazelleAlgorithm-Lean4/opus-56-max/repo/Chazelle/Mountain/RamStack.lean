@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Mountain.BaseSign
 public import Chazelle.EarClip.RamDet
 
@@ -53,12 +55,13 @@ is `sF`.  One iteration mirrors one unfolding of `popLoop_cons_cons`.
 
 namespace Chazelle.Mountain
 
-open Machine Machine.Stmt Programs
 open Chazelle.EarClip (detInto detInto_exec)
 
 @[expose] public section
 
 /-! ### The stack in natural memory -/
+
+variable {f g : ℕ → ℕ} {t : ℕ}
 
 /-- The stack held in natural memory: `stk f t = [f (t - 1), …, f 1, f 0]` (top first). -/
 def stk (f : ℕ → ℕ) : ℕ → List ℕ
@@ -78,28 +81,28 @@ def stk (f : ℕ → ℕ) : ℕ → List ℕ
   | succ t ih => simp [ih]
 
 /-- The stack `stk f t` only depends on the entries of `f` below `t`. -/
-theorem stk_congr {f g : ℕ → ℕ} {t : ℕ} (h : ∀ i, i < t → f i = g i) : stk f t = stk g t := by
+theorem stk_congr (h : sameBelow t f g) : stk f t = stk g t := by
   induction t with
   | zero => rfl
-  | succ t ih => rw [stk_succ, stk_succ, h t (by omega), ih (fun i hi => h i (by omega))]
+  | succ t ih => grind [stk_succ]
 
 /-- Writing at address `t` does not change the stack `stk f t`. -/
 theorem stk_upd (f : ℕ → ℕ) (t v : ℕ) : stk (upd f t v) t = stk f t :=
-  stk_congr (fun i hi => Machine.upd_other _ _ _ (by omega))
+  auto stk_congr
 
 /-- **Push**: writing `v` at address `t` and taking `t + 1` entries pushes `v`. -/
 theorem stk_push (f : ℕ → ℕ) (t v : ℕ) : stk (upd f t v) (t + 1) = v :: stk f t := by
-  rw [stk_succ, Machine.upd_same, stk_upd]
+  grind [stk_upd, stk_succ]
 
 /-- A stack with at least two entries: its top two entries are `f (t - 1)` and `f (t - 2)`. -/
-theorem stk_two {f : ℕ → ℕ} {t : ℕ} (ht : 2 ≤ t) :
+theorem stk_two (ht : 2 ≤ t) :
     stk f t = f (t - 1) :: f (t - 2) :: stk f (t - 2) := by
   obtain ⟨u, rfl⟩ : ∃ u, t = u + 2 := ⟨t - 2, by omega⟩
   simp
 
 /-- **Pop**: dropping the top entry. -/
-theorem stk_pop {f : ℕ → ℕ} {t : ℕ} (ht : 1 ≤ t) : stk f t = f (t - 1) :: stk f (t - 1) := by
-  obtain ⟨u, rfl⟩ : ∃ u, t = u + 1 := ⟨t - 1, by omega⟩
+theorem stk_pop (ht : 1 ≤ t) : stk f t = f (t - 1) :: stk f (t - 1) := by
+  obtain_u_2
   simp
 
 /-! ### The program -/
@@ -112,9 +115,3 @@ section specs
 variable {P : Polygon} {W : ℕ}
 
 /-! ### The pop loop -/
-
-end specs
-
-end
-
-end Chazelle.Mountain

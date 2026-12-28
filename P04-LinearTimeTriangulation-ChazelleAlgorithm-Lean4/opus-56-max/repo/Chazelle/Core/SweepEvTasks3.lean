@@ -18,13 +18,9 @@ public import Chazelle.Core.SweepEvTasks2
   most `4 K₂ + 2 K₁ + 9`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
-open Chazelle.Chain (SideAttach sidePt)
+open Set Machine Programs SweepIo SweepRam Sweep
 open Chazelle.Visibility (rayPt)
 
 @[expose] public section
@@ -81,10 +77,10 @@ def OrgsTask : Prop :=
     ∀ (od : Stmt) (Kod : ℕ) (Inv : Set ℕ → Config → Prop),
     (∀ (O : Set ℕ) (c : Config), IInv W c₀ c → Inv O c → c.nreg oK < N₂.nChords →
       c.nreg oS ≤ 1 → c.nreg ALLOC + Kod ≤ W →
-      IRS P W c₀ od c Kod (fun c' => Inv (insert (2 * c.nreg oK + c.nreg oS) O) c' ∧
-        (∀ r, (LR r ∧ r ≠ oK ∧ r ≠ oS) ∨ ER r → c'.nreg r = c.nreg r) ∧
-        (∀ x, c.nreg aB ≤ x → x < c.nreg aB + 5 * c.nreg sC → c'.nmem x = c.nmem x))) →
-    (∀ (O : Set ℕ) (c c' : Config), Inv O c → (∀ r, ¬ LR r → c'.nreg r = c.nreg r) →
+      IRS P W c₀ od c Kod fun c' => Inv (insert (2 * c.nreg oK + c.nreg oS) O) c' ∧
+        (agreesOn r c' c, (LR r ∧ r ≠ oK ∧ r ≠ oS) ∨ ER r) ∧
+        (∀ x, c.nreg aB ≤ x → x < c.nreg aB + 5 * c.nreg sC → c'.nmem x = c.nmem x)) →
+    (∀ (O : Set ℕ) (c c' : Config), Inv O c → (agreesOn r c' c, ¬ LR r) →
       c'.nmem = c.nmem → c'.rmem = c.rmem → c'.rreg = c.rreg → c'.output = c.output →
       Inv O c') →
     ∀ (O : Set ℕ) (c : Config), IInv W c₀ c → Inv O c →
@@ -124,10 +120,10 @@ offset `o'`; the label list is the best candidate's (if at offset `o'`) followed
 the skipped anchored stops when one of these exists (`An`), and the old one otherwise; the log
 record `(kE, kH, kN, kL … kL + 3)` is written at `lB + 7 lC` and `lC` is incremented. -/
 def KeyOut (P : Polygon) (J : Merge.Junction) (c c' : Config) : Prop :=
-  (∀ r, bandOf r ∉ oracleBands → ¬ KR r → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
+  (agreesOn r c' c, bandOf r ∉ oracleBands → ¬ KR r → r ≠ ALLOC) ∧
   c.nreg ALLOC ≤ c'.nreg ALLOC ∧
   ((c.nreg bF ≠ 1 ∧ ¬ c.nreg sP < c.nreg sC ∧ c.nreg wX ≠ 0) →
-    c'.nreg dF = 1 ∧ c'.nreg lC = c.nreg lC ∧ (∀ x, x < c.nreg ALLOC → c'.nmem x = c.nmem x)) ∧
+    c'.nreg dF = 1 ∧ c'.nreg lC = c.nreg lC ∧ sameBelow (c.nreg ALLOC) c'.nmem c.nmem) ∧
   ((c.nreg bF = 1 ∨ c.nreg sP < c.nreg sC ∨ c.nreg wX = 0) →
     c'.nreg dF = 0 ∧
     ((c.nreg bF = 1 ∧ c'.nreg kE = c.nreg bE ∧ c'.nreg kH = c.nreg bH) ∨
@@ -135,28 +131,28 @@ def KeyOut (P : Polygon) (J : Merge.Junction) (c c' : Config) : Prop :=
         c'.nreg kH = stopH c (c.nreg sP)) ∨
       (c.nreg wX = 0 ∧ c'.nreg kE = c.nreg wE ∧ c'.nreg kH = c.nreg wH)) ∧
     (c.nreg bF = 1 →
-      offK P J (c'.nreg kE) (c'.nreg kH) ≤ offK P J (c.nreg bE) (c.nreg bH)) ∧
-    (c.nreg sP < c.nreg sC → offK P J (c'.nreg kE) (c'.nreg kH) ≤
-      offK P J (stopE c (c.nreg sP)) (stopH c (c.nreg sP))) ∧
+      P.offK J (c'.nreg kE) (c'.nreg kH) ≤ P.offK J (c.nreg bE) (c.nreg bH)) ∧
+    (c.nreg sP < c.nreg sC → P.offK J (c'.nreg kE) (c'.nreg kH) ≤
+      P.offK J (stopE c (c.nreg sP)) (stopH c (c.nreg sP))) ∧
     (c.nreg wX = 0 →
-      offK P J (c'.nreg kE) (c'.nreg kH) ≤ offK P J (c.nreg wE) (c.nreg wH)) ∧
+      P.offK J (c'.nreg kE) (c'.nreg kH) ≤ P.offK J (c.nreg wE) (c.nreg wH)) ∧
     c.nreg sP ≤ c'.nreg sP ∧ c'.nreg sP ≤ c.nreg sC ∧
     (∀ i, c.nreg sP ≤ i → i < c'.nreg sP →
-      offK P J (stopE c i) (stopH c i) = offK P J (c'.nreg kE) (c'.nreg kH)) ∧
+      P.offK J (stopE c i) (stopH c i) = P.offK J (c'.nreg kE) (c'.nreg kH)) ∧
     (c'.nreg sP < c.nreg sC →
-      offK P J (stopE c (c'.nreg sP)) (stopH c (c'.nreg sP)) ≠
-        offK P J (c'.nreg kE) (c'.nreg kH)) ∧
+      P.offK J (stopE c (c'.nreg sP)) (stopH c (c'.nreg sP)) ≠
+        P.offK J (c'.nreg kE) (c'.nreg kH)) ∧
     c'.nreg kN ≤ 4 ∧
-    (((c.nreg bF = 1 ∧ offK P J (c.nreg bE) (c.nreg bH) = offK P J (c'.nreg kE) (c'.nreg kH)) ∨
+    (((c.nreg bF = 1 ∧ P.offK J (c.nreg bE) (c.nreg bH) = P.offK J (c'.nreg kE) (c'.nreg kH)) ∨
         ∃ i, c.nreg sP ≤ i ∧ i < c'.nreg sP ∧ c.nmem (c.nreg aB + 5 * i) = 1) →
-      lblOf c' kN kL = addLs
-        (if c.nreg bF = 1 ∧ offK P J (c.nreg bE) (c.nreg bH) = offK P J (c'.nreg kE) (c'.nreg kH)
-          then lblOf c bN bL else [])
+      c'.lblOf kN kL = addLs
+        (if c.nreg bF = 1 ∧ P.offK J (c.nreg bE) (c.nreg bH) = P.offK J (c'.nreg kE) (c'.nreg kH)
+          then c.lblOf bN bL else [])
         ((List.range' (c.nreg sP) (c'.nreg sP - c.nreg sP)).flatMap
           (stopLabs c.nmem (c.nreg aB)))) ∧
-    (¬ ((c.nreg bF = 1 ∧ offK P J (c.nreg bE) (c.nreg bH) = offK P J (c'.nreg kE) (c'.nreg kH)) ∨
+    (¬ ((c.nreg bF = 1 ∧ P.offK J (c.nreg bE) (c.nreg bH) = P.offK J (c'.nreg kE) (c'.nreg kH)) ∨
         ∃ i, c.nreg sP ≤ i ∧ i < c'.nreg sP ∧ c.nmem (c.nreg aB + 5 * i) = 1) →
-      lblOf c' kN kL = lblOf c kN kL ∧ c'.nreg kN = c.nreg kN) ∧
+      c'.lblOf kN kL = c.lblOf kN kL ∧ c'.nreg kN = c.nreg kN) ∧
     c'.nreg lC = c.nreg lC + 1 ∧
     c'.nmem (c.nreg lB + 7 * c.nreg lC) = c'.nreg kE ∧
     c'.nmem (c.nreg lB + 7 * c.nreg lC + 1) = c'.nreg kH ∧
@@ -173,14 +169,14 @@ def KeyTask : Prop :=
   ∃ (key : Stmt) (κK : ℕ), ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
     (Ok : Polygon → Model → Prop) (P : Polygon) (W : ℕ) (c₀ c : Config) (J : Merge.Junction)
     (N₁ N₂ : NF), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ → IInv W c₀ c →
-      PosW P J (c.nreg kE) (c.nreg kH) →
-      (c.nreg bF = 1 → PosW P J (c.nreg bE) (c.nreg bH)) →
-      (c.nreg wX = 0 → PosW P J (c.nreg wE) (c.nreg wH)) →
-      (∀ i, i < c.nreg sC → PosW P J (stopE c i) (stopH c i)) →
+      P.PosW J (c.nreg kE) (c.nreg kH) →
+      (c.nreg bF = 1 → P.PosW J (c.nreg bE) (c.nreg bH)) →
+      (c.nreg wX = 0 → P.PosW J (c.nreg wE) (c.nreg wH)) →
+      (∀ i, i < c.nreg sC → P.PosW J (stopE c i) (stopH c i)) →
       (∀ i i', i ≤ i' → i' < c.nreg sC →
-        offK P J (stopE c i) (stopH c i) ≤ offK P J (stopE c i') (stopH c i')) →
+        P.offK J (stopE c i) (stopH c i) ≤ P.offK J (stopE c i') (stopH c i')) →
       (∀ i, i + 2 < c.nreg sC →
-        offK P J (stopE c i) (stopH c i) < offK P J (stopE c (i + 2)) (stopH c (i + 2))) →
+        P.offK J (stopE c i) (stopH c i) < P.offK J (stopE c (i + 2)) (stopH c (i + 2))) →
       c.nreg sP ≤ c.nreg sC → c.nreg kN ≤ 4 → c.nreg bN ≤ 4 →
       c.nreg sB + 5 * c.nreg sC ≤ c.nreg ALLOC → c.nreg aB + 5 * c.nreg sC ≤ c.nreg ALLOC →
       c₀.nreg ALLOC ≤ c.nreg lB → c.nreg lB + 7 * (c.nreg lC + 1) ≤ c.nreg ALLOC →
@@ -199,8 +195,8 @@ def PrepOut (N₁ N₂ : NF) (c c' : Config) : Prop :=
   (∀ j, j < 2 * N₂.nChords → c'.nmem (c.nreg cTB + 3 * j) = 0) ∧
   c.nreg cTB + 6 * N₂.nChords ≤ c'.nreg lB ∧ c'.nreg lC = 0 ∧
   c'.nreg lB + 7 * (16 * (N₁.nChords + N₂.nChords + 1)) ≤ c'.nreg ALLOC ∧
-  (∀ x, x < c.nreg ALLOC → c'.nmem x = c.nmem x) ∧
-  (∀ r, bandOf r ∉ oracleBands → ¬ PR r → r ≠ ALLOC → c'.nreg r = c.nreg r)
+  sameBelow (c.nreg ALLOC) c'.nmem c.nmem ∧
+  (agreesOn r c' c, bandOf r ∉ oracleBands → ¬ PR r → r ≠ ALLOC)
 
 /-- **Task P: the preparation**, from a configuration whose allocator is the table base, at cost
 `κP (K₁ + K₂ + 1)`. -/
@@ -219,39 +215,35 @@ shared vertex on the `C₁` side) is a word-level position, and every chord of `
 is a stop chord (a chord from a valid origin ending at the shared vertex is the shared chord seen
 from the shared vertex). -/
 def StartMathTask : Prop :=
-  ∀ (P : Polygon) (J : Merge.Junction) (N : NF), J.P.Simple → IsNF (chainModel J.right) (Qof P) N →
-    PosW P J ((gW J + Lst J) % (chainModel J.whole).W.n) 0 ∧
-    oW J (((gW J + Lst J) % (chainModel J.whole).W.n : ℕ) + 0) = Lst J ∧
-    ∀ e ∈ F₂plus J (N.F (chainModel J.right) (Qof P)),
-      SideAttach (chainModel J.whole).W e ((gW J + Lst J) % (chainModel J.whole).W.n) 0 →
-      StopChord2 J (N.F (chainModel J.right) (Qof P)) e
+  ∀ (P : Polygon) (J : Merge.Junction) (N : NF), J.P.Simple → J.right.model.IsNF P.sheared N →
+    P.PosW J ((gW J + Lst J) % J.whole.model.W.n) 0 ∧
+    J.oW (((gW J + Lst J) % J.whole.model.W.n : ℕ) + 0) = Lst J ∧
+    ∀ e ∈ J.F₂plus (N.F J.right.model P.sheared),
+      J.whole.model.W.SideAttach e ((gW J + Lst J) % J.whole.model.W.n) 0 →
+      StopChord2 J (N.F J.right.model P.sheared) e
 
 /-! ## C: the number of keys (mathematics) -/
 
 /-- The offsets of the cut keys of `F₂⁺` (in the walk of `C`). -/
 def cutOffs (J : Merge.Junction) (S₂ : Set (Set Point)) : Set ℝ :=
-  {o | ∃ x : ℝ, (chainModel J.whole).IsCut (F₂plus J S₂) x ∧ 0 ≤ x ∧
-    x < (chainModel J.whole).W.n ∧ o = oW J x}
+  {o | ∃ x, J.whole.model.IsCut (J.F₂plus S₂) x ∧ 0 ≤ x ∧
+    x < J.whole.model.W.n ∧ o = J.oW x}
 
 /-- The offsets of the possible window ends: the gap start and the images of the cut keys of
 `N₁` (`WinOut`). -/
 def winOffs (P : Polygon) (J : Merge.Junction) (N₁ : NF) : Set ℝ :=
   {(Lst J : ℝ) + lL1 J} ∪
-    {o | ∃ (d : ℕ) (t : ℝ), MValid J d t ∧ 0 ≤ t ∧ t ≤ 1 ∧
-      (chainModel J.left).IsCut (N₁.F (chainModel J.left) (Qof P))
-        (((b₁ J + d) % (chainModel J.left).W.n : ℕ) + t) ∧ o = (Lst J : ℝ) + ψ J d + t}
+    {o | ∃ d t, MValid J d t ∧ 0 ≤ t ∧ t ≤ 1 ∧
+      J.left.model.IsCut (N₁.F J.left.model P.sheared)
+        (((b₁ J + d) % J.left.model.W.n : ℕ) + t) ∧ o = (Lst J) + ψ J d + t}
 
 /-- **Task C (mathematics): the number of keys**: the offsets of the cut keys of `F₂⁺` and of the
 window ends form a finite set of at most `4 K₂ + 2 K₁ + 9` offsets. -/
 def CountTask : Prop :=
   ∀ (P : Polygon) (J : Merge.Junction) (N₁ N₂ : NF), J.P.Simple →
-    IsNF (chainModel J.left) (Qof P) N₁ → IsNF (chainModel J.right) (Qof P) N₂ →
-    (cutOffs J (N₂.F (chainModel J.right) (Qof P)) ∪ winOffs P J N₁).Finite ∧
-    (cutOffs J (N₂.F (chainModel J.right) (Qof P)) ∪ winOffs P J N₁).ncard ≤
+    J.left.model.IsNF P.sheared N₁ → J.right.model.IsNF P.sheared N₂ →
+    (cutOffs J (N₂.F J.right.model P.sheared) ∪ winOffs P J N₁).Finite ∧
+    (cutOffs J (N₂.F J.right.model P.sheared) ∪ winOffs P J N₁).ncard ≤
       4 * N₂.nChords + 2 * N₁.nChords + 9
 
-end
-
-end SweepEv
-
-end Chazelle.Core
+attribute [grind =] kN kL gN gR sP dF LR ER OrgsTask KR KeyTask PR PrepTask StartMathTask CountTask

@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.GranAlgo
 public import Chazelle.Programs.Tactics
 
@@ -27,11 +28,11 @@ the class ids) and `D` (the degree cap, the number of exit slots per class):
 write lemmas `Enc.set_live`, … relate stores to updates of the fields.
 -/
 
-namespace Chazelle.Core
-
-namespace Gran
+namespace Chazelle.Core.Gran
 
 @[expose] public section
+
+variable {D x t R k x₀ t₀ : ℕ}
 
 /-- The dimensions and base of the layout. -/
 structure Dm where
@@ -94,579 +95,383 @@ variable {m : ℕ → ℕ} {d : Dm} {st : St}
 
 /-! ## The slot arithmetic -/
 
-theorem slot_lt {D x t R : ℕ} (hx : x < R) (ht : t < D) : D * x + t < R * D := by
-  have : D * x + t < D * (x + 1) := by rw [Nat.mul_succ]; omega
-  have : D * (x + 1) ≤ D * R := Nat.mul_le_mul_left _ (by omega)
-  rw [Nat.mul_comm R D]; omega
+theorem slot_lt (hx : x < R) (ht : t < D) : D * x + t < R * D := by
+  have : D * (x + 1) ≤ D * R := auto Nat.mul_le_mul_left
+  grind
 
-theorem slot_div {D x t : ℕ} (ht : t < D) : (D * x + t) / D = x := by
-  have hD : 0 < D := by omega
-  rw [Nat.add_comm, Nat.add_mul_div_left _ _ hD, Nat.div_eq_of_lt ht, Nat.zero_add]
-
-theorem slot_mod {D x t : ℕ} (ht : t < D) : (D * x + t) % D = t := by
-  rw [Nat.add_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ht]
+theorem slot_div (ht : t < D) : (D * x + t) / D = x := by
+  rwd [Nat.add_comm, Nat.add_mul_div_left, Nat.div_eq_of_lt ht, Nat.zero_add]
 
 /-! ## Writing -/
 
+set_option hygiene false
+
+local macro "rw_upd_other_2" : tactic => `(tactic| (
+    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]))
+
+local macro "refine_script_5" : tactic => `(tactic| (
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩))
+
+section
+variable (h : Enc m d st)
+include h
+
 /-- Store into `live`. -/
-theorem Enc.set_live (h : Enc m d st) {k : ℕ} (hk : k < d.K) (v : ℕ) :
+theorem Enc.set_live (hk : k < d.K) (v : ℕ) :
     Enc (upd m (d.b0 + k) v) d { st with live := Function.update st.live k v } := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i hi
-    by_cases hq : i = k
-    · subst hq; simp
-    · rw [Machine.upd_other _ _ _ (by omega)]
-      dsimp only
-      rw [Function.update_of_ne hq]
-      exact h.live i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.s0 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.s1 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nd0 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nd1 i hi
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.deg x hx
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.wt x hx
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.exb x hx
-  · intro x t hx ht
-    have := slot_lt (R := d.R) hx ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.ex x t hx ht
+  refine_script_5
+  · grind [live]
+  · grind [Dm.oS0, s0]
+  · grind [Dm.oS1, s1]
+  · grind [nd0, Dm.oNd0]
+  · grind [Dm.oNd1, nd1]
+  · grind [Dm.oDeg, deg]
+  · grind [Dm.oWt, wt]
+  · grind [Dm.oExb, exb]
+  · grind [ex, Dm.oEx]
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.cnt j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nxt j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.prv j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.eg j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.pz j hj
   · intro t ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.stk t ht
 
 /-- Store into `s0`. -/
-theorem Enc.set_s0 (h : Enc m d st) {k : ℕ} (hk : k < d.K) (v : ℕ) :
+theorem Enc.set_s0 (hk : k < d.K) (v : ℕ) :
     Enc (upd m (d.b0 + d.oS0 + k) v) d { st with s0 := Function.update st.s0 k v } := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.live i hi
-  · intro i hi
-    by_cases hq : i = k
-    · subst hq; simp
-    · rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-      dsimp only
-      rw [Function.update_of_ne hq]
-      exact h.s0 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.s1 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nd0 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nd1 i hi
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.deg x hx
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.wt x hx
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.exb x hx
-  · intro x t hx ht
-    have := slot_lt (R := d.R) hx ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.ex x t hx ht
+  refine_script_5
+  · grind [Dm.oS0, live]
+  · grind [s0]
+  · grind [Dm.oS0, Dm.oS1, s1]
+  · grind [nd0, Dm.oNd0, Dm.oS0]
+  · grind [Dm.oNd1, Dm.oS0, nd1]
+  · grind [Dm.oS0, Dm.oDeg, deg]
+  · grind [Dm.oS0, Dm.oWt, wt]
+  · grind [Dm.oS0, Dm.oExb, exb]
+  · grind [ex, Dm.oS0, Dm.oEx]
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.cnt j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nxt j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.prv j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.eg j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.pz j hj
   · intro t ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.stk t ht
 
 /-- Store into `s1`. -/
-theorem Enc.set_s1 (h : Enc m d st) {k : ℕ} (hk : k < d.K) (v : ℕ) :
+theorem Enc.set_s1 (hk : k < d.K) (v : ℕ) :
     Enc (upd m (d.b0 + d.oS1 + k) v) d { st with s1 := Function.update st.s1 k v } := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.live i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.s0 i hi
-  · intro i hi
-    by_cases hq : i = k
-    · subst hq; simp
-    · rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-      dsimp only
-      rw [Function.update_of_ne hq]
-      exact h.s1 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nd0 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nd1 i hi
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.deg x hx
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.wt x hx
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.exb x hx
-  · intro x t hx ht
-    have := slot_lt (R := d.R) hx ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.ex x t hx ht
+  refine_script_5
+  · grind [Dm.oS1, live]
+  · grind [Dm.oS0, Dm.oS1, s0]
+  · grind [s1]
+  · grind [nd0, Dm.oNd0, Dm.oS1]
+  · grind [Dm.oNd1, Dm.oS1, nd1]
+  · grind [Dm.oS1, Dm.oDeg, deg]
+  · grind [Dm.oS1, Dm.oWt, wt]
+  · grind [Dm.oS1, Dm.oExb, exb]
+  · grind [ex, Dm.oS1, Dm.oEx]
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.cnt j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nxt j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.prv j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.eg j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.pz j hj
   · intro t ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.stk t ht
 
 /-- Store into `deg`. -/
-theorem Enc.set_deg (h : Enc m d st) {k : ℕ} (hk : k < d.R) (v : ℕ) :
+theorem Enc.set_deg (hk : k < d.R) (v : ℕ) :
     Enc (upd m (d.b0 + d.oDeg + k) v) d { st with deg := Function.update st.deg k v } := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.live i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.s0 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.s1 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nd0 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nd1 i hi
-  · intro x hx
-    by_cases hq : x = k
-    · subst hq; simp
-    · rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-      dsimp only
-      rw [Function.update_of_ne hq]
-      exact h.deg x hx
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.wt x hx
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.exb x hx
-  · intro x t hx ht
-    have := slot_lt (R := d.R) hx ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.ex x t hx ht
+  refine_script_5
+  · grind [Dm.oDeg, live]
+  · grind [Dm.oS0, Dm.oDeg, s0]
+  · grind [Dm.oS1, Dm.oDeg, s1]
+  · grind [nd0, Dm.oNd0, Dm.oDeg]
+  · grind [Dm.oNd1, Dm.oDeg, nd1]
+  · grind [deg]
+  · grind [Dm.oDeg, Dm.oWt, wt]
+  · grind [Dm.oExb, Dm.oDeg, exb]
+  · grind [ex, Dm.oDeg, Dm.oEx]
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.cnt j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nxt j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.prv j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.eg j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.pz j hj
   · intro t ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.stk t ht
 
 /-- Store into `wt`. -/
-theorem Enc.set_wt (h : Enc m d st) {k : ℕ} (hk : k < d.R) (v : ℕ) :
+theorem Enc.set_wt (hk : k < d.R) (v : ℕ) :
     Enc (upd m (d.b0 + d.oWt + k) v) d { st with wt := Function.update st.wt k v } := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.live i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.s0 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.s1 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nd0 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nd1 i hi
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.deg x hx
-  · intro x hx
-    by_cases hq : x = k
-    · subst hq; simp
-    · rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-      dsimp only
-      rw [Function.update_of_ne hq]
-      exact h.wt x hx
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.exb x hx
-  · intro x t hx ht
-    have := slot_lt (R := d.R) hx ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.ex x t hx ht
+  refine_script_5
+  · grind [Dm.oWt, live]
+  · grind [Dm.oS0, Dm.oWt, s0]
+  · grind [Dm.oS1, s1, Dm.oWt]
+  · grind [nd0, Dm.oNd0, Dm.oWt]
+  · grind [Dm.oNd1, Dm.oWt, nd1]
+  · grind [Dm.oDeg, Dm.oWt, deg]
+  · grind [wt]
+  · grind [Dm.oExb, Dm.oWt, exb]
+  · grind [ex, Dm.oWt, Dm.oEx]
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.cnt j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nxt j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.prv j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.eg j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.pz j hj
   · intro t ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.stk t ht
 
 /-- Store into `cnt`. -/
-theorem Enc.set_cnt (h : Enc m d st) {k : ℕ} (hk : k < d.A) (v : ℕ) :
+theorem Enc.set_cnt (hk : k < d.A) (v : ℕ) :
     Enc (upd m (d.b0 + d.oCnt + k) v) d { st with cnt := Function.update st.cnt k v } := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine_script_5
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.live i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.s0 i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.s1 i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nd0 i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nd1 i hi
   · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.deg x hx
   · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.wt x hx
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.exb x hx
+  · grind [Dm.oExb, exb, Dm.oEx, Dm.oCnt]
   · intro x t hx ht
-    have := slot_lt (R := d.R) hx ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.ex x t hx ht
+    have := slot_lt hx ht
+    grind [ex, Dm.oCnt]
+  · grind [cnt]
+  · grind [nxt, Dm.oNxt]
   · intro j hj
-    by_cases hq : j = k
-    · subst hq; simp
-    · rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-      dsimp only
-      rw [Function.update_of_ne hq]
-      exact h.cnt j hj
-  · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nxt j hj
-  · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.prv j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.eg j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.pz j hj
   · intro t ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.stk t ht
 
 /-- Store into `nxt`. -/
-theorem Enc.set_nxt (h : Enc m d st) {k : ℕ} (hk : k < d.A) (v : ℕ) :
+theorem Enc.set_nxt (hk : k < d.A) (v : ℕ) :
     Enc (upd m (d.b0 + d.oNxt + k) v) d { st with nxt := Function.update st.nxt k v } := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine_script_5
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.live i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.s0 i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.s1 i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nd0 i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nd1 i hi
   · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.deg x hx
   · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.wt x hx
   · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.exb x hx
   · intro x t hx ht
-    have := slot_lt (R := d.R) hx ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.ex x t hx ht
+    have := slot_lt hx ht
+    rw_upd_other_2
+    grind [ex]
+  · grind [cnt, Dm.oNxt]
+  · grind [nxt]
+  · grind [prv, Dm.oPrv]
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.cnt j hj
-  · intro j hj
-    by_cases hq : j = k
-    · subst hq; simp
-    · rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-      dsimp only
-      rw [Function.update_of_ne hq]
-      exact h.nxt j hj
-  · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.prv j hj
-  · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.eg j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.pz j hj
   · intro t ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.stk t ht
 
 /-- Store into `prv`. -/
-theorem Enc.set_prv (h : Enc m d st) {k : ℕ} (hk : k < d.A) (v : ℕ) :
+theorem Enc.set_prv (hk : k < d.A) (v : ℕ) :
     Enc (upd m (d.b0 + d.oPrv + k) v) d { st with prv := Function.update st.prv k v } := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine_script_5
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.live i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.s0 i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.s1 i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nd0 i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nd1 i hi
   · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.deg x hx
   · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.wt x hx
   · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.exb x hx
   · intro x t hx ht
-    have := slot_lt (R := d.R) hx ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.ex x t hx ht
+    have := slot_lt hx ht
+    rw_upd_other_2
+    grind [ex]
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.cnt j hj
+  · grind [nxt, Dm.oPrv]
+  · grind [prv]
+  · grind [eg, Dm.oEg]
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nxt j hj
-  · intro j hj
-    by_cases hq : j = k
-    · subst hq; simp
-    · rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-      dsimp only
-      rw [Function.update_of_ne hq]
-      exact h.prv j hj
-  · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.eg j hj
-  · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.pz j hj
   · intro t ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.stk t ht
 
 /-- Store into `stk`. -/
-theorem Enc.set_stk (h : Enc m d st) {k : ℕ} (hk : k < d.cap) (v : ℕ) :
+theorem Enc.set_stk (hk : k < d.cap) (v : ℕ) :
     Enc (upd m (d.b0 + d.oStk + k) v) d { st with stk := Function.update st.stk k v } := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine_script_5
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.live i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.s0 i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.s1 i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nd0 i hi
   · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nd1 i hi
   · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.deg x hx
   · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.wt x hx
   · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.exb x hx
   · intro x t hx ht
-    have := slot_lt (R := d.R) hx ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.ex x t hx ht
-  · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.cnt j hj
-  · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nxt j hj
-  · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.prv j hj
-  · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.eg j hj
-  · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.pz j hj
-  · intro t ht
-    by_cases hq : t = k
-    · subst hq; simp
-    · rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-      dsimp only
-      rw [Function.update_of_ne hq]
-      exact h.stk t ht
+    have := slot_lt hx ht
+    rw_upd_other_2
+    grind [ex]
+  all_goals grind [Dm.oPz, cnt, stk, nxt, eg, Dm.oStk, prv, Dm.oNxt, Dm.oPrv, Dm.oEg, pz]
 
 /-- Store into an exit slot. -/
-theorem Enc.set_ex (h : Enc m d st) {x₀ t₀ : ℕ} (hx₀ : x₀ < d.R) (ht₀ : t₀ < d.D) (v : ℕ) :
+theorem Enc.set_ex (hx₀ : x₀ < d.R) (ht₀ : t₀ < d.D) (v : ℕ) :
     Enc (upd m (d.b0 + d.oEx + d.D * x₀ + t₀) v) d
       { st with ex := fun x t => if x = x₀ ∧ t = t₀ then v else st.ex x t } := by
-  have hs₀ := slot_lt (R := d.R) hx₀ ht₀
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.live i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.s0 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.s1 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nd0 i hi
-  · intro i hi
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.nd1 i hi
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.deg x hx
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.wt x hx
-  · intro x hx
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.exb x hx
-  · intro x t hx ht
-    by_cases hq : x = x₀ ∧ t = t₀
-    · obtain ⟨rfl, rfl⟩ := hq; simp
-    · rw [Machine.upd_other _ _ _ ?_]
-      · dsimp only; rw [ite_eq_right hq]; exact h.ex x t hx ht
-      · intro he
-        apply hq
-        have e1 : d.D * x + t = d.D * x₀ + t₀ := by omega
-        have e2 := congrArg (· / d.D) e1
-        have e3 := congrArg (· % d.D) e1
-        rw [slot_div ht, slot_div ht₀] at e2
-        rw [slot_mod ht, slot_mod ht₀] at e3
-        exact ⟨e2, e3⟩
+  have hs₀ := slot_lt hx₀ ht₀
+  refine_script_5
+  · grind [Dm.oEx, live]
+  · grind [Dm.oS0, s0, Dm.oEx]
+  · grind [Dm.oS1, s1, Dm.oEx]
+  · grind [nd0, Dm.oNd0, Dm.oEx]
+  · grind [Dm.oNd1, nd1, Dm.oEx]
+  · grind [Dm.oDeg, Dm.oEx, deg]
+  · grind [Dm.oWt, wt, Dm.oEx]
+  · grind [Dm.oExb, exb, Dm.oEx]
+  · grind [slot_div, ex]
+  · grind [cnt, Dm.oCnt]
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
-    exact h.cnt j hj
-  · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.nxt j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.prv j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.eg j hj
   · intro j hj
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.pz j hj
   · intro t ht
-    rw [Machine.upd_other _ _ _ (by dm_simp; omega)]
+    rw_upd_other_2
     exact h.stk t ht
-
-end
-
-end Gran
-
-end Chazelle.Core

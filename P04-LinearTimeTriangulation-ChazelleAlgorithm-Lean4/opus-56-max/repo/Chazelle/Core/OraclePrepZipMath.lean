@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.OraclePrepStar
 
 /-!
@@ -20,6 +22,8 @@ open Chazelle.Chain (sideInArc)
 
 namespace OracleQ
 
+variable {a b A p q : ℕ} {c : ℕ × ℕ} {y : ℝ}
+
 variable (C : Chain) (Q : Polygon) (N : NF)
 
 /-- The normalised pair of two spine positions, if it is not a spine edge or a loop. -/
@@ -27,25 +31,19 @@ def normP (a b : ℕ) : Option (ℕ × ℕ) :=
   if min a b + 2 ≤ max a b then some (min a b, max a b) else none
 
 theorem normP_comm (a b : ℕ) : normP a b = normP b a := by
-  unfold normP; rw [min_comm, max_comm]
+  grind [normP]
 
-theorem normP_some {a b : ℕ} {c : ℕ × ℕ} (h : normP a b = some c) :
+theorem normP_some (h : normP a b = some c) :
     c.1 + 2 ≤ c.2 ∧ ((c.1 = a ∧ c.2 = b) ∨ (c.1 = b ∧ c.2 = a)) := by
   unfold normP at h
-  split_ifs at h with h'
-  cases h
-  simp only
-  refine ⟨h', ?_⟩
-  rcases le_total a b with hab | hab
-  · left; exact ⟨min_eq_left hab, max_eq_right hab⟩
-  · right; exact ⟨min_eq_right hab, max_eq_left hab⟩
+  grind
 
-theorem normP_of_lt {a b : ℕ} (h : a + 2 ≤ b) : normP a b = some (a, b) := by
-  unfold normP; rw [min_eq_left (by omega), max_eq_right (by omega), ite_eq_left h]
+theorem normP_of_lt (h : a + 2 ≤ b) : normP a b = some (a, b) := by
+  grind [normP]
 
-theorem normP_none_of_le_one {A a b : ℕ} (hA : A ≤ 1) (ha : a < max A 1) (hb : b < max A 1) :
+theorem normP_none_of_le_one (hA : A ≤ 1) (ha : a < max A 1) (hb : b < max A 1) :
     normP a b = none := by
-  unfold normP; rw [ite_eq_right]; omega
+  grind [normP]
 
 open Classical in
 /-- The arc containing the keys just before `y`. -/
@@ -60,53 +58,49 @@ noncomputable def aftArc (y : ℝ) : ℕ :=
 /-- Some arc contains `y` in its interior. -/
 def InArc (y : ℝ) : Prop :=
   ∃ q, q < N.arcs.length ∧
-    sideInArc (sk (chainModel C) Q N q) (ek (chainModel C) Q N q) y
+    sideInArc (sk C.model Q N q) (ek C.model Q N q) y
 
 open Classical in
 /-- The arc containing `y` in its interior. -/
 noncomputable def inArcIdx (y : ℝ) : ℕ := if h : InArc C Q N y then h.choose else 0
 
-theorem befArc_spec {y : ℝ} (h : ∃ q, q < N.arcs.length ∧ Before C Q N q y) :
+theorem befArc_spec (h : ∃ q, q < N.arcs.length ∧ Before C Q N q y) :
     befArc C Q N y < N.arcs.length ∧ Before C Q N (befArc C Q N y) y := by
-  unfold befArc; rw [dite_eq_left h]; exact h.choose_spec
+  unfold befArc; rw [dite_eq_left h]; grind
 
-theorem aftArc_spec {y : ℝ} (h : ∃ q, q < N.arcs.length ∧ After C Q N q y) :
+theorem aftArc_spec (h : ∃ q, q < N.arcs.length ∧ After C Q N q y) :
     aftArc C Q N y < N.arcs.length ∧ After C Q N (aftArc C Q N y) y := by
-  unfold aftArc; rw [dite_eq_left h]; exact h.choose_spec
+  unfold aftArc; rw [dite_eq_left h]; grind
 
-theorem inArcIdx_spec {y : ℝ} (h : InArc C Q N y) :
+theorem inArcIdx_spec (h : InArc C Q N y) :
     inArcIdx C Q N y < N.arcs.length ∧
-      sideInArc (sk (chainModel C) Q N (inArcIdx C Q N y)) (ek (chainModel C) Q N (inArcIdx C Q N y)) y := by
-  unfold inArcIdx; rw [dite_eq_left h]; exact h.choose_spec
+      sideInArc (sk C.model Q N (inArcIdx C Q N y)) (ek C.model Q N (inArcIdx C Q N y)) y := by
+  grind [inArcIdx]
 
 theorem befArc_lt (y : ℝ) : befArc C Q N y < max N.arcs.length 1 := by
   unfold befArc; split_ifs with h
-  · exact lt_max_of_lt_left h.choose_spec.1
-  · exact lt_max_of_lt_right one_pos
+  all_goals omega
 
 theorem aftArc_lt (y : ℝ) : aftArc C Q N y < max N.arcs.length 1 := by
   unfold aftArc; split_ifs with h
-  · exact lt_max_of_lt_left h.choose_spec.1
-  · exact lt_max_of_lt_right one_pos
+  all_goals omega
 
 theorem inArcIdx_lt (y : ℝ) : inArcIdx C Q N y < max N.arcs.length 1 := by
-  unfold inArcIdx; split_ifs with h
-  · exact lt_max_of_lt_left h.choose_spec.1
-  · exact lt_max_of_lt_right one_pos
+  grind [inArcIdx]
 
 open Classical in
 /-- The pair of the start of arc `x`. -/
 noncomputable def zipSk (x : ℕ) : Option (ℕ × ℕ) :=
-  if InI C (sk (chainModel C) Q N x) ∧
-      ∃ q, q < N.arcs.length ∧ Before C Q N q (mk C (sk (chainModel C) Q N x))
-  then normP x (befArc C Q N (mk C (sk (chainModel C) Q N x))) else none
+  if InI C (sk C.model Q N x) ∧
+      ∃ q, q < N.arcs.length ∧ Before C Q N q (mk C (sk C.model Q N x))
+  then normP x (befArc C Q N (mk C (sk C.model Q N x))) else none
 
 open Classical in
 /-- The pair of the end of arc `x`. -/
 noncomputable def zipEk (x : ℕ) : Option (ℕ × ℕ) :=
-  if InI C (ek (chainModel C) Q N x) ∧
-      ∃ q, q < N.arcs.length ∧ After C Q N q (mk C (ek (chainModel C) Q N x))
-  then normP (aftArc C Q N (mk C (ek (chainModel C) Q N x))) x else none
+  if InI C (ek C.model Q N x) ∧
+      ∃ q, q < N.arcs.length ∧ After C Q N q (mk C (ek C.model Q N x))
+  then normP (aftArc C Q N (mk C (ek C.model Q N x))) x else none
 
 open Classical in
 /-- The special pair after `6` and before `κT`. -/
@@ -155,191 +149,152 @@ noncomputable def zipRaw : List (ℕ × ℕ) :=
 variable {C Q N}
 
 /-- The pair of a generating case is a zipper pair, in both orders. -/
-theorem pair_of_gen (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple)
-    (hne : (N.F (chainModel C) Q).Nonempty) {a b : ℕ} {c : ℕ × ℕ} (ha : a < N.arcs.length)
+theorem pair_of_gen (hN : C.model.IsNF Q N)
+    (hne : (N.F C.model Q).Nonempty) (ha : a < N.arcs.length)
     (hb : b < N.arcs.length) (hG : ZipGen C Q N a b) (h : normP a b = some c) :
     c.1 + 2 ≤ c.2 ∧ c.2 < N.arcs.length ∧ ZipRel C Q N c.1 c.2 := by
-  obtain ⟨h1, h2⟩ := normP_some h
-  have hZ := zipRel_of_gen hN hP hne ha hb hG
-  rcases h2 with ⟨e1, e2⟩ | ⟨e1, e2⟩
-  · rw [e1, e2]; exact ⟨by omega, hb, hZ⟩
-  · rw [e1, e2]; exact ⟨by omega, ha, hZ.symm⟩
+  obtain ⟨h1⟩ := normP_some h
+  have hZ := zipRel_of_gen hN hne ha hb hG
+  grind [ZipRel]
 
-/-- **Every raw pair is a zipper chord**: not a spine edge, in range, and a zipper pair. -/
-theorem zipRaw_sound (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple) {c : ℕ × ℕ}
-    (hc : c ∈ zipRaw C Q N) : c.1 + 2 ≤ c.2 ∧ c.2 < N.arcs.length ∧ ZipRel C Q N c.1 c.2 := by
-  have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
-  by_cases hne : (N.F (chainModel C) Q).Nonempty
-  swap
-  · -- the empty family: at most one arc, so no pair
-    exfalso
-    have hA := arcs_le_one_of_empty hN hGM (Set.not_nonempty_iff_eq_empty.1 hne)
+set_option hygiene false
+
+local macro "unfold_zipRaw" : tactic => `(tactic| (
     unfold zipRaw zipSp zipSpO at hc
     simp only [List.mem_append, OracleR.mem_emitted, List.mem_filterMap, List.mem_cons,
       List.mem_nil_iff, or_false, id] at hc
-    rcases hc with (⟨j, hj, hφ⟩ | ⟨j, hj, hφ⟩) | ⟨o, ho, ho'⟩
+    rcases hc with (⟨j, hj, hφ⟩ | ⟨j, hj, hφ⟩) | ⟨o, ho, ho'⟩))
+
+local macro "obtain_e1" : tactic => `(tactic| (
+    obtain ⟨e1, e2⟩ := h
+    obtain ⟨ha, hA'⟩ := inArcIdx_spec C Q N e1
+    obtain ⟨hb, hB⟩ := inArcIdx_spec C Q N e2
+    exact pair_of_gen hN hne ha hb (Or.inl (by grind [TopKey])) ho'))
+
+/-- **Every raw pair is a zipper chord**: not a spine edge, in range, and a zipper pair. -/
+theorem zipRaw_sound (hN : C.model.IsNF Q N) (hP : C.P.Simple)
+    (hc : c ∈ zipRaw C Q N) : c.1 + 2 ≤ c.2 ∧ c.2 < N.arcs.length ∧ ZipRel C Q N c.1 c.2 := by
+  by_cases hne : (N.F C.model Q).Nonempty
+  swap
+  · -- the empty family: at most one arc, so no pair
+    exfalso
+    have hA := arcs_le_one_of_empty hN (auto Or.inl) (Set.not_nonempty_iff_eq_empty.1 hne)
+    unfold_zipRaw
     · unfold zipSk at hφ; split_ifs at hφ
-      rw [normP_none_of_le_one hA (by omega) (befArc_lt C Q N _)] at hφ; cases hφ
+      grind [normP_none_of_le_one, befArc_lt]
     · unfold zipEk at hφ; split_ifs at hφ
-      rw [normP_none_of_le_one hA (aftArc_lt C Q N _) (by omega)] at hφ; cases hφ
+      grind [normP_none_of_le_one, aftArc_lt]
     · have n1 := normP_none_of_le_one hA (aftArc_lt C Q N 6) (befArc_lt C Q N (κT C))
-      have n2 := normP_none_of_le_one hA (aftArc_lt C Q N (κT C)) (befArc_lt C Q N (2 * C.m + 6))
-      have n3 := normP_none_of_le_one hA (inArcIdx_lt C Q N 6) (inArcIdx_lt C Q N (κT C))
-      have n4 := normP_none_of_le_one hA (inArcIdx_lt C Q N (κT C))
-        (inArcIdx_lt C Q N (2 * C.m + 6))
-      have n5 := normP_none_of_le_one hA (inArcIdx_lt C Q N 6) (inArcIdx_lt C Q N (2 * C.m + 6))
+      have_n2
       rcases ho with rfl | rfl | rfl | rfl | rfl
       · unfold sp1 at ho'; split_ifs at ho'; simp_all
       · unfold sp2 at ho'; split_ifs at ho'; simp_all
-      · unfold sp3 at ho'; split_ifs at ho'; simp_all
+      · unfold sp3 at ho'; grind
       · unfold sp4 at ho'; split_ifs at ho'; simp_all
-      · unfold sp5 at ho'; split_ifs at ho'; simp_all
-  unfold zipRaw zipSp zipSpO at hc
-  simp only [List.mem_append, OracleR.mem_emitted, List.mem_filterMap, List.mem_cons,
-    List.mem_nil_iff, or_false, id] at hc
-  rcases hc with (⟨j, hj, hφ⟩ | ⟨j, hj, hφ⟩) | ⟨o, ho, ho'⟩
+      · unfold sp5 at ho'; simp_all
+  unfold_zipRaw
   · unfold zipSk at hφ; split_ifs at hφ with h
     obtain ⟨hI, hex⟩ := h
     obtain ⟨hb, hB⟩ := befArc_spec C Q N hex
-    exact pair_of_gen hN hP hne hj hb (Or.inr (Or.inl ⟨hI, hB⟩)) hφ
+    exact pair_of_gen hN hne hj hb (auto Or.inr) hφ
   · unfold zipEk at hφ; split_ifs at hφ with h
     obtain ⟨hI, hex⟩ := h
     obtain ⟨ha, hA'⟩ := aftArc_spec C Q N hex
-    exact pair_of_gen hN hP hne ha hj (Or.inr (Or.inr (Or.inl ⟨hI, hA'⟩))) hφ
+    exact pair_of_gen hN hne ha hj (auto Or.inr) hφ
   · have hT6 := κT_ge C
     have hT7 := κT_lt C
-    have hTdef := rT_def C
     rcases ho with rfl | rfl | rfl | rfl | rfl
     · unfold sp1 at ho'; split_ifs at ho' with h
       obtain ⟨hr, e1, e2⟩ := h
       obtain ⟨ha, hA'⟩ := aftArc_spec C Q N e1
       obtain ⟨hb, hB⟩ := befArc_spec C Q N e2
-      have : (6 : ℝ) < κT C := by
-        rw [← hTdef]; have : (0 : ℝ) < rT C := by exact_mod_cast hr
+      have : 6 < κT C := by
+        rw [← rT_def C]; have : (0 : ℝ) < rT C := by exact_mod_cast hr
         linarith
-      exact pair_of_gen hN hP hne ha hb (Or.inr (Or.inr (Or.inr (Or.inl ⟨this, hA', hB⟩)))) ho'
+      exact pair_of_gen hN hne ha hb (auto Or.inr) ho'
     · unfold sp2 at ho'; split_ifs at ho' with h
       obtain ⟨e1, e2⟩ := h
       obtain ⟨ha, hA'⟩ := aftArc_spec C Q N e1
       obtain ⟨hb, hB⟩ := befArc_spec C Q N e2
-      exact pair_of_gen hN hP hne ha hb (Or.inr (Or.inr (Or.inr (Or.inr ⟨hA', hB⟩)))) ho'
+      exact pair_of_gen hN hne ha hb (auto Or.inr) ho'
     · unfold sp3 at ho'; split_ifs at ho' with h
       obtain ⟨hr, e1, e2⟩ := h
       obtain ⟨ha, hA'⟩ := inArcIdx_spec C Q N e1
       obtain ⟨hb, hB⟩ := inArcIdx_spec C Q N e2
-      have : (6 : ℝ) ≠ κT C := by
-        rw [← hTdef]; have : (0 : ℝ) < rT C := by exact_mod_cast hr
-        intro h; linarith
-      exact pair_of_gen hN hP hne ha hb (Or.inl ⟨6, κT C, Or.inl rfl, Or.inr (Or.inl rfl), this,
+      exact pair_of_gen hN hne ha hb (Or.inl ⟨6, κT C, Or.inl rfl, Or.inr (Or.inl rfl), by
+          rw [← rT_def C]; have : (0 : ℝ) < rT C := by exact_mod_cast hr
+          grind,
         hA', hB⟩) ho'
     · unfold sp4 at ho'; split_ifs at ho' with h
-      obtain ⟨e1, e2⟩ := h
-      obtain ⟨ha, hA'⟩ := inArcIdx_spec C Q N e1
-      obtain ⟨hb, hB⟩ := inArcIdx_spec C Q N e2
-      exact pair_of_gen hN hP hne ha hb (Or.inl ⟨κT C, 2 * C.m + 6, Or.inr (Or.inl rfl),
-        Or.inr (Or.inr rfl), by intro h; linarith, hA', hB⟩) ho'
+      obtain_e1
     · unfold sp5 at ho'; split_ifs at ho' with h
-      obtain ⟨e1, e2⟩ := h
-      obtain ⟨ha, hA'⟩ := inArcIdx_spec C Q N e1
-      obtain ⟨hb, hB⟩ := inArcIdx_spec C Q N e2
-      have hm : (0 : ℝ) < C.m := by exact_mod_cast C.one_le
-      exact pair_of_gen hN hP hne ha hb (Or.inl ⟨6, 2 * C.m + 6, Or.inl rfl,
-        Or.inr (Or.inr rfl), by intro h; linarith, hA', hB⟩) ho'
+      obtain_e1
 
-theorem mem_zipSp {o : Option (ℕ × ℕ)} (ho : o ∈ zipSpO C Q N) {c : ℕ × ℕ} (h : o = some c) :
+theorem mem_zipSp {o : Option (ℕ × ℕ)} (ho : o ∈ zipSpO C Q N) (h : o = some c) :
     c ∈ zipSp C Q N := by
-  unfold zipSp; rw [List.mem_filterMap]; exact ⟨o, ho, by rw [h]; rfl⟩
+  grind [zipSp]
 
 /-- **Every zipper pair that is not a spine edge is raw.** -/
-theorem zipRaw_complete (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple) {p q : ℕ} (hpq : p < q)
+theorem zipRaw_complete (hN : C.model.IsNF Q N) (hP : C.P.Simple) (hpq : p < q)
     (hq : q < N.arcs.length) (hZ : ZipRel C Q N p q) : q = p + 1 ∨ (p, q) ∈ zipRaw C Q N := by
-  have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
   by_cases hq1 : q = p + 1
-  · exact Or.inl hq1
+  · omega
   right
   have h2 : p + 2 ≤ q := by omega
   have hp : p < N.arcs.length := by omega
-  have hne : (N.F (chainModel C) Q).Nonempty := by
+  have hne : (N.F C.model Q).Nonempty := by
     by_contra hF
-    have := arcs_le_one_of_empty hN hGM (Set.not_nonempty_iff_eq_empty.1 hF)
+    have := arcs_le_one_of_empty hN (auto Or.inl) (Set.not_nonempty_iff_eq_empty.1 hF)
     omega
-  have hn : normP p q = some (p, q) := normP_of_lt h2
-  have hn' : normP q p = some (p, q) := by rw [normP_comm]; exact hn
-  have hT6 := κT_ge C
-  have hT7 := κT_lt C
-  have hTdef := rT_def C
-  have hm : (0 : ℝ) < C.m := by exact_mod_cast C.one_le
+  have hn := normP_of_lt h2
+  have hn' : normP q p = some (p, q) := by grind [normP]
   have inIdx : ∀ {r : ℕ} {y : ℝ}, r < N.arcs.length →
-      sideInArc (sk (chainModel C) Q N r) (ek (chainModel C) Q N r) y →
+      sideInArc (sk C.model Q N r) (ek C.model Q N r) y →
       InArc C Q N y ∧ inArcIdx C Q N y = r := fun {r y} hr h => by
-    have hin : InArc C Q N y := ⟨r, hr, h⟩
-    obtain ⟨a, b⟩ := inArcIdx_spec C Q N hin
-    exact ⟨hin, interior_unique hN hGM hne a hr b h⟩
+    obtain ⟨a, b⟩ := inArcIdx_spec C Q N ⟨r, hr, h⟩
+    exact ⟨⟨r, hr, h⟩, auto interior_unique hN (auto Or.inl)⟩
   have hr0 : ∀ {x : ℝ}, x ≠ κT C → x = 6 → 0 < rT C := fun {x} h1 h2 => by
     subst h2
     by_contra h0
-    have : rT C = 0 := by omega
-    apply h1; rw [← hTdef, this]; norm_num
+    apply h1; rw [← rT_def C, show rT C = 0 by omega]; norm_num
   unfold zipRaw
   simp only [List.mem_append, OracleR.mem_emitted]
-  rcases zip_cases hN hP hne hp hq (by omega) hZ with
+  rcases auto zip_cases hN hP hne hp hq _ hZ with
     ⟨x, y, hx, hy, hxy, h1, h2'⟩ | ⟨hI, hB⟩ | ⟨hI, hA⟩ | ⟨h6, hA, hB⟩ | ⟨hA, hB⟩
   · right
-    obtain ⟨ix, ex⟩ := inIdx hp h1
-    obtain ⟨iy, ey⟩ := inIdx hq h2'
+    obtain ⟨ix⟩ := inIdx hp h1
+    obtain ⟨iy⟩ := inIdx hq h2'
     rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl
-    · exact absurd rfl hxy
-    · exact mem_zipSp (o := sp3 C Q N) (by simp [zipSpO]) (by
-        unfold sp3; rw [ite_eq_left ⟨hr0 hxy rfl, ix, iy⟩, ex, ey, hn])
-    · exact mem_zipSp (o := sp5 C Q N) (by simp [zipSpO]) (by
-        unfold sp5; rw [ite_eq_left ⟨ix, iy⟩, ex, ey, hn])
-    · exact mem_zipSp (o := sp3 C Q N) (by simp [zipSpO]) (by
-        unfold sp3; rw [ite_eq_left ⟨hr0 (Ne.symm hxy) rfl, iy, ix⟩, ex, ey, hn'])
-    · exact absurd rfl hxy
-    · exact mem_zipSp (o := sp4 C Q N) (by simp [zipSpO]) (by
-        unfold sp4; rw [ite_eq_left ⟨ix, iy⟩, ex, ey, hn])
-    · exact mem_zipSp (o := sp5 C Q N) (by simp [zipSpO]) (by
-        unfold sp5; rw [ite_eq_left ⟨iy, ix⟩, ex, ey, hn'])
-    · exact mem_zipSp (o := sp4 C Q N) (by simp [zipSpO]) (by
-        unfold sp4; rw [ite_eq_left ⟨iy, ix⟩, ex, ey, hn'])
-    · exact absurd rfl hxy
+    · omega
+    · exact mem_zipSp (o := sp3 C Q N) (by simp [zipSpO]) (by grind [sp3])
+    · exact mem_zipSp (o := sp5 C Q N) (by simp [zipSpO]) (by grind [sp5])
+    · exact mem_zipSp (o := sp3 C Q N) (by simp [zipSpO]) (by grind [sp3])
+    · omega
+    · exact mem_zipSp (o := sp4 C Q N) (by simp [zipSpO]) (by grind [sp4])
+    · exact mem_zipSp (o := sp5 C Q N) (by simp [zipSpO]) (by grind [sp5])
+    · exact mem_zipSp (o := sp4 C Q N) (by simp [zipSpO]) (by grind [sp4])
+    omega
   · left; left
     refine ⟨p, hp, ?_⟩
-    have hex : ∃ q', q' < N.arcs.length ∧ Before C Q N q' (mk C (sk (chainModel C) Q N p)) :=
-      ⟨q, hq, hB⟩
-    obtain ⟨hb, hB'⟩ := befArc_spec C Q N hex
+    obtain ⟨hb, hB'⟩ := befArc_spec C Q N (show ∃ q', q' < N.arcs.length ∧ Before C Q N q' (mk C (sk C.model Q N p)) by grind)
     unfold zipSk
-    rw [ite_eq_left ⟨hI, hex⟩, before_unique hN hP hne hb hq hB' hB, hn]
+    rw [auto ite_eq_left, before_unique hN hP hne hb hq hB' hB, hn]
   · left; right
     refine ⟨q, hq, ?_⟩
-    have hex : ∃ p', p' < N.arcs.length ∧ After C Q N p' (mk C (ek (chainModel C) Q N q)) :=
-      ⟨p, hp, hA⟩
-    obtain ⟨ha, hA'⟩ := aftArc_spec C Q N hex
+    obtain ⟨ha, hA'⟩ := aftArc_spec C Q N (show ∃ p', p' < N.arcs.length ∧ After C Q N p' (mk C (ek C.model Q N q)) by grind)
     unfold zipEk
-    rw [ite_eq_left ⟨hI, hex⟩, after_unique hN hP hne ha hp hA' hA, hn]
+    rw [auto ite_eq_left, after_unique hN hP hne ha hp hA' hA, hn]
   · right
-    have e1 : ∃ p', p' < N.arcs.length ∧ After C Q N p' 6 := ⟨p, hp, hA⟩
-    have e2 : ∃ q', q' < N.arcs.length ∧ Before C Q N q' (κT C) := ⟨q, hq, hB⟩
     have hr : 0 < rT C := by
-      by_contra h0
-      have : rT C = 0 := by omega
-      rw [← hTdef, this] at h6; norm_num at h6
-    obtain ⟨ha, hA'⟩ := aftArc_spec C Q N e1
-    obtain ⟨hb, hB'⟩ := befArc_spec C Q N e2
+      grind
+    obtain ⟨ha, hA'⟩ := aftArc_spec C Q N (show ∃ p', p' < N.arcs.length ∧ After C Q N p' 6 by grind)
+    obtain ⟨hb, hB'⟩ := befArc_spec C Q N (show ∃ q', q' < N.arcs.length ∧ Before C Q N q' (κT C) by grind)
     exact mem_zipSp (o := sp1 C Q N) (by simp [zipSpO]) (by
-      unfold sp1; rw [ite_eq_left ⟨hr, e1, e2⟩, after_unique hN hP hne ha hp hA' hA,
+      unfold sp1; rw [auto ite_eq_left, after_unique hN hP hne ha hp hA' hA,
         before_unique hN hP hne hb hq hB' hB, hn])
   · right
-    have e1 : ∃ p', p' < N.arcs.length ∧ After C Q N p' (κT C) := ⟨p, hp, hA⟩
-    have e2 : ∃ q', q' < N.arcs.length ∧ Before C Q N q' (2 * C.m + 6) := ⟨q, hq, hB⟩
-    obtain ⟨ha, hA'⟩ := aftArc_spec C Q N e1
-    obtain ⟨hb, hB'⟩ := befArc_spec C Q N e2
+    obtain ⟨ha, hA'⟩ := aftArc_spec C Q N (show ∃ p', p' < N.arcs.length ∧ After C Q N p' (κT C) by grind)
+    obtain ⟨hb, hB'⟩ := befArc_spec C Q N (show ∃ q', q' < N.arcs.length ∧ Before C Q N q' (2 * C.m + 6) by grind)
     exact mem_zipSp (o := sp2 C Q N) (by simp [zipSpO]) (by
-      unfold sp2; rw [ite_eq_left ⟨e1, e2⟩, after_unique hN hP hne ha hp hA' hA,
+      unfold sp2; rw [auto ite_eq_left, after_unique hN hP hne ha hp hA' hA,
         before_unique hN hP hne hb hq hB' hB, hn])
-
-end OracleQ
-
-end
-
-end Chazelle.Core

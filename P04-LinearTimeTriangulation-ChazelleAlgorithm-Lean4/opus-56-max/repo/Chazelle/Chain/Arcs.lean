@@ -83,8 +83,7 @@ namespace Chazelle.Chain
 
 @[expose] public section
 
-open Set Filter Topology Metric
-open Chazelle.Jordan
+open Set Filter Topology Metric Chazelle.Jordan
 open Chazelle.Geometry (lerp)
 
 /-! ### Sides -/
@@ -109,17 +108,14 @@ theorem vertex_succ_eq (k : ℕ) : C.vertex (k + 1) = C.P.vtx ((C.edgeIdx k + 1)
 /-- The chain edges have distinct indices in `P`. -/
 theorem edgeIdx_inj {j k : ℕ} (hj : j < C.m) (hk : k < C.m) (h : C.edgeIdx j = C.edgeIdx k) :
     j = k := by
-  unfold edgeIdx at h
-  have h1 : C.s + j ≡ C.s + k [MOD C.P.n] := h
-  have h2 : j ≡ k [MOD C.P.n] := Nat.ModEq.add_left_cancel' C.s h1
-  exact Nat.ModEq.eq_of_lt_of_lt h2 (by have := C.m_lt; omega) (by have := C.m_lt; omega)
+  exact Nat.ModEq.eq_of_lt_of_lt (Nat.ModEq.add_left_cancel' C.s h) (by have := C.m_lt; omega) (by have := C.m_lt; omega)
 
 /-! ### Cut parameters -/
 
 /-- The *cut parameters* of the chain edge `k` for the submap `S`: the parameters `t ∈ (0, 1)`
 of the points of the open edge lying on a chord of `S` (necessarily chord endpoints). -/
 def cutSet (S : Set (Set Point)) (k : ℕ) : Set ℝ :=
-  {t | t ∈ Ioo (0 : ℝ) 1 ∧ C.edgeLerp k t ∈ ⋃₀ S}
+  {t | t ∈ Ioo 0 1 ∧ C.edgeLerp k t ∈ ⋃₀ S}
 
 /-! ### Side points near an open edge are free -/
 
@@ -128,7 +124,7 @@ def cutSet (S : Set (Set Point)) (k : ℕ) : Set ℝ :=
 /-- The side `b` of the chain edge `k` *faces* the set `R` at the parameter `t`: the side points
 `edgeOffset k b t δ` lie in `R` for all small `δ > 0`. -/
 def FacesAt (k : ℕ) (b : Bool) (t : ℝ) (R : Set Point) : Prop :=
-  ∀ᶠ δ in 𝓝[>] (0 : ℝ), C.edgeOffset k b t δ ∈ R
+  ∀ᶠ δ in 𝓝[>] 0, C.edgeOffset k b t δ ∈ R
 
 /-! ### Chord endpoints on the chain -/
 
@@ -178,7 +174,3 @@ def PieceFaces (S : Set (Set Point)) (x : ℕ × Bool × ℝ) (R : Set Point) : 
 /-! ### Chords arriving at a cut parameter -/
 
 /-! ### Incidences and their number -/
-
-end
-
-end Chazelle.Chain

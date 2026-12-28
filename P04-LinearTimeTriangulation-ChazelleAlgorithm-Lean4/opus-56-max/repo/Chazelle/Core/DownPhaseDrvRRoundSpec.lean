@@ -24,12 +24,9 @@ Post: a new state `(L', E')` whose family contains the old one, with degree `≤
 Cost `κ d₀ · (K + 1) · F γ · G γ · (H γ + ⌈log₂ γ⌉ + 1)`.
 -/
 
-namespace Chazelle.Core
-
-namespace DrvR
+namespace Chazelle.Core.DrvR
 
 open Machine
-open BuildNF (codeLe)
 open SortL (seg)
 
 @[expose] public section
@@ -40,17 +37,17 @@ form `buildNF I Q L E`, all robust below the allocator; the triples are valid. -
 def StateAt (P : Polygon) (c : Config) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ) : Prop :=
   rd c bDownDrv 1 + 6 ≤ c.nreg ALLOC ∧
     Robust (c.nreg ALLOC) c.nmem
-      (fun m => ModelDescAt m (rd c bDownDrv 1) (Qof P) (interiorModel (Qof P))) ∧
+      (fun m => ModelDescAt m (rd c bDownDrv 1) P.sheared P.sheared.interiorModel) ∧
     rd c bDownDrv 3 = L.length ∧
     rd c bDownDrv 2 + 3 * L.length ≤ c.nreg ALLOC ∧
     Robust (c.nreg ALLOC) c.nmem (fun m => ChordListAt m (rd c bDownDrv 2) L) ∧
     rd c bDownDrv 4 + 2 * L.length ≤ c.nreg ALLOC ∧
     Robust (c.nreg ALLOC) c.nmem (fun m => seg m (rd c bDownDrv 4) (2 * L.length) = E) ∧
-    ChordTriplesOK (interiorModel (Qof P)) (Qof P) L ∧
+    P.sheared.interiorModel.ChordTriplesOK P.sheared L ∧
     E.Perm (List.range (2 * L.length)) ∧
-    E.Pairwise (codeLe (interiorModel (Qof P)) (Qof P) L) ∧
+    E.Pairwise (P.sheared.interiorModel.codeLe P.sheared L) ∧
     NFWithin c.nmem (rd c bDownDrv 5) (c.nreg ALLOC)
-      (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E)
+      (BuildNF.buildNF P.sheared.interiorModel P.sheared L E)
 
 /-- **The contract of the restoration rounds (D8)**, for interior oracles of costs `F`, `G`, `H`
 on the context `X`. -/
@@ -58,33 +55,26 @@ def RoundsSpec (X : MemCtx) (F G H : ℕ → ℕ) : Prop :=
   ∃ (s : Stmt) (κ : ℕ → ℕ), Meets s drvBands
     (fun P W c => EnvD X P W c ∧ 4 ≤ c.nreg 216000 ∧ 1 ≤ c.nreg 216001 ∧
       c.nreg 216001 ≤ P.n - 1 ∧
-      ∃ (L : List (ℕ × ℕ × ℕ)) (E : List ℕ), StateAt P c L E ∧
-        (interiorModel (Qof P)).DegLe
-          ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).F (interiorModel (Qof P))
-            (Qof P)) (c.nreg 216000) ∧
-        (interiorModel (Qof P)).Semigranular
-          ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).F (interiorModel (Qof P))
-            (Qof P)) (c.nreg 216001))
+      ∃ L E, StateAt P c L E ∧
+        P.sheared.interiorModel.DegLe
+          ((BuildNF.buildNF P.sheared.interiorModel P.sheared L E).F P.sheared.interiorModel
+            P.sheared) (c.nreg 216000) ∧
+        P.sheared.interiorModel.Semigranular
+          ((BuildNF.buildNF P.sheared.interiorModel P.sheared L E).F P.sheared.interiorModel
+            P.sheared) (c.nreg 216001))
     (fun P c c' =>
-      (∀ r, (r = 210000 ∨ r = 210001 ∨ 211000 ≤ r ∧ r < 216000 ∨ 217000 ≤ r ∧ r < 220000) →
-        c'.nreg r = c.nreg r) ∧
-      ∀ (L : List (ℕ × ℕ × ℕ)) (E : List ℕ), StateAt P c L E →
-        ∃ (L' : List (ℕ × ℕ × ℕ)) (E' : List ℕ), StateAt P c' L' E' ∧
-          (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).F (interiorModel (Qof P)) (Qof P) ⊆
-            (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L' E').F (interiorModel (Qof P))
-              (Qof P) ∧
-          (interiorModel (Qof P)).DegLe
-            ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L' E').F (interiorModel (Qof P))
-              (Qof P)) 4 ∧
-          (interiorModel (Qof P)).Semigranular
-            ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L' E').F (interiorModel (Qof P))
-              (Qof P)) (c.nreg 216001) ∧
+      (agreesOn r c' c, (r = 210000 ∨ r = 210001 ∨ 211000 ≤ r ∧ r < 216000 ∨ 217000 ≤ r ∧ r < 220000)) ∧
+      ∀ L E, StateAt P c L E →
+        ∃ L' E', StateAt P c' L' E' ∧
+          (BuildNF.buildNF P.sheared.interiorModel P.sheared L E).F P.sheared.interiorModel P.sheared ⊆
+            (BuildNF.buildNF P.sheared.interiorModel P.sheared L' E').F P.sheared.interiorModel
+              P.sheared ∧
+          P.sheared.interiorModel.DegLe
+            ((BuildNF.buildNF P.sheared.interiorModel P.sheared L' E').F P.sheared.interiorModel
+              P.sheared) 4 ∧
+          P.sheared.interiorModel.Semigranular
+            ((BuildNF.buildNF P.sheared.interiorModel P.sheared L' E').F P.sheared.interiorModel
+              P.sheared) (c.nreg 216001) ∧
           L'.length + 1 ≤ 2 ^ c.nreg 216000 * (L.length + 1))
-    (fun _ c => κ (c.nreg 216000) * (rd c bDownDrv 3 + 1) * F (c.nreg 216001) *
-      G (c.nreg 216001) * (H (c.nreg 216001) + Nat.clog 2 (c.nreg 216001) + 1))
-
-end
-
-end DrvR
-
-end Chazelle.Core
+    fun _ c => κ (c.nreg 216000) * (rd c bDownDrv 3 + 1) * F (c.nreg 216001) *
+      G (c.nreg 216001) * (H (c.nreg 216001) + Nat.clog 2 (c.nreg 216001) + 1)

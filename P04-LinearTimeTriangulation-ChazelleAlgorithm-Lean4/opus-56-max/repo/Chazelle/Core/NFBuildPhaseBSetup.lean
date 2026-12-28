@@ -13,13 +13,13 @@ public import Chazelle.Core.NFBuildPassStep
 fixed during phase B.
 -/
 
-namespace Chazelle.Core
-
-namespace BuildRam
+namespace Chazelle.Core.BuildRam
 
 open Machine Machine.Stmt Programs SignK
 
 @[expose] public section
+
+variable {D T K B H lo hd kd SE : ℕ}
 
 /-- The setup of phase B. -/
 def setupB : Stmt :=
@@ -41,6 +41,8 @@ def setupB : Stmt :=
 
 /-- The size of the tables of phase B. -/
 def sizeB (K : ℕ) : ℕ := 35 * K + 22
+
+attribute [grind =] sizeB
 
 /-- The registers that stay fixed during phase B (after its setup). -/
 structure BConst (D T K B H lo hd kd : ℕ) (d : Config) : Prop where
@@ -77,21 +79,20 @@ def constRegs : List ℕ :=
     44003, 44004, 44005, 44006, 44007, 44008, 44011, 44012, 9999, 44020, 44021, 41019, 41023]
 
 /-- The fixed registers survive a frame that does not write them. -/
-theorem BConst.frame {D T K B H lo hd kd : ℕ} {d d' : Config} {Bw : ℕ → Bool}
+theorem BConst.frame {d d' : Config} {Bw : ℕ → Bool}
     (h : BConst D T K B H lo hd kd d) (hf : FrameM Bw d d')
     (hB : ∀ r ∈ constRegs, Bw r = false) : BConst D T K B H lo hd kd d' := by
-  have g : ∀ r ∈ constRegs, d'.nreg r = d.nreg r := fun r hr => hf.1 r (hB r hr)
+  have g : ∀ r ∈ constRegs, d'.nreg r = d.nreg r := by grind
   simp only [constRegs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
     forall_eq] at g
-  obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18, g19,
-    g20, g21, g22, g23, g24, g25, g26⟩ := g
-  exact ⟨by rw [g1, h.rD], by rw [g2, h.rT], by rw [g3, h.rN], by rw [g4, h.r1a],
-    by rw [g5, h.rB], by rw [g6, h.rK], by rw [g7, h.r0], by rw [g8, h.r1], by rw [g9, h.r3],
-    by rw [g10, h.rR], by rw [g11, h.rH], by rw [g12, h.rCT], by rw [g13, h.rAT],
-    by rw [g14, h.rRT], by rw [g15, h.rQT], by rw [g16, h.rLT], by rw [g17, h.rST],
-    by rw [g18, h.rWT], by rw [g19, h.rCA], by rw [g20, h.rFA], by rw [g21, h.rFC],
-    by rw [g22, h.rA], by rw [g23, h.rlo], by rw [g24, h.rhd], by rw [g25, h.r19],
-    by rw [g26, h.r23]⟩
+  obtain ⟨g1⟩ := g
+  exact ⟨by grind [rD], by grind [rT], by grind [rN], by grind [r1a],
+    by grind [rB], by grind [rK], by grind [r0], by grind [r1], by grind [r3],
+    by grind [rR], by grind [rH], by grind [rCT], by grind [rAT],
+    by grind [rRT], by grind [rQT], by grind [rLT], by grind [rST],
+    by grind [rWT], by grind [rCA], by grind [rFA], by grind [rFC],
+    by grind [rA], by grind [rlo], by grind [rhd], by grind [r19],
+    by grind [r23]⟩
 
 section exec
 
@@ -103,13 +104,15 @@ def BsetupB (r : ℕ) : Bool :=
     44004, 44005, 43244, 44006, 44007, 44008, 43245, 44011, 44012, 9999, 43100, 43101,
     43102, 43103, 43104])
 
+attribute [grind =] BsetupB
+
 theorem wr_setupB : wr BsetupB setupB = true := by decide
 
 /-- **The setup of phase B.** -/
-theorem setupB_exec (d : Config) (hw : WordsBounded W d) {K H SE : ℕ}
+theorem setupB_exec (d : Config) (hw : WordsBounded W d)
     (hK : d.nreg 43002 = K) (hN : d.nreg 42001 = 2 * K) (h1 : d.nreg 43011 = 1)
     (hH : d.nreg 9999 = H) (hSE : d.nreg 30005 = SE) (hW : H + sizeB K ≤ W) :
-    ∃ d' k, Exec P W setupB d d' k ∧ k = 34 ∧
+    runsEq P W setupB d 34 d',
       d'.nreg 42102 = 1 ∧ d'.nreg 43013 = 3 ∧ d'.nreg 43200 = K + 1 ∧ d'.nreg 44000 = H ∧
       d'.nreg 44001 = H + 12 ∧ d'.nreg 44002 = H + 12 + 5 * K ∧
       d'.nreg 44003 = H + 12 + 15 * K ∧ d'.nreg 44004 = H + 17 + 20 * K ∧
@@ -119,7 +122,6 @@ theorem setupB_exec (d : Config) (hw : WordsBounded W d) {K H SE : ℕ}
       d'.nreg 9999 = H + sizeB K ∧ d'.nreg 43100 = 0 ∧ d'.nreg 43101 = 0 ∧
       d'.nreg 43102 = 0 ∧ d'.nreg 43103 = SE ∧ d'.nreg 43104 = SE := by
   unfold sizeB at hW
-  have hW1 : 12 ≤ W := by omega
   unfold setupB
   exec_block
   all_goals first
@@ -129,12 +131,4 @@ theorem setupB_exec (d : Config) (hw : WordsBounded W d) {K H SE : ℕ}
     ?_⟩ <;> config_simp
   all_goals first
     | (simp (config := { failIfUnchanged := false }) only [hK, hN, h1, hH, hSE, sizeB]; omega)
-    | (· simp (config := { failIfUnchanged := false }) only [hK, h1, hH, hSE])
-
-end exec
-
-end
-
-end BuildRam
-
-end Chazelle.Core
+    | omega

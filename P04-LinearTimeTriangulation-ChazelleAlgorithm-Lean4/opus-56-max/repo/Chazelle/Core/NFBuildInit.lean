@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.NFBuildEvCmp
 public import Chazelle.Core.SortRam
 
@@ -14,14 +16,15 @@ Registers: `r43020` the chord counter, `r43021 … r43024` the running addresses
 `r43025 … r43028` scratch, `r43010 = 0`, `r43011 = 1`, `r43002 = K`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.BuildRam
 
-namespace BuildRam
-
-open Machine Machine.Stmt Programs SignK
+open Machine Machine.Stmt Programs
 open BuildNF (wposOf)
 
 @[expose] public section
+
+variable {m m₀ : ℕ → ℕ} {T S₀ i a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 B : ℕ}
+  {L : List (ℕ × ℕ × ℕ)}
 
 /-- The word `q` of the record table. -/
 def recWord (L : List (ℕ × ℕ × ℕ)) (q : ℕ) : ℕ :=
@@ -60,32 +63,21 @@ theorem recWord_eq (L : List (ℕ × ℕ × ℕ)) (i k : ℕ) (hk : k < 8) :
     simp [wposOf, e0, d0, BuildRegions.crec, CRec.lpos, recOf]
   · rw [show (8 * i + 1) % 4 = 1 by omega, show (8 * i + 1) / 4 = 2 * i by omega]
     simp [wposOf, e0, d0, BuildRegions.crec, CRec.lpos, recOf]
-  · rw [show (8 * i + 2) % 4 = 2 by omega, show (8 * i + 2) / 4 = 2 * i by omega]
-    simp [e0]
-  · rw [show (8 * i + 3) % 4 = 3 by omega, show (8 * i + 3) / 4 = 2 * i by omega]
-    simp [d0]
+  · grind
+  · grind
   · rw [show (8 * i + 4) % 4 = 0 by omega, show (8 * i + 4) / 4 = 2 * i + 1 by omega]
     simp [wposOf, e1, d1, BuildRegions.crec, CRec.rpos, recOf]
   · rw [show (8 * i + 5) % 4 = 1 by omega, show (8 * i + 5) / 4 = 2 * i + 1 by omega]
     simp [wposOf, e1, d1, BuildRegions.crec, CRec.rpos, recOf]
-  · rw [show (8 * i + 6) % 4 = 2 by omega, show (8 * i + 6) / 4 = 2 * i + 1 by omega]
-    simp [e1]
-  · rw [show (8 * i + 7) % 4 = 3 by omega, show (8 * i + 7) / 4 = 2 * i + 1 by omega]
-    simp [d1]
+  all_goals grind
 
 /-- The record table gives `RecsAt`. -/
-theorem recsAt_of {m : ℕ → ℕ} {T : ℕ} {L : List (ℕ × ℕ × ℕ)}
+theorem recsAt_of
     (h : ∀ q, q < 8 * L.length → m (T + q) = recWord L q) : RecsAt m T L := by
   intro c hc
-  have w : ∀ k, k < 4 → m (T + 4 * c + k) = recWord L (4 * c + k) := fun k hk => by
-    rw [← h (4 * c + k) (by omega)]; congr 1; omega
-  have r : ∀ k, k < 4 → (4 * c + k) % 4 = k ∧ (4 * c + k) / 4 = c := fun k hk => ⟨by omega, by omega⟩
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · have := w 0 (by norm_num); rw [Nat.add_zero] at this
-    rw [this, recWord, ite_eq_left (by omega), (r 0 (by norm_num)).2]
-  · rw [w 1 (by norm_num), recWord, (r 1 (by norm_num)).1, (r 1 (by norm_num)).2]; simp
-  · rw [w 2 (by norm_num), recWord, (r 2 (by norm_num)).1, (r 2 (by norm_num)).2]; simp
-  · rw [w 3 (by norm_num), recWord, (r 3 (by norm_num)).1, (r 3 (by norm_num)).2]; simp
+  have w : ∀ k, k < 4 → m (T + 4 * c + k) = recWord L (4 * c + k) := by grind
+  refine_script_2
+  all_goals grind [recWord]
 
 section exec
 
@@ -97,9 +89,8 @@ def recMem (m₀ : ℕ → ℕ) (L : List (ℕ × ℕ × ℕ)) (T S₀ i : ℕ) 
   else if S₀ ≤ a ∧ a < S₀ + 2 * i then a - S₀ else m₀ a
 
 /-- The memory step of the record loop. -/
-theorem recStep_mem {m₀ m : ℕ → ℕ} {L : List (ℕ × ℕ × ℕ)} {T S₀ i : ℕ}
+theorem recStep_mem
     (hm : ∀ a, m a = recMem m₀ L T S₀ i a) (hi : i < L.length)
-    {a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 : ℕ}
     (e0 : a0 = T + 8 * i) (e1 : a1 = T + 8 * i + 1) (e2 : a2 = T + 8 * i + 2)
     (e3 : a3 = T + 8 * i + 3) (e4 : a4 = T + 8 * i + 4) (e5 : a5 = T + 8 * i + 5)
     (e6 : a6 = T + 8 * i + 6) (e7 : a7 = T + 8 * i + 7) (e8 : a8 = S₀ + 2 * i)
@@ -119,29 +110,27 @@ theorem recStep_mem {m₀ m : ℕ → ℕ} {L : List (ℕ × ℕ × ℕ)} {T S�
       (T + 8 * L.length ≤ a ∧ a < T + 8 * L.length + 2 * i) ∨ a = T + 8 * L.length + 2 * i ∨
       a = T + 8 * L.length + 2 * i + 1 ∨ T + 8 * L.length + 2 * i + 2 ≤ a := by
     by_cases h : T + 8 * i ≤ a ∧ a < T + 8 * i + 8
-    · exact Or.inr (Or.inr (Or.inl ⟨a - (T + 8 * i), by omega, by omega⟩))
-    · omega
+    · exact Or.inr (Or.inr (Or.inl ⟨a - (T + 8 * i), by grind⟩))
+    omega
   rcases hr with h | h | ⟨k, hk, rfl⟩ | h | h | h | h | h
-  · repeat' (first | rw [if_pos (by omega)] | rw [ite_eq_right (by omega)])
-  · repeat' (first | rw [ite_eq_left (by omega)] | rw [ite_eq_right (by omega)])
+  · repeat' (first | rw [if_pos (by omega)] | rw [auto ite_eq_right])
+  · repeat' (first | rw [auto ite_eq_left] | rw [auto ite_eq_right])
   · interval_cases k <;>
     · repeat' (first | rw [ite_eq_left (by omega)] | rw [ite_eq_right (by omega)])
       first
-        | (rw [show T + 8 * i + 0 - T = 8 * i + 0 by omega, recWord_eq L i 0 (by norm_num)]; rfl)
-        | (rw [show T + 8 * i + 1 - T = 8 * i + 1 by omega, recWord_eq L i 1 (by norm_num)]; rfl)
-        | (rw [show T + 8 * i + 2 - T = 8 * i + 2 by omega, recWord_eq L i 2 (by norm_num)]; rfl)
-        | (rw [show T + 8 * i + 3 - T = 8 * i + 3 by omega, recWord_eq L i 3 (by norm_num)]; rfl)
-        | (rw [show T + 8 * i + 4 - T = 8 * i + 4 by omega, recWord_eq L i 4 (by norm_num)]; rfl)
-        | (rw [show T + 8 * i + 5 - T = 8 * i + 5 by omega, recWord_eq L i 5 (by norm_num)]; rfl)
-        | (rw [show T + 8 * i + 6 - T = 8 * i + 6 by omega, recWord_eq L i 6 (by norm_num)]; rfl)
-        | (rw [show T + 8 * i + 7 - T = 8 * i + 7 by omega, recWord_eq L i 7 (by norm_num)]; rfl)
-  · repeat' (first | rw [if_pos (by omega)] | rw [ite_eq_right (by omega)])
-  · repeat' (first | rw [ite_eq_left (by omega)] | rw [ite_eq_right (by omega)])
-  · repeat' (first | rw [ite_eq_left (by omega)] | rw [ite_eq_right (by omega)])
-    omega
-  · repeat' (first | rw [ite_eq_left (by omega)] | rw [ite_eq_right (by omega)])
-    omega
-  · repeat' (first | rw [if_pos (by omega)] | rw [ite_eq_right (by omega)])
+        | (rw [show T + 8 * i + 0 - T = 8 * i + 0 by omega, auto recWord_eq L i 0]; rfl)
+        | (rw [show T + 8 * i + 1 - T = 8 * i + 1 by omega, auto recWord_eq L i 1]; rfl)
+        | (grind [recWord])
+        | (grind [recWord])
+        | (rw [show T + 8 * i + 4 - T = 8 * i + 4 by omega, auto recWord_eq L i 4]; rfl)
+        | (rw [show T + 8 * i + 5 - T = 8 * i + 5 by omega, auto recWord_eq L i 5]; rfl)
+        | (grind [recWord])
+        | grind [recWord]
+  · repeat' (first | rw [if_pos (by omega)] | rw [auto ite_eq_right])
+  · repeat' (first | rw [auto ite_eq_left] | rw [auto ite_eq_right])
+  · grind
+  · grind
+  · repeat' (first | rw [if_pos (by omega)] | rw [auto ite_eq_right])
 
 /-- The invariant of the record loop. -/
 structure RecInv (m₀ : ℕ → ℕ) (L : List (ℕ × ℕ × ℕ)) (B T S₀ : ℕ) (c₀ d : Config) : Prop where
@@ -160,67 +149,55 @@ structure RecInv (m₀ : ℕ → ℕ) (L : List (ℕ × ℕ × ℕ)) (B T S₀ :
   mem : ∀ a, d.nmem a = recMem m₀ L T S₀ (d.nreg 43020) a
 
 /-- **The record loop.** -/
-theorem recLoop_exec {m₀ : ℕ → ℕ} {L : List (ℕ × ℕ × ℕ)} {B T S₀ : ℕ} (hL : ChordListAt m₀ B L)
+theorem recLoop_exec (hL : ChordListAt m₀ B L)
     (hB : B + 3 * L.length ≤ T) (hS : S₀ = T + 8 * L.length) (hSW : S₀ + 2 * L.length ≤ W)
     (hhW : ∀ x ∈ L, x.1 + 1 ≤ W) {c₀ c : Config} (hw : WordsBounded W c)
     (hI : RecInv m₀ L B T S₀ c₀ c) (h0 : c.nreg 43020 = 0) :
     ∃ c' k, Exec P W recLoop c c' k ∧ k ≤ 32 * L.length + 2 ∧ 30 * L.length ≤ k ∧
       WordsBounded W c' ∧
       RecInv m₀ L B T S₀ c₀ c' ∧ c'.nreg 43020 = L.length := by
-  obtain ⟨c', k, e, ⟨hw', hI'⟩, htest, hk, hψ⟩ := SortR.whileLtN_potential_lb (P := P) (W := W)
+  obtain ⟨c', k, e, ⟨hw', hI'⟩, htest⟩ := SortR.whileLtN_potential_lb (P := P) (W := W)
     (a := 43020) (b := 43002) (body := recBody)
     (fun d => WordsBounded W d ∧ RecInv m₀ L B T S₀ c₀ d)
-    (fun d => 32 * (L.length - d.nreg 43020)) (fun d => 30 * d.nreg 43020) (fun d hd => hd.1)
+    (fun d => 32 * (L.length - d.nreg 43020)) (fun d => 30 * d.nreg 43020) (by grind)
     (fun d ⟨hwd, hId⟩ htest => by
       rw [hId.rK] at htest
-      obtain ⟨i, hi⟩ : ∃ i, d.nreg 43020 = i := ⟨_, rfl⟩
+      obtain ⟨i, hi⟩ : ∃ i, d.nreg 43020 = i := by grind
       rw [hi] at htest
       have ha21 := hId.a21; have ha22 := hId.a22; have ha23 := hId.a23; have ha24 := hId.a24
       rw [hi] at ha21 ha22 ha23 ha24
       have o := hId.r1; have z := hId.r0
       obtain ⟨l1, l2, l3⟩ := hL i htest
-      have hx : L.getD i (0, 0, 0) ∈ L := BuildOrder.getD_mem htest
-      have hh := hhW _ hx
+      have hh := hhW _ (BuildOrder.getD_mem htest)
       have m21 : d.nmem (B + 3 * i) = (L.getD i (0, 0, 0)).1 := by
-        rw [hId.mem, recMem, ite_eq_right (by omega), ite_eq_right (by omega), l1]
+        rwd [hId.mem, recMem, ite_eq_right, ite_eq_right, l1]
       have m22 : d.nmem (B + 3 * i + 1) = (L.getD i (0, 0, 0)).2.1 := by
-        rw [hId.mem, recMem, ite_eq_right (by omega), ite_eq_right (by omega), l2]
+        rwd [hId.mem, recMem, ite_eq_right, ite_eq_right, l2]
       have m23 : d.nmem (B + 3 * i + 2) = (L.getD i (0, 0, 0)).2.2 := by
-        rw [hId.mem, recMem, ite_eq_right (by omega), ite_eq_right (by omega), l3]
+        rwd [hId.mem, recMem, ite_eq_right, ite_eq_right, l3]
       unfold recBody
       exec_block
       all_goals first
         | (config_simp; simp (config := { failIfUnchanged := false }) only [hi, ha21, ha22, ha23,
             ha24, o, z, m21, m22, m23, hS]; omega)
         | skip
-      have fr := hId.fr; have hm := hId.mem; simp only [hi] at hm
-      refine ⟨⟨‹WordsBounded _ _›, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, hId.rr, hId.rm,
+      have fr := hId.fr; have hm := hId.mem; refine ⟨⟨‹WordsBounded _ _›, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, hId.rr, hId.rm,
         hId.out, fun a => ?_⟩⟩, ?_, ?_⟩
       all_goals config_simp
-      · rw [hi]; omega
+      · omega
       · exact hId.rK
-      · exact z
-      · exact o
-      · rw [ha21, hi, o]; omega
-      · rw [ha22, hi, o]; omega
-      · rw [ha23, hi, o]; omega
-      · rw [ha24, hi, o]; omega
-      · simp (disch := omega) only [upd_other]; exact fr r hr
+      · omega
+      · omega
+      · omega
+      · omega
+      · omega
+      · omega
+      · simp (disch := omega) only [upd_other]; grind
       · rw [hi, o]
-        refine recStep_mem hm htest ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hS a <;>
-          simp only [ha21, ha22, ha23, ha24, z, m21, m22, m23, hS]
-      · rw [hi, o]; omega
-      · rw [hi, o]; omega)
+        grind [recStep_mem]
+      all_goals omega)
     ⟨hw, hI⟩
   refine ⟨c', k, e, ?_, ?_, hw', hI', ?_⟩
-  · rw [h0] at hk; omega
-  · have := hI'.i_le; rw [hI'.rK] at htest; rw [h0] at hψ; omega
-  · have := hI'.i_le; rw [hI'.rK] at htest; omega
-
-end exec
-
-end
-
-end BuildRam
-
-end Chazelle.Core
+  · omega
+  · grind [RecInv.rK]
+  · have := hI'.i_le; grind [RecInv.rK]

@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.DownPhaseNFSorted
 public import Chazelle.Core.SpecPhases
 public import Chazelle.Cost.DownPhase
@@ -39,36 +40,37 @@ Transport lemmas: `EnvD.frame` (any frame not writing the core band), `InvAt.tra
 (registers `1 … 5` kept, memory kept below the allocator, allocator not lowered).
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.DrvR
 
-namespace DrvR
-
-open Machine Machine.Stmt
-open BuildNF (codeLe)
+open Machine
 open SortL (seg)
 
 @[expose] public section
 
 /-! ## Levels and bands -/
 
+variable {lam A A' S n W k : ℕ} {m m' cnt : ℕ → ℕ} {X : MemCtx} {P : Polygon} {c c' : Config}
+
 /-- **The next level**: `μ(λ) = ⌈βλ⌉ + 11` (the recursion index of `Cost.DownRecurrence`). -/
 noncomputable def nextLvl (lam : ℕ) : ℕ := Cost.ceilBeta lam + 11
 
+attribute [grind =] nextLvl
+
 /-- The next level is smaller from `16` on. -/
-theorem nextLvl_lt {lam : ℕ} (h : 16 ≤ lam) : nextLvl lam < lam :=
+theorem nextLvl_lt (h : 16 ≤ lam) : nextLvl lam < lam :=
   Cost.ceilBeta_add_eleven_lt h
 
 /-- **The bands the components of the down phase may write**: every phase band except the core
 band (so the handles of `coreReg 0 … 2` survive every component). -/
 def drvBands : Finset ℕ := phaseBands.erase bCore
 
+attribute [grind =] drvBands
+
 theorem bCore_notin_drvBands : bCore ∉ drvBands := by
-  unfold drvBands; simp
+  grind
 
 theorem bDownDrv_mem_drvBands : bDownDrv ∈ drvBands := by
-  unfold drvBands phaseBands bDownDrv bCore; decide
-
-theorem drvBands_subset : drvBands ⊆ phaseBands := Finset.erase_subset _ _
+  grind
 
 /-! ## The environment -/
 
@@ -76,44 +78,48 @@ theorem drvBands_subset : drvBands ⊆ phaseBands := Finset.erase_subset _ _
 record at `coreReg 0` and the up-phase data `X` at `coreReg 1` (robust below the allocator),
 whose oracles serve arcs of up to `n - 1` edges. -/
 def EnvD (X : MemCtx) (P : Polygon) (W : ℕ) (c : Config) : Prop :=
-  GoodEnv P ∧ P.n + 3 ≤ W ∧ hostWords P.n ≤ W ∧
+  P.GoodEnv ∧ P.n + 3 ≤ W ∧ hostWords P.n ≤ W ∧
     Robust (c.nreg ALLOC) c.nmem (fun m => SetupAt m (c.nreg (coreReg 0)) P.n (c.nreg ALLOC)) ∧
     X.holds P c.nmem (c.nreg (coreReg 1)) (c.nreg ALLOC) ∧
     P.n - 1 ≤ X.cap P c.nmem (c.nreg (coreReg 1))
 
 theorem coreReg_band (i : ℕ) (hi : i < 10000) : bandOf (coreReg i) = bCore := by
-  unfold coreReg; exact bandOf_bandReg _ _ hi
+  grind
 
-theorem coreReg_ne_alloc (i : ℕ) (hi : i < 10000) : coreReg i ≠ ALLOC := by
-  unfold coreReg bandReg bCore ALLOC; omega
+theorem coreReg_ne_alloc (i : ℕ) : coreReg i ≠ ALLOC := by
+  grind
 
 /-- The setup record survives a change of memory at or above its bound and a larger bound. -/
-theorem setup_transport {A A' : ℕ} {m m' : ℕ → ℕ} {S n : ℕ}
-    (h : Robust A m (fun m => SetupAt m S n A)) (hm : ∀ a, a < A → m' a = m a) (hA : A ≤ A') :
+theorem setup_transport
+    (h : Robust A m fun m => SetupAt m S n A) (hm : sameBelow A m' m) (hA : A ≤ A') :
     Robust A' m' (fun m => SetupAt m S n A') := by
   intro m'' h''
-  have := h m'' (fun a ha => (h'' a (lt_of_lt_of_le ha hA)).trans (hm a ha))
-  exact ⟨this.1, this.2.1, this.2.2.1, le_trans this.2.2.2 hA⟩
+  have := auto h m''
+  grind [SetupAt]
+
+section
+variable (hX : X.CapLocal) (h : EnvD X P W c)
+include hX h
 
 /-- **The environment survives every frame that does not write the core band.** -/
-theorem EnvD.transport {X : MemCtx} (hX : X.CapLocal) {P : Polygon} {W : ℕ} {c c' : Config}
-    (h : EnvD X P W c) (h0 : c'.nreg (coreReg 0) = c.nreg (coreReg 0))
+theorem EnvD.transport
+    (h0 : c'.nreg (coreReg 0) = c.nreg (coreReg 0))
     (h1 : c'.nreg (coreReg 1) = c.nreg (coreReg 1)) (hA : c.nreg ALLOC ≤ c'.nreg ALLOC)
-    (hm : ∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) : EnvD X P W c' := by
+    (hm : sameBelow (c.nreg ALLOC) c'.nmem c.nmem) : EnvD X P W c' := by
   obtain ⟨hG, hW3, hWh, hS, hXh, hcap⟩ := h
   refine ⟨hG, hW3, hWh, ?_, ?_, ?_⟩
   · rw [h0]; exact setup_transport hS hm hA
   · rw [h1]
-    exact X.mono P _ _ _ _ hA (X.local_ P c.nmem c'.nmem _ _ (fun a ha => (hm a ha).symm) hXh)
-  · rw [h1, hX P c.nmem c'.nmem _ _ hm hXh]; exact hcap
+    exact X.mono P _ _ _ _ hA (auto X.local_ P c.nmem c'.nmem)
+  · rw [h1, auto hX P c.nmem c'.nmem]; omega
 
 /-- **The environment survives every frame that does not write the core band.** -/
-theorem EnvD.frame {X : MemCtx} (hX : X.CapLocal) {P : Polygon} {W : ℕ} {B : Finset ℕ}
-    {c c' : Config} {k : ℕ} (h : EnvD X P W c) (hf : Frame B c c' k) (hB : bCore ∉ B) :
+theorem EnvD.frame {B : Finset ℕ}
+ (hf : Frame B c c' k) (hB : bCore ∉ B) :
     EnvD X P W c' := by
-  have hr : ∀ i, i < 10000 → c'.nreg (coreReg i) = c.nreg (coreReg i) := fun i hi =>
-    hf.1 _ (by rw [coreReg_band i hi]; exact hB) (coreReg_ne_alloc i hi)
-  exact h.transport hX (hr 0 (by norm_num)) (hr 1 (by norm_num)) hf.2.2.2.2.2.1 hf.2.2.1
+  grind [transport]
+
+end
 
 /-! ## The level invariant -/
 
@@ -127,51 +133,50 @@ admissible, distinct and attached (`ChordTriplesOK`).  With `S = N.F I Q`:
 def InvAt (cnt : ℕ → ℕ) (P : Polygon) (c : Config) (lam : ℕ) : Prop :=
   rd c bDownDrv 1 + 6 ≤ c.nreg ALLOC ∧
     Robust (c.nreg ALLOC) c.nmem
-      (fun m => ModelDescAt m (rd c bDownDrv 1) (Qof P) (interiorModel (Qof P))) ∧
-    ∃ (L : List (ℕ × ℕ × ℕ)) (E : List ℕ),
+      (fun m => ModelDescAt m (rd c bDownDrv 1) P.sheared P.sheared.interiorModel) ∧
+    ∃ L E,
       rd c bDownDrv 3 = L.length ∧
       rd c bDownDrv 2 + 3 * L.length ≤ c.nreg ALLOC ∧
       Robust (c.nreg ALLOC) c.nmem (fun m => ChordListAt m (rd c bDownDrv 2) L) ∧
       rd c bDownDrv 4 + 2 * L.length ≤ c.nreg ALLOC ∧
       Robust (c.nreg ALLOC) c.nmem (fun m => seg m (rd c bDownDrv 4) (2 * L.length) = E) ∧
-      ChordTriplesOK (interiorModel (Qof P)) (Qof P) L ∧
+      P.sheared.interiorModel.ChordTriplesOK P.sheared L ∧
       E.Perm (List.range (2 * L.length)) ∧
-      E.Pairwise (codeLe (interiorModel (Qof P)) (Qof P) L) ∧
+      E.Pairwise (P.sheared.interiorModel.codeLe P.sheared L) ∧
       NFWithin c.nmem (rd c bDownDrv 5) (c.nreg ALLOC)
-        (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E) ∧
-      (interiorModel (Qof P)).DegLe
-        ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).F (interiorModel (Qof P)) (Qof P)) 4 ∧
-      (interiorModel (Qof P)).Semigranular
-        ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).F (interiorModel (Qof P)) (Qof P))
+        (BuildNF.buildNF P.sheared.interiorModel P.sheared L E) ∧
+      P.sheared.interiorModel.DegLe
+        ((BuildNF.buildNF P.sheared.interiorModel P.sheared L E).F P.sheared.interiorModel P.sheared) 4 ∧
+      P.sheared.interiorModel.Semigranular
+        ((BuildNF.buildNF P.sheared.interiorModel P.sheared L E).F P.sheared.interiorModel P.sheared)
         (2 ^ (Cost.ceilBeta lam + 12)) ∧
       L.length * 2 ^ Cost.ceilBeta lam ≤
         cnt lam * (2 ^ topGrade P.n + 2 ^ Cost.ceilBeta lam)
 
+section
+variable (h : InvAt cnt P c lam)
+include h
+
 /-- **The invariant survives** when the registers `1 … 5` of `bDownDrv` are kept, the memory
 below the allocator is kept, and the allocator is not lowered. -/
-theorem InvAt.transport {cnt : ℕ → ℕ} {P : Polygon} {c c' : Config} {lam : ℕ}
-    (h : InvAt cnt P c lam) (hr : ∀ i, 1 ≤ i → i ≤ 5 → rd c' bDownDrv i = rd c bDownDrv i)
-    (hA : c.nreg ALLOC ≤ c'.nreg ALLOC) (hm : ∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) :
+theorem InvAt.transport
+    (hr : ∀ i, 1 ≤ i → i ≤ 5 → rd c' bDownDrv i = rd c bDownDrv i)
+    (hA : c.nreg ALLOC ≤ c'.nreg ALLOC) (hm : sameBelow (c.nreg ALLOC) c'.nmem c.nmem) :
     InvAt cnt P c' lam := by
   obtain ⟨hD, hDa, L, E, hK, hLb, hLa, hEb, hEa, hok, hperm, hsort, hN, hdeg, hwt, hcnt⟩ := h
-  have h1 := hr 1 le_rfl (by norm_num)
-  refine ⟨by rw [h1]; omega, by rw [h1]; exact (hDa.transport hm).mono hA, L, E, ?_, ?_, ?_, ?_, ?_, hok, hperm, hsort, ?_,
+  refine ⟨by rw [auto hr 1]; omega, by grind [Robust], L, E, ?_, ?_, ?_, ?_, ?_, hok, hperm, hsort, ?_,
     hdeg, hwt, hcnt⟩
-  · rw [hr 3 (by norm_num) (by norm_num)]; exact hK
-  · rw [hr 2 (by norm_num) (by norm_num)]; omega
-  · rw [hr 2 (by norm_num) (by norm_num)]; exact (hLa.transport hm).mono hA
-  · rw [hr 4 (by norm_num) (by norm_num)]; omega
-  · rw [hr 4 (by norm_num) (by norm_num)]; exact (hEa.transport hm).mono hA
-  · rw [hr 5 (by norm_num) (by norm_num)]; exact (hN.transport hm).mono hA
+  all_goals grind [Robust, NFWithin]
 
 /-- (I3) as a bound on `K`: `K ≤ cnt λ (2^p + 2^⌈βλ⌉) / 2^⌈βλ⌉`. -/
-theorem InvAt.len_le {cnt : ℕ → ℕ} {P : Polygon} {c : Config} {lam : ℕ}
-    (h : InvAt cnt P c lam) :
+theorem InvAt.len_le :
     rd c bDownDrv 3 ≤
       cnt lam * (2 ^ topGrade P.n + 2 ^ Cost.ceilBeta lam) / 2 ^ Cost.ceilBeta lam := by
   obtain ⟨-, -, L, E, hK, -, -, -, -, -, -, -, -, -, -, hcnt⟩ := h
   rw [hK, Nat.le_div_iff_mul_le (by positivity)]
-  exact hcnt
+  omega
+
+end
 
 /-! ## The component contracts -/
 
@@ -179,12 +184,21 @@ theorem InvAt.len_le {cnt : ℕ → ℕ} {P : Polygon} {c : Config} {lam : ℕ}
 `DownPhaseSpec` (with the environment), establish `Inv(p)`, `p = topGrade n`, in `κ (n + 1)`
 steps, writing only `drvBands`. -/
 def TransSpec (X : MemCtx) (cnt : ℕ → ℕ) : Prop :=
-  ∃ (s : Stmt) (κ : ℕ), Meets s drvBands
+  ∃ s κ, Meets s drvBands
     (fun P W c => EnvD X P W c ∧
       ∃ C N, TopChain P C ∧ Robust (c.nreg ALLOC) c.nmem (fun m => NFAt m (c.nreg (coreReg 2)) N) ∧
-        IsCanonicalNF (chainModel C) (Qof P) N (topGran P.n) 4)
+        IsCanonicalNF C.model P.sheared N (topGran P.n) 4)
     (fun P _ c' => InvAt cnt P c' (topGrade P.n))
-    (fun P _ => κ * (P.n + 1))
+    fun P _ => κ * (P.n + 1)
+
+/-- The judgement of `LevelSpec`. -/
+def LevelOn (X : MemCtx) (cnt : ℕ → ℕ) (n₀ : ℕ) (s : Stmt) (κ : ℕ) : Prop :=
+  Meets s drvBands
+    (fun P W c => EnvD X P W c ∧ n₀ ≤ P.n ∧ 16 ≤ rd c bDownDrv 0 ∧
+      rd c bDownDrv 0 ≤ topGrade P.n ∧ InvAt cnt P c (rd c bDownDrv 0))
+    (fun P c c' => rd c' bDownDrv 0 = rd c bDownDrv 0 ∧
+      InvAt cnt P c' (nextLvl (rd c bDownDrv 0)))
+    fun _ c => κ * ((rd c bDownDrv 3 + 1) * (lemma41Nat (nextLvl (rd c bDownDrv 0)) + 1))
 
 /-- **One level of the down phase** (design §4.2–4.3: regions, leaves, merges, extraction,
 splice, rebuild, restoration rounds): from `Inv(λ)` with `16 ≤ λ ≤ p` and `n₀ ≤ n` (λ in
@@ -192,28 +206,17 @@ register `0` of `bDownDrv`), establish `Inv(⌈βλ⌉ + 11)`, keeping register 
 `κ (K + 1) (lemma41Nat (⌈βλ⌉ + 11) + 1)` steps (`K` the chord count, register `3`): a constant
 number of Lemma 4.1 / merge budgets per region, and `K + 1` regions. -/
 def LevelSpec (X : MemCtx) (cnt : ℕ → ℕ) (n₀ : ℕ) : Prop :=
-  ∃ (s : Stmt) (κ : ℕ), Meets s drvBands
-    (fun P W c => EnvD X P W c ∧ n₀ ≤ P.n ∧ 16 ≤ rd c bDownDrv 0 ∧
-      rd c bDownDrv 0 ≤ topGrade P.n ∧ InvAt cnt P c (rd c bDownDrv 0))
-    (fun P c c' => rd c' bDownDrv 0 = rd c bDownDrv 0 ∧
-      InvAt cnt P c' (nextLvl (rd c bDownDrv 0)))
-    (fun _ c => κ * ((rd c bDownDrv 3 + 1) * (lemma41Nat (nextLvl (rd c bDownDrv 0)) + 1)))
+  ∃ (s : Stmt) (κ : ℕ), LevelOn X cnt n₀ s κ
 
 /-- **D9, the base case** (design §4.4: region brute force, splice, `dropAug`,
 `buildNFSorted`): from `Inv(λ)` with `λ < 16` or `n < n₀`, write in register `6` of `bDownDrv`
 the handle of a normal form of the full interior visibility map of `Q`, robust below the
 allocator, in `κ (n + 1)` steps. -/
 def BaseSpec (X : MemCtx) (cnt : ℕ → ℕ) (n₀ : ℕ) : Prop :=
-  ∃ (s : Stmt) (κ : ℕ), Meets s drvBands
+  ∃ s κ, Meets s drvBands
     (fun P W c => EnvD X P W c ∧
       ∃ lam, lam ≤ topGrade P.n ∧ (lam < 16 ∨ P.n < n₀) ∧ InvAt cnt P c lam)
     (fun P _ c' => ∃ N, Robust (c'.nreg ALLOC) c'.nmem (fun m => NFAt m (rd c' bDownDrv 6) N) ∧
-      IsNF (interiorModel (Qof P)) (Qof P) N ∧
-      N.F (interiorModel (Qof P)) (Qof P) = (interiorModel (Qof P)).Full)
-    (fun P _ => κ * (P.n + 1))
-
-end
-
-end DrvR
-
-end Chazelle.Core
+      P.sheared.interiorModel.IsNF P.sheared N ∧
+      N.F P.sheared.interiorModel P.sheared = P.sheared.interiorModel.Full)
+    fun P _ => κ * (P.n + 1)

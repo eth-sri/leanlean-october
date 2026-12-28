@@ -9,9 +9,7 @@ public import Chazelle.Core.SweepEvDone3
 `doneNoCut : DoneNoCut` (from `no_cut_done`), hence **`doneTask : DoneTask`**.
 -/
 
-namespace Chazelle.Core
-
-namespace SweepEv
+namespace Chazelle.Core.SweepEv
 
 @[expose] public section
 
@@ -22,9 +20,3 @@ theorem doneNoCut : DoneNoCut := by
 
 /-- **Task L2: the last iteration.** -/
 theorem doneTask : DoneTask := doneTask_of doneNoCut
-
-end
-
-end SweepEv
-
-end Chazelle.Core

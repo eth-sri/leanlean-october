@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.DownPhaseDrvGPiece
 public import Chazelle.Core.DownPhaseDrvGCost
 public import Chazelle.Core.GradeCtx
@@ -18,35 +19,34 @@ public import Chazelle.Core.DownPhaseMathLevel
   normal form `r219111`, `γ`-canonical, cap `130`), robust below the allocator.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.DrvG
 
-namespace DrvG
-
-open Machine Machine.Stmt Programs BuildRam DrvR
+open Programs DrvR
 
 @[expose] public section
 
-theorem Robust.imp {A : ℕ} {m : ℕ → ℕ} {Φ Ψ : (ℕ → ℕ) → Prop} (h : Robust A m Φ)
+variable {A D D' g pos γ k : ℕ} {m : ℕ → ℕ} {d d' : Config}
+
+theorem Robust.imp {Φ Ψ : (ℕ → ℕ) → Prop} (h : Robust A m Φ)
     (hi : ∀ m', Φ m' → Ψ m') : Robust A m Ψ := fun m' hm' => hi m' (h m' hm')
 
-theorem fullDegLe_mono {M : Model} {Q : Polygon} {D D' : ℕ} (h : M.FullDegLe Q D) (hD : D ≤ D') :
+theorem fullDegLe_mono {M : Model} {Q : Polygon} (h : M.FullDegLe Q D) (hD : D ≤ D') :
     M.FullDegLe Q D' := fun F hF => Model.DegLe.mono _ (h F hF) hD
 
 /-- The capacity of the up-phase data is at most `2 n`. -/
-theorem gradeCtx_cap_le {O : OracleIface} {P : Polygon} {m : ℕ → ℕ} {g A : ℕ} (hn : 1 ≤ P.n)
-    (h : (gradeCtx O).holds P m g A) : (gradeCtx O).cap P m g ≤ 2 * P.n := by
-  have h1 : m g ≤ topGrade P.n + 1 := h.holds.1
+theorem gradeCtx_cap_le {O : OracleIface} {P : Polygon} (hn : 1 ≤ P.n)
+    (h : O.gradeCtx.holds P m g A) : O.gradeCtx.cap P m g ≤ 2 * P.n := by
+  have h1 := h.holds.1
   show 2 ^ (m g - 1) ≤ 2 * P.n
-  have h2 : 2 ^ (m g - 1) ≤ 2 ^ topGrade P.n := Nat.pow_le_pow_right (by norm_num) (by omega)
+  have h2 : 2 ^ (m g - 1) ≤ 2 ^ topGrade P.n := auto Nat.pow_le_pow_right
   refine h2.trans ?_
   unfold topGrade
   rcases Nat.lt_or_ge (P.n - 1) 2 with h3 | h3
-  · have : Nat.clog 2 (P.n - 1) = 0 := Nat.clog_of_right_le_one (by omega) 2
-    rw [this]; simp; omega
-  · have h4 := Nat.pow_pred_clog_lt_self (b := 2) (by norm_num) (show 1 < P.n - 1 by omega)
-    have h5 : 1 ≤ Nat.clog 2 (P.n - 1) := Nat.clog_pos (by norm_num) (by omega)
+  · have : Nat.clog 2 (P.n - 1) = 0 := auto Nat.clog_of_right_le_one _ 2
+    grind
+  · have h4 := auto Nat.pow_pred_clog_lt_self (b := 2) _ (show 1 < P.n - 1 by omega)
     have e : 2 ^ Nat.clog 2 (P.n - 1) = 2 * 2 ^ (Nat.clog 2 (P.n - 1)).pred := by
-      rw [← pow_succ', Nat.pred_eq_sub_one, Nat.sub_add_cancel h5]
+      rw [← pow_succ', Nat.pred_eq_sub_one, Nat.sub_add_cancel (auto Nat.clog_pos)]
     omega
 
 /-- **The data of a run of the region procedure.** -/
@@ -72,19 +72,19 @@ structure RData where
 
 /-- The leaves of the host. -/
 noncomputable def RData.leaves (P : Polygon) (R : RData) : List (ℕ × ℕ × ℕ) :=
-  hostLeaves (Qof P).n (2 ^ R.μ) 0 R.H
+  hostLeaves P.sheared.n (2 ^ R.μ) 0 R.H
 
 /-- **The static facts** of a run of the region procedure. -/
 structure RFacts (O : OracleIface) (P : Polygon) (W : ℕ) (R : RData) : Prop where
-  hG : GoodEnv P
+  hG : P.GoodEnv
   hWn : hostWords P.n ≤ W
   hHA : Robust R.A₁ R.m₁ (fun m => HostAt m R.HB R.H)
   hHB : R.HB + 3 * R.H.length + 4 ≤ R.A₁
   hHl : R.H.length ≤ 20
-  hwf : HostWF (Qof P).n R.H
-  hreg : HostRegular (Qof P).n R.H
-  hsimp : (R.H.poly (Qof P)).Simple
-  hNP : R.NP = (R.H.pts (Qof P).n).length
+  hwf : HostWF P.sheared.n R.H
+  hreg : HostRegular P.sheared.n R.H
+  hsimp : (R.H.poly P.sheared).Simple
+  hNP : R.NP = (R.H.pts P.sheared.n).length
   hNP3 : 3 ≤ R.NP
   hruns : ∀ a ℓ, HostItem.run a ℓ ∈ R.H → ℓ ≤ 2 * 2 ^ R.μ
   hμ7 : 7 ≤ R.μ
@@ -92,8 +92,8 @@ structure RFacts (O : OracleIface) (P : Polygon) (W : ℕ) (R : RData) : Prop wh
   hg0 : 2 * gradeGran R.μ ≤ R.γ₀
   h128 : 128 ≤ R.γ₀
   hg1 : R.γ₀ ≤ 4096 * 2 ^ Cost.ceilBeta R.μ
-  hcap : R.γ₀ + 129 ≤ (gradeCtx O).cap P R.m₁ R.g
-  hX : (gradeCtx O).holds P R.m₁ R.g R.A₁
+  hcap : R.γ₀ + 129 ≤ O.gradeCtx.cap P R.m₁ R.g
+  hX : O.gradeCtx.holds P R.m₁ R.g R.A₁
   hT : ChordListAt R.m₁ R.T (R.leaves P)
   hTA : R.T + 3 * (R.leaves P).length ≤ R.A₁
   hγW : R.γ₀ + 129 ≤ W
@@ -131,10 +131,10 @@ theorem envRegs_band2 : ∀ q ∈ envRegs, q ≠ 219220 ∧ q ≠ 219221 ∧ q �
     (q < 219224 ∨ 219229 < q) ∧ (q < 219240 ∨ 219251 < q) := by decide
 
 /-- The environment survives a step keeping its registers and the memory below `A₁`. -/
-theorem REnv.keep {R : RData} {d d' : Config} (h : REnv R d)
-    (hr : ∀ q ∈ envRegs, d'.nreg q = d.nreg q) (hm : ∀ a, a < R.A₁ → d'.nmem a = d.nmem a)
+theorem REnv.keep {R : RData} (h : REnv R d)
+    (hr : ∀ q ∈ envRegs, d'.nreg q = d.nreg q) (hm : sameBelow R.A₁ d'.nmem d.nmem)
     (hA : d.nreg ALLOC ≤ d'.nreg ALLOC) : REnv R d' := by
-  have e : ∀ q, q ∈ envRegs → d'.nreg q = d.nreg q := hr
+  have e := hr
   exact ⟨by rw [e _ (by simp [envRegs]), h.r200], by rw [e _ (by simp [envRegs]), h.r201],
     by rw [e _ (by simp [envRegs]), h.r202], by rw [e _ (by simp [envRegs]), h.r204],
     by rw [e _ (by simp [envRegs]), h.r205], by rw [e _ (by simp [envRegs]), h.r230],
@@ -146,41 +146,44 @@ theorem REnv.keep {R : RData} {d d' : Config} (h : REnv R d)
       by rw [e _ (by simp [envRegs]), h.mg.r46]⟩,
     by rw [e _ (by simp [envRegs]), h.r100], by rw [e _ (by simp [envRegs]), h.r101],
     by rw [e _ (by simp [envRegs]), h.r103], by rw [e _ (by simp [envRegs]), h.r104],
-    by rw [e _ (by simp [envRegs]), h.r107], fun a ha => by rw [hm a ha, h.low a ha],
+    by rw [e _ (by simp [envRegs]), h.r107], fun a ha => by grind [low],
     le_trans h.alloc hA⟩
 
 section facts
 
 variable {O : OracleIface} {P : Polygon} {W : ℕ} {R : RData}
 
-theorem REnv.mem_eq {d : Config} (h : REnv R d) : ∀ a, a < R.A₁ → R.m₁ a = d.nmem a :=
+theorem REnv.mem_eq (h : REnv R d) : ∀ a, a < R.A₁ → R.m₁ a = d.nmem a :=
   fun a ha => (h.low a ha).symm
 
-theorem REnv.hostAt (hF : RFacts O P W R) {d : Config} (h : REnv R d) :
+theorem REnv.hostAt (hF : RFacts O P W R) (h : REnv R d) :
     Robust (d.nreg ALLOC) d.nmem (fun m => HostAt m R.HB R.H) :=
   (hF.hHA.transport h.low).mono h.alloc
 
 theorem REnv.holds (hF : RFacts O P W R) {d : Config} (h : REnv R d) :
-    (gradeCtx O).holds P d.nmem R.g (d.nreg ALLOC) :=
-  (gradeCtx O).mono P _ _ _ _ h.alloc ((gradeCtx O).local_ P _ _ _ _ h.mem_eq hF.hX)
+    O.gradeCtx.holds P d.nmem R.g (d.nreg ALLOC) :=
+  O.gradeCtx.mono P _ _ _ _ h.alloc (O.gradeCtx.local_ P _ _ _ _ h.mem_eq hF.hX)
 
 theorem REnv.cap (hF : RFacts O P W R) {d : Config} (h : REnv R d) :
-    (gradeCtx O).cap P d.nmem R.g = (gradeCtx O).cap P R.m₁ R.g :=
+    O.gradeCtx.cap P d.nmem R.g = O.gradeCtx.cap P R.m₁ R.g :=
   gradeCtx_capLocal O P _ _ _ _ h.low hF.hX
 
-theorem REnv.grades (hF : RFacts O P W R) {d : Config} (h : REnv R d) :
+section
+variable (hF : RFacts O P W R) (h : REnv R d)
+include hF h
+
+theorem REnv.grades :
     d.nmem R.g = R.m₁ R.g :=
   h.low _ (gradeRaw_handle_lt (O := O) hF.hX)
 
-theorem REnv.table (hF : RFacts O P W R) {d : Config} (h : REnv R d) :
+theorem REnv.table :
     ChordListAt d.nmem R.T (R.leaves P) := by
   intro i hi
-  obtain ⟨a1, a2, a3⟩ := hF.hT i hi
+  obtain ⟨a1⟩ := hF.hT i hi
   have := hF.hTA
-  refine ⟨?_, ?_, ?_⟩
-  · rw [h.low _ (by omega)]; exact a1
-  · rw [h.low _ (by omega)]; exact a2
-  · rw [h.low _ (by omega)]; exact a3
+  grind [low]
+
+end
 
 end facts
 
@@ -192,28 +195,18 @@ structure AccOK (P : Polygon) (R : RData) (d : Config) (pos γ : ℕ) : Prop whe
   dA : d.nreg 219110 + 6 ≤ d.nreg ALLOC
   lo1 : R.A₁ ≤ d.nreg 219110
   lo2 : R.A₁ ≤ d.nreg 219111
-  desc : ∀ C : Chain, C.P = R.H.poly (Qof P) → C.s = 0 → C.m = pos →
+  desc : ∀ C : Chain, C.P = R.H.poly P.sheared → C.s = 0 → C.m = pos →
     Robust (d.nreg ALLOC) d.nmem (fun m => m (d.nreg 219110) = 0 ∧
-      m (d.nreg 219110 + 1) = R.HB ∧ ChainDescAt m (d.nreg 219110 + 1) (Qof P) R.H C) ∧
+      m (d.nreg 219110 + 1) = R.HB ∧ ChainDescAt m (d.nreg 219110 + 1) P.sheared R.H C) ∧
     ∃ N, NFWithin d.nmem (d.nreg 219111) (d.nreg ALLOC) N ∧
-      IsCanonicalNF (chainModel C) (Qof P) N γ 130
+      IsCanonicalNF C.model P.sheared N γ 130
 
 /-- The accumulated chain survives a frame keeping its registers. -/
-theorem AccOK.keep {P : Polygon} {R : RData} {d d' : Config} {pos γ : ℕ} {B : Finset ℕ} {k : ℕ}
+theorem AccOK.keep {P : Polygon} {R : RData} {B : Finset ℕ}
     (h : AccOK P R d pos γ) (hf : Frame B d d' k)
-    (hr : ∀ q, q = 219110 ∨ q = 219111 ∨ q = 219112 ∨ q = 219113 ∨ q = 219222 →
-      d'.nreg q = d.nreg q) : AccOK P R d' pos γ := by
-  have r10 := hr 219110 (by simp)
-  have r11 := hr 219111 (by simp)
-  refine ⟨by rw [hr _ (by simp), h.r22], by rw [hr _ (by simp), h.r12],
-    by rw [hr _ (by simp), h.r13], by rw [r10]; have := hf.2.2.2.2.2.1; have := h.dA; omega,
-    by rw [r10]; exact h.lo1, by rw [r11]; exact h.lo2, fun C hP hs hm => ?_⟩
-  obtain ⟨h1, N, h2, h3⟩ := h.desc C hP hs hm
-  rw [r10, r11]
-  exact ⟨h1.frame hf, N, h2.frame hf, h3⟩
-
-end
-
-end DrvG
-
-end Chazelle.Core
+    (hr : agreesOn q d' d, q = 219110 ∨ q = 219111 ∨ q = 219112 ∨ q = 219113 ∨ q = 219222) : AccOK P R d' pos γ := by
+  refine ⟨by grind [r22], by grind [r12],
+    by grind [r13], by grind [dA],
+    by rw [hr 219110 (by simp)]; exact h.lo1, by rw [hr 219111 (by simp)]; exact h.lo2, fun C hP hs hm => ?_⟩
+  obtain ⟨h1⟩ := auto h.desc C
+  grind [Robust, NFWithin]

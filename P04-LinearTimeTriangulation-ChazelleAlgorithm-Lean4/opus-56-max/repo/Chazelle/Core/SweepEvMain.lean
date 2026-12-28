@@ -9,9 +9,7 @@ public import Chazelle.Core.SweepEvRun2
 (`runTask_of`, from the contracts of the pieces).
 -/
 
-namespace Chazelle.Core
-
-namespace SweepEv
+namespace Chazelle.Core.SweepEv
 
 @[expose] public section
 
@@ -21,9 +19,3 @@ theorem sweepEvSpec_of (hAsm : AsmTask) (hInit : InitTask) (hGen : GenTask) (hSt
     (hL0 : LoopStartTask) (hL1 : StepTask) (hL2 : DoneTask) (hRA : RegArcsTask)
     (hC : CountTask) : SweepEvSpec :=
   hAsm hInit (runTask_of hGen hStop hWin hOrgs hKey hPrep hL0 hL1 hL2 hRA hC)
-
-end
-
-end SweepEv
-
-end Chazelle.Core

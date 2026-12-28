@@ -12,23 +12,21 @@ invariant `LoopInv`, one iteration runs within a fixed cost and its stages are r
 `KeyOut`).
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
-open Chazelle.Chain (SideAttach sidePt)
+open Set Machine Machine.Stmt SweepIo Sweep
 open Chazelle.Visibility (rayPt)
 
 @[expose] public section
+
+variable {Fg K K' KG B : ℕ} {N : NF} {rs : List ℕ}
 
 /-- The reset of the best candidate. -/
 def resetL : List Instr := [.constN bF 0, .constN bN 0]
 
 /-- **One iteration of the event loop.** -/
 def iter (win key : Stmt) (orgs : Stmt → Stmt) (sh g : Stmt) : Stmt :=
-  .seq win (.seq (block resetL) (.seq (orgs (orgDo sh g)) key))
+  win ;; block resetL ;; orgs (orgDo sh g) ;; key
 
 /-- The cost of one origin, for at most `2 (D + 1)` gathered arcs. -/
 def odK (Fg D KG : ℕ) : ℕ := orgDoK Fg (2 * (D + 1)) KG
@@ -37,26 +35,25 @@ def odK (Fg D KG : ℕ) : ℕ := orgDoK Fg (2 * (D + 1)) KG
 def iterK (KW KK κO Fg D KG : ℕ) : ℕ :=
   KW + (2 + (((12 * D + 8) * (odK Fg D KG + κO) + κO) + KK))
 
-theorem orgDoK_mono {Fg K K' KG : ℕ} (h : K ≤ K') : orgDoK Fg K KG ≤ orgDoK Fg K' KG := by
+attribute [grind =] odK iterK
+
+theorem orgDoK_mono (h : K ≤ K') : orgDoK Fg K KG ≤ orgDoK Fg K' KG := by
   unfold orgDoK evCandK evShotK ShotList.shotCost
   have := Nat.mul_le_mul_right (16 * Fg + 500000) (show K + 1 ≤ K' + 1 by omega)
   omega
 
-theorem regArcs_length_le {N : NF} {rs : List ℕ} {B : ℕ}
+theorem regArcs_length_le
     (h : ∀ r ∈ rs, (N.region r).arcs.length ≤ B) : (regArcs N rs).length ≤ rs.length * B := by
   induction rs with
   | nil => simp [regArcs]
   | cons r rs ih =>
-    have h1 := h r List.mem_cons_self
     have h2 := ih fun r' hr' => h r' (List.mem_cons_of_mem _ hr')
     simp only [regArcs, List.flatMap_cons, List.length_append, List.length_cons] at h2 ⊢
-    rw [Nat.succ_mul]
-    omega
+    grind
 
-theorem regArcs_lt {M : Model} {Q : Polygon} {N : NF} (hN : IsNF M Q N) {rs : List ℕ}
+theorem regArcs_lt {M : Model} {Q : Polygon} (hN : M.IsNF Q N)
     (hrs : ∀ r ∈ rs, r < N.nRegions) : ∀ a ∈ regArcs N rs, a < N.arcs.length := by
   intro a ha
-  unfold regArcs at ha
   obtain ⟨r, hr, har⟩ := List.mem_flatMap.1 ha
   exact (((regOf_spec hN).2.2.1.2.2.2 r (hrs r hr) a).1 har).1
 
@@ -64,8 +61,4 @@ theorem regArcs_lt {M : Model} {Q : Polygon} {N : NF} (hN : IsNF M Q N) {rs : Li
 def KeepR (r : ℕ) : Prop :=
   240000 ≤ r ∧ r < 250000 ∧ ¬ WR r ∧ r ≠ bF ∧ r ≠ bN ∧ ¬ OrgR r ∧ ¬ LR r
 
-end
-
-end SweepEv
-
-end Chazelle.Core
+attribute [grind =] KeepR

@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.SweepIoS0CandQMath
 
 /-!
@@ -13,17 +14,12 @@ public import Chazelle.Core.SweepIoS0CandQMath
   read the slot of the query direction and offer its origin (`offerF`, tag `1`).
 -/
 
-namespace Chazelle.Core
-
-namespace SweepIo
+namespace Chazelle.Core.SweepIo
 
 namespace S0C
 
-open Set
-open Machine Machine.Stmt Programs SweepRam SweepPrim WalkEmbed Sweep
+open Set Machine Machine.Stmt Programs SweepRam Sweep
 open Chazelle.Visibility (rayPt rayPt_fst rayPt_snd)
-open Chazelle.Chain (sidePt SideAttach)
-open Chazelle.Merge (FreeAt)
 
 @[expose] public section
 
@@ -33,44 +29,34 @@ variable {P : Polygon} {W : ℕ} {X : MemCtx} {Ok : Polygon → Model → Prop} 
 /-- **The completeness clauses** from the completeness of the slot read. -/
 theorem compl_of (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hX : AuxCore P J N₂ c₀) {z : Point}
     {zp zh d : ℕ} {L' : Set ℝ}
-    (harr : Arrival (chainModel J.whole).W z (-dirOf d) zp
-      ((chainModel J.whole).param (Qof P) ⟨zp, zh⟩))
+    (harr : Arrival J.whole.model.W z (-dirOf d) zp
+      (J.whole.model.param P.sheared ⟨zp, zh⟩))
     (H : ∀ i, i < rd c₀ bSweep 301 → c₀.nmem (rd c₀ bSweep 300 + 7 * i) = zp →
-      (chainModel J.whole).param (Qof P) (logPos c₀.nmem (rd c₀ bSweep 300) i) =
-        (chainModel J.whole).param (Qof P) ⟨zp, zh⟩ →
+      J.whole.model.param P.sheared (logPos c₀.nmem (rd c₀ bSweep 300) i) =
+        J.whole.model.param P.sheared ⟨zp, zh⟩ →
       c₀.nmem (slotA (c₀.nreg sB) i (qS d)) = 1 →
-      ∀ (o : Point) (τ : ℝ), CandAt J o (dS (qS d)) z → 0 < τ → o = rayPt z (dirOf d) τ →
+      ∀ o τ, CandAt J o (dS (qS d)) z → 0 < τ → o = rayPt z (dirOf d) τ →
         τ ∈ L') :
-    (∀ (rs : List (ℕ × ℕ × ℕ × ℕ × ℕ)), rs.length = rd c₀ bSweep 201 →
+    (∀ rs, rs.length = rd c₀ bSweep 201 →
       StopRecsAt c₀.nmem (rd c₀ bSweep 200) rs →
       ∀ r ∈ rs, r.1 = zp →
-        (chainModel J.whole).param (Qof P) ⟨r.1, r.2.1⟩ =
-          (chainModel J.whole).param (Qof P) ⟨zp, zh⟩ →
+        J.whole.model.param P.sheared ⟨r.1, r.2.1⟩ =
+          J.whole.model.param P.sheared ⟨zp, zh⟩ →
         dirOf r.2.2.2.2 = -dirOf d →
-        ∀ τ, 0 < τ → stopOrig J (Qof P) N₂ r.2.2.1 r.2.2.2.1 r.2.2.2.2 =
+        ∀ τ, 0 < τ → stopOrig J P.sheared N₂ r.2.2.1 r.2.2.2.1 r.2.2.2.2 =
           rayPt z (dirOf d) τ → τ ∈ L') ∧
     (∀ j, j < 2 * N₂.nChords →
-      tabOf J (Qof P) c₀.nmem (rd c₀ bSweep 302) j =
-        some (zp, (chainModel J.whole).param (Qof P) ⟨zp, zh⟩) →
-      endDir j = -dirOf d → endOrigin J (Qof P) N₂ j ∈ J.right.set →
-      endOrigin J (Qof P) N₂ j ≠ J.shared → endOrigin J (Qof P) N₂ j ≠ J.right.top →
-      ∀ τ, 0 < τ → endOrigin J (Qof P) N₂ j = rayPt z (dirOf d) τ → τ ∈ L') := by
+      tabOf J P.sheared c₀.nmem (rd c₀ bSweep 302) j =
+        some (zp, J.whole.model.param P.sheared ⟨zp, zh⟩) →
+      endDir j = -dirOf d → J.endOrigin P.sheared N₂ j ∈ J.right.set →
+      J.endOrigin P.sheared N₂ j ≠ J.shared → J.endOrigin P.sheared N₂ j ≠ J.right.top →
+      ∀ τ, 0 < τ → J.endOrigin P.sheared N₂ j = rayPt z (dirOf d) τ → τ ∈ L') := by
   refine ⟨fun rs hrsl hrs r hr hr1 hr2 hdir τ hτ ho => ?_,
     fun j hj hT hdir hv1 hv2 hv3 τ hτ ho => ?_⟩
-  · obtain ⟨i, hi, e1, e2, e3, hc⟩ := stop_match hA hX harr hrsl hrs hr hr1 hr2
-    have hs : sOf r.2.2.2.2 = qS d := by
-      apply dS_inj (sOf_le _) (qS_le _)
-      rw [dS_sOf, dS_qS, hdir]
-    rw [hs] at e3
-    rw [← dS_sOf, hs] at hc
-    exact H i hi (congrArg WPos.edge e1) e2 e3 _ τ hc hτ ho
-  · obtain ⟨i, hi, e1, e2, e3, hc⟩ := tab_match hA hX harr hj hT ⟨hv1, hv2, hv3⟩
-    have hs : j % 2 = qS d := by
-      apply dS_inj (by omega) (qS_le _)
-      rw [dS_mod, dS_qS, hdir]
-    rw [hs] at e3
-    rw [← dS_mod, hs] at hc
-    exact H i hi (congrArg WPos.edge e1) e2 e3 _ τ hc hτ ho
+  · obtain ⟨i⟩ := auto stop_match
+    grind [dirOf, dS, logPos]
+  · obtain ⟨i⟩ := tab_match hA hX harr hj hT ⟨hv1, hv2, hv3⟩
+    grind [endDir, dirOf, dS, logPos]
 
 /-! ## Registers and program -/
 
@@ -83,6 +69,8 @@ def kF : ℕ := sw 4107
 def kPe : ℕ := sw 4108
 def kPh : ℕ := sw 4109
 def kPo : ℕ := sw 4110
+
+attribute [grind =] kA kE kH kO kS kF kPe kPh kPo
 
 /-- Copy the query position to the target registers of the search. -/
 def cIn : List Instr := [.copyN lsxE zP, .copyN lsxH zPh]
@@ -108,21 +96,13 @@ def cRead : List Instr :=
 def cOffer : Stmt := .ifLtN K0 kF (offerF accA (sw 21) kPe kPh K1 qD (sw 34) kPo) .skip
 
 /-- The slot part. -/
-def cHit : Stmt := .seq (block cSlot) (.seq cDir (.seq (block cRead) cOffer))
+def cHit : Stmt := block cSlot ;; cDir ;; block cRead ;; cOffer
 
 /-- The check of the record found and the slot part. -/
 def cCheck : Stmt :=
-  .seq (block cAddr) (.seq (callOff (sw 2) kE kH lsxE lsxH (sw 40) kO)
-    (.ifLtN K0 kO .skip (.ifLtN K0 (kO + 1) .skip cHit)))
+  block cAddr ;; callOff (sw 2) kE kH lsxE lsxH (sw 40) kO ;;
+    .ifLtN K0 kO .skip (.ifLtN K0 (kO + 1) .skip cHit)
 
 /-- **The per-query procedure** (with the binary search `ls`). -/
 def candQ (ls : Stmt) : Stmt :=
-  .seq (block cIn) (.seq ls (.ifLtN lsI (sw 301) cCheck .skip))
-
-end
-
-end S0C
-
-end SweepIo
-
-end Chazelle.Core
+  block cIn ;; ls ;; .ifLtN lsI (sw 301) cCheck .skip

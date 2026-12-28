@@ -15,7 +15,3 @@ public section
 
 /-- **WP-F: granularity enforcement** (§3.3), unconditionally. -/
 theorem granularize : GranularizeSpec := Gran.granularize' buildNF
-
-end
-
-end Chazelle.Core

@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Chain.Contraction
 
 /-!
@@ -51,6 +52,8 @@ open Chazelle.Chain (ChordSystem freeIn regionsIn TouchesIn DualAdjIn
   regionsIn_eq_or_disjoint freeIn_anti exists_regionsIn_superset
   regionsIn_eq_of_subset)
 
+variable {c U W : Set Point}
+
 variable {D : Set Point} {F : Set (Set Point)}
 
 /-! ### Removing one chord -/
@@ -59,68 +62,42 @@ variable {D : Set Point} {F : Set (Set Point)}
 touches exactly two regions `R₁ ≠ R₂` of `S`; in `S \ {c}` they merge with the open chord into
 the region `R₁ ∪ R₂ ∪ (c ∩ D)`, and all other regions of `S` remain regions of `S \ {c}`. -/
 theorem regionsIn_erase (hF : ChordSystem D F) {S : Set (Set Point)} (hS : S ⊆ F)
-    {c : Set Point} (hc : c ∈ S) :
-    ∃ R₁ R₂ : Set Point, R₁ ≠ R₂ ∧ R₁ ∈ regionsIn D S ∧ R₂ ∈ regionsIn D S ∧
+ (hc : c ∈ S) :
+    ∃ R₁ R₂, R₁ ≠ R₂ ∧ R₁ ∈ regionsIn D S ∧ R₂ ∈ regionsIn D S ∧
       (∀ W ∈ regionsIn D S, TouchesIn D c W ↔ W = R₁ ∨ W = R₂) ∧
       R₁ ∪ R₂ ∪ (c ∩ D) ∈ regionsIn D (S \ {c}) ∧
       regionsIn D (S \ {c}) = (regionsIn D S \ {R₁, R₂}) ∪ {R₁ ∪ R₂ ∪ (c ∩ D)} := by
-  have hS' : S \ {c} ⊆ F := fun _ h => hS h.1
-  have hcS' : c ∉ S \ {c} := fun h => h.2 rfl
-  have hins : insert c (S \ {c}) = S := insert_sdiff_singleton.trans (insert_eq_of_mem hc)
+  have hS' : S \ {c} ⊆ F := by grind
   obtain ⟨R, hR, hcR, R₁, R₂, hne, hunion, hR₁, hR₂, heq⟩ :=
-    hF.regionsIn_insert hS' (hS hc) hcS'
-  have htouch := hF.touches_iff_of_split hS' (hS hc) hcS' hR hcR hunion hR₁ hR₂ heq
-  rw [hins] at hR₁ hR₂ heq htouch
+    auto hF.regionsIn_insert hS' (hS hc)
+  have htouch := hF.touches_iff_of_split hS' (hS hc) (by grind) hR hcR hunion hR₁ hR₂ heq
+  rw [show insert c (S \ {c}) = S by grind] at hR₁ hR₂ heq htouch
   have hRD : R ⊆ D := fun p hp => (regionsIn_subset hR hp).1
   have hReq : R = R₁ ∪ R₂ ∪ (c ∩ D) := by
-    ext p
-    constructor
-    · intro hp
-      by_cases hpc : p ∈ c
-      · exact Or.inr ⟨hpc, hRD hp⟩
-      · left
-        rw [hunion]
-        exact ⟨hp, hpc⟩
-    · rintro (hp | hp)
-      · rw [hunion] at hp
-        exact hp.1
-      · exact hcR hp
-  have hR₁R : R₁ ⊆ R := fun p hp => by
-    have : p ∈ R₁ ∪ R₂ := Or.inl hp
-    rw [hunion] at this
-    exact this.1
-  have hR₂R : R₂ ⊆ R := fun p hp => by
-    have : p ∈ R₁ ∪ R₂ := Or.inr hp
-    rw [hunion] at this
-    exact this.1
+    grind
+  have hR₁R : R₁ ⊆ R := by grind
+  have hR₂R : R₂ ⊆ R := by grind
   refine ⟨R₁, R₂, hne, hR₁, hR₂, htouch, hReq ▸ hR, ?_⟩
   rw [← hReq]
   ext W
   constructor
   · intro hW
     by_cases hWR : W = R
-    · exact Or.inr (mem_singleton_iff.2 hWR)
+    · grind
     · left
-      have hWS : W ∈ regionsIn D S := by rw [heq]; exact Or.inl ⟨hW, hWR⟩
-      refine ⟨hWS, ?_⟩
+      refine ⟨by grind, ?_⟩
       have hdisj := regionsIn_disjoint_of_ne hW hR hWR
       rintro (rfl | rfl)
-      · obtain ⟨p, hp⟩ := regionsIn_nonempty hR₁
-        exact hdisj.notMem_of_mem_left hp (hR₁R hp)
-      · obtain ⟨p, hp⟩ := regionsIn_nonempty hR₂
-        exact hdisj.notMem_of_mem_left hp (hR₂R hp)
-  · rintro (⟨hWS, hW12⟩ | hW)
-    · rw [heq] at hWS
-      rcases hWS with h | h
-      · exact h.1
-      · exact absurd h hW12
-    · rw [mem_singleton_iff.1 hW]
-      exact hR
+      · obtain ⟨p⟩ := regionsIn_nonempty hR₁
+        grind
+      · obtain ⟨p⟩ := regionsIn_nonempty hR₂
+        grind
+  grind
 
 /-! ### Removing a set of chords -/
 
 /-- A chord touching a set touches every superset. -/
-theorem touchesIn_mono {c U W : Set Point} (h : TouchesIn D c U) (hUW : U ⊆ W) :
+theorem touchesIn_mono (h : TouchesIn D c U) (hUW : U ⊆ W) :
     TouchesIn D c W := by
   obtain ⟨z, hz, hzU⟩ := h
   exact ⟨z, hz, closure_mono hUW hzU⟩
@@ -132,9 +109,3 @@ theorem touchesIn_mono {c U W : Set Point} (h : TouchesIn D c U) (hUW : U ⊆ W)
 section ChainInstance
 
 variable (C : Chain)
-
-end ChainInstance
-
-end
-
-end Chazelle.Merge

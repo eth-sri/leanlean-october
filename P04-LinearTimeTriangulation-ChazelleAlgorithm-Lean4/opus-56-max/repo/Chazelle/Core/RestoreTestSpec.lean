@@ -39,71 +39,63 @@ position `far`, `83014` the bit `succ`, `83015 … 83017` the chord triple.
 * cost `κt d · (F γ + 1)`.
 -/
 
-namespace Chazelle.Core
-
-namespace Restore
+namespace Chazelle.Core.Restore
 
 @[expose] public section
 
 open Machine
-open Chazelle.Chain (SideAttach sideInArc sidePt sideLeft regionsIn)
+open Chazelle.Chain (sideInArc sideLeft regionsIn)
 open Chazelle.Visibility (rayPt)
 
 /-- **The contract of a candidate test.** -/
 def TestOK (s : Stmt) (κt : ℕ → ℕ) (F : ℕ → ℕ) (X : MemCtx) (Ok : Polygon → Model → Prop)
     (Bo : Finset ℕ) : Prop :=
   Meets s (restoreBands ∪ Bo)
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧
       X.holds P c.nmem (c.nreg 83004) (c.nreg ALLOC) ∧
       c.nreg 83003 ≤ X.cap P c.nmem (c.nreg 83004) ∧
       ModelDescWF P (c.nreg ALLOC) c.nmem (c.nreg 83000) ∧
-      (c.nmem (c.nreg 83000) = 0 → ∀ H C, ChainDescAt c.nmem (c.nreg 83000 + 1) (Qof P) H C →
-        HostRegular (Qof P).n H) ∧
-      (c.nmem (c.nreg 83000) = 0 → ∀ H C, ChainDescAt c.nmem (c.nreg 83000 + 1) (Qof P) H C →
+      (c.nmem (c.nreg 83000) = 0 → ∀ H C, ChainDescAt c.nmem (c.nreg 83000 + 1) P.sheared H C →
+        HostRegular P.sheared.n H) ∧
+      (c.nmem (c.nreg 83000) = 0 → ∀ H C, ChainDescAt c.nmem (c.nreg 83000 + 1) P.sheared H C →
         C.P.Simple) ∧ c.nreg 83008 ≤ 1 ∧
-      ∃ M N, ModelDescAt c.nmem (c.nreg 83000) (Qof P) M ∧ GoodModel M ∧ Ok P M ∧
-        NFWithin c.nmem (c.nreg 83001) (c.nreg ALLOC) N ∧ IsNF M (Qof P) N ∧
-        M.DegLe (N.F M (Qof P)) (c.nreg 83009) ∧
-        M.Semigranular (N.F M (Qof P)) (c.nreg 83003) ∧ c.nreg 83002 < N.nRegions ∧
-        c.nreg 83005 < M.W.n ∧ ProperPos M (Qof P) P.n ⟨c.nreg 83005, c.nreg 83006⟩ ∧
-        (c.nreg 83006 = 0 ∨ 0 < M.param (Qof P) ⟨c.nreg 83005, c.nreg 83006⟩) ∧
-        (OkModel P M ∨ M = interiorModel (Qof P)) ∧
-        (∀ C : Chain, M = chainModel C →
-          M.pos (Qof P) ⟨c.nreg 83005, c.nreg 83006⟩ ∈ C.set) ∧
+      ∃ M N, ModelDescAt c.nmem (c.nreg 83000) P.sheared M ∧ M.GoodModel ∧ Ok P M ∧
+        NFWithin c.nmem (c.nreg 83001) (c.nreg ALLOC) N ∧ M.IsNF P.sheared N ∧
+        M.DegLe (N.F M P.sheared) (c.nreg 83009) ∧
+        M.Semigranular (N.F M P.sheared) (c.nreg 83003) ∧ c.nreg 83002 < N.nRegions ∧
+        c.nreg 83005 < M.W.n ∧ M.ProperPos P.sheared P.n ⟨c.nreg 83005, c.nreg 83006⟩ ∧
+        (c.nreg 83006 = 0 ∨ 0 < M.param P.sheared ⟨c.nreg 83005, c.nreg 83006⟩) ∧
+        (OkModel P M ∨ M = P.sheared.interiorModel) ∧
+        (∀ C : Chain, M = C.model →
+          M.pos P.sheared ⟨c.nreg 83005, c.nreg 83006⟩ ∈ C.set) ∧
         c.nreg 83007 < P.n ∧
-        ((Qof P).vtx (c.nreg 83007)).2 = (M.pos (Qof P) ⟨c.nreg 83005, c.nreg 83006⟩).2)
-    (fun P c c' => (∀ q, bandOf q = bRestore → q < 83000 → c'.nreg q = c.nreg q) ∧
+        (P.sheared.vtx (c.nreg 83007)).2 = (M.pos P.sheared ⟨c.nreg 83005, c.nreg 83006⟩).2)
+    (fun P c c' => (agreesOn q c' c, bandOf q = bRestore → q < 83000) ∧
       c'.nreg 83010 ≤ 1 ∧ c'.nreg 83011 ≤ 1 ∧ c'.nreg 83014 ≤ 1 ∧
-      ∀ M N reg, ModelDescAt c.nmem (c.nreg 83000) (Qof P) M → NFAt c.nmem (c.nreg 83001) N →
-        IsNF M (Qof P) N → NFRegs M (Qof P) N reg →
+      ∀ M N reg, ModelDescAt c.nmem (c.nreg 83000) P.sheared M → NFAt c.nmem (c.nreg 83001) N →
+        M.IsNF P.sheared N → M.NFRegs P.sheared N reg →
         let x : WPos := ⟨c.nreg 83005, c.nreg 83006⟩
-        let z := M.pos (Qof P) x
+        let z := M.pos P.sheared x
         let σ := dirOf (c.nreg 83008)
         let R := reg (c.nreg 83002)
         let far : WPos := ⟨c'.nreg 83012, c'.nreg 83013⟩
         let tr := (c'.nreg 83015, c'.nreg 83016, c'.nreg 83017)
         (c'.nreg 83014 = 1 →
-          (recOf tr).Attached M (Qof P) ∧ tr.1 < (Qof P).n ∧
-          (recOf tr).toSet M (Qof P) ∈ M.Adm ∧
-          SplitsWell M (N.F M (Qof P)) R ((recOf tr).toSet M (Qof P))) ∧
+          (recOf tr).Attached M P.sheared ∧ tr.1 < P.sheared.n ∧
+          (recOf tr).toSet M P.sheared ∈ M.Adm ∧
+          SplitsWell M (N.F M P.sheared) R ((recOf tr).toSet M P.sheared)) ∧
         (c'.nreg 83010 = 1 → c'.nreg 83011 = 1 →
           ∃ T > (0 : ℝ), (∀ t, 0 < t → t < T → rayPt z σ t ∈ R) ∧
-            M.pos (Qof P) far = rayPt z σ T ∧ far.edge < M.W.n ∧
-            ProperPos M (Qof P) P.n far ∧
+            M.pos P.sheared far = rayPt z σ T ∧ far.edge < M.W.n ∧
+            M.ProperPos P.sheared P.n far ∧
             chordOf z σ T ∈ M.Adm ∧
-            SideAttach M.W (chordOf z σ T) x.edge (M.param (Qof P) x) ∧
-            SideAttach M.W (chordOf z σ T) far.edge (M.param (Qof P) far) ∧
+            M.W.SideAttach (chordOf z σ T) x.edge (M.param P.sheared x) ∧
+            M.W.SideAttach (chordOf z σ T) far.edge (M.param P.sheared far) ∧
             (c'.nreg 83014 = 1 ↔
-              CountOK M (N.F M (Qof P)) R (M.key (Qof P) x) (M.key (Qof P) far))) ∧
-        (sideLeft M.W x.edge (M.param (Qof P) x) (rayPt z σ 1) →
+              CountOK M (N.F M P.sheared) R (M.key P.sheared x) (M.key P.sheared far))) ∧
+        (sideLeft M.W x.edge (M.param P.sheared x) (rayPt z σ 1) →
           (N.region (c.nreg 83002)).chords ≠ [] →
           (∀ T > (0 : ℝ), (∀ t, 0 < t → t < T → rayPt z σ t ∈ M.D) → rayPt z σ T ∉ M.D →
-            chordOf z σ T ∈ M.Adm → chordOf z σ T ∉ N.F M (Qof P) →
+            chordOf z σ T ∈ M.Adm → chordOf z σ T ∉ N.F M P.sheared →
             chordOf z σ T ∩ M.D ⊆ R → c'.nreg 83010 = 1 ∧ c'.nreg 83011 = 1)))
-    (fun _ c => κt (c.nreg 83009) * (F (c.nreg 83003) + 1))
-
-end
-
-end Restore
-
-end Chazelle.Core
+    fun _ c => κt (c.nreg 83009) * (F (c.nreg 83003) + 1)

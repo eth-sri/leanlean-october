@@ -24,27 +24,15 @@ namespace Chazelle.Core
 @[expose] public section
 
 open Set Filter Topology Metric
-open Chazelle.Chain (SideAttach sidePt sideLeft)
-open WalkEmbed
-
+open Chazelle.Chain (sideLeft)
 namespace Sweep
 
 /-- **An admissible chord is attached at a position of its end other than a given point.** -/
 theorem far_attach {M : Model} (hM : WalkAx M) {e : Set Point} (he : e ∈ M.Adm) (x : Point) :
-    ∃ (p : ℕ) (t : ℝ), SideAttach M.W e p t ∧ sidePt M.W p t ≠ x := by
+    ∃ p t, M.W.SideAttach e p t ∧ M.W.sidePt p t ≠ x := by
   obtain ⟨a, b, hab, -, -, -, ⟨⟨pa, ta, hAa, hAa'⟩, -⟩, ⟨⟨pb, tb, hBb, hBb'⟩, -⟩⟩ := hM.ends e he
-  by_cases hxa : x = a
-  · exact ⟨pb, tb, hBb, by rw [hBb', hxa]; exact Ne.symm hab⟩
-  · exact ⟨pa, ta, hAa, by rw [hAa']; exact Ne.symm hxa⟩
+  grind
 
 section Machine
 
 variable (J : Merge.Junction)
-
-end Machine
-
-end Sweep
-
-end
-
-end Chazelle.Core

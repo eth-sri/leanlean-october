@@ -25,16 +25,11 @@ The simulation theorem relating all this to the real semantics is in
 `Chazelle/Exec/Simulation.lean`.
 -/
 
-namespace Chazelle
-
-namespace Exec
+namespace Chazelle.Exec
 
 open Std
 
 @[expose] public section
-
-/-- A polygon with rational vertex coordinates, in boundary order. -/
-abbrev QPolygon : Type := List (ℚ × ℚ)
 
 /-- A machine configuration over `ℚ`.  Register files and memories are hash maps; an absent key
 denotes the value `0`, exactly like the all-zero initial configuration of the specification. -/
@@ -65,16 +60,3 @@ def nm (c : QConfig) (a : ℕ) : ℕ := c.nmem.getD a 0
 
 /-- Read rational memory cell `a`. -/
 def rm (c : QConfig) (a : ℕ) : ℚ := c.rmem.getD a 0
-
-end QConfig
-
-/-- Vertex lookup for a list-shaped rational polygon (as in `Polygon.vtx`). -/
-def listVtx (Pq : QPolygon) : ℕ → ℚ × ℚ := fun i => Pq.getD i (0, 0)
-
-/-! ## Basic facts -/
-
-end
-
-end Exec
-
-end Chazelle

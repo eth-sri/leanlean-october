@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.DownPhaseDrvXRamA
 
 /-!
@@ -12,9 +14,7 @@ public import Chazelle.Core.DownPhaseDrvXRamA
 * `lookS_exec`: `lookS` finds host point `k` of a well-formed host.
 -/
 
-namespace Chazelle.Core
-
-namespace DrvX
+namespace Chazelle.Core.DrvX
 
 open Machine Machine.Stmt Programs BuildRam SignK
 
@@ -22,71 +22,81 @@ open Machine Machine.Stmt Programs BuildRam SignK
 
 /-! ## Register steps -/
 
+variable {s t e : Stmt} {d d' : Config} {K K' a b r v₁ v₂ K₁ K₂ B i n j k ℓ cum p HB : ℕ}
+  {Q Q₁ Q₂ : Config → Prop} {f g m : ℕ → ℕ} {H : Host}
+
 /-- `d'` differs from `d` only in the natural registers, which are `f`. -/
 def NRegs (d d' : Config) (f : ℕ → ℕ) : Prop :=
   d'.nreg = f ∧ d'.rreg = d.rreg ∧ d'.nmem = d.nmem ∧ d'.rmem = d.rmem ∧ d'.output = d.output
+
+set_option hygiene false
+
+local macro "obtain_i0" : tactic => `(tactic| (
+    obtain ⟨i0⟩ := hit
+    obtain ⟨d2, k2, e2, hk2, r93, r1, r2, rf⟩ := lookPt_exec d1 e1.wb_right b27 b93
+      (by grind [HostItem.pts])
+    refine ⟨d2, k2 + 2, auto .ifLtN_false, by omega,
+      by grind [HostItem.pts], fun h => ?_, fun h h' => ?_, rf⟩
+    all_goals grind [Enc, HostItem.pts]))
+
+local macro "exact_spec_nil" : tactic => `(tactic| (
+    exact spec_nil hw₁ ⟨le_rfl, rfl, rfl, rfl, rfl, rfl⟩))
 
 section steps
 
 variable {P : Polygon} {W : ℕ}
 
 theorem x_const (d : Config) (hw : WordsBounded W d) (r v : ℕ) (hv : v ≤ W) :
-    ∃ d' k, Exec P W (block [.constN r v]) d d' k ∧ k ≤ 1 ∧ NRegs d d' (upd d.nreg r v) := by
-  refine spec_step (Machine.Exec.constN hw _ _ hv) (fun hw₁ => ?_)
-  exact spec_nil hw₁ ⟨le_rfl, rfl, rfl, rfl, rfl, rfl⟩
+    runs P W (block [.constN r v]) d 1 d', NRegs d d' (upd d.nreg r v) := by
+  refine spec_step (auto Machine.Exec.constN) fun hw₁ => ?_
+  exact_spec_nil
 
 theorem x_copy (d : Config) (hw : WordsBounded W d) (r a : ℕ) :
-    ∃ d' k, Exec P W (block [.copyN r a]) d d' k ∧ k ≤ 1 ∧ NRegs d d' (upd d.nreg r (d.nreg a)) := by
-  refine spec_step (Machine.Exec.copyN hw _ _) (fun hw₁ => ?_)
-  exact spec_nil hw₁ ⟨le_rfl, rfl, rfl, rfl, rfl, rfl⟩
+    runs P W (block [.copyN r a]) d 1 d', NRegs d d' (upd d.nreg r (d.nreg a)) := by
+  refine spec_step (auto Machine.Exec.copyN) fun hw₁ => ?_
+  exact_spec_nil
 
 theorem x_sub (d : Config) (hw : WordsBounded W d) (r a b : ℕ) :
-    ∃ d' k, Exec P W (block [.subN r a b]) d d' k ∧ k ≤ 1 ∧
-      NRegs d d' (upd d.nreg r (d.nreg a - d.nreg b)) := by
-  refine spec_step (Machine.Exec.subN hw _ _ _) (fun hw₁ => ?_)
-  exact spec_nil hw₁ ⟨le_rfl, rfl, rfl, rfl, rfl, rfl⟩
+    runs P W (block [.subN r a b]) d 1 d', NRegs d d' (upd d.nreg r (d.nreg a - d.nreg b)) := by
+  refine spec_step (auto Machine.Exec.subN) fun hw₁ => ?_
+  exact_spec_nil
 
 theorem x_skipR (d : Config) (hw : WordsBounded W d) (r : ℕ) :
-    ∃ d' k, Exec P W .skip d d' k ∧ k ≤ 1 ∧ NRegs d d' (upd d.nreg r (d.nreg r)) :=
-  ⟨d, 0, .skip hw, by omega, by rw [Machine.upd_eq_self], rfl, rfl, rfl, rfl⟩
+    runs P W .skip d 1 d', NRegs d d' (upd d.nreg r (d.nreg r)) :=
+  ⟨d, 0, .skip hw, by omega, by grind, rfl, rfl, rfl, rfl⟩
 
-theorem x_mono {s : Stmt} {d : Config} {K K' : ℕ} {Q : Config → Prop}
-    (h : ∃ d' k, Exec P W s d d' k ∧ k ≤ K ∧ Q d') (hK : K ≤ K') :
-    ∃ d' k, Exec P W s d d' k ∧ k ≤ K' ∧ Q d' := by
-  obtain ⟨d', k, e, hk, q⟩ := h
-  exact ⟨d', k, e, by omega, q⟩
+theorem x_mono
+    (h : runs P W s d K d', Q d') (hK : K ≤ K') :
+    runs P W s d K' d', Q d' := by
+  grind
 
-theorem x_if {a b : ℕ} {t e : Stmt} {d : Config} {K : ℕ} {f g : ℕ → ℕ}
-    (ht : d.nreg a < d.nreg b → ∃ d' k, Exec P W t d d' k ∧ k ≤ K ∧ NRegs d d' f)
-    (he : ¬ d.nreg a < d.nreg b → ∃ d' k, Exec P W e d d' k ∧ k ≤ K ∧ NRegs d d' g) :
-    ∃ d' k, Exec P W (.ifLtN a b t e) d d' k ∧ k ≤ K + 2 ∧
+theorem x_if
+    (ht : d.nreg a < d.nreg b → runs P W t d K d', NRegs d d' f)
+    (he : ¬ d.nreg a < d.nreg b → runs P W e d K d', NRegs d d' g) :
+    runs P W (.ifLtN a b t e) d (K + 2) d',
       NRegs d d' (if d.nreg a < d.nreg b then f else g) := by
   by_cases h : d.nreg a < d.nreg b
-  · obtain ⟨d', k, ex, hk, hn⟩ := ht h
-    exact ⟨d', k + 1, .ifLtN_true h ex, by omega, by rw [ite_eq_left h]; exact hn⟩
-  · obtain ⟨d', k, ex, hk, hn⟩ := he h
-    exact ⟨d', k + 2, .ifLtN_false h ex, by omega, by rw [ite_eq_right h]; exact hn⟩
+  · obtain ⟨d', k, ex, hk⟩ := ht h
+    exact ⟨d', k + 1, .ifLtN_true h ex, by grind⟩
+  · obtain ⟨d', k, ex, hk⟩ := he h
+    exact ⟨d', k + 2, .ifLtN_false h ex, by grind⟩
 
-theorem x_ifR {a b r : ℕ} {t e : Stmt} {d : Config} {K : ℕ} {v₁ v₂ : ℕ}
-    (ht : d.nreg a < d.nreg b → ∃ d' k, Exec P W t d d' k ∧ k ≤ K ∧ NRegs d d' (upd d.nreg r v₁))
-    (he : ¬ d.nreg a < d.nreg b → ∃ d' k, Exec P W e d d' k ∧ k ≤ K ∧
-      NRegs d d' (upd d.nreg r v₂)) :
-    ∃ d' k, Exec P W (.ifLtN a b t e) d d' k ∧ k ≤ K + 2 ∧
+theorem x_ifR
+    (ht : d.nreg a < d.nreg b → runs P W t d K d', NRegs d d' (upd d.nreg r v₁))
+    (he : ¬ d.nreg a < d.nreg b → runs P W e d K d', NRegs d d' (upd d.nreg r v₂)) :
+    runs P W (.ifLtN a b t e) d (K + 2) d',
       NRegs d d' (upd d.nreg r (if d.nreg a < d.nreg b then v₁ else v₂)) := by
-  obtain ⟨d', k, ex, hk, hn⟩ := x_if ht he
-  refine ⟨d', k, ex, hk, ?_⟩
-  by_cases h : d.nreg a < d.nreg b
-  · rw [ite_eq_left h] at hn ⊢; exact hn
-  · rw [ite_eq_right h] at hn ⊢; exact hn
+  obtain ⟨d'⟩ := x_if ht he
+  grind
 
 /-- Sequencing with an `NRegs` first part. -/
-theorem x_seq {s t : Stmt} {d : Config} {K₁ K₂ : ℕ} {Q₁ Q₂ : Config → Prop}
-    (h₁ : ∃ d₁ k₁, Exec P W s d d₁ k₁ ∧ k₁ ≤ K₁ ∧ Q₁ d₁)
-    (h₂ : ∀ d₁, WordsBounded W d₁ → Q₁ d₁ → ∃ d₂ k₂, Exec P W t d₁ d₂ k₂ ∧ k₂ ≤ K₂ ∧ Q₂ d₂) :
-    ∃ d₂ k, Exec P W (.seq s t) d d₂ k ∧ k ≤ K₁ + K₂ ∧ Q₂ d₂ := by
+theorem x_seq
+    (h₁ : runs P W s d K₁ d₁, Q₁ d₁)
+    (h₂ : ∀ d₁, WordsBounded W d₁ → Q₁ d₁ → runs P W t d₁ K₂ d₂, Q₂ d₂) :
+    runs P W (s ;; t) d (K₁ + K₂) d₂, Q₂ d₂ := by
   obtain ⟨d₁, k₁, e₁, hk₁, q₁⟩ := h₁
   obtain ⟨d₂, k₂, e₂, hk₂, q₂⟩ := h₂ d₁ e₁.wb_right q₁
-  exact ⟨d₂, k₁ + k₂, .seq e₁ e₂, by omega, q₂⟩
+  exact ⟨d₂, k₁ + k₂, e₁ ;; e₂, by omega, q₂⟩
 
 end steps
 
@@ -97,9 +107,9 @@ def Enc (d : Config) : SymPt → Prop
   | .vtx j => d.nreg 217070 = 1 ∧ d.nreg 217071 = j
   | .onEdge e h => d.nreg 217070 = 2 ∧ d.nreg 217071 = e ∧ d.nreg 217072 = h
 
-theorem Enc.congr {d d' : Config} {s : SymPt} (h : Enc d s) (h0 : d'.nreg 217070 = d.nreg 217070)
+theorem Enc.congr {s : SymPt} (h : Enc d s) (h0 : d'.nreg 217070 = d.nreg 217070)
     (h1 : d'.nreg 217071 = d.nreg 217071) (h2 : d'.nreg 217072 = d.nreg 217072) : Enc d' s := by
-  cases s <;> simp only [Enc] at h ⊢ <;> omega
+  cases s <;> grind [Enc] <;> omega
 
 /-- A host item at address `p` (three words). -/
 def ItemAt (m : ℕ → ℕ) (p : ℕ) : HostItem → Prop
@@ -112,63 +122,54 @@ def ItemWF (n : ℕ) : HostItem → Prop
   | .run a ℓ => a < n ∧ ℓ < n
   | .pt x => x.Lt n
 
-theorem itemAt_of_hostAt {m : ℕ → ℕ} {B : ℕ} {H : Host} (hH : HostAt m B H) {i : ℕ}
+theorem itemAt_of_hostAt (hH : HostAt m B H)
     (hi : i < H.length) : ItemAt m (B + 1 + 3 * i) (H.getD i (.run 0 0)) := by
   have h := hH.2 i hi
-  have e1 : B + 1 + 3 * i + 1 = B + 2 + 3 * i := by omega
-  have e2 : B + 1 + 3 * i + 2 = B + 3 + 3 * i := by omega
-  rcases hx : H.getD i (.run 0 0) with ⟨a, ℓ⟩ | ⟨j | ⟨e, h'⟩⟩ <;> rw [hx] at h <;>
-    simp only [ItemAt, e1, e2] at h ⊢ <;> exact h
+  grind [ItemAt]
 
-theorem itemWF_of_hostWF {n : ℕ} {H : Host} (hH : HostWF n H) {i : ℕ} (hi : i < H.length) :
+theorem itemWF_of_hostWF (hH : HostWF n H) (hi : i < H.length) :
     ItemWF n (H.getD i (.run 0 0)) := by
-  have hmem : H.getD i (.run 0 0) ∈ H := by
-    rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi
-  have h := hH _ hmem
-  rcases hx : H.getD i (.run 0 0) with ⟨a, ℓ⟩ | x <;> rw [hx] at h <;> exact h
+  have h := hH _ (show H.getD i (.run 0 0) ∈ H by
+      grind)
+  grind [ItemWF]
 
-theorem pts_take_succ {n : ℕ} {H : Host} {j : ℕ} (hj : j < H.length) :
+theorem pts_take_succ (hj : j < H.length) :
     Host.pts n (H.take (j + 1)) = Host.pts n (H.take j) ++ (H.getD j (.run 0 0)).pts n := by
   unfold Host.pts
   rw [List.take_add_one, List.flatMap_append, List.getElem?_eq_getElem hj,
-    List.getD_eq_getElem _ _ hj]
+    auto List.getD_eq_getElem]
   simp
 
-theorem hpt_take {n : ℕ} {H : Host} {j k : ℕ} (hk : k < (Host.pts n (H.take j)).length) :
+theorem hpt_take (hk : k < (Host.pts n (H.take j)).length) :
     hpt n H k = (Host.pts n (H.take j)).getD k (.vtx 0) := by
   unfold hpt
   conv_lhs => rw [← List.take_append_drop j H]
-  unfold Host.pts at hk ⊢
-  rw [List.flatMap_append, List.getD_append _ _ _ _ hk]
+  grind [Host.pts]
 
 theorem run_pts_length (n a ℓ : ℕ) : ((HostItem.run a ℓ).pts n).length = ℓ + 1 := by
   simp [HostItem.pts]
 
 theorem run_pts_getD (n a ℓ : ℕ) {t : ℕ} (ht : t ≤ ℓ) :
     ((HostItem.run a ℓ).pts n).getD t (.vtx 0) = .vtx ((a + t) % n) := by
-  simp only [HostItem.pts]
-  rw [List.getD_eq_getElem _ _ (by simp; omega)]
-  simp
+  grind [HostItem.pts]
 
 /-! ## `lookS` -/
 
 /-- The run case of `lookBody`. -/
 def lookRun : Stmt :=
-  .seq
-    (.ifLtN 217090 217093 .skip
-      (.seq (block [.subN 217097 217090 217093])
-        (.ifLtN 217096 217097 .skip
-          (.seq (block [.constN 217070 1, .addN 217071 217095 217097])
-            (.ifLtN 217071 217020 .skip (block [.subN 217071 217071 217020]))))))
-    (block [.addN 217093 217093 217096, .addN 217093 217093 217027])
+  .ifLtN 217090 217093 .skip
+      (block [.subN 217097 217090 217093] ;;
+        .ifLtN 217096 217097 .skip
+          (block [.constN 217070 1, .addN 217071 217095 217097] ;;
+            .ifLtN 217071 217020 .skip (block [.subN 217071 217071 217020]))) ;;
+    block [.addN 217093 217093 217096, .addN 217093 217093 217027]
 
 /-- The point case of `lookBody`. -/
 def lookPt : Stmt :=
-  .seq
-    (.ifLtN 217090 217093 .skip
+  .ifLtN 217090 217093 .skip
       (.ifLtN 217093 217090 .skip
-        (block [.copyN 217070 217094, .copyN 217071 217095, .copyN 217072 217096])))
-    (block [.addN 217093 217093 217027])
+        (block [.copyN 217070 217094, .copyN 217071 217095, .copyN 217072 217096])) ;;
+    block [.addN 217093 217093 217027]
 
 /-- The first block of `lookBody`. -/
 def lookRd : Stmt :=
@@ -180,7 +181,7 @@ def lookNx : Stmt :=
   block [.addN 217092 217092 217027, .addN 217092 217092 217027, .addN 217092 217092 217027,
     .addN 217091 217091 217027]
 
-theorem lookBody_eq : lookBody = .seq lookRd (.seq (.ifLtN 217094 217027 lookRun lookPt) lookNx) :=
+theorem lookBody_eq : lookBody = lookRd ;; .ifLtN 217094 217027 lookRun lookPt ;; lookNx :=
   rfl
 
 /-- The registers `lookS` writes. -/
@@ -191,6 +192,8 @@ def Blook (r : ℕ) : Bool :=
 def Bitem (r : ℕ) : Bool :=
   decide (r = 217070 ∨ r = 217071 ∨ r = 217072 ∨ r = 217093 ∨ r = 217097)
 
+attribute [grind =] Blook Bitem
+
 theorem wr_lookRun : wr Bitem lookRun = true := by decide
 theorem wr_lookPt : wr Bitem lookPt = true := by decide
 
@@ -198,118 +201,96 @@ section look
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 2000000 in
-theorem lookRun_exec (d : Config) (hw : WordsBounded W d) {n a ℓ cum : ℕ}
+theorem lookRun_exec (d : Config) (hw : WordsBounded W d)
     (h20 : d.nreg 217020 = n) (h27 : d.nreg 217027 = 1) (h93 : d.nreg 217093 = cum)
     (h95 : d.nreg 217095 = a) (h96 : d.nreg 217096 = ℓ) (ha : a < n) (hℓ : ℓ < n)
     (hnW : 2 * n ≤ W) (hcW : cum + ℓ + 1 ≤ W) :
-    ∃ d' k, Exec P W lookRun d d' k ∧ k ≤ 14 ∧ d'.nreg 217093 = cum + (ℓ + 1) ∧
+    runs P W lookRun d 14 d', d'.nreg 217093 = cum + (ℓ + 1) ∧
       (d.nreg 217090 < cum → d'.nreg 217070 = d.nreg 217070 ∧ d'.nreg 217071 = d.nreg 217071 ∧
         d'.nreg 217072 = d.nreg 217072) ∧
       (cum ≤ d.nreg 217090 → d.nreg 217090 ≤ cum + ℓ →
         Enc d' (.vtx ((a + (d.nreg 217090 - cum)) % n))) ∧ FrameB Bitem d d' := by
-  obtain ⟨d', k, ex, hk, h1, h2, h3⟩ : ∃ d' k, Exec P W lookRun d d' k ∧ k ≤ 14 ∧
-      d'.nreg 217093 = cum + (ℓ + 1) ∧
+  obtain ⟨d', k, ex, hk, h1, h2, h3⟩ : runs P W lookRun d 14 d', d'.nreg 217093 = cum + (ℓ + 1) ∧
       (d.nreg 217090 < cum → d'.nreg 217070 = d.nreg 217070 ∧ d'.nreg 217071 = d.nreg 217071 ∧
         d'.nreg 217072 = d.nreg 217072) ∧
       (cum ≤ d.nreg 217090 → d.nreg 217090 ≤ cum + ℓ →
         Enc d' (.vtx ((a + (d.nreg 217090 - cum)) % n))) := by
-    unfold lookRun
     refine spec_seq ?_
     by_cases c1 : d.nreg 217090 < d.nreg 217093
     · refine spec_ifLtN_true c1 ?_
       refine spec_skip hw ?_
       exec_block
-      · omega
-      · config_simp; omega
-      · refine ⟨by omega, by config_simp; omega, fun _ => ⟨by config_simp, by config_simp,
-          by config_simp⟩, fun h _ => absurd c1 (by omega)⟩
+      all_goals grind
     · refine spec_ifLtN_false c1 ?_
       refine spec_seq ?_
       exec_block
       by_cases c2 : ℓ < d.nreg 217090 - cum
-      · refine spec_ifLtN_true (by config_simp; omega) ?_
-        refine spec_skip ‹_› ?_
+      · refine_spec_ifLtN_true_2
         exec_block
-        · config_simp; omega
-        · config_simp; omega
-        · refine ⟨by omega, by config_simp; omega, fun h => absurd h (by omega),
-            fun _ h => absurd c2 (by omega)⟩
-      · refine spec_ifLtN_false (by config_simp; omega) ?_
+        all_goals grind
+      · refine spec_ifLtN_false (by grind) ?_
         refine spec_seq ?_
         exec_block
         · omega
-        · config_simp; omega
+        · grind
         by_cases c3 : a + (d.nreg 217090 - cum) < n
-        · refine spec_ifLtN_true (by config_simp; omega) ?_
-          refine spec_skip ‹_› ?_
+        · refine_spec_ifLtN_true_2
           exec_block
-          · config_simp; omega
-          · config_simp; omega
-          · refine ⟨by omega, by config_simp; omega, fun h => absurd h (by omega),
+          · grind
+          · grind
+          · refine ⟨by omega, by grind, by omega,
               fun _ _ => ?_⟩
             simp only [Enc]
             config_simp
             rw [Nat.mod_eq_of_lt c3]; omega
-        · refine spec_ifLtN_false (by config_simp; omega) ?_
-          exec_block
-          · config_simp; omega
-          · config_simp; omega
-          · refine ⟨by omega, by config_simp; omega, fun h => absurd h (by omega),
+        · refine_spec_ifLtN_false
+          · grind
+          · grind
+          · refine ⟨by omega, by grind, by omega,
               fun _ _ => ?_⟩
             simp only [Enc]
             config_simp
-            rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+            rw_auto_3
             omega
   exact ⟨d', k, ex, hk, h1, h2, h3, exec_frameB ex wr_lookRun⟩
 
-set_option maxHeartbeats 1000000 in
-theorem lookPt_exec (d : Config) (hw : WordsBounded W d) {cum : ℕ}
+theorem lookPt_exec (d : Config) (hw : WordsBounded W d)
     (h27 : d.nreg 217027 = 1) (h93 : d.nreg 217093 = cum) (hcW : cum + 1 ≤ W) :
-    ∃ d' k, Exec P W lookPt d d' k ∧ k ≤ 8 ∧ d'.nreg 217093 = cum + 1 ∧
+    runs P W lookPt d 8 d', d'.nreg 217093 = cum + 1 ∧
       (d.nreg 217090 ≠ cum → d'.nreg 217070 = d.nreg 217070 ∧ d'.nreg 217071 = d.nreg 217071 ∧
         d'.nreg 217072 = d.nreg 217072) ∧
       (d.nreg 217090 = cum → d'.nreg 217070 = d.nreg 217094 ∧ d'.nreg 217071 = d.nreg 217095 ∧
         d'.nreg 217072 = d.nreg 217096) ∧ FrameB Bitem d d' := by
-  obtain ⟨d', k, ex, hk, h1, h2, h3⟩ : ∃ d' k, Exec P W lookPt d d' k ∧ k ≤ 8 ∧
-      d'.nreg 217093 = cum + 1 ∧
+  obtain ⟨d', k, ex, hk, h1, h2, h3⟩ : runs P W lookPt d 8 d', d'.nreg 217093 = cum + 1 ∧
       (d.nreg 217090 ≠ cum → d'.nreg 217070 = d.nreg 217070 ∧ d'.nreg 217071 = d.nreg 217071 ∧
         d'.nreg 217072 = d.nreg 217072) ∧
       (d.nreg 217090 = cum → d'.nreg 217070 = d.nreg 217094 ∧ d'.nreg 217071 = d.nreg 217095 ∧
         d'.nreg 217072 = d.nreg 217096) := by
-    unfold lookPt
     refine spec_seq ?_
     by_cases c1 : d.nreg 217090 < d.nreg 217093
     · refine spec_ifLtN_true c1 ?_
       refine spec_skip hw ?_
       exec_block
-      · omega
-      · refine ⟨by omega, by config_simp; omega, fun _ => ⟨by config_simp, by config_simp,
-          by config_simp⟩, fun h => absurd c1 (by omega)⟩
+      all_goals grind
     · refine spec_ifLtN_false c1 ?_
       by_cases c2 : d.nreg 217093 < d.nreg 217090
       · refine spec_ifLtN_true c2 ?_
         refine spec_skip hw ?_
         exec_block
-        · omega
-        · refine ⟨by omega, by config_simp; omega, fun _ => ⟨by config_simp, by config_simp,
-            by config_simp⟩, fun h => absurd c2 (by omega)⟩
+        all_goals grind
       · refine spec_ifLtN_false c2 ?_
         exec_block
-        · config_simp; omega
-        · refine ⟨by omega, by config_simp; omega, fun h => absurd h (by omega),
-            fun _ => ⟨by config_simp, by config_simp, by config_simp⟩⟩
+        all_goals grind
   exact ⟨d', k, ex, hk, h1, h2, h3, exec_frameB ex wr_lookPt⟩
 
 set_option maxHeartbeats 2000000 in
 /-- **One host item of `lookS`.** -/
-theorem lookBody_exec (d : Config) (hw : WordsBounded W d) {n p cum : ℕ} {it : HostItem}
+theorem lookBody_exec (d : Config) (hw : WordsBounded W d) {it : HostItem}
     (h20 : d.nreg 217020 = n) (h27 : d.nreg 217027 = 1) (h92 : d.nreg 217092 = p)
     (h93 : d.nreg 217093 = cum) (hit : ItemAt d.nmem p it) (hwf : ItemWF n it)
     (hpW : p + 3 ≤ W) (hcW : cum + (it.pts n).length ≤ W) (h91W : d.nreg 217091 + 1 ≤ W)
     (hnW : 2 * n ≤ W) :
-    ∃ d' k, Exec P W lookBody d d' k ∧ k ≤ 30 ∧
-      d'.nreg 217091 = d.nreg 217091 + 1 ∧ d'.nreg 217092 = p + 3 ∧
+    runs P W lookBody d 30 d', d'.nreg 217091 = d.nreg 217091 + 1 ∧ d'.nreg 217092 = p + 3 ∧
       d'.nreg 217093 = cum + (it.pts n).length ∧
       (d.nreg 217090 < cum → d'.nreg 217070 = d.nreg 217070 ∧ d'.nreg 217071 = d.nreg 217071 ∧
         d'.nreg 217072 = d.nreg 217072) ∧
@@ -318,183 +299,89 @@ theorem lookBody_exec (d : Config) (hw : WordsBounded W d) {n p cum : ℕ} {it :
       FrameB Blook d d' := by
   rw [lookBody_eq]
   -- read the item
-  obtain ⟨d1, k1, e1, hk1, a94, a95, a96, f1, m1, -⟩ : ∃ d1 k1, Exec P W lookRd d d1 k1 ∧ k1 ≤ 5 ∧
-      d1.nreg 217094 = d.nmem p ∧ d1.nreg 217095 = d.nmem (p + 1) ∧
+  obtain ⟨d1, k1, e1, hk1, a94, a95, a96, f1, -⟩ : runs P W lookRd d 5 d1,
+    d1.nreg 217094 = d.nmem p ∧ d1.nreg 217095 = d.nmem (p + 1) ∧
       d1.nreg 217096 = d.nmem (p + 2) ∧
-      (∀ r, r ≠ 217094 → r ≠ 217095 → r ≠ 217096 → r ≠ 217097 → d1.nreg r = d.nreg r) ∧
-      d1.nmem = d.nmem ∧ d1.rreg = d.rreg ∧ d1.rmem = d.rmem ∧ d1.output = d.output := by
-    unfold lookRd
+      keeps d1 d [217094, 217095, 217096, 217097] ∧
+      d1.nmem = d.nmem ∧ sameRest d1 d := by
     exec_block
-    · config_simp; omega
-    · config_simp; omega
-    · refine ⟨by omega, ?_, ?_, ?_, fun r h1 h2 h3 h4 => ?_, rfl, rfl, rfl, rfl⟩ <;> config_simp
-      · rw [h92]
-      · rw [h92, h27]
-      · rw [h92, h27, show p + 1 + 1 = p + 2 by omega]
-      · simp only [Machine.upd_other _ _ _ h1, Machine.upd_other _ _ _ h2,
-          Machine.upd_other _ _ _ h3, Machine.upd_other _ _ _ h4]
-  have hw1 := e1.wb_right
-  -- the item
-  obtain ⟨d2, k2, e2, hk2, a93, hkeep, henc, f2⟩ : ∃ d2 k2,
-      Exec P W (.ifLtN 217094 217027 lookRun lookPt) d1 d2 k2 ∧ k2 ≤ 16 ∧
-      d2.nreg 217093 = cum + (it.pts n).length ∧
+    all_goals grind
+  obtain ⟨d2, k2, e2, hk2⟩ : runs P W (.ifLtN 217094 217027 lookRun lookPt) d1 16 d2,
+    d2.nreg 217093 = cum + (it.pts n).length ∧
       (d.nreg 217090 < cum → d2.nreg 217070 = d.nreg 217070 ∧ d2.nreg 217071 = d.nreg 217071 ∧
         d2.nreg 217072 = d.nreg 217072) ∧
       (cum ≤ d.nreg 217090 → d.nreg 217090 < cum + (it.pts n).length →
         Enc d2 ((it.pts n).getD (d.nreg 217090 - cum) (.vtx 0))) ∧ FrameB Bitem d1 d2 := by
-    have b20 : d1.nreg 217020 = n := by rw [f1 _ (by decide) (by decide) (by decide) (by decide), h20]
     have b27 : d1.nreg 217027 = 1 := by
-      rw [f1 _ (by decide) (by decide) (by decide) (by decide), h27]
+      grind
     have b93 : d1.nreg 217093 = cum := by
-      rw [f1 _ (by decide) (by decide) (by decide) (by decide), h93]
-    have b90 : d1.nreg 217090 = d.nreg 217090 := f1 _ (by decide) (by decide) (by decide) (by decide)
-    have b70 : d1.nreg 217070 = d.nreg 217070 := f1 _ (by decide) (by decide) (by decide) (by decide)
-    have b71 : d1.nreg 217071 = d.nreg 217071 := f1 _ (by decide) (by decide) (by decide) (by decide)
-    have b72 : d1.nreg 217072 = d.nreg 217072 := f1 _ (by decide) (by decide) (by decide) (by decide)
-    rcases it with ⟨a, ℓ⟩ | ⟨j | ⟨e, h⟩⟩
-    · obtain ⟨i0, i1, i2⟩ := hit
+      grind
+    rcases it with ⟨a⟩ | ⟨j | ⟨e, h⟩⟩
+    · obtain ⟨i0⟩ := hit
       obtain ⟨ha, hℓ⟩ := hwf
       rw [run_pts_length] at hcW ⊢
-      obtain ⟨d2, k2, e2, hk2, r93, r1, r2, rf⟩ := lookRun_exec (P := P) d1 hw1 b20 b27 b93
-        (by rw [a95, i1]) (by rw [a96, i2]) ha hℓ hnW (by omega)
-      refine ⟨d2, k2 + 1, .ifLtN_true (by rw [a94, i0, b27]; omega) e2, by omega, r93,
+      obtain ⟨d2, k2, e2, hk2, r93, r1, r2, rf⟩ := lookRun_exec d1 e1.wb_right (by grind) b27 b93
+        (by omega) (by omega) ha hℓ hnW (by omega)
+      refine ⟨d2, k2 + 1, auto .ifLtN_true, by omega, r93,
         fun h => ?_, fun h h' => ?_, rf⟩
-      · obtain ⟨x, y, z⟩ := r1 (by rw [b90]; exact h)
-        exact ⟨x.trans b70, y.trans b71, z.trans b72⟩
-      · rw [run_pts_getD n a ℓ (by omega)]
-        have := r2 (by rw [b90]; exact h) (by rw [b90]; omega)
-        rwa [b90] at this
-    · obtain ⟨i0, i1⟩ := hit
-      obtain ⟨d2, k2, e2, hk2, r93, r1, r2, rf⟩ := lookPt_exec (P := P) d1 hw1 b27 b93
-        (by simp [HostItem.pts] at hcW; omega)
-      refine ⟨d2, k2 + 2, .ifLtN_false (by rw [a94, i0, b27]; omega) e2, by omega,
-        by rw [r93]; simp [HostItem.pts], fun h => ?_, fun h h' => ?_, rf⟩
-      · obtain ⟨x, y, z⟩ := r1 (by rw [b90]; omega)
-        exact ⟨x.trans b70, y.trans b71, z.trans b72⟩
-      · simp only [HostItem.pts, List.length_singleton] at h'
-        have hk : d.nreg 217090 = cum := by omega
-        obtain ⟨x, y, -⟩ := r2 (by rw [b90]; exact hk)
-        rw [hk, Nat.sub_self]
-        simp only [HostItem.pts, List.getD_cons_zero, Enc]
-        exact ⟨by rw [x, a94, i0], by rw [y, a95, i1]⟩
-    · obtain ⟨i0, i1, i2⟩ := hit
-      obtain ⟨d2, k2, e2, hk2, r93, r1, r2, rf⟩ := lookPt_exec (P := P) d1 hw1 b27 b93
-        (by simp [HostItem.pts] at hcW; omega)
-      refine ⟨d2, k2 + 2, .ifLtN_false (by rw [a94, i0, b27]; omega) e2, by omega,
-        by rw [r93]; simp [HostItem.pts], fun h => ?_, fun h h' => ?_, rf⟩
-      · obtain ⟨x, y, z⟩ := r1 (by rw [b90]; omega)
-        exact ⟨x.trans b70, y.trans b71, z.trans b72⟩
-      · simp only [HostItem.pts, List.length_singleton] at h'
-        have hk : d.nreg 217090 = cum := by omega
-        obtain ⟨x, y, z⟩ := r2 (by rw [b90]; exact hk)
-        rw [hk, Nat.sub_self]
-        simp only [HostItem.pts, List.getD_cons_zero, Enc]
-        exact ⟨by rw [x, a94, i0], by rw [y, a95, i1], by rw [z, a96, i2]⟩
+      all_goals grind [run_pts_getD]
+    · obtain_i0
+    · obtain_i0
   have hw2 := e2.wb_right
   -- advance
-  have c91 : d2.nreg 217091 = d.nreg 217091 := by
-    rw [f2.1 _ (by decide), f1 _ (by decide) (by decide) (by decide) (by decide)]
-  have c92 : d2.nreg 217092 = p := by
-    rw [f2.1 _ (by decide), f1 _ (by decide) (by decide) (by decide) (by decide), h92]
-  have c27 : d2.nreg 217027 = 1 := by
-    rw [f2.1 _ (by decide), f1 _ (by decide) (by decide) (by decide) (by decide), h27]
-  obtain ⟨d3, k3, e3, hk3, a91, a92, f3⟩ : ∃ d3 k3, Exec P W lookNx d2 d3 k3 ∧ k3 ≤ 4 ∧
-      d3.nreg 217091 = d.nreg 217091 + 1 ∧ d3.nreg 217092 = p + 3 ∧
-      (∀ r, r ≠ 217091 → r ≠ 217092 → d3.nreg r = d2.nreg r) := by
-    unfold lookNx
+  obtain ⟨d3, k3, e3, hk3, a91, a92, f3⟩ : runs P W lookNx d2 4 d3,
+    d3.nreg 217091 = d.nreg 217091 + 1 ∧ d3.nreg 217092 = p + 3 ∧
+      keeps d3 d2 [217091, 217092] := by
     exec_block
-    · omega
-    · config_simp; omega
-    · config_simp; omega
-    · config_simp; omega
-    · refine ⟨by omega, ?_, ?_, fun r h1 h2 => ?_⟩ <;> config_simp
-      · omega
-      · omega
-      · simp only [Machine.upd_other _ _ _ h1, Machine.upd_other _ _ _ h2]
-  have wr3 : wr Blook lookNx = true := by decide
-  have wr1 : wr Blook lookRd = true := by decide
-  have wr2 : wr Blook (.ifLtN 217094 217027 lookRun lookPt) = true := by decide
-  refine ⟨d3, k1 + (k2 + k3), .seq e1 (.seq e2 e3), by omega, a91, a92, ?_, fun h => ?_,
-    fun h h' => ?_, (exec_frameB e1 wr1).trans ((exec_frameB e2 wr2).trans (exec_frameB e3 wr3))⟩
-  · rw [f3 _ (by decide) (by decide), a93]
-  · obtain ⟨x, y, z⟩ := hkeep h
-    exact ⟨(f3 _ (by decide) (by decide)).trans x, (f3 _ (by decide) (by decide)).trans y,
-      (f3 _ (by decide) (by decide)).trans z⟩
-  · exact (henc h h').congr (f3 _ (by decide) (by decide)) (f3 _ (by decide) (by decide))
-      (f3 _ (by decide) (by decide))
+    all_goals grind
+  refine ⟨d3, k1 + (k2 + k3), e1 ;; e2 ;; e3, by omega, a91, a92, ?_, fun h => ?_,
+    fun h h' => ?_, (exec_frameB e1 (by decide)).trans ((exec_frameB e2 (by decide)).trans (auto exec_frameB))⟩
+  all_goals grind [Enc.congr]
 
-set_option maxHeartbeats 2000000 in
 /-- **`lookS`: host point `k = 217090`** of a well-formed host of at most `64` items. -/
-theorem lookS_exec (d : Config) (hw : WordsBounded W d) {n HB : ℕ} {H : Host}
+theorem lookS_exec (d : Config) (hw : WordsBounded W d)
     (hH : HostAt d.nmem HB H) (hwf : HostWF n H) (hlen : H.length ≤ 64)
     (hHB : HB + 3 * H.length + 1 ≤ W) (hpW : 64 * n ≤ W) (hnW : 2 * n ≤ W)
     (h20 : d.nreg 217020 = n) (h27 : d.nreg 217027 = 1) (h34 : d.nreg 217034 = H.length)
     (h35 : d.nreg 217035 = HB + 1) :
-    ∃ d' k, Exec P W lookS d d' k ∧ k ≤ 2100 ∧
+    runs P W lookS d 2100 d',
       (d.nreg 217090 < (H.pts n).length → Enc d' (hpt n H (d.nreg 217090))) ∧
       FrameB Blook d d' := by
   have hptsW : (H.pts n).length ≤ 64 * n :=
     (Host.pts_length_le hwf).trans (Nat.mul_le_mul_right _ hlen)
   -- initialisation
-  obtain ⟨d0, k0, e0, hk0, a91, a92, a93, f0⟩ : ∃ d0 k0, Exec P W (block [.constN 217091 0,
-      .copyN 217092 217035, .constN 217093 0]) d d0 k0 ∧ k0 ≤ 3 ∧
-      d0.nreg 217091 = 0 ∧ d0.nreg 217092 = HB + 1 ∧ d0.nreg 217093 = 0 ∧ FrameB Blook d d0 := by
-    obtain ⟨d0, k0, e0, hk0, a91, a92, a93⟩ : ∃ d0 k0, Exec P W (block [.constN 217091 0,
-        .copyN 217092 217035, .constN 217093 0]) d d0 k0 ∧ k0 ≤ 3 ∧
-        d0.nreg 217091 = 0 ∧ d0.nreg 217092 = HB + 1 ∧ d0.nreg 217093 = 0 := by
+  obtain ⟨d0, k0, e0, hk0, a91, a92, a93, f0⟩ : runs P W (block [.constN 217091 0,
+      .copyN 217092 217035, .constN 217093 0]) d 3 d0,
+    d0.nreg 217091 = 0 ∧ d0.nreg 217092 = HB + 1 ∧ d0.nreg 217093 = 0 ∧ FrameB Blook d d0 := by
+    obtain ⟨d0, k0, e0, hk0, a91, a92, a93⟩ : runs P W (block [.constN 217091 0,
+        .copyN 217092 217035, .constN 217093 0]) d 3 d0,
+      d0.nreg 217091 = 0 ∧ d0.nreg 217092 = HB + 1 ∧ d0.nreg 217093 = 0 := by
       exec_block
-      · omega
-      · omega
-      · refine ⟨by omega, ?_, ?_, ?_⟩ <;> config_simp
-        exact h35
-    exact ⟨d0, k0, e0, hk0, a91, a92, a93, exec_frameB e0 (by decide)⟩
+      all_goals grind
+    exact ⟨d0, k0, e0, hk0, a91, a92, a93, auto exec_frameB⟩
   -- the loop
   set k := d.nreg 217090 with hkdef
   let Inv : ℕ → Config → Prop := fun j c => WordsBounded W c ∧ c.nreg 217091 = j ∧
     c.nreg 217034 = H.length ∧ c.nreg 217092 = HB + 1 + 3 * j ∧
     c.nreg 217093 = (Host.pts n (H.take j)).length ∧
     (k < (Host.pts n (H.take j)).length → Enc c (hpt n H k)) ∧ FrameB Blook d c
-  have hI0 : Inv 0 d0 := ⟨e0.wb_right, a91, by rw [f0.1 _ (by decide), h34], by rw [a92],
-    by rw [a93]; simp [Host.pts], fun h => by simp [Host.pts] at h, f0⟩
-  obtain ⟨d', k', e', ⟨-, -, -, -, -, henc, f'⟩, hk'⟩ := DrvR.forLoop (P := P) (W := W) (ir := 217091)
-    (nr := 217034) (body := lookBody) Inv 30 H.length
-    (fun j c hc => ⟨hc.1, hc.2.1, hc.2.2.1⟩)
+  obtain ⟨d', k', e', ⟨-, -, -, -, -, henc, f'⟩, hk'⟩ := auto DrvR.forLoop (W := W) (ir := 217091)
+    (nr := 217034) Inv 30 H.length
+    _
     (fun j c hj hc => by
       obtain ⟨hwc, c91, c34, c92, c93, cenc, cf⟩ := hc
       have hlen' : (Host.pts n (H.take (j + 1))).length ≤ (H.pts n).length := by
         have := List.take_append_drop (j + 1) H
-        conv_rhs => rw [← this]
-        unfold Host.pts; rw [List.flatMap_append, List.length_append]; omega
+        grind [Host.pts]
       rw [pts_take_succ hj, List.length_append] at hlen'
-      obtain ⟨c', kb, eb, hkb, b91, b92, b93, bkeep, benc, bf⟩ := lookBody_exec (P := P) c hwc
-        (n := n) (p := HB + 1 + 3 * j) (cum := (Host.pts n (H.take j)).length)
-        (it := H.getD j (.run 0 0)) (by rw [cf.1 _ (by decide), h20])
-        (by rw [cf.1 _ (by decide), h27]) c92 c93
-        (by rw [cf.2.2.1]; exact itemAt_of_hostAt hH hj) (itemWF_of_hostWF hwf hj)
-        (by omega) (by omega) (by rw [c91]; omega) hnW
-      have c90 : c.nreg 217090 = k := cf.1 _ (by decide)
-      refine ⟨c', kb, eb, ⟨eb.wb_right, by rw [b91, c91], by rw [bf.1 _ (by decide), c34],
-        by rw [b92]; ring, by rw [b93, pts_take_succ hj, List.length_append], fun hk => ?_,
+      obtain ⟨c', kb, eb, hkb, b91, b92, b93, bkeep, benc, bf⟩ := auto lookBody_exec (P := P) c hwc _
+        _ c92 c93
+        (by grind [itemAt_of_hostAt]) (itemWF_of_hostWF hwf hj)
+      refine ⟨c', kb, eb, ⟨eb.wb_right, by omega, by grind,
+        by omega, by grind [pts_take_succ], fun hk => ?_,
         cf.trans bf⟩, hkb⟩
-      rw [c90] at bkeep benc
-      by_cases hk0 : k < (Host.pts n (H.take j)).length
-      · obtain ⟨x, y, z⟩ := bkeep hk0
-        exact (cenc hk0).congr x y z
-      · rw [pts_take_succ hj, List.length_append] at hk
-        have := benc (by omega) (by omega)
-        rw [hpt_take (n := n) (H := H) (j := j + 1) (k := k)
-            (by rw [pts_take_succ hj, List.length_append]; omega),
-          pts_take_succ hj, List.getD_append_right _ _ _ _ (by omega)]
-        exact this)
-    hI0 (Nat.zero_le _)
-  refine ⟨d', k0 + k', .seq e0 e', by omega, fun hk => ?_, f'⟩
-  rw [List.take_of_length_le (le_refl _)] at henc
-  exact henc hk
-
-end look
-
-end
-
-end DrvX
-
-end Chazelle.Core
+      grind [Enc.congr, hpt_take, pts_take_succ])
+    ⟨e0.wb_right, a91, by grind, by omega,
+      by grind [Host.pts], fun h => by grind [Host.pts], f0⟩ (Nat.zero_le _)
+  refine ⟨d', k0 + k', e0 ;; e', by omega, fun hk => ?_, f'⟩
+  grind

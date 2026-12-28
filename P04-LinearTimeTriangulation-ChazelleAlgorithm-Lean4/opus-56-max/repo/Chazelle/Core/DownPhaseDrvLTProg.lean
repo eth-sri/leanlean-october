@@ -24,11 +24,9 @@ Registers of `bDownDrv`: `211100` (`1`), `211101` (`3`), `211110` (`A₀`), `211
 `3 ℓ`, `2 ℓ`), `211147`, `211150`, `211151` (scratch); the copy uses `210034`, `210060 … 210065`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.DrvLT
 
-namespace DrvLT
-
-open Machine Machine.Stmt Programs
+open Machine Machine.Stmt
 
 @[expose] public section
 
@@ -64,7 +62,7 @@ def ltB3 : Stmt := block [.addN 211114 211114 211145, .addN 211131 211131 211101
   .addN 211130 211130 211100]
 
 /-- One region of the gather. -/
-def ltBody : Stmt := .seq ltB1 (.seq DrvR.cpS (.seq ltB2 (.seq DrvR.cpS ltB3)))
+def ltBody : Stmt := ltB1 ;; DrvR.cpS ;; ltB2 ;; DrvR.cpS ;; ltB3
 
 /-- The gather loop over the regions. -/
 def ltLoop : Stmt := .whileLtN 211130 211011 ltBody
@@ -79,18 +77,14 @@ def ltArgs : Stmt := block [.copyN 210020 211110, .copyN 210021 211012, .copyN 2
 def ltRd : Stmt := block [.constN 216000 134, .copyN 216001 211007]
 
 /-- **The gather.** -/
-def gatherS : Stmt := .seq ltInit (.seq ltRes (.seq ltMid (.seq ltLoop ltArgs)))
+def gatherS : Stmt := ltInit ;; ltRes ;; ltMid ;; ltLoop ;; ltArgs
 
 /-- **The tail of a level** with the sorted build `sB` and the rounds `sRd`. -/
-def tailS (sB sRd : Stmt) : Stmt := .seq gatherS (.seq (DrvR.splS sB) (.seq ltRd sRd))
+def tailS (sB sRd : Stmt) : Stmt := gatherS ;; DrvR.splS sB ;; ltRd ;; sRd
 
 /-- The registers the gather writes (besides the allocator). -/
 def BL (r : ℕ) : Bool :=
   decide (211100 ≤ r ∧ r < 211200) || decide (210020 ≤ r ∧ r ≤ 210024) || decide (r = 210034) ||
     decide (210060 ≤ r ∧ r ≤ 210065)
 
-end
-
-end DrvLT
-
-end Chazelle.Core
+attribute [grind =] BL

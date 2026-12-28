@@ -19,11 +19,7 @@ Register map (band 9): constants `90014 γ`, `90015 n`, `90016 2m + 6`, `90017 c
 `90050` top, `90051` nlive; temporaries `90060 …`.
 -/
 
-namespace Chazelle.Core
-
-namespace Gran
-
-open Machine Machine.Stmt Programs SignK
+namespace Chazelle.Core.Gran
 
 @[expose] public section
 
@@ -31,9 +27,3 @@ open Machine Machine.Stmt Programs SignK
 
 /-- The bit of a Boolean. -/
 def bit (b : Bool) : ℕ := if b then 1 else 0
-
-end
-
-end Gran
-
-end Chazelle.Core

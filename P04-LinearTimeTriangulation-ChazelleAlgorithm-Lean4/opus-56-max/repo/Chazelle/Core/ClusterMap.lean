@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Programs.Tactics
 
 /-!
@@ -30,41 +31,28 @@ namespace Chazelle.Core.Cluster
 
 /-! ## Clamped views of memory -/
 
+variable {m m' : ℕ → ℕ} {b n i x y j d u e : ℕ}
+
 /-- The array of length `n` at `b`: `m (b + i)` for `i < n`, `0` elsewhere. -/
 def view (m : ℕ → ℕ) (b n : ℕ) : ℕ → ℕ := fun i => if i < n then m (b + i) else 0
 
-theorem view_lt {m : ℕ → ℕ} {b n i : ℕ} (h : i < n) : view m b n i = m (b + i) := by
-  simp [view, h]
+theorem view_lt (h : i < n) : view m b n i = m (b + i) := by
+  grind [view]
 
 /-- A write outside the array does not change its view. -/
 theorem view_upd_out (m : ℕ → ℕ) (b n a x : ℕ) (h : a < b ∨ b + n ≤ a) :
     view (upd m a x) b n = view m b n := by
-  funext i
-  unfold view
-  split_ifs with hi
-  · rw [Machine.upd_other _ _ _ (by omega)]
-  · rfl
+  grind [view]
 
 /-- A write inside the array updates its view. -/
 theorem view_upd_in (m : ℕ → ℕ) (b n w x : ℕ) (hw : w < n) :
     view (upd m (b + w) x) b n = Function.update (view m b n) w x := by
-  funext i
-  unfold view
-  by_cases hiw : i = w
-  · subst hiw; simp [hw]
-  · rw [Function.update_of_ne hiw]
-    split_ifs with hi
-    · rw [Machine.upd_other _ _ _ (by omega)]
-    · rfl
+  grind [view]
 
 /-- Views agreeing memories: agreement on `[b, b + n)` gives equal views. -/
-theorem view_congr {m m' : ℕ → ℕ} {b n : ℕ} (h : ∀ i, i < n → m' (b + i) = m (b + i)) :
+theorem view_congr (h : ∀ i, i < n → m' (b + i) = m (b + i)) :
     view m' b n = view m b n := by
-  funext i
-  unfold view
-  split_ifs with hi
-  · exact h i hi
-  · rfl
+  grind [view]
 
 /-! ## Iterating an injective self-map of `[0, N)` -/
 
@@ -77,29 +65,31 @@ def InjOn : Prop := (∀ x, x < N → f x < N) ∧ ∀ x, x < N → ∀ y, y < N
 
 variable {f N}
 
-theorem InjOn.iterate_lt (hf : InjOn f N) (n : ℕ) {x : ℕ} (hx : x < N) : f^[n] x < N := by
+section
+variable (hf : InjOn f N)
+include hf
+
+theorem InjOn.iterate_lt (n : ℕ) (hx : x < N) : f^[n] x < N := by
   induction n generalizing x with
   | zero => exact hx
-  | succ n ih => rw [Function.iterate_succ_apply]; exact ih (hf.1 x hx)
+  | succ n ih => exact ih (hf.1 x hx)
 
-theorem InjOn.iterate_inj (hf : InjOn f N) (n : ℕ) {x y : ℕ} (hx : x < N) (hy : y < N)
+theorem InjOn.iterate_inj (n : ℕ) (hx : x < N) (hy : y < N)
     (h : f^[n] x = f^[n] y) : x = y := by
   induction n generalizing x y with
   | zero => exact h
   | succ n ih =>
-    rw [Function.iterate_succ_apply, Function.iterate_succ_apply] at h
     exact hf.2 x hx y hy (ih (hf.1 x hx) (hf.1 y hy) h)
 
 /-- Cancel a common prefix of iterations. -/
-theorem InjOn.iterate_cancel (hf : InjOn f N) {x : ℕ} (hx : x < N) {i j : ℕ} (hij : i ≤ j)
+theorem InjOn.iterate_cancel (hx : x < N) (hij : i ≤ j)
     (h : f^[i] x = f^[j] x) : f^[j - i] x = x := by
-  have : f^[j] x = f^[i] (f^[j - i] x) := by
-    rw [← Function.iterate_add_apply]; congr 1; omega
-  rw [this] at h
+  rw [show f^[j] x = f^[i] (f^[j - i] x) by
+      rw [← Function.iterate_add_apply]; grind] at h
   exact (hf.iterate_inj i hx (hf.iterate_lt _ hx) h).symm
 
 /-- **Every point returns** within `N` steps. -/
-theorem exists_iterate_eq_self (hf : InjOn f N) {x : ℕ} (hx : x < N) :
+theorem exists_iterate_eq_self (hx : x < N) :
     ∃ p, 0 < p ∧ p ≤ N ∧ f^[p] x = x := by
   classical
   have hmaps : ∀ i ∈ Finset.range (N + 1), f^[i] x ∈ Finset.range N := fun i _ =>
@@ -116,45 +106,49 @@ open Classical in
 noncomputable def per (f : ℕ → ℕ) (_N x : ℕ) : ℕ :=
   if h : ∃ p, 0 < p ∧ f^[p] x = x then Nat.find h else 1
 
-theorem per_spec (hf : InjOn f N) {x : ℕ} (hx : x < N) :
+theorem per_spec (hx : x < N) :
     0 < per f N x ∧ per f N x ≤ N ∧ f^[per f N x] x = x := by
   classical
   obtain ⟨p, hp, hpN, hpx⟩ := exists_iterate_eq_self hf hx
-  have hex : ∃ p, 0 < p ∧ f^[p] x = x := ⟨p, hp, hpx⟩
-  have hper : per f N x = Nat.find hex := by
-    unfold per; rw [dite_eq_left hex]
-  rw [hper]
-  refine ⟨(Nat.find_spec hex).1, le_trans (Nat.find_min' hex ⟨hp, hpx⟩) hpN,
-    (Nat.find_spec hex).2⟩
+  have hex : ∃ p, 0 < p ∧ f^[p] x = x := by grind
+  rw [show per f N x = Nat.find hex by
+      grind [per]]
+  refine ⟨by grind, le_trans (auto Nat.find_min') hpN,
+    by grind⟩
 
-theorem iterate_per (hf : InjOn f N) {x : ℕ} (hx : x < N) : f^[per f N x] x = x :=
+theorem iterate_per (hx : x < N) : f^[per f N x] x = x :=
   (per_spec hf hx).2.2
 
-theorem per_pos (hf : InjOn f N) {x : ℕ} (hx : x < N) : 0 < per f N x := (per_spec hf hx).1
+theorem per_pos (hx : x < N) : 0 < per f N x := (per_spec hf hx).1
 
-theorem per_le (hf : InjOn f N) {x : ℕ} (hx : x < N) : per f N x ≤ N := (per_spec hf hx).2.1
+theorem per_le (hx : x < N) : per f N x ≤ N := (per_spec hf hx).2.1
+
+end
 
 /-- No return before the period. -/
-theorem iterate_ne_of_lt_per (_hf : InjOn f N) {x : ℕ} (_hx : x < N) {j : ℕ} (hj0 : 0 < j)
+theorem iterate_ne_of_lt_per (_hf : InjOn f N) (_hx : x < N) (hj0 : 0 < j)
     (hj : j < per f N x) : f^[j] x ≠ x := by
   classical
   intro h
-  have hex : ∃ p, 0 < p ∧ f^[p] x = x := ⟨j, hj0, h⟩
-  have hper : per f N x = Nat.find hex := by unfold per; rw [dite_eq_left hex]
+  have hex : ∃ p, 0 < p ∧ f^[p] x = x := by grind
   have := Nat.find_min' hex ⟨hj0, h⟩
-  omega
+  grind [per]
+
+section
+variable (hf : InjOn f N) (hx : x < N)
+include hf hx
 
 /-- The iterates below the period are distinct. -/
-theorem iterate_inj_of_lt_per (hf : InjOn f N) {x : ℕ} (hx : x < N) {i j : ℕ}
+theorem iterate_inj_of_lt_per
     (hi : i < per f N x) (hj : j < per f N x) (h : f^[i] x = f^[j] x) : i = j := by
   rcases Nat.lt_trichotomy i j with hij | hij | hij
   · exact absurd (hf.iterate_cancel hx hij.le h) (iterate_ne_of_lt_per hf hx (by omega) (by omega))
-  · exact hij
+  · omega
   · exact absurd (hf.iterate_cancel hx hij.le h.symm)
       (iterate_ne_of_lt_per hf hx (by omega) (by omega))
 
 /-- Iterates reduce modulo the period. -/
-theorem iterate_mod_per (hf : InjOn f N) {x : ℕ} (hx : x < N) (n : ℕ) :
+theorem iterate_mod_per (n : ℕ) :
     f^[n] x = f^[n % per f N x] x := by
   conv_lhs => rw [← Nat.mod_add_div n (per f N x)]
   rw [Function.iterate_add_apply]
@@ -165,9 +159,11 @@ theorem iterate_mod_per (hf : InjOn f N) {x : ℕ} (hx : x < N) (n : ℕ) :
     rw [Nat.mul_succ, Function.iterate_add_apply, iterate_per hf hx, ih]
 
 /-- Every iterate is an iterate below the period. -/
-theorem exists_lt_per_of_iterate (hf : InjOn f N) {x : ℕ} (hx : x < N) (n : ℕ) :
+theorem exists_lt_per_of_iterate (n : ℕ) :
     ∃ j, j < per f N x ∧ f^[n] x = f^[j] x :=
   ⟨n % per f N x, Nat.mod_lt _ (per_pos hf hx), iterate_mod_per hf hx n⟩
+
+end
 
 end Iter
 
@@ -215,7 +211,7 @@ variable {G}
 
 theorem OK.injOn (h : G.OK) : InjOn G.rot G.N := ⟨h.rot_lt, h.rot_inj⟩
 
-theorem OK.vert_iterate (h : G.OK) (n : ℕ) {d : ℕ} (hd : d < G.N) :
+theorem OK.vert_iterate (h : G.OK) (n : ℕ) (hd : d < G.N) :
     G.vert (G.rot^[n] d) = G.vert d := by
   induction n generalizing d with
   | zero => rfl
@@ -225,64 +221,63 @@ theorem OK.vert_iterate (h : G.OK) (n : ℕ) {d : ℕ} (hd : d < G.N) :
 variable (G)
 
 /-- The degree of a vertex: the number of darts at it. -/
-def deg (u : ℕ) : ℕ := ((Finset.range G.N).filter (fun d => G.vert d = u)).card
+def deg (u : ℕ) : ℕ := ((Finset.range G.N).filter fun d => G.vert d = u).card
 
 variable {G}
 
+section
+variable (h : G.OK)
+include h
+
 /-- **The degrees sum to the number of darts.** -/
-theorem OK.sum_deg (h : G.OK) : ∑ u ∈ Finset.range G.nv, G.deg u = G.N := by
+theorem OK.sum_deg : ∑ u ∈ Finset.range G.nv, G.deg u = G.N := by
   unfold deg
   rw [← Finset.card_biUnion]
-  · have : (Finset.range G.nv).biUnion (fun u => (Finset.range G.N).filter (fun d => G.vert d = u))
+  · have : (Finset.range G.nv).biUnion (fun u => (Finset.range G.N).filter fun d => G.vert d = u)
         = Finset.range G.N := by
       ext d
       simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter]
       constructor
-      · rintro ⟨_, _, hd, _⟩; exact hd
+      · omega
       · intro hd; exact ⟨G.vert d, h.vert_lt d hd, hd, rfl⟩
-    rw [this, Finset.card_range]
+    grind
   · intro u _ v _ huv
     simp only [Function.onFun]
     rw [Finset.disjoint_left]
-    intro d h1 h2
-    simp only [Finset.mem_filter] at h1 h2
-    exact huv (h1.2.symm.trans h2.2)
+    grind
 
 /-- The degree sum over a set of distinct vertices is at most `N`. -/
-theorem OK.sum_deg_le (h : G.OK) (S : Finset ℕ) (hS : ∀ u ∈ S, u < G.nv) :
+theorem OK.sum_deg_le (S : Finset ℕ) (hS : ∀ u ∈ S, u < G.nv) :
     ∑ u ∈ S, G.deg u ≤ G.N := by
   calc ∑ u ∈ S, G.deg u ≤ ∑ u ∈ Finset.range G.nv, G.deg u :=
-        Finset.sum_le_sum_of_subset_of_nonneg (fun u hu => Finset.mem_range.mpr (hS u hu))
-          (fun _ _ _ => Nat.zero_le _)
+        auto Finset.sum_le_sum_of_subset_of_nonneg
     _ = G.N := h.sum_deg
 
 /-- **The rotation orbit of `first u` is the fibre of `u`.** -/
-theorem OK.orbit_iff (h : G.OK) {u : ℕ} (hu : u < G.nv) {e : ℕ} :
+theorem OK.orbit_iff (hu : u < G.nv) :
     (e < G.N ∧ G.vert e = u) ↔ ∃ j, j < per G.rot G.N (G.first u) ∧
       G.rot^[j] (G.first u) = e := by
   have hf := h.first_lt u hu
   constructor
   · rintro ⟨he, hve⟩
-    obtain ⟨n, hn⟩ := h.orbit _ hf e he (by rw [h.vert_first u hu, hve])
-    obtain ⟨j, hj, hjn⟩ := exists_lt_per_of_iterate h.injOn hf n
-    exact ⟨j, hj, hjn ▸ hn⟩
+    obtain ⟨n, hn⟩ := h.orbit _ hf e he (by grind [vert_first])
+    obtain ⟨j⟩ := exists_lt_per_of_iterate h.injOn hf n
+    grind
   · rintro ⟨j, -, rfl⟩
-    exact ⟨h.injOn.iterate_lt j hf, by rw [h.vert_iterate j hf, h.vert_first u hu]⟩
+    exact ⟨h.injOn.iterate_lt j hf, by grind [vert_iterate, vert_first]⟩
 
 /-- **The period of `first u` is the degree of `u`.** -/
-theorem OK.per_first (h : G.OK) {u : ℕ} (hu : u < G.nv) :
+theorem OK.per_first (hu : u < G.nv) :
     per G.rot G.N (G.first u) = G.deg u := by
   have hf := h.first_lt u hu
   unfold deg
-  have : (Finset.range G.N).filter (fun d => G.vert d = u) =
-      (Finset.range (per G.rot G.N (G.first u))).image (fun j => G.rot^[j] (G.first u)) := by
-    ext e
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
-    rw [h.orbit_iff hu]
-  rw [this, Finset.card_image_of_injOn, Finset.card_range]
+  rw [show (Finset.range G.N).filter (fun d => G.vert d = u) =
+      (Finset.range (per G.rot G.N (G.first u))).image (fun j => G.rot^[j] (G.first u)) by
+      grind [orbit_iff], Finset.card_image_of_injOn, Finset.card_range]
   intro i hi j hj hij
-  simp only [Finset.coe_range, Set.mem_Iio] at hi hj
-  exact iterate_inj_of_lt_per h.injOn hf hi hj hij
+  grind [injOn, iterate_inj_of_lt_per]
+
+end
 
 /-! ## The graph of unblocked darts -/
 
@@ -297,9 +292,3 @@ def Step (u w : ℕ) : Prop :=
 
 /-- Reachability through steps. -/
 def Reach (s w : ℕ) : Prop := Relation.ReflTransGen G.Step s w
-
-end Env
-
-end
-
-end Chazelle.Core.Cluster

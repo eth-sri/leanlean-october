@@ -118,8 +118,8 @@ noncomputable def toSet (M : Model) (Q : Polygon) (c : CRec) : Set Point :=
 `Chazelle.Chain.SideAttach`): the walk edges `lp`, `rp` are the ones whose left sector the chord
 enters, not the other side of the same point. -/
 def Attached (M : Model) (Q : Polygon) (c : CRec) : Prop :=
-  Chazelle.Chain.SideAttach M.W (c.toSet M Q) c.lp (M.param Q c.lpos) ∧
-    Chazelle.Chain.SideAttach M.W (c.toSet M Q) c.rp (M.param Q c.rpos)
+  M.W.SideAttach (c.toSet M Q) c.lp (M.param Q c.lpos) ∧
+    M.W.SideAttach (c.toSet M Q) c.rp (M.param Q c.rpos)
 
 end CRec
 
@@ -184,7 +184,7 @@ def ChordSidesOK (M : Model) (Q : Polygon) (N : NF) (reg : ℕ → Set Point) : 
   ∀ i, i < N.nChords →
     (N.chord i).up < N.nRegions ∧ (N.chord i).dn < N.nRegions ∧
     ∀ z ∈ (N.chord i).toSet M Q, z ∈ M.D →
-      ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε < ε₀ →
+      ∃ ε₀ > 0, ∀ ε, 0 < ε → ε < ε₀ →
         (z.1, z.2 + ε) ∈ reg (N.chord i).up ∧ (z.1, z.2 - ε) ∈ reg (N.chord i).dn
 
 /-- The arc records are exactly the arcs of the regions, each listed once, and the region records
@@ -194,7 +194,7 @@ def ArcsOK (M : Model) (Q : Polygon) (N : NF) (reg : ℕ → Set Point) : Prop :
     M.IsArc (N.F M Q) (reg (N.arc j).reg) (M.key Q (N.arc j).s) (M.key Q (N.arc j).e)) ∧
   (∀ j j', j < N.arcs.length → j' < N.arcs.length →
     (N.arc j).reg = (N.arc j').reg → M.key Q (N.arc j).s = M.key Q (N.arc j').s → j = j') ∧
-  (∀ r, r < N.nRegions → ∀ a b : ℝ, M.IsArc (N.F M Q) (reg r) a b →
+  (∀ r, r < N.nRegions → ∀ a b, M.IsArc (N.F M Q) (reg r) a b →
     ∃ j, j < N.arcs.length ∧ (N.arc j).reg = r ∧ M.key Q (N.arc j).s = a ∧
       M.key Q (N.arc j).e = b) ∧
   (∀ r, r < N.nRegions → ∀ j, (j ∈ (N.region r).arcs ↔ j < N.arcs.length ∧ (N.arc j).reg = r))
@@ -210,12 +210,12 @@ def RegionsOK (M : Model) (Q : Polygon) (N : NF) (reg : ℕ → Set Point) : Pro
 /-- The arc-sequence table lists every arc once, by nondecreasing start key. -/
 def SeqOK (M : Model) (Q : Polygon) (N : NF) : Prop :=
   N.seq.Perm (List.range N.arcs.length) ∧
-    N.seq.Pairwise (fun j j' => M.key Q (N.arc j).s ≤ M.key Q (N.arc j').s)
+    N.seq.Pairwise fun j j' => M.key Q (N.arc j).s ≤ M.key Q (N.arc j').s
 
 /-- **A position of the walk proper** whose height code is in range: parameter in `[0, 1)`, code
 `≤ n` (review finding C6; formerly `WalkKey.ProperPos`).  Keys of such positions are compared by
 at most one sign-kernel height test (`WalkKey.keyDec_iff`). -/
-def ProperPos (M : Model) (Q : Polygon) (n : ℕ) (x : WPos) : Prop :=
+def _root_.Chazelle.Core.Model.ProperPos (M : Model) (Q : Polygon) (n : ℕ) (x : WPos) : Prop :=
   0 ≤ M.param Q x ∧ M.param Q x < 1 ∧ x.hgt ≤ n
 
 /-- **Validity of a normal form** (without the decomposition): the chord records describe an
@@ -227,15 +227,15 @@ chord's vertex would not be recoverable); both ends of every arc record are stor
 of the walk proper (`ProperPos`, review finding C6: otherwise an arc start could be stored with a
 parameter outside `[0, 1)` on the previous walk edge, and comparing its key would need a ratio
 test outside the sign kernel; the ends are passed to the oracles as subarc ends). -/
-def IsNF (M : Model) (Q : Polygon) (N : NF) : Prop :=
+def _root_.Chazelle.Core.Model.IsNF (M : Model) (Q : Polygon) (N : NF) : Prop :=
   M.ChordFamily Q (N.F M Q) ∧
     (∀ i i', i < N.nChords → i' < N.nChords →
       (N.chord i).toSet M Q = (N.chord i').toSet M Q → i = i') ∧
     (∀ i, i < N.nChords → (N.chord i).Attached M Q) ∧
-    ∃ reg : ℕ → Set Point, RegionCorr M Q N reg ∧ ChordSidesOK M Q N reg ∧
+    ∃ reg, RegionCorr M Q N reg ∧ ChordSidesOK M Q N reg ∧
       ArcsOK M Q N reg ∧ RegionsOK M Q N reg ∧ SeqOK M Q N ∧
       (∀ i, i < N.nChords → (N.chord i).h < Q.n) ∧
-      ∀ j, j < N.arcs.length → ProperPos M Q Q.n (N.arc j).s ∧ ProperPos M Q Q.n (N.arc j).e
+      ∀ j, j < N.arcs.length → M.ProperPos Q Q.n (N.arc j).s ∧ M.ProperPos Q Q.n (N.arc j).e
 
 /-- **A valid tree decomposition** (§2.3) of depth at most `d`: every chord has a node; the
 children of the node of chord `k` split the leaves below it along the two sides of `k`; every
@@ -261,10 +261,12 @@ most `D` exit chords (a centroid edge leaves at most a fraction `1 - 1/D` of the
 side, p. 495): `D ⌈log₂ (k + 1)⌉ + 1`. -/
 def decDepth (D k : ℕ) : ℕ := D * Nat.clog 2 (k + 1) + 1
 
+attribute [grind =] decDepth
+
 /-- **A γ-canonical normal form with degree cap `D`** (the paper's canonical submaps have
 `D = 4`; host curves of the down phase use a larger constant cap, design doc §2.6). -/
 def IsCanonicalNF (M : Model) (Q : Polygon) (N : NF) (γ D : ℕ) : Prop :=
-  IsNF M Q N ∧ M.DegLe (N.F M Q) D ∧ M.Granular (N.F M Q) γ ∧ IsDecomp N (decDepth D N.nChords)
+  M.IsNF Q N ∧ M.DegLe (N.F M Q) D ∧ M.Granular (N.F M Q) γ ∧ IsDecomp N (decDepth D N.nChords)
 
 /-! ## Host curves -/
 
@@ -324,19 +326,17 @@ theorem Host.pts_length_le {n : ℕ} {H : Host} (h : HostWF n H) :
   | cons it H ih =>
     have hit := h it (by simp)
     have ih' := ih fun it' hit' => h it' (List.mem_cons_of_mem _ hit')
-    have e : (Host.pts n (it :: H)).length = (it.pts n).length + (Host.pts n H).length := by
-      simp [Host.pts]
     have hi : (it.pts n).length ≤ n := by
       cases it with
       | run a l =>
-        simp only [HostItem.pts, List.length_map, List.length_range]
-        exact hit.2
+        grind [HostItem.pts]
       | pt x =>
         simp only [HostItem.pts, List.length_singleton]
         cases x with
         | vtx i => simp only [SymPt.Lt] at hit; omega
         | onEdge e' h' => simp only [SymPt.Lt] at hit; omega
-    rw [e, List.length_cons, Nat.succ_mul]
+    rw [show (Host.pts n (it :: H)).length = (it.pts n).length + (Host.pts n H).length by
+        simp [Host.pts], List.length_cons, Nat.succ_mul]
     omega
 
 /-- The host of the up phase: the geometry polygon itself. -/
@@ -344,9 +344,4 @@ def Host.whole (n : ℕ) : Host := [.run 0 (n - 1)]
 
 /-- The whole host has one symbolic vertex per input vertex. -/
 theorem Host.whole_pts_length (n : ℕ) (hn : 1 ≤ n) : ((Host.whole n).pts n).length = n := by
-  simp [Host.whole, Host.pts, HostItem.pts]
-  omega
-
-end
-
-end Chazelle.Core
+  grind [pts, HostItem.pts, whole]

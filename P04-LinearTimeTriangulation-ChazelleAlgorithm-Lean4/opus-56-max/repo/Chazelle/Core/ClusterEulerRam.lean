@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.ClusterEuler
 public import Chazelle.Core.ClusterPhase
 
@@ -24,6 +26,8 @@ open Machine Machine.Stmt Programs
 
 /-! ## The program -/
 
+variable {c : Config} {i : ℕ}
+
 /-- Set up the fill of `SZ` with `1`. -/
 def eulerFillSet : Stmt := block [.copyN 130150 130203, .copyN 130151 130206, .constN 130152 1]
 
@@ -35,7 +39,7 @@ def sizeBody : Stmt := block [.subN 130210 130210 130001, .addN 130213 130200 13
   .addN 130215 130215 130214, .storeN 130213 130215]
 
 /-- The size loop, `i = n - 1, …, 1`. -/
-def sizeLoop : Stmt := .seq (.instr (.copyN 130210 130206)) (.whileLtN 130001 130210 sizeBody)
+def sizeLoop : Stmt := .instr (.copyN 130210 130206) ;; .whileLtN 130001 130210 sizeBody
 
 /-- The root: `PRE[root] := 0`, `SLOT[root] := 1`, `i := 1`. -/
 def preInit : Stmt := block [.constN 130210 0, .addN 130213 130200 130210, .loadN 130211 130213,
@@ -52,8 +56,8 @@ def preBody : Stmt := block [.addN 130213 130200 130210, .loadN 130211 130213,
   .storeN 130213 130215, .addN 130210 130210 130001]
 
 /-- **Preorder intervals.** -/
-def eulerStmt : Stmt := .seq eulerFillSet (.seq fillStmt (.seq sizeLoop
-  (.seq preInit (.whileLtN 130210 130206 preBody))))
+def eulerStmt : Stmt := eulerFillSet ;; fillStmt ;; sizeLoop ;;
+  preInit ;; .whileLtN 130210 130206 preBody
 
 /-! ## Layout -/
 
@@ -76,6 +80,8 @@ structure ELay where
 
 /-- The registers written by the Euler computation. -/
 def ERG (r : ℕ) : Prop := (130150 ≤ r ∧ r ≤ 130154) ∨ (130210 ≤ r ∧ r ≤ 130215)
+
+attribute [grind =] ERG
 
 namespace ELay
 
@@ -119,11 +125,11 @@ structure Good (m : ℕ → ℕ) (W : ℕ) : Prop where
 
 end ELay
 
-theorem Regs_of_pfr {L : ELay} {c0 c : Config} (h : L.Regs c0) (hf : PFr ERG L.WR c0 c) :
+theorem Regs_of_pfr {L : ELay} {c0 : Config} (h : L.Regs c0) (hf : PFr ERG L.WR c0 c) :
     L.Regs c := by
-  have k : ∀ r, ¬ ERG r → c.nreg r = c0.nreg r := hf.1
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (rwa [k _ (by unfold ERG; omega)])
+  have k := hf.1
+  obtain ⟨h1⟩ := h
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> grind
 
 /-! ## Proofs -/
 
@@ -134,201 +140,163 @@ variable {P : Polygon} {W : ℕ} {L : ELay} {c0 : Config}
 theorem ELay.tree_root (m : ℕ → ℕ) : (L.tree m).root = m L.bQ := by
   simp [BTree.root, ELay.tree]
 
-/-- The view of an array after a store at one of its cells. -/
-theorem fun_upd (m : ℕ → ℕ) (b x v : ℕ) :
-    (fun g => upd m (b + x) v (b + g)) = Function.update (fun g => m (b + g)) x v := by
-  funext g
-  rw [Machine.upd_apply]
-  by_cases h : g = x
-  · subst h; simp
-  · rw [ite_eq_right (by omega), Function.update_of_ne h]
+set_option hygiene false
+
+local macro "have_hqn" : tactic => `(tactic| (
+    have hqn : R.q i < L.n := hR.q_lt i hin
+    have hqr : R.q i ≠ R.root := by
+      intro h; have := hR.q_inj i hin 0 hR.n_pos h; omega
+    have hqr' : c0.nmem (L.bQ + i) ≠ c0.nmem L.bQ := by
+      grind [ELay.tree, ELay.tree_root]
+    have hpn : R.par (R.q i) < L.n := (hR.par_spec hqn hqr).1
+    have r1 : c.nmem (L.bQ + i) = R.q i := hf.2.2.2.2 _ (hL.rq i hin)))
+
+local macro "have_r3" : tactic => `(tactic| (
+    have r3 : c.nmem (L.bVert + c0.nmem (L.bPar + R.q i)) = R.par (R.q i) :=
+      hf.2.2.2.2 _ (hL.rvert _ hqn hqr').1))
+
+local macro "simp_rQ" : tactic => `(tactic| (
+    simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hRc.rPre, hRc.rSlot, hi, hRc.one, r1, r2,
+      r3, r4, r5', Machine.upd_apply]))
+
+local macro "simp_rQ_2" : tactic => `(tactic| (
+    simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hi, hRc.one, Nat.add_sub_cancel, r1, hf.2.2.2.2 _ (hL.rpar _ hqn hqr'), r3]))
+
+section
+variable (hL : L.Good c0.nmem W) (hR0 : L.Regs c0) (hR : (L.tree c0.nmem).OK)
+  (hw : WordsBounded W c) (hf : PFr ERG L.WR c0 c)
+include hL hR0 hR hw hf
 
 /-- **One step of the size loop.** -/
-theorem sizeBody_exec (hL : L.Good c0.nmem W) (hR0 : L.Regs c0) (hR : (L.tree c0.nmem).OK)
-    {c : Config} (hw : WordsBounded W c) (hf : PFr ERG L.WR c0 c) {i : ℕ}
+theorem sizeBody_exec
     (hi : c.nreg 130210 = i + 1) (hi0 : 0 < i) (hin : i < L.n)
     (hS : (L.tree c0.nmem).SizeInv (fun g => c.nmem (L.bSz + g)) (i + 1)) :
-    ∃ c' k, Exec P W sizeBody c c' k ∧ k = 13 ∧ WordsBounded W c' ∧ PFr ERG L.WR c0 c' ∧
+    runsEq P W sizeBody c 13 c', WordsBounded W c' ∧ PFr ERG L.WR c0 c' ∧
       c'.nreg 130210 = i ∧
       (L.tree c0.nmem).SizeInv (fun g => c'.nmem (L.bSz + g)) i := by
   have hRc := Regs_of_pfr hR0 hf
   set R := L.tree c0.nmem with hRdef
-  have hqn : R.q i < L.n := hR.q_lt i hin
-  have hqr : R.q i ≠ R.root := by
-    intro h; have := hR.q_inj i hin 0 hR.n_pos h; omega
-  have hqr' : c0.nmem (L.bQ + i) ≠ c0.nmem L.bQ := by
-    rw [← L.tree_root c0.nmem]; exact hqr
-  have hpn : R.par (R.q i) < L.n := (hR.par_spec hqn hqr).1
-  -- reads
-  have r1 : c.nmem (L.bQ + i) = R.q i := hf.2.2.2.2 _ (hL.rq i hin)
-  have r2 : c.nmem (L.bPar + R.q i) = c0.nmem (L.bPar + R.q i) :=
-    hf.2.2.2.2 _ (hL.rpar _ hqn hqr')
-  have r3 : c.nmem (L.bVert + c0.nmem (L.bPar + R.q i)) = R.par (R.q i) :=
-    hf.2.2.2.2 _ (hL.rvert _ hqn hqr').1
+  have_hqn
+  have_r3
   have hvw := (hL.rvert _ hqn hqr').2
-  have hszp := hS.le hR hpn
-  have := hL.wQ; have := hL.wPar; have := hL.wSz; have := hL.wn
-  -- the new size of the parent is at most the true size
-  have hstep := hS.step hR hi0 hin
+  have := hL.wQ; have := hL.wPar; have := hL.wSz; have hstep := hS.step hR hi0 hin
   have hnew := hstep.le hR hpn
   rw [Function.update_self] at hnew
   have hcs : (R.sub (R.par (R.q i))).card ≤ L.n := R.card_sub_le (R.par (R.q i))
-  unfold sizeBody
   exec_block
   all_goals try (config_simp; simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hi, hRc.one,
-    Nat.add_sub_cancel, r1, r2, r3]; omega)
-  refine ⟨rfl, ‹_›, ?_, by config_simp; rw [hi, hRc.one]; omega, ?_⟩
+    Nat.add_sub_cancel, r1, hf.2.2.2.2 _ (hL.rpar _ hqn hqr'), r3]; omega)
+  refine ⟨rfl, ‹_›, ?_, by config_simp; grind [ELay.Regs.one], ?_⟩
   · refine PFr.nreg_nmem hf (fun r hr => ?_) ?_
-    · simp only [Machine.upd_apply]; unfold ERG at hr; split_ifs <;> omega
-    · simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hi, hRc.one, Nat.add_sub_cancel, r1, r2, r3]
+    · simp only [Machine.upd_apply]; grind
+    · simp_rQ_2
       unfold ELay.WR; omega
-  · config_simp
-    simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hi, hRc.one, Nat.add_sub_cancel, r1, r2, r3]
-    rw [fun_upd]
-    exact hstep
+  · simp_rQ_2
+    grind [BTree.SizeInv]
 
 /-- **The size loop**: afterwards `SZ` holds the subtree sizes. -/
-theorem sizeLoop_exec (hL : L.Good c0.nmem W) (hR0 : L.Regs c0) (hR : (L.tree c0.nmem).OK)
-    {c : Config} (hw : WordsBounded W c) (hf : PFr ERG L.WR c0 c)
+theorem sizeLoop_exec
     (h1 : ∀ g, g < L.n → c.nmem (L.bSz + g) = 1) :
-    ∃ c' k, Exec P W sizeLoop c c' k ∧ k ≤ 15 * L.n + 3 ∧ WordsBounded W c' ∧
+    runs P W sizeLoop c (15 * L.n + 3) c', WordsBounded W c' ∧
       PFr ERG L.WR c0 c' ∧
       ∀ g, g < L.n → c'.nmem (L.bSz + g) = ((L.tree c0.nmem).sub g).card := by
   have hRc := Regs_of_pfr hR0 hf
   have e0 := Exec.copyN (P := P) hw 130210 130206
   set c1 := { c with nreg := upd c.nreg 130210 (c.nreg 130206) }
-  have hf1 : PFr ERG L.WR c0 c1 := PFr.nreg hf (fun r hr => by
-    simp only [Machine.upd_apply]; unfold ERG at hr; split_ifs <;> omega)
-  obtain ⟨c', k, e, ⟨hw', hf', i, hi, hi1, hin, hS⟩, htest, hk⟩ := Exec.whileLtN_potential
-    (P := P) (W := W) (a := 130001) (b := 130210) (body := sizeBody)
+  obtain ⟨c', k, e, ⟨hw', hf', i, hi, hi1, hin, hS⟩, htest, hk⟩ := auto Exec.whileLtN_potential
+    (P := P) (W := W) (b := 130210) (body := sizeBody)
     (fun c' => WordsBounded W c' ∧ PFr ERG L.WR c0 c' ∧ ∃ i, c'.nreg 130210 = i ∧ 1 ≤ i ∧
       i ≤ L.n ∧ (L.tree c0.nmem).SizeInv (fun g => c'.nmem (L.bSz + g)) i)
-    (fun c' => 15 * c'.nreg 130210) (fun c' h => h.1)
+    (fun c' => 15 * c'.nreg 130210) _
     (fun c2 ⟨hw2, hf2, i, hi, hi1, hin, hS⟩ htest => by
-      have hone := (Regs_of_pfr hR0 hf2).one
-      rw [hone, hi] at htest
+      rw [(Regs_of_pfr hR0 hf2).one, hi] at htest
       obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
-      obtain ⟨c3, k3, e3, hk3, hw3, hf3, hi3, hS3⟩ :=
-        sizeBody_exec (P := P) hL hR0 hR hw2 hf2 hi (by omega) (by omega) hS
-      exact ⟨c3, k3, e3, ⟨hw3, hf3, i', hi3, by omega, by omega, hS3⟩, by rw [hi3, hi]; omega⟩)
-    ⟨e0.wb_right, hf1, L.n, by simp [c1, hRc.rn], hR.n_pos, le_rfl,
-      BTree.SizeInv.init (fun g hg => h1 g hg) hR⟩
-  have hone := (Regs_of_pfr hR0 hf').one
-  rw [hone, hi] at htest
+      obtain ⟨c3⟩ :=
+        auto sizeBody_exec (P := P)
+      grind)
+    ⟨e0.wb_right, auto PFr.nreg, L.n, by grind [ELay.Regs.rn], hR.n_pos, le_rfl,
+      BTree.SizeInv.init (h1) hR⟩
+  rw [(Regs_of_pfr hR0 hf').one, hi] at htest
   have hi1' : i = 1 := by omega
   subst hi1'
-  refine ⟨c', 1 + k, .seq e0 e, ?_, hw', hf', fun g hg => hS.final hR hg⟩
-  have : c1.nreg 130210 = L.n := by simp [c1, hRc.rn]
-  rw [this] at hk
-  omega
+  refine ⟨c', 1 + k, e0 ;; e, ?_, hw', hf', fun g hg => hS.final hR hg⟩
+  grind [ELay.Regs.rn]
 
 /-- **One entry of the preorder loop.** -/
-theorem preBody_exec (hL : L.Good c0.nmem W) (hR0 : L.Regs c0) (hR : (L.tree c0.nmem).OK)
-    {c : Config} (hw : WordsBounded W c) (hf : PFr ERG L.WR c0 c) {i : ℕ}
+theorem preBody_exec
     (hi : c.nreg 130210 = i) (hin : i < L.n)
     (hsz : ∀ g, g < L.n → c.nmem (L.bSz + g) = ((L.tree c0.nmem).sub g).card)
     (hP : (L.tree c0.nmem).PreInv (view c.nmem L.bPre L.n) (view c.nmem L.bSlot L.n) i) :
-    ∃ c' k, Exec P W preBody c c' k ∧ k = 19 ∧ WordsBounded W c' ∧ PFr ERG L.WR c0 c' ∧
+    runsEq P W preBody c 19 c', WordsBounded W c' ∧ PFr ERG L.WR c0 c' ∧
       c'.nreg 130210 = i + 1 ∧ (∀ g, g < L.n → c'.nmem (L.bSz + g) = ((L.tree c0.nmem).sub g).card) ∧
       (L.tree c0.nmem).PreInv (view c'.nmem L.bPre L.n) (view c'.nmem L.bSlot L.n) (i + 1) := by
   have hRc := Regs_of_pfr hR0 hf
   set R := L.tree c0.nmem with hRdef
   have hi0 := hP.i_pos
-  have hqn : R.q i < L.n := hR.q_lt i hin
-  have hqr : R.q i ≠ R.root := by
-    intro h; have := hR.q_inj i hin 0 hR.n_pos h; omega
-  have hqr' : c0.nmem (L.bQ + i) ≠ c0.nmem L.bQ := by
-    rw [← L.tree_root c0.nmem]; exact hqr
-  have hpn : R.par (R.q i) < L.n := (hR.par_spec hqn hqr).1
-  have hpq : R.par (R.q i) ≠ R.q i := by
-    intro h; have := (hR.par_spec hqn hqr).2; rw [h] at this; omega
-  -- reads
-  have r1 : c.nmem (L.bQ + i) = R.q i := hf.2.2.2.2 _ (hL.rq i hin)
-  have r2 : c.nmem (L.bPar + R.q i) = c0.nmem (L.bPar + R.q i) :=
+  have_hqn
+  have r2 :=
     hf.2.2.2.2 _ (hL.rpar _ hqn hqr')
-  have r3 : c.nmem (L.bVert + c0.nmem (L.bPar + R.q i)) = R.par (R.q i) :=
-    hf.2.2.2.2 _ (hL.rvert _ hqn hqr').1
+  have_r3
   have r4 : c.nmem (L.bSlot + R.par (R.q i)) = view c.nmem L.bSlot L.n (R.par (R.q i)) := by
     rw [view_lt hpn]
-  have r5 : c.nmem (L.bSz + R.q i) = (R.sub (R.q i)).card := hsz _ hqn
   have hvw := (hL.rvert _ hqn hqr').2
   have := hL.wQ; have := hL.wPar; have := hL.wSz; have := hL.wn; have := hL.wPre; have := hL.wSlot
   have hstep := hP.step hR hin
-  have hbd := hstep.bound i (by omega)
+  have hbd := auto hstep.bound i
   rw [Function.update_self] at hbd
   have hbd' : view c.nmem L.bSlot L.n (R.par (R.q i)) + (R.sub (R.q i)).card ≤ L.n := hbd
-  have hσ := BTree.one_le_card_sub (R := R) hqn
   have d1 := hL.dSz; have d2 := hL.dSl; have d3 := hL.dPS
-  unfold Disj at d1 d2 d3
   have r5' : ∀ X, upd c.nmem (L.bPre + R.q i) X (L.bSz + R.q i) = (R.sub (R.q i)).card := by
-    intro X; rw [Machine.upd_other _ _ _ (by omega), r5]
-  unfold preBody
+    grind
   exec_block
   all_goals try (config_simp; simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hRc.rPre,
     hRc.rSlot, hi, hRc.one, r1, r2, r3, r4, r5']; omega)
-  refine ⟨rfl, ‹_›, ?_, by config_simp; rw [hi, hRc.one], ?_, ?_⟩
-  · refine PFr.of_eq hf (fun r hr => ?_) (fun a ha => ?_)
-    · simp only [Machine.upd_apply]; unfold ERG at hr; split_ifs <;> omega
-    · simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hRc.rPre, hRc.rSlot, hi, hRc.one, r1, r2,
-        r3, r4, r5', Machine.upd_apply]
+  refine ⟨rfl, ‹_›, ?_, by grind [ELay.Regs.one], ?_, ?_⟩
+  · refine PFr.of_eq hf (fun r hr => ?_) fun a ha => ?_
+    · simp only [Machine.upd_apply]; grind
+    · simp_rQ
       unfold ELay.WR at ha
-      split_ifs <;> omega
+      grind
   · intro g hg
-    config_simp
-    simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hRc.rPre, hRc.rSlot, hi, hRc.one, r1, r2,
-      r3, r4, r5', Machine.upd_apply]
-    split_ifs <;> first | omega | exact hsz g hg
-  · config_simp
-    simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hRc.rPre, hRc.rSlot, hi, hRc.one, r1, r2,
+    simp_rQ
+    grind
+  · simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hRc.rPre, hRc.rSlot, hi, hRc.one, r1, r2,
       r3, r4, r5']
     have hv1 : ∀ X Y Z, view (upd (upd (upd c.nmem (L.bPre + R.q i) X) (L.bSlot + R.par (R.q i)) Y)
         (L.bSlot + R.q i) Z) L.bPre L.n = Function.update (view c.nmem L.bPre L.n) (R.q i) X := by
-      intro X Y Z
-      rw [view_upd_out _ L.bPre L.n (L.bSlot + R.q i) Z (by omega),
-        view_upd_out _ L.bPre L.n (L.bSlot + R.par (R.q i)) Y (by omega),
-        view_upd_in _ _ _ _ _ hqn]
+      grind [view]
     have hv2 : ∀ X Y Z, view (upd (upd (upd c.nmem (L.bPre + R.q i) X) (L.bSlot + R.par (R.q i)) Y)
         (L.bSlot + R.q i) Z) L.bSlot L.n = Function.update (Function.update
           (view c.nmem L.bSlot L.n) (R.par (R.q i)) Y) (R.q i) Z := by
-      intro X Y Z
-      rw [view_upd_in _ _ _ _ _ hqn, view_upd_in _ _ _ _ _ hpn,
-        view_upd_out _ L.bSlot L.n (L.bPre + R.q i) X (by omega)]
-    rw [hv1, hv2]
-    exact hstep
+      grind [view]
+    grind
 
 /-- The root of the preorder. -/
-theorem preInit_exec (hL : L.Good c0.nmem W) (hR0 : L.Regs c0) (hR : (L.tree c0.nmem).OK)
-    {c : Config} (hw : WordsBounded W c) (hf : PFr ERG L.WR c0 c)
+theorem preInit_exec
     (hsz : ∀ g, g < L.n → c.nmem (L.bSz + g) = ((L.tree c0.nmem).sub g).card) :
-    ∃ c' k, Exec P W preInit c c' k ∧ k = 9 ∧ WordsBounded W c' ∧ PFr ERG L.WR c0 c' ∧
+    runsEq P W preInit c 9 c', WordsBounded W c' ∧ PFr ERG L.WR c0 c' ∧
       c'.nreg 130210 = 1 ∧ (∀ g, g < L.n → c'.nmem (L.bSz + g) = ((L.tree c0.nmem).sub g).card) ∧
       (L.tree c0.nmem).PreInv (view c'.nmem L.bPre L.n) (view c'.nmem L.bSlot L.n) 1 := by
   have hRc := Regs_of_pfr hR0 hf
   set R := L.tree c0.nmem with hRdef
   have hrn : R.root < L.n := hR.root_lt
   have r1 : c.nmem (L.bQ + 0) = R.root := hf.2.2.2.2 _ (hL.rq 0 hR.n_pos)
-  have := hL.wQ; have := hL.wPre; have := hL.wSlot; have := hL.wSz; have := hL.wn
-  have d1 := hL.dSz; have d2 := hL.dSl; have d3 := hL.dPS
-  unfold Disj at d1 d2 d3
-  unfold preInit
+  have := hL.wQ; have := hL.wPre; have := hL.wSlot; have d1 := hL.dSz; have d2 := hL.dSl; have d3 := hL.dPS
   exec_block
   all_goals try omega
   all_goals try (config_simp; simp only [hRc.rQ, hRc.rPre, hRc.rSlot, r1]; omega)
   refine ⟨rfl, ‹_›, ?_, by config_simp, ?_, ?_⟩
-  · refine PFr.of_eq hf (fun r hr => ?_) (fun a ha => ?_)
+  · refine PFr.of_eq hf (fun r hr => ?_) fun a ha => ?_
     · simp only [Machine.upd_apply]; unfold ERG at hr; split_ifs <;> omega
     · simp only [hRc.rQ, hRc.rPre, hRc.rSlot, r1, Machine.upd_apply]
       unfold ELay.WR at ha
-      split_ifs <;> omega
-  · intro g hg
-    config_simp
-    simp only [hRc.rQ, hRc.rPre, hRc.rSlot, r1, Machine.upd_apply]
-    split_ifs <;> first | omega | exact hsz g hg
-  · config_simp
-    simp only [hRc.rQ, hRc.rPre, hRc.rSlot, r1, hRc.one]
+      grind
+  · grind [ELay.Regs.rPre, ELay.Regs.rQ, ELay.Regs.rSlot]
+  · simp only [hRc.rQ, hRc.rPre, hRc.rSlot, r1, hRc.one]
     refine BTree.PreInv.init hR ?_ ?_
-    · rw [view_lt hrn, Machine.upd_other _ _ _ (by omega), Machine.upd_same]
-    · rw [view_lt hrn, Machine.upd_same]
+    all_goals grind [view]
+
+end
 
 /-- **Preorder intervals on the RAM.**  With a good layout and a well-formed tree read from
 memory, `eulerStmt` runs in at most `45 n + 20` steps, writes only the arrays `SZ`, `PRE`, `SLOT`
@@ -336,7 +304,7 @@ and its registers, and ends with the true subtree sizes in `SZ` and the final pr
 (hence `BTree.PreInv.anc_iff`: descendants are exactly the preorder intervals). -/
 theorem eulerStmt_exec (hL : L.Good c0.nmem W) (hR0 : L.Regs c0) (hR : (L.tree c0.nmem).OK)
     (hw : WordsBounded W c0) :
-    ∃ c' k, Exec P W eulerStmt c0 c' k ∧ k ≤ 45 * L.n + 20 ∧ WordsBounded W c' ∧
+    runs P W eulerStmt c0 (45 * L.n + 20) c', WordsBounded W c' ∧
       PFr ERG L.WR c0 c' ∧
       (∀ g, g < L.n → c'.nmem (L.bSz + g) = ((L.tree c0.nmem).sub g).card) ∧
       (L.tree c0.nmem).PreInv (view c'.nmem L.bPre L.n) (view c'.nmem L.bSlot L.n) L.n := by
@@ -348,44 +316,27 @@ theorem eulerStmt_exec (hL : L.Good c0.nmem W) (hR0 : L.Regs c0) (hR : (L.tree c
     unfold eulerFillSet
     have a1 := Exec.copyN (P := P) hw 130150 130203
     have a2 := Exec.copyN (P := P) a1.wb_right 130151 130206
-    have a3 := Exec.constN (P := P) a2.wb_right 130152 1 (by omega)
+    have a3 := auto Exec.constN (P := P) a2.wb_right 130152 1
     refine ⟨_, Exec.block_cons a1 (Exec.block_cons a2 (Exec.block_cons a3
       (Exec.block_nil a3.wb_right))), a3.wb_right, ?_, ?_, ?_, ?_⟩
-    · simp [hR0.rSz]
-    · simp [hR0.rn]
-    · simp
-    · refine PFr.nreg (PFr.refl c0) (fun r hr => ?_)
-      simp only [Machine.upd_apply]; unfold ERG at hr; split_ifs <;> omega
-  have hone1 : c1.nreg 130001 = 1 := (Regs_of_pfr hR0 hr1).one
-  obtain ⟨c2, k2, e2, hk2, hf2, hfill⟩ := fillStmt_exec (P := P) hw1 hone1
-    (by rw [h150, h151]; exact hL.wSz) (by rw [h151]; omega)
-  have hr2 : PFr ERG L.WR c0 c2 := hr1.trans (hf2.mono (fun r hr => by
-    unfold FillScr at hr; unfold ERG; omega) (fun a ha => by
-      rw [h150, h151] at ha; unfold ELay.WR; omega))
-  rw [h150, h151, h152] at hfill
-  rw [h151] at hk2
+    all_goals grind [PFr, ELay.Regs.rn, ELay.Regs.rSz]
+  obtain ⟨c2, k2, e2, hk2, hf2, hfill⟩ := auto fillStmt_exec (P := P) hw1 ((Regs_of_pfr hR0 hr1).one)
+  have hr2 := hr1.trans (auto hf2.mono _ fun a ha => by
+      grind [ELay.WR])
+  rw_h150
   obtain ⟨c3, k3, e3, hk3, hw3, hr3, hsz3⟩ := sizeLoop_exec (P := P) hL hR0 hR e2.wb_right hr2
     hfill
-  obtain ⟨c4, k4, e4, hk4, hw4, hr4, hi4, hsz4, hP4⟩ := preInit_exec (P := P) hL hR0 hR hw3 hr3
-    hsz3
-  obtain ⟨c5, k5, e5, hk5, hw5, hr5, hi5, -, hsz5, hP5⟩ := forN (P := P) (W := W) (ri := 130210)
+  obtain ⟨c4, k4, e4, hk4, hw4, hr4, hi4, hsz4, hP4⟩ := auto preInit_exec (P := P)
+  obtain ⟨c5, k5, e5, hk5, hw5, hr5, hi5, -, hsz5, hP5⟩ := auto forN (P := P) (W := W) (ri := 130210)
     (rn := 130206) (body := preBody)
     (fun j c => WordsBounded W c ∧ PFr ERG L.WR c0 c ∧ c.nreg 130210 = j ∧
       c.nreg 130206 = L.n ∧
       (∀ g, g < L.n → c.nmem (L.bSz + g) = ((L.tree c0.nmem).sub g).card) ∧
       (L.tree c0.nmem).PreInv (view c.nmem L.bPre L.n) (view c.nmem L.bSlot L.n) j)
-    L.n 19 (fun j c h => ⟨h.1, h.2.2.1, h.2.2.2.1⟩)
+    L.n 19 _
     (fun j c hj ⟨hw, hf, hi, hn, hsz, hP⟩ => by
-      obtain ⟨c', k, e, hk, hw', hf', hi', hsz', hP'⟩ := preBody_exec (P := P) hL hR0 hR hw hf hi
-        hj hsz hP
-      exact ⟨c', k, e, by omega, hw', hf', hi', (Regs_of_pfr hR0 hf').rn, hsz', hP'⟩)
-    (j₀ := 1) ⟨hw4, hr4, hi4, (Regs_of_pfr hR0 hr4).rn, hsz4, hP4⟩ hR.n_pos
-  refine ⟨c5, 3 + (k2 + (k3 + (k4 + k5))), .seq e1 (.seq e2 (.seq e3 (.seq e4 e5))), ?_, hw5,
+      obtain ⟨c'⟩ := auto preBody_exec (P := P)
+      grind [ELay.Regs.rn, Regs_of_pfr]) ⟨hw4, hr4, hi4, (Regs_of_pfr hR0 hr4).rn, hsz4, hP4⟩ hR.n_pos
+  refine ⟨c5, 3 + (k2 + (k3 + (k4 + k5))), e1 ;; e2 ;; e3 ;; e4 ;; e5, ?_, hw5,
     hr5, hsz5, hP5⟩
   omega
-
-end proofs
-
-end
-
-end Chazelle.Core.Cluster

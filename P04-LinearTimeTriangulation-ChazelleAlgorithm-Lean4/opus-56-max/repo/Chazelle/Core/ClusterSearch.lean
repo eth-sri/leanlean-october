@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.ClusterMap
 
 /-!
@@ -19,6 +20,8 @@ namespace Chazelle.Core.Cluster
 
 /-! ## Lower bound -/
 
+variable {κ up : ℕ → ℕ} {lo hi x J pos j : ℕ} {Good : ℕ → Prop}
+
 /-- **The invariant of the lower-bound search** at level `j`: keys before `pos` are below `x`,
 and the key at `pos + 2^j - 1` (if in range) is not. -/
 structure LbInv (κ : ℕ → ℕ) (lo hi x pos j : ℕ) : Prop where
@@ -31,41 +34,42 @@ structure LbInv (κ : ℕ → ℕ) (lo hi x pos j : ℕ) : Prop where
 def Sorted (κ : ℕ → ℕ) (lo hi : ℕ) : Prop := ∀ i i', lo ≤ i → i ≤ i' → i' < hi → κ i ≤ κ i'
 
 /-- The start: `pos = lo` and `2^J > hi - lo`. -/
-theorem LbInv.init {κ : ℕ → ℕ} {lo hi x J : ℕ} (hlh : lo ≤ hi) (hJ : hi - lo < 2 ^ J) :
+theorem LbInv.init (hlh : lo ≤ hi) (hJ : hi - lo < 2 ^ J) :
     LbInv κ lo hi x lo J :=
-  ⟨le_rfl, hlh, fun i h1 h2 => by omega, fun h => by omega⟩
+  ⟨le_rfl, hlh, by omega, by omega⟩
+
+section
+variable (hs : Sorted κ lo hi)
+include hs
 
 /-- **One step** at level `j + 1 → j`: jump by `2^j` iff the jump stays in range and the key at
 the new `pos - 1` is below the target. -/
-theorem LbInv.step {κ : ℕ → ℕ} {lo hi x pos j : ℕ} (hs : Sorted κ lo hi)
+theorem LbInv.step
     (hI : LbInv κ lo hi x pos (j + 1)) :
     (pos + 2 ^ j ≤ hi ∧ κ (pos + 2 ^ j - 1) < x → LbInv κ lo hi x (pos + 2 ^ j) j) ∧
     (¬ (pos + 2 ^ j ≤ hi ∧ κ (pos + 2 ^ j - 1) < x) → LbInv κ lo hi x pos j) := by
   have hp := Nat.one_le_two_pow (n := j)
-  have hpow : 2 ^ (j + 1) = 2 ^ j + 2 ^ j := by rw [pow_succ]; ring
   constructor
   · rintro ⟨h1, h2⟩
     refine ⟨by have := hI.lo_le; omega, h1, fun i hi1 hi2 => ?_, fun h => ?_⟩
     · by_cases hip : i < pos
       · exact hI.below i hi1 hip
-      · exact lt_of_le_of_lt (hs i (pos + 2 ^ j - 1) hi1 (by omega) (by omega)) h2
-    · have := hI.above (by rw [hpow]; omega)
-      rw [show pos + 2 ^ j + 2 ^ j - 1 = pos + 2 ^ (j + 1) - 1 by rw [hpow]; omega]
-      exact this
+      · exact lt_of_le_of_lt (auto hs i (pos + 2 ^ j - 1)) h2
+    · have := auto hI.above
+      grind
   · intro h
     refine ⟨hI.lo_le, hI.le_hi, hI.below, fun hin => ?_⟩
-    by_contra hlt
-    push Not at hlt
-    exact h ⟨hin, hlt⟩
+    omega
 
 /-- **The end**: at level `0`, `pos` is the partition point. -/
-theorem LbInv.final {κ : ℕ → ℕ} {lo hi x pos : ℕ} (hs : Sorted κ lo hi)
+theorem LbInv.final
     (hI : LbInv κ lo hi x pos 0) :
     (∀ i, lo ≤ i → i < pos → κ i < x) ∧ (∀ i, pos ≤ i → i < hi → x ≤ κ i) := by
   refine ⟨hI.below, fun i hi1 hi2 => ?_⟩
-  have := hI.above (by simp; omega)
-  simp only [pow_zero, Nat.add_sub_cancel] at this
+  have := auto hI.above
   exact le_trans this (hs pos i (hI.lo_le) hi1 hi2)
+
+end
 
 /-! ## Climb -/
 
@@ -76,21 +80,17 @@ structure ClimbInv (up : ℕ → ℕ) (Good : ℕ → Prop) (x j : ℕ) : Prop w
   good : Good (up^[2 ^ j] x)
 
 /-- **One step** of the climb at level `j + 1 → j`. -/
-theorem ClimbInv.step {up : ℕ → ℕ} {Good : ℕ → Prop} {x j : ℕ} (hI : ClimbInv up Good x (j + 1)) :
+theorem ClimbInv.step (hI : ClimbInv up Good x (j + 1)) :
     (¬ Good (up^[2 ^ j] x) → ClimbInv up Good (up^[2 ^ j] x) j) ∧
     (Good (up^[2 ^ j] x) → ClimbInv up Good x j) := by
   constructor
   · intro h
     refine ⟨h, ?_⟩
-    rw [← Function.iterate_add_apply, show 2 ^ j + 2 ^ j = 2 ^ (j + 1) by rw [pow_succ]; ring]
+    rw [← Function.iterate_add_apply, show 2 ^ j + 2 ^ j = 2 ^ (j + 1) by omega]
     exact hI.good
   · intro h
     exact ⟨hI.bad, h⟩
 
 /-- **The end** of the climb: `x` fails `Good`, its parent satisfies it. -/
-theorem ClimbInv.final {up : ℕ → ℕ} {Good : ℕ → Prop} {x : ℕ} (hI : ClimbInv up Good x 0) :
+theorem ClimbInv.final (hI : ClimbInv up Good x 0) :
     ¬ Good x ∧ Good (up x) := ⟨hI.bad, by simpa using hI.good⟩
-
-end
-
-end Chazelle.Core.Cluster

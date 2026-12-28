@@ -16,15 +16,10 @@ origin ending on the `C₁` part (beyond the start, before the far end of the ch
 hit lies on the gathered arcs, is accepted at its attachment.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
+open Set Machine Programs SweepIo SweepPrim SweepRam Sweep
 open Chazelle.Visibility (rayPt)
-open Chazelle.Chain (SideAttach sidePt)
-open Chazelle.Merge (FreeAt)
 
 @[expose] public section
 
@@ -40,19 +35,19 @@ def GenOK (P : Polygon) (W : ℕ) (c₀ : Config) (J : Merge.Junction) (g : Stmt
   ∀ (c₁ : Config) (a : Point) (σ τ : ℝ), IInv W c₀ c₁ → c₁.nreg ALLOC + KG ≤ W →
     c₁.nreg oD ≤ 1 → σ = dirOf (c₁.nreg oD) → AbsRec P c₁ oAbsA a.1 J.left.radius →
     a ∈ J.right.set → a ≠ J.shared → a.2 ≤ J.left.top.2 → 0 < τ →
-    c₁.nreg (eA + 1) < (chainModel J.left).W.n →
-    ProperPos (chainModel J.left) (Qof P) P.n ⟨c₁.nreg (eA + 1), c₁.nreg (eA + 2)⟩ →
-    Arrival (chainModel J.left).W (rayPt a σ τ) σ (c₁.nreg (eA + 1))
-      ((chainModel J.left).param (Qof P) ⟨c₁.nreg (eA + 1), c₁.nreg (eA + 2)⟩) →
-    IRS P W c₀ g c₁ KG (fun c' => BitIs c' cG (Genuine J.left a σ τ) ∧ EFr GR c₁ c')
+    c₁.nreg (eA + 1) < J.left.model.W.n →
+    J.left.model.ProperPos P.sheared P.n ⟨c₁.nreg (eA + 1), c₁.nreg (eA + 2)⟩ →
+    Arrival J.left.model.W (rayPt a σ τ) σ (c₁.nreg (eA + 1))
+      (J.left.model.param P.sheared ⟨c₁.nreg (eA + 1), c₁.nreg (eA + 2)⟩) →
+    IRS P W c₀ g c₁ KG fun c' => BitIs c' cG (Genuine J.left a σ τ) ∧ EFr GR c₁ c'
 
 /-- The tail after a genuine hit before the far end. -/
-def evAccT : Stmt := .seq mapC (.ifLtN K0 cV (.seq mapE (.seq tabW offerC)) .skip)
+def evAccT : Stmt := mapC ;; .ifLtN K0 cV (mapE ;; tabW ;; offerC) .skip
 
 /-- **One candidate.** -/
 def evCand (sh g : Stmt) : Stmt :=
-  .seq (evShot sh) (.ifLtN K0 eF (.ifLtN K0 eA (.seq g (.ifLtN K0 cG
-    (.seq farChk (.ifLtN K0 cFr evAccT .skip)) .skip)) .skip) .skip)
+  evShot sh ;; .ifLtN K0 eF (.ifLtN K0 eA (g ;; .ifLtN K0 cG
+    (farChk ;; .ifLtN K0 cFr evAccT .skip) .skip) .skip) .skip
 
 /-- The table after writing the record `j`. -/
 def tabUpd (m : ℕ → ℕ) (T j e h : ℕ) : ℕ → ℕ :=
@@ -61,20 +56,20 @@ def tabUpd (m : ℕ → ℕ) (T j e h : ℕ) : ℕ → ℕ :=
 /-- **The offer relation** for a candidate `(e, h)` with labels `u, d`. -/
 def OfferRel (P : Polygon) (J : Merge.Junction) (c c' : Config) (e h u d : ℕ) : Prop :=
   c'.nreg bF ≤ 1 ∧ c'.nreg bN ≤ 4 ∧
-  (¬ offK P J (c.nreg kE) (c.nreg kH) < offK P J e h → BestSame c c') ∧
-  (offK P J (c.nreg kE) (c.nreg kH) < offK P J e h →
-    (c.nreg bF ≠ 1 ∨ offK P J e h < offK P J (c.nreg bE) (c.nreg bH)) →
-    c'.nreg bF = 1 ∧ c'.nreg bE = e ∧ c'.nreg bH = h ∧ lblOf c' bN bL = [u, d] ∧ c'.nreg bN = 2) ∧
-  (offK P J (c.nreg kE) (c.nreg kH) < offK P J e h → c.nreg bF = 1 →
-    offK P J e h = offK P J (c.nreg bE) (c.nreg bH) →
+  (¬ P.offK J (c.nreg kE) (c.nreg kH) < P.offK J e h → BestSame c c') ∧
+  (P.offK J (c.nreg kE) (c.nreg kH) < P.offK J e h →
+    (c.nreg bF ≠ 1 ∨ P.offK J e h < P.offK J (c.nreg bE) (c.nreg bH)) →
+    c'.nreg bF = 1 ∧ c'.nreg bE = e ∧ c'.nreg bH = h ∧ c'.lblOf bN bL = [u, d] ∧ c'.nreg bN = 2) ∧
+  (P.offK J (c.nreg kE) (c.nreg kH) < P.offK J e h → c.nreg bF = 1 →
+    P.offK J e h = P.offK J (c.nreg bE) (c.nreg bH) →
     c'.nreg bF = 1 ∧ c'.nreg bE = c.nreg bE ∧ c'.nreg bH = c.nreg bH ∧
-    lblOf c' bN bL = addL (addL (lblOf c bN bL) u) d) ∧
-  (offK P J (c.nreg kE) (c.nreg kH) < offK P J e h → c.nreg bF = 1 →
-    offK P J (c.nreg bE) (c.nreg bH) < offK P J e h → BestSame c c')
+    c'.lblOf bN bL = addL (addL (c.lblOf bN bL) u) d) ∧
+  (P.offK J (c.nreg kE) (c.nreg kH) < P.offK J e h → c.nreg bF = 1 →
+    P.offK J (c.nreg bE) (c.nreg bH) < P.offK J e h → BestSame c c')
 
 /-- A rejected candidate: memory below the allocator and best candidate unchanged. -/
 def RejAt (c c' : Config) : Prop :=
-  (∀ x, x < c.nreg ALLOC → c'.nmem x = c.nmem x) ∧ BestSame c c'
+  (sameBelow (c.nreg ALLOC) c'.nmem c.nmem) ∧ BestSame c c'
 
 /-- A candidate accepted at the position `(e, h)`. -/
 def AccAt (P : Polygon) (J : Merge.Junction) (S₂ : Set (Set Point)) (T j u d : ℕ) (a : Point)
@@ -91,8 +86,4 @@ def CandRes (P : Polygon) (J : Merge.Junction) (S₂ : Set (Set Point)) (T j u d
 def CandR (r : ℕ) : Prop :=
   (sw 700 ≤ r ∧ r < sw 2200) ∨ (sw 2240 ≤ r ∧ r ≤ sw 2283) ∨ BestR r ∨ (sw 3000 ≤ r ∧ r < sw 4000)
 
-end
-
-end SweepEv
-
-end Chazelle.Core
+attribute [grind =] cG GR CandR

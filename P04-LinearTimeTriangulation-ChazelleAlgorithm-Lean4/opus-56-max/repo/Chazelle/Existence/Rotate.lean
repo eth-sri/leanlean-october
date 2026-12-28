@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Jordan.Parity
 public import Mathlib.Data.Nat.ModEq
 
@@ -25,23 +26,24 @@ open Chazelle.Jordan
 
 /-! ### Index arithmetic -/
 
+variable {n i j : ℕ} {t : Polygon.Triangle}
+
 /-- `(s + i) % n + 1` and `s + i + 1` agree modulo `n`. -/
 theorem mod_add_one_mod (s i n : ℕ) : ((s + i) % n + 1) % n = (s + (i + 1)) % n := by
-  rw [Nat.mod_add_mod, Nat.add_assoc]
+  grind
 
 /-- Surjectivity of `i ↦ (s + i) % n` on `range n`. -/
-theorem exists_rot_index {n : ℕ} (hn : 0 < n) (s j : ℕ) (hj : j < n) :
+theorem exists_rot_index (hn : 0 < n) (s j : ℕ) (hj : j < n) :
     ∃ i, i < n ∧ (s + i) % n = j := by
   refine ⟨(j + n - s % n) % n, Nat.mod_lt _ hn, ?_⟩
   rw [Nat.add_mod_mod]
-  have h1 : s % n < n := Nat.mod_lt s hn
-  have h2 : n * (s / n) + s % n = s := Nat.div_add_mod s n
-  have h3 : s + (j + n - s % n) = n * (s / n + 1) + j := by
-    rw [Nat.mul_succ]; omega
-  rw [h3, Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
+  have h1 := Nat.mod_lt s hn
+  have h2 := Nat.div_add_mod s n
+  rw [show s + (j + n - s % n) = n * (s / n + 1) + j by
+      grind, Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
 
 /-- Injectivity of `i ↦ (s + i) % n` on `range n`. -/
-theorem rot_index_inj {n s i j : ℕ} (hi : i < n) (hj : j < n) (h : (s + i) % n = (s + j) % n) :
+theorem rot_index_inj {s : ℕ} (hi : i < n) (hj : j < n) (h : (s + i) % n = (s + j) % n) :
     i = j :=
   (Nat.ModEq.add_left_cancel' s h).eq_of_lt_of_lt hi hj
 
@@ -57,9 +59,7 @@ theorem sum_range_rot {M : Type} [AddCommMonoid M] (f : ℕ → M) (s n : ℕ) :
   | succ s ih =>
     rw [← ih, ← sum_range_succ_mod (fun i => f ((s + i) % n)) n]
     apply Finset.sum_congr rfl
-    intro i _
-    show f ((s + 1 + i) % n) = f ((s + (i + 1) % n) % n)
-    rw [Nat.add_mod_mod, Nat.add_assoc, Nat.add_comm 1 i]
+    grind
 
 /-! ### The rotated polygon -/
 
@@ -86,31 +86,37 @@ variable (P : Polygon) (s : ℕ)
 @[simp] theorem n_rotate : (P.rotate s).n = P.n := by
   simp [Polygon.rotate, Polygon.n]
 
+section
+variable (hi : i < P.n)
+include hi
+
 /-- Vertex `i < n` of the rotated polygon is vertex `(s + i) % n` of `P`. -/
-theorem vtx_rotate {i : ℕ} (hi : i < P.n) : (P.rotate s).vtx i = P.vtx ((s + i) % P.n) := by
-  simp [Polygon.rotate, Polygon.vtx, List.getD_eq_getElem?_getD, List.getElem?_range hi]
+theorem vtx_rotate : (P.rotate s).vtx i = P.vtx ((s + i) % P.n) := by
+  grind [Polygon.rotate, Polygon.vtx]
 
 /-- The successor vertex of the rotated polygon (modulus written as `P.n`). -/
-theorem vtx_rotate_succ_n {i : ℕ} (hi : i < P.n) :
+theorem vtx_rotate_succ_n :
     (P.rotate s).vtx ((i + 1) % P.n) = P.vtx (((s + i) % P.n + 1) % P.n) := by
-  rw [vtx_rotate P s (Nat.mod_lt _ (by omega)), Nat.add_mod_mod, mod_add_one_mod]
+  rw [vtx_rotate P s (auto Nat.mod_lt), Nat.add_mod_mod, mod_add_one_mod]
 
 /-- The successor vertex of the rotated polygon. -/
-theorem vtx_rotate_succ {i : ℕ} (hi : i < P.n) :
+theorem vtx_rotate_succ :
     (P.rotate s).vtx ((i + 1) % (P.rotate s).n) = P.vtx (((s + i) % P.n + 1) % P.n) := by
-  rw [n_rotate, vtx_rotate_succ_n P s hi]
+  grind [vtx_rotate_succ_n, Polygon.n, Polygon.rotate]
 
 /-- Edge `i < n` of the rotated polygon is edge `(s + i) % n` of `P`. -/
-theorem edge_rotate {i : ℕ} (hi : i < P.n) : (P.rotate s).edge i = P.edge ((s + i) % P.n) := by
+theorem edge_rotate : (P.rotate s).edge i = P.edge ((s + i) % P.n) := by
   unfold Polygon.edge
   rw [vtx_rotate P s hi, vtx_rotate_succ P s hi]
 
 /-- The common endpoints of two edges of the rotated polygon. -/
-theorem commonEndpoints_rotate {i j : ℕ} (hi : i < P.n) (hj : j < P.n) :
+theorem commonEndpoints_rotate (hj : j < P.n) :
     (P.rotate s).commonEndpoints i j =
       P.commonEndpoints ((s + i) % P.n) ((s + j) % P.n) := by
   unfold Polygon.commonEndpoints
   rw [vtx_rotate P s hi, vtx_rotate P s hj, vtx_rotate_succ P s hi, vtx_rotate_succ P s hj]
+
+end
 
 /-- The boundary of the rotated polygon is the boundary of `P`. -/
 theorem boundary_rotate : (P.rotate s).boundary = P.boundary := by
@@ -118,10 +124,10 @@ theorem boundary_rotate : (P.rotate s).boundary = P.boundary := by
   simp only [Polygon.boundary, Set.mem_ofPred_eq, n_rotate]
   constructor
   · rintro ⟨i, hi, hp⟩
-    exact ⟨(s + i) % P.n, Nat.mod_lt _ (by omega), (edge_rotate P s hi) ▸ hp⟩
+    exact ⟨(s + i) % P.n, auto Nat.mod_lt, (edge_rotate P s hi) ▸ hp⟩
   · rintro ⟨j, hj, hp⟩
-    obtain ⟨i, hi, hij⟩ := exists_rot_index (by omega) s j hj
-    exact ⟨i, hi, by rw [edge_rotate P s hi, hij]; exact hp⟩
+    obtain ⟨i, hi, hij⟩ := auto exists_rot_index _ s j hj
+    exact ⟨i, hi, by grind [edge_rotate]⟩
 
 /-- The filled region of the rotated polygon is the filled region of `P`. -/
 theorem filled_rotate : (P.rotate s).filled = P.filled := by
@@ -129,24 +135,13 @@ theorem filled_rotate : (P.rotate s).filled = P.filled := by
   rw [boundary_rotate]
 
 /-- The rotated polygon has the same triangle sets, for triangles with indices in range. -/
-theorem triSet_rotate {t : Polygon.Triangle}
+theorem triSet_rotate
     (h : t.1 < P.n ∧ t.2.1 < P.n ∧ t.2.2 < P.n) :
     (P.rotate s).triSet t = P.triSet (relabel s P.n t) := by
-  unfold Polygon.triSet Polygon.triVertices
-  rw [vtx_rotate P s h.1, vtx_rotate P s h.2.1, vtx_rotate P s h.2.2]
-  rfl
-
-/-- The rotated polygon has the same triangle vertex sets, for triangles with indices in
-range. -/
-theorem triVertices_rotate {t : Polygon.Triangle}
-    (h : t.1 < P.n ∧ t.2.1 < P.n ∧ t.2.2 < P.n) :
-    (P.rotate s).triVertices t = P.triVertices (relabel s P.n t) := by
-  unfold Polygon.triVertices
-  rw [vtx_rotate P s h.1, vtx_rotate P s h.2.1, vtx_rotate P s h.2.2]
-  rfl
+  grind [Polygon.triVertices, Polygon.rotate, Polygon.triSet, Polygon.vtx, relabel]
 
 /-- A valid triangle of the rotated polygon relabels to a valid triangle of `P`. -/
-theorem validTriangle_rotate {t : Polygon.Triangle}
+theorem validTriangle_rotate
     (h : (P.rotate s).validTriangle t) : P.validTriangle (relabel s P.n t) := by
   obtain ⟨h1, h2, h3, h4⟩ := h
   rw [n_rotate] at h1 h2 h3
@@ -158,17 +153,13 @@ theorem validTriangle_rotate {t : Polygon.Triangle}
 /-- Rotation preserves simplicity. -/
 theorem simple_rotate (hP : P.Simple) : (P.rotate s).Simple := by
   obtain ⟨h3, hinj, hedge⟩ := hP
-  refine ⟨by rw [n_rotate]; exact h3, ?_, ?_⟩
+  refine ⟨by grind [n_rotate], ?_, ?_⟩
   · intro i j hi hj hij
     rw [n_rotate] at hi hj
     rw [vtx_rotate P s hi, vtx_rotate P s hj] at hij
-    exact rot_index_inj hi hj (hinj _ _ (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega)) hij)
+    exact rot_index_inj hi hj (hinj _ _ (auto Nat.mod_lt) (auto Nat.mod_lt) hij)
   · intro i j hi hj hij
     rw [n_rotate] at hi hj
     rw [edge_rotate P s hi, edge_rotate P s hj, commonEndpoints_rotate P s hi hj]
-    exact hedge _ _ (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega))
-      (fun h => hij (rot_index_inj hi hj h))
-
-end
-
-end Chazelle.Existence
+    exact hedge _ _ (auto Nat.mod_lt) (auto Nat.mod_lt)
+      fun h => hij (auto rot_index_inj)

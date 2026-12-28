@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.FactsTree
 public import Chazelle.Core.SpecRam
 
@@ -18,14 +20,14 @@ region tree (`ChordSystem.dualGraph_reachable`), and `DegLe`.
 regions, sequence, decomposition and root.
 -/
 
-namespace Chazelle.Core
-
-namespace Dec
+namespace Chazelle.Core.Dec
 
 @[expose] public section
 
 open Relation Set Filter Topology
 open Chazelle.Chain (TouchesIn regionsIn DualAdjIn)
+
+variable {i : ℕ}
 
 /-- Two regions are joined by a chord record. -/
 def RecAdj (N : NF) (a b : ℕ) : Prop :=
@@ -42,22 +44,21 @@ structure RecTree (N : NF) (D : ℕ) : Prop where
   conn : ∀ r s, r < N.nRegions → s < N.nRegions → ReflTransGen (RecAdj N) r s
   deg : ∀ r, r < N.nRegions → (N.region r).chords.length ≤ D
 
-theorem getD_of_lt {α : Type*} {l : List α} {i : ℕ} (h : i < l.length) (d : α) :
+theorem getD_of_lt {α : Type*} {l : List α} (h : i < l.length) (d : α) :
     l.getD i d = l[i] := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]; rfl
+  grind
 
-theorem chord_mem {N : NF} {i : ℕ} (hi : i < N.nChords) : N.chord i ∈ N.chords := by
+theorem chord_mem {N : NF} (hi : i < N.nChords) : N.chord i ∈ N.chords := by
   unfold NF.chord
   rw [getD_of_lt hi]
-  exact List.getElem_mem hi
+  grind
 
 /-- The region graph of a good model, with regions as intermediate nodes. -/
-theorem regions_reach {M : Model} {Q : Polygon} {F : Set (Set Point)} (hM : GoodModel M)
+theorem regions_reach {M : Model} {Q : Polygon} {F : Set (Set Point)} (hM : M.GoodModel)
     (hF : M.ChordFamily Q F) {U V : Set Point} (hU : U ∈ M.regions F) (hV : V ∈ M.regions F) :
     ReflTransGen (DualAdjIn M.D F) U V := by
   have hW := walkAx_of_goodModel hM
-  have hsys := hW.sys F hF.2.1 hF.1
-  have h := hsys.dualGraph_reachable hW.preconn hW.nonempty subset_rfl U hU V hV
+  have h := (hW.sys F hF.2.1 hF.1).dualGraph_reachable hW.preconn hW.nonempty subset_rfl U hU V hV
   rw [SimpleGraph.reachable_iff_reflTransGen] at h
   exact h
 
@@ -65,149 +66,105 @@ section tree
 
 variable {M : Model} {Q : Polygon} {N : NF} {D : ℕ}
 
+section
+variable (hM : M.GoodModel) (hN : M.IsNF Q N)
+include hM hN
+
 /-- The regions of a chord record: the region above and the region below, distinct, and the only
 regions the chord touches. -/
-theorem chord_regions (hM : GoodModel M) (hN : IsNF M Q N) {reg : ℕ → Set Point}
-    (hcorr : RegionCorr M Q N reg) (hsides : ChordSidesOK M Q N reg) {i : ℕ} (hi : i < N.nChords) :
+theorem chord_regions {reg : ℕ → Set Point}
+    (hcorr : RegionCorr M Q N reg) (hsides : ChordSidesOK M Q N reg) (hi : i < N.nChords) :
     reg (N.chord i).up ≠ reg (N.chord i).dn ∧
       ∀ W ∈ M.regions (N.F M Q), TouchesIn M.D ((N.chord i).toSet M Q) W ↔
         W = reg (N.chord i).up ∨ W = reg (N.chord i).dn := by
-  have hc : (N.chord i).toSet M Q ∈ N.F M Q := ⟨N.chord i, chord_mem hi, rfl⟩
-  obtain ⟨U, V, hU, hV, hUV, hev, htouch⟩ := chordSides M Q (N.F M Q) hM hN.1 _ hc
+  obtain ⟨U, V, hU, hV, hUV, hev, htouch⟩ := chordSides M Q (N.F M Q) hM hN.1 _ ⟨N.chord i, chord_mem hi, rfl⟩
   obtain ⟨z, ⟨hzc, hzD⟩, -⟩ := (htouch U hU).2 (Or.inl rfl)
   obtain ⟨hup, hdn, hs⟩ := hsides i hi
   obtain ⟨ε₀, hε₀, hε⟩ := hs z hzc hzD
-  have hev' : ∀ᶠ δ in 𝓝[>] (0 : ℝ), δ < ε₀ := by
-    have : Set.Iio ε₀ ∈ 𝓝[>] (0 : ℝ) := mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hε₀)
-    exact this
   have hev0 : ∀ᶠ δ in 𝓝[>] (0 : ℝ), 0 < δ := self_mem_nhdsWithin
-  obtain ⟨δ, ⟨hUV', hδε⟩, hδ0⟩ := ((hev z hzc hzD).and hev').and hev0 |>.exists
-  obtain ⟨ha, hb⟩ := hε δ hδ0 hδε
-  have hregU := hcorr.1 _ hup
-  have hregV := hcorr.1 _ hdn
+  obtain ⟨δ, ⟨hUV'⟩, hδ0⟩ := ((hev z hzc hzD).and (show ∀ᶠ δ in 𝓝[>] 0, δ < ε₀ by
+      exact mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hε₀))).and hev0 |>.exists
   have e1 : reg (N.chord i).up = U := by
-    rcases Chazelle.Chain.regionsIn_eq_or_disjoint hregU hU with e | e
-    · exact e
-    · exact absurd (Set.disjoint_left.1 e ha) (not_not.2 hUV'.1)
+    rcases Chazelle.Chain.regionsIn_eq_or_disjoint (hcorr.1 _ hup) hU with e | e
+    all_goals grind
   have e2 : reg (N.chord i).dn = V := by
-    rcases Chazelle.Chain.regionsIn_eq_or_disjoint hregV hV with e | e
-    · exact e
-    · exact absurd (Set.disjoint_left.1 e hb) (not_not.2 hUV'.2)
-  rw [e1, e2]
-  exact ⟨hUV, htouch⟩
+    rcases Chazelle.Chain.regionsIn_eq_or_disjoint (hcorr.1 _ hdn) hV with e | e
+    all_goals grind
+  grind
 
 /-- **The record tree of a valid normal form** of a good model with degree cap `D`. -/
-theorem recTree_of (hM : GoodModel M) (hN : IsNF M Q N) (hD : M.DegLe (N.F M Q) D) :
+theorem recTree_of (hD : M.DegLe (N.F M Q) D) :
     RecTree N D := by
-  obtain ⟨hfam, hinj, -, reg, hcorr, hsides, -, hregs, -, -, -⟩ := id hN
-  have hcr := fun i (hi : i < N.nChords) => chord_regions hM hN hcorr hsides hi
-  have hregInj : ∀ a b, a < N.nRegions → b < N.nRegions → reg a = reg b → a = b := hcorr.2.1
+  obtain ⟨hfam, hinj, -, reg, hcorr, hsides, -, hregs, -⟩ := id hN
+  have hcr := fun i (hi : i < N.nChords) => auto chord_regions
+  have hregInj := hcorr.2.1
   -- the touching regions of a chord, as indices
   have htouchIdx : ∀ i, i < N.nChords → ∀ r, r < N.nRegions →
       (TouchesIn M.D ((N.chord i).toSet M Q) (reg r) ↔ (N.chord i).up = r ∨ (N.chord i).dn = r) := by
     intro i hi r hr
     obtain ⟨hup, hdn, -⟩ := hsides i hi
     rw [(hcr i hi).2 _ (hcorr.1 r hr)]
-    constructor
-    · rintro (e | e)
-      · exact Or.inl (hregInj _ _ hup hr e.symm)
-      · exact Or.inr (hregInj _ _ hdn hr e.symm)
-    · rintro (e | e)
-      · exact Or.inl (by rw [e])
-      · exact Or.inr (by rw [e])
+    grind
   have hlists : ∀ r, r < N.nRegions → ∀ i,
       i ∈ (N.region r).chords ↔ i < N.nChords ∧ ((N.chord i).up = r ∨ (N.chord i).dn = r) := by
     intro r hr i
     rw [((hregs r hr).1 i)]
-    constructor
-    · rintro ⟨hi, ht⟩; exact ⟨hi, (htouchIdx i hi r hr).1 ht⟩
-    · rintro ⟨hi, ht⟩; exact ⟨hi, (htouchIdx i hi r hr).2 ht⟩
+    grind
   -- the chord map is injective and onto the family
   have hF : N.F M Q = (fun i => (N.chord i).toSet M Q) '' Set.Iio N.nChords := by
     ext c
     constructor
     · rintro ⟨x, hx, rfl⟩
-      obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
-      refine ⟨i, hi, ?_⟩
-      simp only [NF.chord, getD_of_lt hi]
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨N.chord i, chord_mem hi, rfl⟩
+      obtain_i_5
+      grind [NF.chord, NF.nChords]
+    grind [chord_mem, NF.F]
   have hFcard : (N.F M Q).ncard = N.nChords := by
     have hio : Set.InjOn (fun i => (N.chord i).toSet M Q) (Set.Iio N.nChords) :=
-      fun a ha b hb e => hinj a b ha hb e
+      fun a ha b hb e => by grind
     rw [hF, hio.ncard_image, ← Finset.coe_range, Set.ncard_coe_finset, Finset.card_range]
   have hRcard : (M.regions (N.F M Q)).ncard = N.nRegions := by
-    have : M.regions (N.F M Q) = reg '' Set.Iio N.nRegions := by
-      ext U
-      constructor
-      · intro hU
-        obtain ⟨r, hr, e⟩ := hcorr.2.2 U hU
-        exact ⟨r, hr, e⟩
-      · rintro ⟨r, hr, rfl⟩
-        exact hcorr.1 r hr
-    have hio : Set.InjOn reg (Set.Iio N.nRegions) := fun a ha b hb e => hregInj a b ha hb e
-    rw [this, hio.ncard_image, ← Finset.coe_range, Set.ncard_coe_finset, Finset.card_range]
+    have hio : Set.InjOn reg (Set.Iio N.nRegions) := fun a ha b hb e => by grind
+    rw [show M.regions (N.F M Q) = reg '' Set.Iio N.nRegions by
+        ext U
+        constructor
+        · intro hU
+          obtain ⟨r⟩ := hcorr.2.2 U hU
+          grind
+        · rintro_r
+          exact hcorr.1 r hr, hio.ncard_image, ← Finset.coe_range, Set.ncard_coe_finset, Finset.card_range]
   obtain ⟨-, hcount, -⟩ := regionTree M Q (N.F M Q) hM hfam
   refine ⟨fun i hi => ⟨(hsides i hi).1, (hsides i hi).2.1⟩,
-    fun i hi e => (hcr i hi).1 (by rw [e]), hlists, fun r hr => (hregs r hr).2.1,
-    by rw [← hRcard, ← hFcard]; exact hcount, ?_, ?_⟩
+    by grind, hlists, fun r hr => (hregs r hr).2.1,
+    by omega, ?_, ?_⟩
   · -- connectivity
     intro r s hr hs
     have hpath := regions_reach hM hfam (hcorr.1 r hr) (hcorr.1 s hs)
-    have key : ∀ W, ReflTransGen (DualAdjIn M.D (N.F M Q)) (reg r) W → W ∈ M.regions (N.F M Q) →
-        ∃ b, b < N.nRegions ∧ reg b = W ∧ ReflTransGen (RecAdj N) r b := by
-      intro W hW
-      induction hW with
-      | refl => intro _; exact ⟨r, hr, rfl, ReflTransGen.refl⟩
-      | tail hAB hBC ih =>
-        rename_i B C
-        intro _
-        obtain ⟨hB, hC, hne, c, hc, h1, h2⟩ := hBC
-        obtain ⟨b, hb, rfl, hpb⟩ := ih hB
-        obtain ⟨a, ha, rfl⟩ := hcorr.2.2 C hC
-        obtain ⟨x, hx, rfl⟩ := hc
-        obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
-        have hci : N.chords[i] = N.chord i := by simp only [NF.chord, getD_of_lt hi]
-        rw [hci] at h1 h2
-        have t1 := (htouchIdx i hi b hb).1 h1
-        have t2 := (htouchIdx i hi a ha).1 h2
-        have hab : b ≠ a := fun e => hne (by rw [e])
-        refine ⟨a, ha, rfl, hpb.tail ⟨i, hi, ?_⟩⟩
-        have hne' := (hcr i hi).1
-        rcases t1 with e1 | e1 <;> rcases t2 with e2 | e2
-        · exact absurd (e1.symm.trans e2) hab
-        · exact Or.inl ⟨e1, e2⟩
-        · exact Or.inr ⟨e2, e1⟩
-        · exact absurd (e1.symm.trans e2) hab
-    obtain ⟨b, hb, e, hp⟩ := key _ hpath (hcorr.1 s hs)
-    rw [hregInj _ _ hb hs e] at hp
-    exact hp
+    obtain ⟨b⟩ := (show ∀ W, ReflTransGen (DualAdjIn M.D (N.F M Q)) (reg r) W → W ∈ M.regions (N.F M Q) →
+        ∃ b, b < N.nRegions ∧ reg b = W ∧ ReflTransGen (RecAdj N) r b by
+        intro W hW
+        induction hW with
+        | refl => grind
+        | tail hAB hBC ih =>
+          rename_i B C
+          intro _
+          obtain ⟨hB, hC, hne, c, hc, h1⟩ := hBC
+          obtain ⟨b, hb, rfl, hpb⟩ := ih hB
+          obtain ⟨a, ha, rfl⟩ := hcorr.2.2 C hC
+          obtain ⟨x, hx, rfl⟩ := hc
+          obtain_i_5
+          have hci : N.chords[i] = N.chord i := by grind [NF.chord]
+          grind [NF.nChords, RecAdj]) _ hpath (hcorr.1 s hs)
+    grind
   · -- the degree
     intro r hr
     classical
-    have hnd := (hregs r hr).2.1
-    have hsub : ((N.region r).chords.toFinset.image fun i => (N.chord i).toSet M Q : Set (Set Point)) ⊆
-        {c | c ∈ N.F M Q ∧ TouchesIn M.D c (reg r)} := by
-      intro c hc
-      simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe, List.mem_toFinset] at hc
-      obtain ⟨i, hi, rfl⟩ := hc
-      rw [(hregs r hr).1 i] at hi
-      exact ⟨⟨N.chord i, chord_mem hi.1, rfl⟩, hi.2⟩
-    have hfin : {c | c ∈ N.F M Q ∧ TouchesIn M.D c (reg r)}.Finite :=
-      hfam.1.subset fun c hc => hc.1
-    have h1 := Set.ncard_le_ncard hsub hfin
-    rw [Set.ncard_coe_finset, Finset.card_image_of_injOn, List.toFinset_card_of_nodup hnd] at h1
+    have h1 := Set.ncard_le_ncard (show ((N.region r).chords.toFinset.image fun i => (N.chord i).toSet M Q : Set (Set Point)) ⊆
+        {c | c ∈ N.F M Q ∧ TouchesIn M.D c (reg r)} by
+        intro c hc
+        simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe, List.mem_toFinset] at hc
+        grind) (auto hfam.1.subset)
+    rw [Set.ncard_coe_finset, Finset.card_image_of_injOn, List.toFinset_card_of_nodup ((hregs r hr).2.1)] at h1
     · exact h1.trans (hD _ (hcorr.1 r hr))
     · intro a ha b hb e
       simp only [Finset.mem_coe, List.mem_toFinset] at ha hb
-      rw [(hregs r hr).1 a] at ha
-      rw [(hregs r hr).1 b] at hb
-      exact hinj a b ha.1 hb.1 e
-
-end tree
-
-end
-
-end Dec
-
-end Chazelle.Core
+      grind

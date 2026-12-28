@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.BruteCorner
 
 /-!
@@ -16,10 +18,12 @@ namespace Chazelle.Core
 @[expose] public section
 
 open Set Filter Topology
-open Chazelle.Chain (sideCcw sideCross sideDot sideLeft sideLeftOf sidePt SideAttach)
+open Chazelle.Chain (sideCcw sideCross sideDot sideLeft sideLeftOf)
 open Chazelle.Visibility (rayPt OpenEdgePt xAt)
 
 namespace Brute
+
+variable {k J j : ℕ} {σ : ℝ}
 
 variable {C : Chain}
 
@@ -61,83 +65,47 @@ theorem scan_some {k : ℕ} {σ : ℝ} : ∀ {J b : ℕ}, scan C k σ J = some b
         refine ⟨by omega, hc, fun j hj hcj => ?_⟩
         rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
         · have := scan_none_aux hr j hj
-          exact absurd hcj this
-        · exact le_rfl
+          grind
+        grind
       · rw [hr] at h
-        obtain ⟨hb'J, hb'c, hb'min⟩ := scan_some hr
-        simp only at h
-        split_ifs at h with hlt
-        · simp only [Option.some.injEq] at h
-          subst h
-          refine ⟨by omega, hc, fun j hj hcj => ?_⟩
-          rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
-          · exact hlt.le.trans (hb'min j hj hcj)
-          · exact le_rfl
-        · simp only [Option.some.injEq] at h
-          subst h
-          refine ⟨by omega, hb'c, fun j hj hcj => ?_⟩
-          rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
-          · exact hb'min j hj hcj
-          · exact not_lt.1 hlt
-    · obtain ⟨h1, h2, h3⟩ := scan_some h
-      refine ⟨by omega, h2, fun j hj hcj => ?_⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
-      · exact h3 j hj hcj
-      · exact absurd hcj hc
+        obtain ⟨hb'J⟩ := scan_some hr
+        grind
+    · obtain ⟨h1⟩ := scan_some h
+      grind
 where
   scan_none_aux : ∀ {J : ℕ}, scan C k σ J = none → ∀ j, j < J → ¬ Cand C k σ j
     | 0, _, j, hj => by omega
     | J + 1, h, j, hj => by
       unfold scan at h
       split_ifs at h with hc
-      · rcases hr : scan C k σ J with _ | b' <;> rw [hr] at h
-        · simp at h
-        · simp only at h; split_ifs at h
+      · grind
       · rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
         · exact scan_none_aux h j hj
-        · exact hc
+        omega
 
-theorem scan_none {k : ℕ} {σ : ℝ} {J : ℕ} (h : scan C k σ J = none) :
+theorem scan_none (h : scan C k σ J = none) :
     ∀ j, j < J → ¬ Cand C k σ j :=
   scan_some.scan_none_aux h
 
 /-! ## The far end of a vertex chord -/
 
-theorem xAt_mem_edge (hDH : DistinctHeights C.P) {j k : ℕ} (hj : j < C.m)
-    (hs : Strad C j k) : ((edgeXk C j k, (C.vertex k).2) : Point) ∈ C.chainEdge j := by
-  have hne : (C.vertex j).2 ≠ (C.vertex (j + 1)).2 :=
-    ChainObs.vertex_snd_ne hDH (by omega) (by omega) (by omega)
-  rw [C.chainEdge_eq, Visibility.mem_segment_iff_xAt hne]
-  refine ⟨⟨?_, ?_⟩, rfl⟩ <;> rcases hs with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp only
-  · exact (min_le_left _ _).trans h1.le
-  · exact (min_le_right _ _).trans h1.le
-  · exact h2.le.trans (le_max_right _ _)
-  · exact h2.le.trans (le_max_left _ _)
+theorem xAt_mem_edge (hDH : C.P.DistinctHeights) (hj : j < C.m)
+    (hs : Strad C j k) : ((edgeXk C j k, (C.vertex k).2)) ∈ C.chainEdge j := by
+  rw [C.chainEdge_eq, Visibility.mem_segment_iff_xAt (ChainObs.vertex_snd_ne hDH (by omega) (by omega) (by omega))]
+  grind [Strad, edgeXk]
 
 /-- **The far end of a vertex chord** is the nearest candidate point, or on the box. -/
-theorem far_end (hDH : DistinctHeights C.P) {k : ℕ} (hk : k ≤ C.m) {σ : ℝ}
+theorem far_end (hDH : C.P.DistinctHeights) (hk : k ≤ C.m)
     (hσ : σ = 1 ∨ σ = -1) (hf : C.DirFree k σ) :
     (∀ b, scan C k σ C.m = some b →
       C.chordEnd k σ = (edgeXk C b k, (C.vertex k).2) ∧ Cand C k σ b) ∧
     (scan C k σ C.m = none → C.chordEnd k σ = (σ * C.radius, (C.vertex k).2)) := by
-  obtain ⟨hpos, hend, hint⟩ := C.chord_spec hk hσ hf
-  have hσσ : σ * σ = 1 := by rcases hσ with rfl | rfl <;> norm_num
+  obtain ⟨hpos, hend, hint⟩ := auto C.chord_spec
+  have hσσ : σ * σ = 1 := by grind
   set v := C.vertex k with hv
   have he1 : (C.chordEnd k σ).1 = v.1 + σ * C.chordParam k σ := rfl
   have he2 : (C.chordEnd k σ).2 = v.2 := rfl
   -- candidates are not nearer than the end
-  have hA : ∀ j, Cand C k σ j → C.chordParam k σ ≤ σ * (edgeXk C j k - v.1) := by
-    intro j ⟨hj, hs, hx⟩
-    by_contra hlt
-    push Not at hlt
-    have hin := hint _ hx hlt
-    have hpt : rayPt v σ (σ * (edgeXk C j k - v.1)) = ((edgeXk C j k, v.2) : Point) := by
-      ext
-      · simp only [rayPt]; rw [← mul_assoc, hσσ]; ring
-      · rfl
-    rw [hpt] at hin
-    exact C.not_mem_set_of_mem_dom hin ⟨j, hj, xAt_mem_edge hDH hj hs⟩
-  -- an end on the chain is a candidate point
   have hB : C.chordEnd k σ ∈ C.set → ∃ j, Cand C k σ j ∧ edgeXk C j k = (C.chordEnd k σ).1 := by
     rintro ⟨j, hj, hmem⟩
     have hne : (C.vertex j).2 ≠ (C.vertex (j + 1)).2 :=
@@ -149,85 +117,44 @@ theorem far_end (hDH : DistinctHeights C.P) {k : ℕ} (hk : k ≤ C.m) {σ : ℝ
       intro e
       apply hnev
       have : j = k := by
-        by_contra hjk; exact ChainObs.vertex_snd_ne hDH (by omega) hk hjk e
-      subst this
-      ext
-      · rw [hx, he2, ← e, Visibility.xAt_left]
-      · exact he2
+        by_contra hjk; exact auto ChainObs.vertex_snd_ne hDH _ hk hjk e
+      grind [xAt]
     have hne2 : (C.vertex (j + 1)).2 ≠ v.2 := by
       intro e
       apply hnev
       have : j + 1 = k := by
-        by_contra hjk; exact ChainObs.vertex_snd_ne hDH (by omega) hk hjk e
-      subst this
-      ext
-      · rw [hx, he2, ← e, Visibility.xAt_right hne]
-      · exact he2
+        by_contra hjk; exact auto ChainObs.vertex_snd_ne hDH _ hk hjk e
+      grind [xAt]
     rw [he2] at hm1 hm2 hx
     have hs : Strad C j k := by
-      unfold Strad
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · rw [min_eq_left hlt.le] at hm1; rw [max_eq_right hlt.le] at hm2
-        exact Or.inl ⟨lt_of_le_of_ne hm1 hne1, lt_of_le_of_ne hm2 (Ne.symm hne2)⟩
-      · rw [min_eq_right hgt.le] at hm1; rw [max_eq_left hgt.le] at hm2
-        exact Or.inr ⟨lt_of_le_of_ne hm1 hne2, lt_of_le_of_ne hm2 (Ne.symm hne1)⟩
+      grind [Strad]
     have hX : edgeXk C j k = (C.chordEnd k σ).1 := hx.symm
-    refine ⟨j, ⟨hj, hs, ?_⟩, hX⟩
-    rw [hX, he1]
-    have : σ * (v.1 + σ * C.chordParam k σ - v.1) = C.chordParam k σ := by
-      rw [add_sub_cancel_left, ← mul_assoc, hσσ, one_mul]
-    rw [this]; exact hpos
+    grind [Cand]
   -- candidate points are inside the box
   have hbox : ∀ j, Cand C k σ j → σ * edgeXk C j k < C.radius := by
     rintro j ⟨hj, hs, -⟩
-    have hmem := C.set_subset_box ⟨j, hj, xAt_mem_edge hDH hj hs⟩
-    have h1 := (abs_lt.1 hmem.1)
-    simp only at h1
-    rcases hσ with rfl | rfl
-    · linarith
-    · linarith
+    have h1 := (abs_lt.1 (C.set_subset_box ⟨j, hj, auto xAt_mem_edge⟩).1)
+    rcases_hσ
   refine ⟨fun b hb => ?_, fun hb => ?_⟩
   · obtain ⟨-, hcb, hmin⟩ := scan_some hb
-    have hA' := hA b hcb
-    rcases C.chordEnd_cases hk hσ hf with hset | hwall
+    have hA' := (show ∀ j, Cand C k σ j → C.chordParam k σ ≤ σ * (edgeXk C j k - v.1) by
+        intro j ⟨hj, hs, hx⟩
+        by_contra hlt
+        push Not at hlt
+        have hin := auto hint
+        rw [show rayPt v σ (σ * (edgeXk C j k - v.1)) = ((edgeXk C j k, v.2) : Point) by
+            grind] at hin
+        exact C.not_mem_set_of_mem_dom hin ⟨j, hj, auto xAt_mem_edge⟩) b hcb
+    rcases auto C.chordEnd_cases with hset | hwall
     · obtain ⟨j0, hc0, hX0⟩ := hB hset
       have h1 := hmin j0 (hc0.1) hc0
       rw [hX0, he1] at h1
       have h2 : σ * edgeXk C b k = σ * (C.chordEnd k σ).1 := by
-        rw [he1]
-        have : σ * (v.1 + σ * C.chordParam k σ) = σ * v.1 + C.chordParam k σ := by
-          rw [mul_add, ← mul_assoc, hσσ, one_mul]
-        rw [this]
-        rw [this] at h1
-        have : σ * (edgeXk C b k - v.1) = σ * edgeXk C b k - σ * v.1 := by ring
-        rw [this] at hA'
-        linarith
-      have h3 : edgeXk C b k = (C.chordEnd k σ).1 := by
-        rcases hσ with rfl | rfl
-        · linarith
-        · linarith
-      refine ⟨?_, hcb⟩
-      ext
-      · exact h3.symm
-      · exact he2
+        grind [Cand]
+      grind
     · exfalso
-      have h1 := hbox b hcb
-      have : σ * (edgeXk C b k - v.1) = σ * edgeXk C b k - σ * v.1 := by ring
-      rw [this] at hA'
-      have hv1 : v.1 + σ * C.chordParam k σ = σ * C.radius := by rw [← he1]; exact hwall
       have : σ * (v.1 + σ * C.chordParam k σ) = σ * v.1 + C.chordParam k σ := by
-        rw [mul_add, ← mul_assoc, hσσ, one_mul]
-      rw [hv1, ← mul_assoc, hσσ, one_mul] at this
-      linarith
-  · rcases C.chordEnd_cases hk hσ hf with hset | hwall
-    · obtain ⟨j0, hc0, -⟩ := hB hset
-      exact absurd hc0 (scan_none hb j0 hc0.1)
-    · ext
-      · exact hwall
-      · exact he2
-
-end Brute
-
-end
-
-end Chazelle.Core
+        grind
+      grind
+  · rcases auto C.chordEnd_cases with hset | hwall
+    all_goals grind [scan_none, Cand]

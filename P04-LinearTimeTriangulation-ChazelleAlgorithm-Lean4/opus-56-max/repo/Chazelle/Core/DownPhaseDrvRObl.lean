@@ -72,36 +72,34 @@ indices; for `buildNF` they are in increasing order of their start keys) and for
 M-M1 (junction genericity) and the count bookkeeping D10 are handled on the driver's side.
 -/
 
-namespace Chazelle.Core
-
-namespace DrvR
+namespace Chazelle.Core.DrvR
 
 @[expose] public section
-
-open Machine
 
 /-! ## 1. Interior oracles -/
 
 /-- The models the interior oracles must serve: the interior model of the geometry polygon. -/
-def OkInt (P : Polygon) (M : Model) : Prop := M = interiorModel (Qof P)
+def OkInt (P : Polygon) (M : Model) : Prop := M = P.sheared.interiorModel
 
 /-- The bands of the interior oracles: the oracle bands and the band `bUp` (finding E7-B1). -/
 def ioBandsD : Finset ℕ := insert bUp oracleBands
 
 /-- The shooter cost of `ShootCutSpec`, with constant `κ`. -/
 noncomputable def shCost (κ : ℕ) (γ : ℕ) : ℕ :=
-  κ * (Nat.clog 2 γ + 1) * rpowCeil (cutGran γ * (γ + 1) ^ 2) ((1 : ℝ) / 3) + κ
+  κ * (Nat.clog 2 γ + 1) * rpowCeil (cutGran γ * (γ + 1) ^ 2) (1 / 3) + κ
 
 /-- The cutter cost of `ShootCutSpec` (number of pieces), with constant `κ`. -/
 def cuCost (κ : ℕ) (γ : ℕ) : ℕ := κ * (Nat.clog 2 γ + 1)
+
+attribute [grind =] ioBandsD shCost cuCost
 
 /-- **Obligation (interior oracles, firm): the interior oracles.**  A shooter and a cutter serving
 the interior model of `Qof P` on `gradeCtx O`, writing `insert bUp oracleBands`, with the cost
 shape of `ShootCutSpec O`. -/
 def IntOraclesSpec (O : OracleIface) : Prop :=
-  ∃ (sh cu : Stmt) (κ : ℕ),
-    ShooterOK sh ioBandsD (shCost κ) (gradeCtx O) OkInt ∧
-    CutterOK cu ioBandsD (cuCost κ) cutGran (gradeCtx O) OkInt
+  ∃ sh cu κ,
+    ShooterOK sh ioBandsD (shCost κ) O.gradeCtx OkInt ∧
+    CutterOK cu ioBandsD (cuCost κ) cutGran O.gradeCtx OkInt
 
 theorem bRestore_notin_ioBandsD : bRestore ∉ ioBandsD := by decide
 
@@ -125,7 +123,7 @@ def ptI (li : Bool) (n : ℕ) (x : WPos) (isEnd : Bool) : HostItem :=
     (x.hgt - 1))
 
 /-- The other end of the exit chord of region `r` attached at `x` (`x` itself if none). -/
-def partner (N : NF) (r : ℕ) (x : WPos) : WPos :=
+def _root_.Chazelle.Core.NF.partner (N : NF) (r : ℕ) (x : WPos) : WPos :=
   match (N.region r).chords.find? (fun i => decide ((N.chord i).lpos = x ∨ (N.chord i).rpos = x))
   with
   | some i => if (N.chord i).lpos = x then (N.chord i).rpos else (N.chord i).lpos
@@ -144,7 +142,7 @@ def runItems (li : Bool) (n : ℕ) (s e : WPos) : List HostItem :=
 
 /-- The items of arc `j` after its predecessor arc `jp` (junction point, start, run, end). -/
 def arcItems (li : Bool) (n : ℕ) (N : NF) (r jp j : ℕ) : List HostItem :=
-  (if partner N r (N.arc jp).e = (N.arc j).s then [] else [ptI li n (partner N r (N.arc jp).e) false]) ++
+  (if N.partner r (N.arc jp).e = (N.arc j).s then [] else [ptI li n (N.partner r (N.arc jp).e) false]) ++
     [ptI li n (N.arc j).s false] ++ runItems li n (N.arc j).s (N.arc j).e ++
     [ptI li n (N.arc j).e true]
 
@@ -167,27 +165,23 @@ its polygon is simple, has interior `reg r` and boundary on `∂Q ∪ ⋃ S`, co
 noncomputable def HostR1Spec : Prop :=
   open Classical in
   ∀ (P : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ) (reg : ℕ → Set Point) (r : ℕ),
-    GoodEnv P → L ≠ [] →
-    ChordTriplesOK (interiorModel (Qof P)) (Qof P) L → E.Perm (List.range (2 * L.length)) →
-    E.Pairwise (BuildNF.codeLe (interiorModel (Qof P)) (Qof P) L) →
-    (interiorModel (Qof P)).DegLe
-      ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).F (interiorModel (Qof P)) (Qof P)) 4 →
-    Restore.NFRegs (interiorModel (Qof P)) (Qof P)
-      (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E) reg →
-    r < (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).nRegions →
-    let Q := Qof P
-    let N := BuildNF.buildNF (interiorModel Q) Q L E
-    let S := N.F (interiorModel Q) Q
-    let H := regHost (decide (Mountain.LeftInside Q)) Q.n N r
+    P.GoodEnv → L ≠ [] →
+    P.sheared.interiorModel.ChordTriplesOK P.sheared L → E.Perm (List.range (2 * L.length)) →
+    E.Pairwise (P.sheared.interiorModel.codeLe P.sheared L) →
+    P.sheared.interiorModel.DegLe
+      ((BuildNF.buildNF P.sheared.interiorModel P.sheared L E).F P.sheared.interiorModel P.sheared) 4 →
+    P.sheared.interiorModel.NFRegs P.sheared
+      (BuildNF.buildNF P.sheared.interiorModel P.sheared L E) reg →
+    r < (BuildNF.buildNF P.sheared.interiorModel P.sheared L E).nRegions →
+    let Q := P.sheared
+    let N := BuildNF.buildNF Q.interiorModel Q L E
+    let S := N.F Q.interiorModel Q
+    let H := regHost (decide Q.LeftInside) Q.n N r
     HostWF Q.n H ∧ HostRegular Q.n H ∧ (H.poly Q).Simple ∧
       (H.poly Q).filled \ (H.poly Q).boundary = reg r ∧
       (H.poly Q).boundary ⊆ Q.boundary ∪ ⋃₀ S ∧
-      (∀ j, j < (DownHost.hostPoly Q S (reg r)).n →
-        ∃ j', j' < (H.poly Q).n ∧ (H.poly Q).vtx j' = (DownHost.hostPoly Q S (reg r)).vtx j) ∧
+      (∀ j, j < (Q.hostPoly S (reg r)).n →
+        ∃ j', j' < (H.poly Q).n ∧ (H.poly Q).vtx j' = (Q.hostPoly S (reg r)).vtx j) ∧
       ∀ C : Chain, C.P = H.poly Q → C.s = 0 → C.m + 1 = C.P.n → DownDrv.ExtractOK Q S (reg r) C
 
-end
-
-end DrvR
-
-end Chazelle.Core
+attribute [grind =] atVtx HostR1Spec

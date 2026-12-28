@@ -26,8 +26,7 @@ namespace Chazelle.Ears
 
 @[expose] public section
 
-open Chazelle.Jordan
-open Chazelle.Existence
+open Chazelle.Jordan Chazelle.Existence
 
 /-! ### Index bookkeeping -/
 
@@ -39,8 +38,7 @@ theorem prevIdx_add_one_mod (P : Polygon) {i : ℕ} (hi : i < P.n) :
 /-- `prevIdx P i + 2 ≡ i + 1`. -/
 theorem prevIdx_add_two_mod (P : Polygon) {i : ℕ} (hi : i < P.n) :
     (prevIdx P i + 2) % P.n = (i + 1) % P.n := by
-  have h := prevIdx_add_one_mod P hi
-  rw [show prevIdx P i + 2 = prevIdx P i + 1 + 1 by omega, ← Nat.mod_add_mod, h]
+  rw [show prevIdx P i + 2 = prevIdx P i + 1 + 1 by omega, ← Nat.mod_add_mod, prevIdx_add_one_mod P hi]
 
 /-- `prevIdx P i + 2 + k ≡ i + 1 + k`. -/
 theorem prevIdx_add_two_add_mod (P : Polygon) {i : ℕ} (hi : i < P.n) (k : ℕ) :
@@ -55,9 +53,7 @@ theorem prevIdx_mod (P : Polygon) {i : ℕ} (hi : i < P.n) : prevIdx P i % P.n =
 theorem prevIdx_of_mod (P : Polygon) (hn : 0 < P.n) (a : ℕ) :
     prevIdx P (a % P.n) = (a + P.n - 1) % P.n := by
   unfold prevIdx
-  have h1 : a % P.n + P.n - 1 = a % P.n + (P.n - 1) := by omega
-  have h2 : a + P.n - 1 = a + (P.n - 1) := by omega
-  rw [h1, h2, Nat.mod_add_mod]
+  rw [show a % P.n + P.n - 1 = a % P.n + (P.n - 1) by omega, show a + P.n - 1 = a + (P.n - 1) by omega, Nat.mod_add_mod]
 
 /-- The previous index of `(s + 1) % n` is `s % n`. -/
 theorem prevIdx_succ_mod (P : Polygon) (hn : 0 < P.n) (s : ℕ) :
@@ -67,8 +63,7 @@ theorem prevIdx_succ_mod (P : Polygon) (hn : 0 < P.n) (s : ℕ) :
 /-- A diagonal may be described by its reduced start index. -/
 theorem isDiagonal_mod_iff (P : Polygon) (s L : ℕ) :
     IsDiagonal P (s % P.n) L ↔ IsDiagonal P s L := by
-  unfold IsDiagonal
-  rw [Nat.mod_mod, Nat.mod_add_mod]
+  grind [IsDiagonal]
 
 /-! ### Ears -/
 
@@ -88,55 +83,62 @@ def earTriangle (P : Polygon) (i : ℕ) : Polygon.Triangle :=
 
 variable (P : Polygon) (i : ℕ)
 
+section
+variable (hi : i < P.n)
+include hi
+
 /-- The ear chord, in the form used by `IsDiagonal`. -/
-theorem chord_ear_eq (hi : i < P.n) :
+theorem chord_ear_eq :
     Chazelle.segment (P.vtx (prevIdx P i % P.n)) (P.vtx ((prevIdx P i + 2) % P.n)) =
       Chazelle.segment (P.vtx (prevIdx P i)) (P.vtx ((i + 1) % P.n)) := by
-  rw [prevIdx_mod P hi, prevIdx_add_two_mod P hi]
+  grind [prevIdx_mod, prevIdx_add_two_mod]
 
 /-- The ear chord lies in the filled region, in the form used by `weakTriangulates_of_diagonal`. -/
-theorem chord_ear_subset_filled (hi : i < P.n) (he : IsEar P i) :
+theorem chord_ear_subset_filled (he : IsEar P i) :
     Chazelle.segment (P.vtx (prevIdx P i % P.n)) (P.vtx ((prevIdx P i + 2) % P.n)) ⊆ P.filled := by
   rw [chord_ear_eq P i hi]; exact he.2
+
+end
 
 /-- `n ≥ 4` whenever there is an ear. -/
 theorem four_le_of_isEar (he : IsEar P i) : 4 ≤ P.n := he.1.2.1
 
 /-- The clipped polygon has `n - 1` vertices. -/
 theorem n_clip (hn : 2 ≤ P.n) : (clip P i).n = P.n - 1 := by
-  unfold clip; rw [n_arc]; omega
+  grind [Polygon.n, clip, Polygon.arc]
+
+section
+variable (hP : P.Simple) (he : IsEar P i)
+include hP he
 
 /-- **Clipping an ear preserves simplicity.** -/
-theorem simple_clip (hP : P.Simple) (he : IsEar P i) : (clip P i).Simple :=
+theorem simple_clip : (clip P i).Simple :=
   simple_arc_compl P (prevIdx P i) 2 hP he.1
 
 /-- The ear arc `P.arc (prevIdx P i) 2` is simple. -/
-theorem simple_earArc (hP : P.Simple) (he : IsEar P i) : (P.arc (prevIdx P i) 2).Simple :=
+theorem simple_earArc : (P.arc (prevIdx P i) 2).Simple :=
   simple_arc P (prevIdx P i) 2 hP he.1
+
+end
 
 /-- The three vertices of the ear arc. -/
 theorem vtx_earArc (hi : i < P.n) :
     (P.arc (prevIdx P i) 2).vtx 0 = P.vtx (prevIdx P i) ∧
     (P.arc (prevIdx P i) 2).vtx 1 = P.vtx i ∧
     (P.arc (prevIdx P i) 2).vtx 2 = P.vtx ((i + 1) % P.n) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [vtx_arc P _ _ (by norm_num : 0 ≤ 2), Nat.add_zero, prevIdx_mod P hi]
-  · rw [vtx_arc P _ _ (by norm_num : 1 ≤ 2), prevIdx_add_one_mod P hi]
-  · rw [vtx_arc P _ _ (le_rfl : 2 ≤ 2), prevIdx_add_two_mod P hi]
+  refine ⟨by grind [prevIdx_mod, Polygon.arc, Polygon.vtx], ?_, ?_⟩
+  all_goals grind [prevIdx_add_two_mod, Polygon.arc, Polygon.vtx, prevIdx_add_one_mod]
 
 /-- **The ear triangle is nondegenerate.** -/
 theorem det_ear_ne_zero (hP : P.Simple) (hi : i < P.n) (he : IsEar P i) :
     det (P.vtx (prevIdx P i)) (P.vtx i) (P.vtx ((i + 1) % P.n)) ≠ 0 := by
   have h := det_ne_zero_of_simple_three _ (simple_earArc P i hP he) (n_arc P _ _)
-  obtain ⟨h0, h1, h2⟩ := vtx_earArc P i hi
-  rw [h0, h1, h2] at h
-  exact h
+  grind [vtx_earArc]
 
 /-- Relabelling the triangle `(0, 1, 2)` of the ear arc gives the ear triangle. -/
 theorem relabel_ear (hi : i < P.n) :
     relabel (prevIdx P i) P.n (0, 1, 2) = earTriangle P i := by
-  unfold relabel earTriangle
-  simp only [Nat.add_zero, prevIdx_mod P hi, prevIdx_add_one_mod P hi, prevIdx_add_two_mod P hi]
+  grind [earTriangle, prevIdx_mod, prevIdx_add_two_mod, relabel, prevIdx_add_one_mod]
 
 /-- **Ear clipping preserves weak triangulations.**  A weak triangulation `T` of `clip P i`,
 relabelled to the indices of `P` and preceded by the ear triangle, weakly triangulates `P`. -/
@@ -144,12 +146,5 @@ theorem weakTriangulates_clip (hP : P.Simple) (hi : i < P.n) (he : IsEar P i)
     {T : List Polygon.Triangle} (h : WeakTriangulates (clip P i) T) :
     WeakTriangulates P
       (earTriangle P i :: T.map (relabel ((prevIdx P i + 2) % P.n) P.n)) := by
-  have h₁ : WeakTriangulates (P.arc (prevIdx P i) 2) [(0, 1, 2)] :=
-    weakTriangulates_triangle _ (simple_earArc P i hP he) (n_arc P _ _)
-  have := weakTriangulates_of_diagonal hP he.1 (chord_ear_subset_filled P i hi he) h₁ h
-  rw [List.map_cons, List.map_nil, List.singleton_append, relabel_ear P i hi] at this
-  exact this
-
-end
-
-end Chazelle.Ears
+  have := weakTriangulates_of_diagonal hP he.1 (chord_ear_subset_filled P i hi he) (weakTriangulates_triangle _ (simple_earArc P i hP he) (n_arc P _ _)) h
+  grind [relabel_ear]

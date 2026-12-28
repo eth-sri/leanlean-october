@@ -27,8 +27,6 @@ namespace Chazelle.Core.Dec
 
 open Relation Finset
 
-set_option linter.unusedSectionVars false
-
 /-- The state of the decomposition between rounds. -/
 structure RS where
   /-- Removed chords (`1`). -/
@@ -102,7 +100,7 @@ def next (R K : ℕ) (prg pch isdn chOf top best : ℕ → ℕ) (σ : RS) : RS w
       (if best r = r then (if σ.side r = 2 then 2 * r + 1 else 2 * σ.cpar r) else σ.lpar r)
       else σ.lpar r) else σ.lpar r) else σ.lpar r
   root := if σ.act 0 = 1 then (if σ.side 0 = 2 then code best pch 0 else σ.root) else σ.root
-  fin := σ.fin + ((range R).filter (fun r => top r = r ∧ σ.act r = 1 ∧ best r = r)).card
+  fin := σ.fin + ((range R).filter fun r => top r = r ∧ σ.act r = 1 ∧ best r = r).card
 
 /-! ## The invariant -/
 
@@ -155,8 +153,4 @@ structure RInv (R K D : ℕ) (prg pch isdn chOf : ℕ → ℕ) (j : ℕ) (σ : R
     sz R prg pch σ.rem t ≤ (hstep D)^[j] K + 1 ∧ (j = 0 ∨ 1 ≤ (hstep D)^[j - 1] K)
   i7 : j = 0 → (∀ e, e < K → σ.rem e ≠ 1) ∧ σ.act 0 = 1 ∧ σ.side 0 = 2
   i8 : 1 ≤ j → ValidC R K pch σ σ.root ∧ compOf gc σ.root = range R ∧ pcode σ σ.root = σ.root
-  i9 : σ.fin = ((range R).filter (fun t => IsTop pch σ.rem t ∧ σ.act t ≠ 1)).card
-
-end
-
-end Chazelle.Core.Dec
+  i9 : σ.fin = ((range R).filter fun t => IsTop pch σ.rem t ∧ σ.act t ≠ 1).card

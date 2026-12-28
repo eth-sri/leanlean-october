@@ -20,9 +20,7 @@ height and left end, `O + 14` a model descriptor (for double identification), `O
 `OAt P m O`: `QAt` for some values, robustly below `E` (so that it survives writes above `E`).
 -/
 
-namespace Chazelle.Core
-
-namespace OracleR
+namespace Chazelle.Core.OracleR
 
 open OracleQ
 
@@ -31,7 +29,7 @@ open OracleQ
 open Classical in
 /-- The abscissa of the endpoint `(w, h + 1)` of a chord of class `1`. -/
 noncomputable def xpX' (P : Polygon) (C : Chain) (V : QV) (w h : ℕ) : ℝ :=
-  ((xpSym C V P.n w h).eval (Qof P)).1
+  ((xpSym C V P.n w h).eval P.sheared).1
 
 /-- **The order of the chord table**: by height vertex, then by the class of the left end, then
 by the abscissa of the left end. -/
@@ -69,8 +67,8 @@ structure QAt (P : Polygon) (m : ℕ → ℕ) (O E : ℕ) (V : QV) (H : Host) (C
   dβ : m (V.D + 4) = V.β
   sS : V.sS = if V.β = 1 then V.tIdx else 2 * V.m - V.tIdx
   tv : V.tv = (V.s + V.tIdx) % P.n
-  desc : ChainDescAt m V.D (Qof P) H C
-  CQ : C.P = Qof P
+  desc : ChainDescAt m V.D P.sheared H C
+  CQ : C.P = P.sheared
   simple : C.P.Simple
   hostLen : H.length ≤ 64
   hostWF : HostWF P.n H
@@ -84,7 +82,7 @@ structure QAt (P : Polygon) (m : ℕ → ℕ) (O E : ℕ) (V : QV) (H : Host) (C
   nSB : m (V.NB + 6) = V.SB
   nLB : m (V.NB + 7) = V.LB
   nf : NFAt m V.NB N
-  canon : IsCanonicalNF (chainModel C) (Qof P) N (m (O + 2)) 4
+  canon : IsCanonicalNF C.model P.sheared N (m (O + 2)) 4
   hA : V.A = N.arcs.length
   hK : V.K = N.chords.length
   regs : ∀ r, r < N.regions.length → V.RB + 5 * r + 4 < E ∧
@@ -93,7 +91,7 @@ structure QAt (P : Polygon) (m : ℕ → ℕ) (O E : ℕ) (V : QV) (H : Host) (C
   pos : ∀ j, j < V.A → m (V.POS + j) < V.A ∧ N.seq.getD (m (V.POS + j)) 0 = j
   POS_le : V.POS + V.A ≤ E
   -- the book and its clusters
-  gOK : GraphOK C (Qof P) N B
+  gOK : GraphOK C P.sheared N B
   μ : B.N = V.μ
   FL_le : V.FL + V.μ ≤ E
   LAB_le : V.LAB + V.μ ≤ E
@@ -139,9 +137,3 @@ structure QAt (P : Polygon) (m : ℕ → ℕ) (O E : ℕ) (V : QV) (H : Host) (C
 def OAt (P : Polygon) (m : ℕ → ℕ) (O : ℕ) : Prop :=
   ∃ E, m (O + 3) = E ∧ O + 4 ≤ E ∧
     Robust E m fun m' => ∃ V H C N B k, QAt P m' O E V H C N B k
-
-end
-
-end OracleR
-
-end Chazelle.Core

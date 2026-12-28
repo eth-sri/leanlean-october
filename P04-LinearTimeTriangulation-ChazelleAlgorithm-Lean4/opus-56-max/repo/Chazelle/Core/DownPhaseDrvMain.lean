@@ -30,9 +30,7 @@ from their contracts.  Here the contracts are discharged by the components:
 give `DownPhaseSpecH (gradeCtx O)`.
 -/
 
-namespace Chazelle.Core
-
-namespace DrvR
+namespace Chazelle.Core.DrvR
 
 @[expose] public section
 
@@ -49,15 +47,9 @@ theorem downPhaseH_of_level {X : MemCtx} (hX : X.CapLocal) {n₀ : ℕ}
 /-- **The down phase** (`DownPhaseSpecH (gradeCtx O)`) from `MergeSpec`, valid oracles, and the
 open components: the extraction (D6), the tail of a level (D12) and the base case (D9). -/
 theorem downPhaseH_of (hM : MergeSpec) {O : OracleIface} (hV : O.Valid)
-    (hX : ExtractRamSpec) (hT : LvTailSpec O) (hB : ∀ n₀, BaseSpec (gradeCtx O) lvCnt n₀) :
-    DownPhaseSpecH (gradeCtx O) := by
+    (hX : ExtractRamSpec) (hT : LvTailSpec O) (hB : ∀ n₀, BaseSpec O.gradeCtx lvCnt n₀) :
+    DownPhaseSpecH O.gradeCtx := by
   obtain ⟨n₀, hL⟩ := DrvLS.levelSpec_of DrvH.hostRamSpec
     (DrvG.regionSpec hM (ShootCut.shootCutSpec O hV) (DrvP.pieceSpec_of' hM hV)) hX hT
     DownMath.hostR1Spec DrvLM.levelMathSpec DrvLC.lvCostSpec
   exact downPhaseH_of_level (gradeCtx_capLocal O) hL (hB n₀)
-
-end
-
-end DrvR
-
-end Chazelle.Core

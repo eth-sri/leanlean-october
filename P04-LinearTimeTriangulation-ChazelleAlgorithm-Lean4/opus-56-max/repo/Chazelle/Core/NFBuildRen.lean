@@ -18,13 +18,13 @@ procedure (band `bGran`) into the band `bBuild` of `BuildNF`, keeping the sign k
 `bSign`) and the allocator in place.
 -/
 
-namespace Chazelle.Core
-
-namespace BuildRam
+namespace Chazelle.Core.BuildRam
 
 open Machine Machine.Stmt
 
 @[expose] public section
+
+variable {W k : ℕ} {P : Polygon} {c c' d : Config} {B B' : ℕ → Bool}
 
 /-- Rename the registers of an instruction. -/
 def Instr.ren (f : ℕ → ℕ) : Instr → Instr
@@ -55,7 +55,7 @@ def Instr.ren (f : ℕ → ℕ) : Instr → Instr
 def Stmt.ren (f : ℕ → ℕ) : Stmt → Stmt
   | .skip => .skip
   | .instr i => .instr (Instr.ren f i)
-  | .seq s t => .seq (Stmt.ren f s) (Stmt.ren f t)
+  | .seq s t => Stmt.ren f s ;; Stmt.ren f t
   | .ifLtN a b t e => .ifLtN (f a) (f b) (Stmt.ren f t) (Stmt.ren f e)
   | .ifLtR a b t e => .ifLtR (f a) (f b) (Stmt.ren f t) (Stmt.ren f e)
   | .whileLtN a b s => .whileLtN (f a) (f b) (Stmt.ren f s)
@@ -68,19 +68,18 @@ def cfgRen (f : ℕ → ℕ) (c : Config) : Config :=
 
 variable {f : ℕ → ℕ}
 
-theorem upd_ren {α : Type} (hf : ∀ r, f (f r) = r) (g : ℕ → α) (i : ℕ) (v : α) :
-    (fun r => upd g i v (f r)) = upd (fun r => g (f r)) (f i) v := by
-  funext r
-  simp only [upd_apply]
-  by_cases h : r = f i
-  · subst h; rw [hf]; simp
-  · have : f r ≠ i := fun h' => h (by rw [← h', hf])
-    simp [h, this]
+section
+variable (hf : ∀ r, f (f r) = r)
+include hf
 
-theorem cfgRen_cfgRen (hf : ∀ r, f (f r) = r) (c : Config) : cfgRen f (cfgRen f c) = c := by
+theorem upd_ren {α : Type} (g : ℕ → α) (i : ℕ) (v : α) :
+    (fun r => upd g i v (f r)) = upd (fun r => g (f r)) (f i) v := by
+  grind
+
+theorem cfgRen_cfgRen (c : Config) : cfgRen f (cfgRen f c) = c := by
   cases c; simp [cfgRen, hf]
 
-theorem wordsBounded_ren (hf : ∀ r, f (f r) = r) (c : Config) {W : ℕ} :
+theorem wordsBounded_ren (c : Config) :
     WordsBounded W (cfgRen f c) ↔ WordsBounded W c := by
   constructor
   · rintro ⟨h1, h2⟩
@@ -88,10 +87,12 @@ theorem wordsBounded_ren (hf : ∀ r, f (f r) = r) (c : Config) {W : ℕ} :
     have := h1 (f r); simp only [cfgRen, hf] at this; exact this
   · rintro ⟨h1, h2⟩; exact ⟨fun r => h1 _, h2⟩
 
+end
+
 theorem isStraight_ren {ins : Instr} (h : ins.IsStraight) : (Instr.ren f ins).IsStraight := by
   cases ins <;> simp_all [Instr.ren]
 
-theorem effect_ren (hf : ∀ r, f (f r) = r) {P : Polygon} {ins : Instr} {c c' : Config}
+theorem effect_ren (hf : ∀ r, f (f r) = r) {ins : Instr}
     (h : ins.effect P c = some c') :
     (Instr.ren f ins).effect P (cfgRen f c) = some (cfgRen f c') := by
   cases ins <;> simp only [Instr.effect, Instr.ren, Option.some.injEq, reduceCtorEq] at h ⊢ <;>
@@ -106,22 +107,22 @@ theorem Exec.ren (hf : ∀ r, f (f r) = r) {P : Polygon} {W : ℕ} {s : Stmt} {c
   | instr hs he hw hw' =>
     exact .instr (isStraight_ren hs) (effect_ren hf he) ((wordsBounded_ren hf _).2 hw)
       ((wordsBounded_ren hf _).2 hw')
-  | seq _ _ ih₁ ih₂ => exact .seq ih₁ ih₂
-  | ifLtN_true ht _ ih => exact .ifLtN_true (by simpa [cfgRen, hf] using ht) ih
-  | ifLtN_false ht _ ih => exact .ifLtN_false (by simpa [cfgRen, hf] using ht) ih
-  | ifLtR_true ht _ ih => exact .ifLtR_true (by simpa [cfgRen, hf] using ht) ih
-  | ifLtR_false ht _ ih => exact .ifLtR_false (by simpa [cfgRen, hf] using ht) ih
+  | seq _ _ ih₁ ih₂ => exact ih₁ ;; ih₂
+  | ifLtN_true ht _ ih => exact .ifLtN_true (by grind [cfgRen]) ih
+  | ifLtN_false ht _ ih => exact .ifLtN_false (by grind [cfgRen]) ih
+  | ifLtR_true ht _ ih => exact .ifLtR_true (by grind [cfgRen]) ih
+  | ifLtR_false ht _ ih => exact .ifLtR_false (by grind [cfgRen]) ih
   | whileLtN_false ht hw =>
-    exact .whileLtN_false (by simpa [cfgRen, hf] using ht) ((wordsBounded_ren hf _).2 hw)
-  | whileLtN_true ht _ _ ih₁ ih₂ => exact .whileLtN_true (by simpa [cfgRen, hf] using ht) ih₁ ih₂
+    exact .whileLtN_false (by grind [cfgRen]) ((wordsBounded_ren hf _).2 hw)
+  | whileLtN_true ht _ _ ih₁ ih₂ => exact .whileLtN_true (by grind [cfgRen]) ih₁ ih₂
   | whileLtR_false ht hw =>
-    exact .whileLtR_false (by simpa [cfgRen, hf] using ht) ((wordsBounded_ren hf _).2 hw)
-  | whileLtR_true ht _ _ ih₁ ih₂ => exact .whileLtR_true (by simpa [cfgRen, hf] using ht) ih₁ ih₂
+    exact .whileLtR_false (by grind [cfgRen]) ((wordsBounded_ren hf _).2 hw)
+  | whileLtR_true ht _ _ ih₁ ih₂ => exact .whileLtR_true (by grind [cfgRen]) ih₁ ih₂
 
 /-- **Running a renamed statement**: an execution of `s` from the renamed view of `d` gives an
 execution of `s.ren f` from `d`. -/
-theorem exec_of_ren (hf : ∀ r, f (f r) = r) {P : Polygon} {W : ℕ} {s : Stmt} {d c' : Config}
-    {k : ℕ} (h : Exec P W s (cfgRen f d) c' k) :
+theorem exec_of_ren (hf : ∀ r, f (f r) = r) {s : Stmt}
+ (h : Exec P W s (cfgRen f d) c' k) :
     Exec P W (Stmt.ren f s) d (cfgRen f c') k := by
   have := Exec.ren hf h
   rwa [cfgRen_cfgRen hf] at this
@@ -130,14 +131,20 @@ theorem exec_of_ren (hf : ∀ r, f (f r) = r) {P : Polygon} {W : ℕ} {s : Stmt}
 
 open SignK (wr wrOK)
 
-theorem wrOK_mono {B B' : ℕ → Bool} (hB : ∀ r, B r = true → B' r = true) {i : Instr}
+section
+variable (hB : ∀ r, B r = true → B' r = true)
+include hB
+
+theorem wrOK_mono {i : Instr}
     (h : wrOK B i = true) : wrOK B' i = true := by
   cases i <;> simp_all [wrOK]
 
 /-- A larger write set. -/
-theorem wr_mono {B B' : ℕ → Bool} (hB : ∀ r, B r = true → B' r = true) {s : Stmt}
+theorem wr_mono {s : Stmt}
     (h : wr B s = true) : wr B' s = true := by
   induction s <;> simp_all [wr, wrOK_mono hB]
+
+end
 
 theorem wrOK_ren {f : ℕ → ℕ} (_hf : ∀ r, f (f r) = r) (B : ℕ → Bool) (i : Instr) :
     wrOK B (Instr.ren f i) = wrOK (fun r => B (f r)) i := by
@@ -157,14 +164,10 @@ def σ (r : ℕ) : ℕ :=
   else if 90000 ≤ r ∧ r < 91000 then r - 49000
   else r
 
+attribute [grind =] σ
+
 theorem σ_σ (r : ℕ) : σ (σ r) = r := by
-  unfold σ; split_ifs <;> omega
+  unfold σ; grind
 
 /-- The renamed view: register `r` of the view holds register `σ r`. -/
 theorem cfgRen_nreg (c : Config) (r : ℕ) : (cfgRen σ c).nreg r = c.nreg (σ r) := rfl
-
-end
-
-end BuildRam
-
-end Chazelle.Core

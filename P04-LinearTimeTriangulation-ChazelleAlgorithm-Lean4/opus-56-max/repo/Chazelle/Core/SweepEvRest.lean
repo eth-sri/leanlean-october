@@ -16,9 +16,7 @@ public import Chazelle.Core.SweepEvCount
 start of the loop and one iteration); every other piece is applied.
 -/
 
-namespace Chazelle.Core
-
-namespace SweepEv
+namespace Chazelle.Core.SweepEv
 
 @[expose] public section
 
@@ -27,9 +25,3 @@ theorem sweepEvSpec_of_rest (hStop : StopTask) (hWin : WinTask) (hKey : KeyTask)
     (hL0 : LoopStartTask) (hL1 : StepTask) : SweepEvSpec :=
   sweepEvSpec_of asmTask initTask genTask hStop hWin orgsTask hKey prepTask hL0 hL1 doneTask
     regArcsTask countTask
-
-end
-
-end SweepEv
-
-end Chazelle.Core

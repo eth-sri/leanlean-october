@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.Lemma41Exec
 public import Chazelle.Core.Lemma41Bridge
 public import Chazelle.Core.ShootCutGrade
@@ -14,7 +15,7 @@ give `Lemma41Spec O`: the program `l41S (mk sh cu)` (`l41_exec`) within
 
 namespace Chazelle.Core.L41
 
-open Machine Chazelle
+open Chazelle
 
 @[expose] public section
 
@@ -23,23 +24,15 @@ theorem lemma41_of (O : OracleIface) (hM : MergeSpec) (hSC : ShootCutSpec O) :
     Lemma41Spec O := by
   obtain ⟨sh, cu, κs, hsh, hcu⟩ := hSC
   obtain ⟨mk, κM, hmk⟩ := mergeMeets_of hM
-  have hMM : MergeMeets (mk sh cu) κM (scF κs) (scG κs) cutGran (gradeCtx O) OkModel :=
-    hmk sh cu oracleBands oracleBands (scF κs) (scG κs) cutGran (gradeCtx O) OkModel
-      (gradeCtx_capLocal O) (ShootCut.gradeCtx_halves O) (fun _ _ h => h) (scF_mono κs) (scG_mono κs) cutGran_mono
-      subset_rfl subset_rfl hsh hcu
   refine ⟨l41S (mk sh cu), lvK (κM 4) κs + 400, ?_⟩
   intro P W c hw ⟨hG, hWh, hX, hΛ, h7, han, hL1, hL2⟩ hbud
-  have h7' : 7 ≤ rd c bL41 3 := h7
-  have e : l41Big κM (scF κs) (scG κs) cutGran (rd c bL41 3) (rd c bL41 1) (rd c bL41 2) =
+  have hB := auto l41Big_le (κM 4) κs (a := rd c bL41 1)
+  rw [← show l41Big κM (scF κs) (scG κs) cutGran (rd c bL41 3) (rd c bL41 1) (rd c bL41 2) =
       l41Big (fun _ => κM 4) (scF κs) (scG κs) cutGran (rd c bL41 3) (rd c bL41 1)
-        (rd c bL41 2) := rfl
-  have hB := l41Big_le (κM 4) κs (a := rd c bL41 1) h7' hL1 hL2
-  rw [← e] at hB
+        (rd c bL41 2) from rfl] at hB
   obtain ⟨c', k, ex, hk, hpost, hfr⟩ :=
-    l41_exec hG hWh hMM (scF_mono κs) (scG_mono κs) cutGran_mono hw rfl rfl rfl rfl rfl hX hΛ h7'
+    l41_exec hG hWh (hmk sh cu oracleBands oracleBands (scF κs) (scG κs) cutGran O.gradeCtx OkModel
+        (gradeCtx_capLocal O) (ShootCut.gradeCtx_halves O) (by grind) (scF_mono κs) (scG_mono κs) cutGran_mono
+        subset_rfl subset_rfl hsh hcu) (scF_mono κs) (scG_mono κs) cutGran_mono hw rfl rfl rfl rfl rfl hX hΛ h7
       han hL1 hL2 (le_trans (Nat.add_le_add_left hB _) hbud)
   exact ⟨c', k, ex, le_trans hk hB, hpost, hfr⟩
-
-end
-
-end Chazelle.Core.L41

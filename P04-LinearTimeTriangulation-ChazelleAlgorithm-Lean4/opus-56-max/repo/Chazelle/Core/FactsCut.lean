@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.FactsInterior
 
 /-!
@@ -21,13 +22,8 @@ namespace Chazelle.Core
 /-- **WP-B: the cut structure** (corrected statement, non-cut positions in part 3). -/
 theorem cutStructureNC : CutStructureSpecNC := by
   intro M Q F hM hF
-  have hW := walkAx_of_goodModel hM
-  obtain ⟨hfin, hAdm, -⟩ := hF
-  refine ⟨fun p t hp ht0 ht1 hcut => hW.faces_existsUnique hAdm hfin hp ⟨ht0, ht1⟩ hcut,
+  have_hW_3
+  refine ⟨fun p t hp ht0 ht1 hcut => hW.faces_existsUnique hAdm hfin hp (by grind) hcut,
     fun U hU => hW.exists_faces hAdm hfin hU, ?_⟩
   intro p p' t t' U U' hU hU' hp hp' ht0 ht1 ht0' ht1' hcut hcut' hf hf'
-  exact hW.eq_iff_not_separates hAdm hfin hU hU' hp hp' ⟨ht0, ht1⟩ ⟨ht0', ht1'⟩ hcut hcut' hf hf'
-
-end
-
-end Chazelle.Core
+  exact hW.eq_iff_not_separates hAdm hfin hU hU' hp hp' (by grind) (by grind) hcut hcut' hf hf'

@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.WalkEmbedChain
 public import Chazelle.Core.NFBuildWt
 
@@ -32,30 +33,29 @@ namespace ShootCut
 
 /-! ## The point set of a key interval between two walk vertices -/
 
+variable {a b x : Point} {M : Model} {p₀ w d k J : ℕ} {Cα : Chain}
+
 /-- The parameter of a walk vertex position is `0`. -/
 @[simp] theorem param_hgt0 (M : Model) (Q : Polygon) (p : ℕ) : M.param Q ⟨p, 0⟩ = 0 := rfl
 
 @[simp] theorem key_hgt0 (M : Model) (Q : Polygon) (p : ℕ) : M.key Q ⟨p, 0⟩ = p := by
   simp [Model.key]
 
-theorem lerp_mem_segment {a b : Point} {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
+theorem lerp_mem_segment {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
     lerp a b t ∈ Chazelle.segment a b := ⟨t, h0, h1, rfl⟩
 
 /-- **The point set of the key interval `[p₀, p₀ + w]`** (walk vertices, `w ≥ 1`): the union of
 the segments of the walk edges `p₀, …, p₀ + w - 1`. -/
-theorem arcSet_nat {M : Model} {p₀ w : ℕ} (hw : 1 ≤ w) (hn : p₀ + w < M.W.n) (x : Point) :
-    x ∈ M.arcSet (p₀ : ℝ) ((p₀ + w : ℕ) : ℝ) ↔
+theorem arcSet_nat (hw : 1 ≤ w) (hn : p₀ + w < M.W.n) (x : Point) :
+    x ∈ M.arcSet p₀ ((p₀ + w : ℕ)) ↔
       ∃ d, d < w ∧ x ∈ Chazelle.segment (M.W.vtx (p₀ + d)) (M.W.vtx (p₀ + d + 1)) := by
-  have hab : (p₀ : ℝ) < ((p₀ + w : ℕ) : ℝ) := by exact_mod_cast (by omega : p₀ < p₀ + w)
+  have hab : p₀ < ((p₀ + w : ℕ) : ℝ) := by exact_mod_cast (by omega : p₀ < p₀ + w)
   have hwb : ∀ p, p + 1 < M.W.n → M.wb p = M.W.vtx (p + 1) := fun p hp => by
     unfold Model.wb; rw [Nat.mod_eq_of_lt hp]
   constructor
   · rintro ⟨p, t, hp, ht0, ht1, hc, rfl⟩
-    have hrange : (p₀ : ℝ) ≤ p + t ∧ (p : ℝ) + t ≤ ((p₀ + w : ℕ) : ℝ) := by
-      rcases hc with hc | hc | hc
-      · unfold sideInArc at hc; rw [ite_eq_left hab] at hc; exact ⟨hc.1.le, hc.2.le⟩
-      · exact ⟨hc.ge, by linarith⟩
-      · exact ⟨by linarith, hc.le⟩
+    have hrange : p₀ ≤ p + t ∧ p + t ≤ ((p₀ + w : ℕ)) := by
+      grind [sideInArc]
     push_cast at hrange
     by_cases hlo : p < p₀
     · -- `p = p₀ - 1`, `t = 1`: the vertex `p₀`
@@ -66,9 +66,7 @@ theorem arcSet_nat {M : Model} {p₀ w : ℕ} (hw : 1 ≤ w) (hn : p₀ + w < M.
         have : p₀ ≤ p + 1 := by exact_mod_cast this
         omega
       refine ⟨0, by omega, 0, le_rfl, zero_le_one, ?_⟩
-      unfold Model.wa
-      rw [ht, hwb p (by omega), hpp]
-      simp [lerp]
+      grind
     by_cases hhi : p₀ + w ≤ p
     · -- `p = p₀ + w`, `t = 0`: the vertex `p₀ + w`
       have h1 : ((p₀ + w : ℕ) : ℝ) ≤ p := by exact_mod_cast hhi
@@ -79,77 +77,54 @@ theorem arcSet_nat {M : Model} {p₀ w : ℕ} (hw : 1 ≤ w) (hn : p₀ + w < M.
         have : p ≤ p₀ + w := by exact_mod_cast this
         omega
       refine ⟨w - 1, by omega, 1, zero_le_one, le_rfl, ?_⟩
-      unfold Model.wa
-      rw [ht, hpp, show p₀ + (w - 1) + 1 = p₀ + w by omega]
-      simp [lerp]
+      grind [Model.wa]
     · refine ⟨p - p₀, by omega, t, ht0, ht1, ?_⟩
-      unfold Model.wa
-      rw [hwb p (by omega), show p₀ + (p - p₀) = p by omega]
-      rfl
+      grind [Model.wa]
   · rintro ⟨d, hd, t, ht0, ht1, rfl⟩
     refine ⟨p₀ + d, t, by omega, ht0, ht1, ?_, ?_⟩
-    · have hk0 : (p₀ : ℝ) ≤ ((p₀ + d : ℕ) : ℝ) + t := by push_cast; linarith [(Nat.cast_nonneg d : (0 : ℝ) ≤ d)]
-      have hk1 : ((p₀ + d : ℕ) : ℝ) + t ≤ ((p₀ + w : ℕ) : ℝ) := by
+    · have hk1 : ((p₀ + d : ℕ)) + t ≤ ((p₀ + w : ℕ)) := by
         have : ((d : ℕ) : ℝ) + 1 ≤ w := by exact_mod_cast hd
-        push_cast; linarith
-      rcases hk0.lt_or_eq with hk0 | hk0
-      · rcases hk1.lt_or_eq with hk1 | hk1
-        · left; unfold sideInArc; rw [ite_eq_left hab]; exact ⟨hk0, hk1⟩
-        · right; right; exact hk1
-      · right; left; exact hk0.symm
-    · unfold Model.wa
-      rw [hwb (p₀ + d) (by omega)]
-      rfl
+        grind
+      grind [sideInArc]
+    grind [Model.wa]
 
 /-! ## Stretches along the tour of a chain -/
 
-theorem tourV_up (Cα : Chain) {d : ℕ} (hd : d ≤ Cα.m) : WalkEmbed.tourV Cα 0 d = Cα.vertex d := by
-  unfold WalkEmbed.tourV
+theorem tourV_up (Cα : Chain) (hd : d ≤ Cα.m) : Cα.tourV 0 d = Cα.vertex d := by
+  unfold Chain.tourV
   have := Cα.one_le
-  rw [zero_add, Nat.mod_eq_of_lt (by omega)]
-  unfold sideE; rw [ite_eq_left hd]
+  rwd [zero_add, Nat.mod_eq_of_lt]
+  grind
 
-theorem tourV_down (Cα : Chain) {d : ℕ} (hd : d ≤ Cα.m) :
-    WalkEmbed.tourV Cα Cα.m d = Cα.vertex (Cα.m - d) := by
-  unfold WalkEmbed.tourV
-  have := Cα.one_le
+theorem tourV_down (Cα : Chain) (hd : d ≤ Cα.m) :
+    Cα.tourV Cα.m d = Cα.vertex (Cα.m - d) := by
+  unfold Chain.tourV
   rcases hd.lt_or_eq with hd | rfl
-  · rw [Nat.mod_eq_of_lt (by omega)]
-    unfold sideE
-    by_cases h : Cα.m + d ≤ Cα.m
-    · have : d = 0 := by omega
-      subst this; simp
-    · rw [ite_eq_right h]; congr 1; omega
+  · rwd [Nat.mod_eq_of_lt]
+    grind
   · rw [show Cα.m + Cα.m = 2 * Cα.m by ring, Nat.mod_self]
-    unfold sideE; simp
+    grind
 
-theorem segment_mem_set (Cα : Chain) {k : ℕ} (hk : k < Cα.m) {x : Point}
+theorem segment_mem_set (Cα : Chain) (hk : k < Cα.m)
     (hx : x ∈ Chazelle.segment (Cα.vertex k) (Cα.vertex (k + 1))) : x ∈ Cα.set :=
-  ⟨k, hk, by rw [Cα.chainEdge_eq]; exact hx⟩
+  ⟨k, hk, by rw [Cα.chainEdge_eq]; omega⟩
 
 /-- **The point set of a kind-1 piece**: a stretch of `Cα.m` walk edges whose vertices are those
 of the tour of `Cα` read upward (`J = 0`) or downward (`J = Cα.m`) has the point set `Cα.set`. -/
-theorem arcSet_tour {M : Model} {Cα : Chain} {p₀ J : ℕ} (hJ : J = 0 ∨ J = Cα.m)
+theorem arcSet_tour (hJ : J = 0 ∨ J = Cα.m)
     (hn : p₀ + Cα.m < M.W.n)
-    (hV : ∀ d, d ≤ Cα.m → M.W.vtx (p₀ + d) = WalkEmbed.tourV Cα J d) :
-    M.arcSet (p₀ : ℝ) ((p₀ + Cα.m : ℕ) : ℝ) = Cα.set := by
-  have h1 := Cα.one_le
+    (hV : ∀ d, d ≤ Cα.m → M.W.vtx (p₀ + d) = Cα.tourV J d) :
+    M.arcSet p₀ ((p₀ + Cα.m : ℕ)) = Cα.set := by
   ext x
-  rw [arcSet_nat h1 hn]
+  rw [arcSet_nat Cα.one_le hn]
   rcases hJ with rfl | rfl
-  · have hV' : ∀ d, d ≤ Cα.m → M.W.vtx (p₀ + d) = Cα.vertex d := fun d hd => by
-      rw [hV d hd, tourV_up Cα hd]
-    constructor
-    · rintro ⟨d, hd, hx⟩
-      rw [hV' d hd.le, show p₀ + d + 1 = p₀ + (d + 1) by ring, hV' (d + 1) hd] at hx
-      exact segment_mem_set Cα hd hx
+  · constructor
+    · grind [segment_mem_set, tourV_up]
     · rintro ⟨k, hk, hx⟩
       rw [Cα.chainEdge_eq] at hx
-      refine ⟨k, hk, ?_⟩
-      rw [hV' k hk.le, show p₀ + k + 1 = p₀ + (k + 1) by ring, hV' (k + 1) hk]
-      exact hx
+      grind [tourV_up]
   · have hV' : ∀ d, d ≤ Cα.m → M.W.vtx (p₀ + d) = Cα.vertex (Cα.m - d) := fun d hd => by
-      rw [hV d hd, tourV_down Cα hd]
+      grind [tourV_down]
     constructor
     · rintro ⟨d, hd, hx⟩
       rw [hV' d hd.le, show p₀ + d + 1 = p₀ + (d + 1) by ring, hV' (d + 1) hd,
@@ -159,55 +134,46 @@ theorem arcSet_tour {M : Model} {Cα : Chain} {p₀ J : ℕ} (hJ : J = 0 ∨ J =
     · rintro ⟨k, hk, hx⟩
       rw [Cα.chainEdge_eq] at hx
       refine ⟨Cα.m - (k + 1), by omega, ?_⟩
-      rw [hV' _ (by omega), show p₀ + (Cα.m - (k + 1)) + 1 = p₀ + (Cα.m - k) by omega,
-        hV' _ (by omega), show Cα.m - (Cα.m - (k + 1)) = k + 1 by omega,
+      rw [auto hV', show p₀ + (Cα.m - (k + 1)) + 1 = p₀ + (Cα.m - k) by omega,
+        auto hV', show Cα.m - (Cα.m - (k + 1)) = k + 1 by omega,
         show Cα.m - (Cα.m - k) = k by omega, Chazelle.Geometry.segment_comm]
-      exact hx
+      omega
 
 /-- **The walk of a kind-1 piece** (`PieceWalk`, finding E5): a stretch of `Cα.m` walk edges of
 `M` agreeing with the tour of `Cα` read from any tour position `J`. -/
-theorem pieceWalk_tour {M : Model} {Cα : Chain} {p₀ J : ℕ} (hp₀ : p₀ < M.W.n)
-    (hV : ∀ d, d ≤ Cα.m → M.W.vtx ((p₀ + d) % M.W.n) = WalkEmbed.tourV Cα J d) :
+theorem pieceWalk_tour (hp₀ : p₀ < M.W.n)
+    (hV : ∀ d, d ≤ Cα.m → M.W.vtx ((p₀ + d) % M.W.n) = Cα.tourV J d) :
     PieceWalk M Cα ⟨p₀, 0⟩ ⟨(p₀ + Cα.m) % M.W.n, 0⟩ := by
-  have h1 := Cα.one_le
   have ht := WalkEmbed.tpos_lt Cα J
   have hn' := WalkEmbed.cm_n Cα
   refine ⟨rfl, rfl, hp₀, rfl, ?_⟩
-  by_cases hs : WalkEmbed.tpos Cα J + Cα.m ≤ 2 * Cα.m
-  · refine ⟨6 + WalkEmbed.tpos Cα J, by omega, Or.inl ?_⟩
+  by_cases hs : Cα.tpos J + Cα.m ≤ 2 * Cα.m
+  · refine ⟨6 + Cα.tpos J, by omega, Or.inl ?_⟩
     intro d hd
-    rw [hV d hd, WalkEmbed.walk_tour Cα J d (by omega)]
-  · set L₁ := 2 * Cα.m - WalkEmbed.tpos Cα J with hL₁
-    refine ⟨6 + WalkEmbed.tpos Cα J, by omega, Or.inr ⟨L₁, by omega, by omega, by omega, ?_, ?_⟩⟩
+    rwd [hV d hd, WalkEmbed.walk_tour]
+  · set L₁ := 2 * Cα.m - Cα.tpos J with hL₁
+    refine ⟨6 + Cα.tpos J, by omega, Or.inr ⟨L₁, by omega, by omega, by omega, ?_, ?_⟩⟩
     · intro d hd
-      rw [hV d (by omega), WalkEmbed.walk_tour Cα J d (by omega)]
+      rwd [hV, WalkEmbed.walk_tour]
     · intro d hd
-      have e1 : ((p₀ + L₁) % M.W.n + d) % M.W.n = (p₀ + (L₁ + d)) % M.W.n := by
-        rw [Nat.mod_add_mod, Nat.add_assoc]
-      have e2 : (6 + d) % (chainModel Cα).W.n =
-          (6 + WalkEmbed.tpos Cα J + (2 * Cα.m - WalkEmbed.tpos Cα J) + 7 + d) %
-            (chainModel Cα).W.n := by
-        rw [hn', show 6 + WalkEmbed.tpos Cα J + (2 * Cα.m - WalkEmbed.tpos Cα J) + 7 + d =
-          (6 + d) + (2 * Cα.m + 7) by omega, Nat.add_mod_right]
-      rw [e1, hV _ (by omega), e2, WalkEmbed.walk_after Cα J d (by omega)]
+      rwd [show ((p₀ + L₁) % M.W.n + d) % M.W.n = (p₀ + (L₁ + d)) % M.W.n by
+          grind, hV, show (6 + d) % Cα.model.W.n =
+          (6 + Cα.tpos J + (2 * Cα.m - Cα.tpos J) + 7 + d) %
+            Cα.model.W.n by
+          rw [hn', show 6 + Cα.tpos J + (2 * Cα.m - Cα.tpos J) + 7 + d =
+            (6 + d) + (2 * Cα.m + 7) by omega, Nat.add_mod_right], WalkEmbed.walk_after]
 
 /-! ## Weights in a chain model -/
 
 /-- **The weight of a stretch of counted edges** in a chain model: `w`. -/
-theorem arcWt_chain_nat (C : Chain) {p₀ w : ℕ} (hw : 1 ≤ w) (h6 : 6 ≤ p₀)
+theorem arcWt_chain_nat (C : Chain) (hw : 1 ≤ w) (h6 : 6 ≤ p₀)
     (hn : p₀ + w ≤ 2 * C.m + 6) :
-    (chainModel C).arcWt (p₀ : ℝ) ((p₀ + w : ℕ) : ℝ) = w := by
-  have h := (chainModel C).arcWt_closed (lo := 6) (hi := 2 * C.m + 6)
-    (fun p hp => chainModel_counted_iff C p hp) (by rw [chainModel_n]; omega)
-    (ea := p₀) (eb := p₀ + w) (fa := 0) (fb := 0) ⟨le_rfl, zero_lt_one⟩ ⟨le_rfl, zero_lt_one⟩
+    C.model.arcWt p₀ ((p₀ + w : ℕ)) = w := by
+  have h := auto C.model.arcWt_closed
+    (chainModel_counted_iff C) (by rw [chainModel_n]; omega)
+    (ea := p₀) (eb := p₀ + w) (fa := 0) (fb := 0)
   simp only [add_zero] at h
   rw [h]
   unfold arcWtNat keyCeil
   rw [ite_eq_left (by exact_mod_cast (by omega : p₀ < p₀ + w)), ite_eq_left rfl]
   omega
-
-end ShootCut
-
-end
-
-end Chazelle.Core

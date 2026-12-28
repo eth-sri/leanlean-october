@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Mountain.TrapDiagonal
 public import Chazelle.Visibility.Submap
 
@@ -33,13 +34,13 @@ namespace Chazelle.Mountain
 
 @[expose] public section
 
-open Set
-open Chazelle.Jordan
-open Chazelle.Visibility
+open Set Chazelle.Jordan Chazelle.Visibility
 open Chazelle.Existence (IsDiagonal vtx_mem_boundary)
 open Chazelle.Geometry (lerp lerp_mem_segment)
 
 /-! ### Segments named by index pairs -/
+
+variable {k m : ℕ} {p : Point} {d d' : ℕ × ℕ}
 
 /-- The closed segment named by a pair of vertex indices. -/
 def diagSeg (P : Polygon) (d : ℕ × ℕ) : Set Point := Chazelle.segment (P.vtx d.1) (P.vtx d.2)
@@ -58,7 +59,7 @@ structure TrapData (P : Polygon) where
   y₁ : ℝ
   /-- The top height. -/
   y₂ : ℝ
-  free : q ∈ freeRegion P
+  free : q ∈ P.freeRegion
   isTrap : IsTrap P q i j y₁ y₂
 
 namespace TrapData
@@ -66,7 +67,7 @@ namespace TrapData
 variable {P : Polygon}
 
 /-- The region (open trapezoid) described by the data. -/
-def region (D : TrapData P) : Set Point := trapSet P D.i D.j D.y₁ D.y₂
+def region (D : TrapData P) : Set Point := P.trapSet D.i D.j D.y₁ D.y₂
 
 /-- The top vertex of the trapezoid (leftmost vertex of the closed top side). -/
 noncomputable def top (D : TrapData P) : ℕ := topVtx P D.i D.j D.y₂
@@ -80,37 +81,40 @@ noncomputable def diag (D : TrapData P) : ℕ × ℕ := (D.top, D.bot)
 /-- The top and bottom vertices are not adjacent in `P`. -/
 def NonAdj (D : TrapData P) : Prop := D.bot ≠ (D.top + 1) % P.n ∧ D.top ≠ (D.bot + 1) % P.n
 
-theorem region_mem_regions (hP : P.Simple) (D : TrapData P) : D.region ∈ regions P :=
+section
+variable (hP : P.Simple) (D : TrapData P)
+include hP
+
+theorem region_mem_regions : D.region ∈ regions P :=
   ⟨D.q, D.free, (D.isTrap.region_eq hP D.free).symm⟩
 
-theorem region_subset_freeRegion (hP : P.Simple) (D : TrapData P) : D.region ⊆ freeRegion P :=
+theorem region_subset_freeRegion : D.region ⊆ P.freeRegion :=
   D.isTrap.trapSet_subset_freeRegion hP D.free
 
-theorem region_subset_interior (hP : P.Simple) (D : TrapData P) :
+theorem region_subset_interior :
     D.region ⊆ P.filled \ P.boundary :=
   D.isTrap.trapSet_subset_interior hP D.free
 
-theorem top_lt (hP : P.Simple) (D : TrapData P) : D.top < P.n := D.isTrap.topVtx_lt hP D.free
+theorem top_lt : D.top < P.n := D.isTrap.topVtx_lt hP D.free
 
-theorem bot_lt (hP : P.Simple) (D : TrapData P) : D.bot < P.n := D.isTrap.botVtx_lt hP D.free
+theorem bot_lt : D.bot < P.n := D.isTrap.botVtx_lt hP D.free
 
-theorem top_ne_bot (hP : P.Simple) (D : TrapData P) : D.top ≠ D.bot :=
-  D.isTrap.topVtx_ne_botVtx hP D.free
-
-theorem top_snd (hP : P.Simple) (D : TrapData P) : (P.vtx D.top).2 = D.y₂ :=
+theorem top_snd : (P.vtx D.top).2 = D.y₂ :=
   D.isTrap.topVtx_snd hP D.free
 
-theorem bot_snd (hP : P.Simple) (D : TrapData P) : (P.vtx D.bot).2 = D.y₁ :=
+theorem bot_snd : (P.vtx D.bot).2 = D.y₁ :=
   D.isTrap.botVtx_snd hP D.free
 
-theorem bot_snd_lt_top_snd (hP : P.Simple) (D : TrapData P) :
+theorem bot_snd_lt_top_snd :
     (P.vtx D.bot).2 < (P.vtx D.top).2 :=
   D.isTrap.botVtx_snd_lt hP D.free
 
 /-- No vertex lies in a region. -/
-theorem not_mem_region_of_vtx (hP : P.Simple) (D : TrapData P) {k : ℕ} (hk : k < P.n) :
+theorem not_mem_region_of_vtx (hk : k < P.n) :
     P.vtx k ∉ D.region :=
   fun h => (D.region_subset_interior hP h).2 (vtx_mem_boundary P hk)
+
+end
 
 /-- **The diagonal depends only on the region.** -/
 theorem diag_eq_of_region_eq (hP : P.Simple) (D D' : TrapData P) (h : D.region = D'.region) :
@@ -119,7 +123,7 @@ theorem diag_eq_of_region_eq (hP : P.Simple) (D D' : TrapData P) (h : D.region =
   exact Prod.ext h1 h2
 
 /-- A point of the closed diagonal (non-adjacent case) is an endpoint or lies in the region. -/
-theorem segment_cases (hP : P.Simple) (D : TrapData P) (hD : D.NonAdj) {p : Point}
+theorem segment_cases (hP : P.Simple) (D : TrapData P) (hD : D.NonAdj)
     (hp : p ∈ diagSeg P D.diag) : p = P.vtx D.top ∨ p = P.vtx D.bot ∨ p ∈ D.region :=
   D.isTrap.diag_segment_cases hP D.free hD.1 hD.2 hp
 
@@ -129,18 +133,15 @@ theorem exists_isDiagonal (hP : P.Simple) (D : TrapData P) (hD : D.NonAdj) :
       diagSeg P D.diag ⊆ P.filled :=
   D.isTrap.exists_isDiagonal hP D.free hD.1 hD.2
 
-theorem eq_endpoint_of_mem_diagSeg (hP : P.Simple) (D : TrapData P) (hD : D.NonAdj) {p : Point}
+theorem eq_endpoint_of_mem_diagSeg (hP : P.Simple) (D : TrapData P) (hD : D.NonAdj)
     (hp : p ∈ diagSeg P D.diag) (hnot : p ∉ D.region) : p = P.vtx D.top ∨ p = P.vtx D.bot := by
-  rcases D.segment_cases hP hD hp with e | e | e
-  · exact Or.inl e
-  · exact Or.inr e
-  · exact absurd e hnot
+  grind [segment_cases]
 
 /-- **Every vertex of `P` in the closure of a region lies on the closed top or bottom side of
 the trapezoid.** -/
-theorem vtx_mem_closure_region (D : TrapData P) {k : ℕ} (hk : k < P.n)
+theorem vtx_mem_closure_region (D : TrapData P) (hk : k < P.n)
     (h : P.vtx k ∈ closure D.region) :
-    k ∈ sideVtxSet P D.i D.j D.y₁ ∨ k ∈ sideVtxSet P D.i D.j D.y₂ :=
+    k ∈ P.sideVtxSet D.i D.j D.y₁ ∨ k ∈ P.sideVtxSet D.i D.j D.y₂ :=
   D.isTrap.vtx_mem_closure_trapSet hk h
 
 end TrapData
@@ -163,18 +164,16 @@ theorem TrapData.diag_mem_trapDiagonals {P : Polygon} (D : TrapData P) (hD : D.N
 
 /-- Elementary properties of a trapezoid diagonal: indices in range, distinct, the first
 strictly above the second, not adjacent. -/
-theorem trapDiagonals_spec {P : Polygon} (hP : P.Simple) {d : ℕ × ℕ} (hd : d ∈ trapDiagonals P) :
+theorem trapDiagonals_spec {P : Polygon} (hP : P.Simple) (hd : d ∈ trapDiagonals P) :
     d.1 < P.n ∧ d.2 < P.n ∧ d.1 ≠ d.2 ∧ (P.vtx d.2).2 < (P.vtx d.1).2 ∧
       d.2 ≠ (d.1 + 1) % P.n ∧ d.1 ≠ (d.2 + 1) % P.n := by
-  obtain ⟨D, hD, rfl⟩ := hd
-  exact ⟨D.top_lt hP, D.bot_lt hP, D.top_ne_bot hP, D.bot_snd_lt_top_snd hP, hD.1, hD.2⟩
+  grind [TrapData.bot_snd_lt_top_snd, TrapData.NonAdj, TrapData.diag, Polygon.n, trapDiagonals, Polygon.vtx, TrapData.top_lt, TrapData.bot_lt]
 
 /-- **Each trapezoid diagonal is an interior diagonal.** -/
-theorem trapDiagonals_isDiagonal {P : Polygon} (hP : P.Simple) {d : ℕ × ℕ}
+theorem trapDiagonals_isDiagonal {P : Polygon} (hP : P.Simple)
     (hd : d ∈ trapDiagonals P) :
     ∃ s L, IsDiagonal P s L ∧ s % P.n = d.1 ∧ (s + L) % P.n = d.2 ∧ diagSeg P d ⊆ P.filled := by
-  obtain ⟨D, hD, rfl⟩ := hd
-  exact D.exists_isDiagonal hP hD
+  grind [TrapData.exists_isDiagonal, TrapData.diag, trapDiagonals]
 
 theorem trapDiagonals_finite {P : Polygon} (hP : P.Simple) : (trapDiagonals P).Finite :=
   ((Set.finite_lt_nat P.n).prod (Set.finite_lt_nat P.n)).subset fun _ hd =>
@@ -186,39 +185,29 @@ open Classical in
 noncomputable def regionOfDiag (P : Polygon) (d : ℕ × ℕ) : Set Point :=
   if h : ∃ D : TrapData P, D.NonAdj ∧ d = D.diag then (Classical.choose h).region else ∅
 
-theorem regionOfDiag_spec {P : Polygon} {d : ℕ × ℕ} (hd : d ∈ trapDiagonals P) :
+theorem regionOfDiag_spec {P : Polygon} (hd : d ∈ trapDiagonals P) :
     ∃ D : TrapData P, D.NonAdj ∧ d = D.diag ∧ regionOfDiag P d = D.region := by
   have h : ∃ D : TrapData P, D.NonAdj ∧ d = D.diag := hd
-  refine ⟨Classical.choose h, (Classical.choose_spec h).1, (Classical.choose_spec h).2, ?_⟩
-  unfold regionOfDiag
-  rw [dite_eq_left h]
+  grind [regionOfDiag]
 
 /-- **Distinct trapezoid diagonals meet at most in common endpoints.** -/
-theorem trapDiagonals_inter {P : Polygon} (hP : P.Simple) {d d' : ℕ × ℕ}
+theorem trapDiagonals_inter {P : Polygon} (hP : P.Simple)
     (hd : d ∈ trapDiagonals P) (hd' : d' ∈ trapDiagonals P) (hne : d ≠ d') :
     diagSeg P d ∩ diagSeg P d' ⊆
       ({P.vtx d.1, P.vtx d.2} : Set Point) ∩ {P.vtx d'.1, P.vtx d'.2} := by
   obtain ⟨D, hD, rfl⟩ := hd
   obtain ⟨D', hD', rfl⟩ := hd'
-  have hreg : D.region ≠ D'.region := fun h => hne (TrapData.diag_eq_of_region_eq hP D D' h)
-  have hdisj : Disjoint D.region D'.region :=
+  have hdisj :=
     (regions_eq_or_disjoint (D.region_mem_regions hP) (D'.region_mem_regions hP)).resolve_left
-      hreg
+      fun h => hne (TrapData.diag_eq_of_region_eq hP D D' h)
   rintro p ⟨hp, hp'⟩
-  have h1 : p ∉ D.region := by
-    intro hpD
-    rcases D'.segment_cases hP hD' hp' with e | e | e
-    · exact D.not_mem_region_of_vtx hP (D'.top_lt hP) (by rw [← e]; exact hpD)
-    · exact D.not_mem_region_of_vtx hP (D'.bot_lt hP) (by rw [← e]; exact hpD)
-    · exact Set.disjoint_left.1 hdisj hpD e
-  have h1' : p ∉ D'.region := by
-    intro hpD
-    rcases D.segment_cases hP hD hp with e | e | e
-    · exact D'.not_mem_region_of_vtx hP (D.top_lt hP) (by rw [← e]; exact hpD)
-    · exact D'.not_mem_region_of_vtx hP (D.bot_lt hP) (by rw [← e]; exact hpD)
-    · exact Set.disjoint_right.1 hdisj hpD e
-  simp only [mem_inter_iff, mem_insert_iff, mem_singleton_iff]
-  exact ⟨D.eq_endpoint_of_mem_diagSeg hP hD hp h1, D'.eq_endpoint_of_mem_diagSeg hP hD' hp' h1'⟩
+  exact ⟨D.eq_endpoint_of_mem_diagSeg hP hD hp (by
+      intro hpD
+      rcases auto D'.segment_cases with e | e | e
+      all_goals grind [TrapData.not_mem_region_of_vtx, TrapData.top_lt, TrapData.bot_lt]), D'.eq_endpoint_of_mem_diagSeg hP hD' hp' (by
+      intro hpD
+      rcases auto D.segment_cases with e | e | e
+      all_goals grind [TrapData.not_mem_region_of_vtx, TrapData.top_lt, TrapData.bot_lt])⟩
 
 /-! ### Vertex-to-vertex chords -/
 
@@ -226,139 +215,123 @@ theorem trapDiagonals_inter {P : Polygon} (hP : P.Simple) {d d' : ℕ × ℕ}
 interior horizontal direction ends at vertex `m`. -/
 def vtxChords (P : Polygon) : Set (ℕ × ℕ) :=
   {d | d.1 < P.n ∧ d.2 < P.n ∧
-    ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ DirInterior P d.1 σ ∧ chordEnd P d.1 σ = P.vtx d.2}
+    ∃ σ, (σ = 1 ∨ σ = -1) ∧ DirInterior P d.1 σ ∧ chordEnd P d.1 σ = P.vtx d.2}
 
-theorem vtxChords_spec {P : Polygon} {d : ℕ × ℕ} (hd : d ∈ vtxChords P) :
-    ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ DirInterior P d.1 σ ∧ chordEnd P d.1 σ = P.vtx d.2 ∧
+theorem vtxChords_spec {P : Polygon} (hd : d ∈ vtxChords P) :
+    ∃ σ, (σ = 1 ∨ σ = -1) ∧ DirInterior P d.1 σ ∧ chordEnd P d.1 σ = P.vtx d.2 ∧
       diagSeg P d = chordSet P d.1 σ := by
-  obtain ⟨-, -, σ, hσ, hdir, hend⟩ := hd
-  exact ⟨σ, hσ, hdir, hend, by unfold diagSeg chordSet; rw [hend]⟩
+  grind [diagSeg, chordSet, vtxChords]
 
 /-- A vertex-to-vertex chord is a chord of the visibility map. -/
-theorem vtxChords_diagSeg_mem_chords {P : Polygon} {d : ℕ × ℕ} (hd : d ∈ vtxChords P) :
+theorem vtxChords_diagSeg_mem_chords {P : Polygon} (hd : d ∈ vtxChords P) :
     diagSeg P d ∈ chords P := by
   obtain ⟨σ, hσ, hdir, -, hseg⟩ := vtxChords_spec hd
   exact ⟨d.1, σ, hd.1, hσ, hdir, hseg⟩
 
 /-- The two endpoints of a vertex-to-vertex chord are at the same height. -/
-theorem vtxChords_snd_eq {P : Polygon} {d : ℕ × ℕ} (hd : d ∈ vtxChords P) :
+theorem vtxChords_snd_eq {P : Polygon} (hd : d ∈ vtxChords P) :
     (P.vtx d.1).2 = (P.vtx d.2).2 := by
-  obtain ⟨σ, -, -, hend, -⟩ := vtxChords_spec hd
-  rw [← hend]
-  rfl
+  grind [chordEnd, vtxChords_spec]
 
-theorem vtxChords_ne {P : Polygon} (hP : P.Simple) {d : ℕ × ℕ} (hd : d ∈ vtxChords P) :
+theorem vtxChords_ne {P : Polygon} (hP : P.Simple) (hd : d ∈ vtxChords P) :
     d.1 ≠ d.2 := by
   obtain ⟨σ, -, hdir, hend, -⟩ := vtxChords_spec hd
   intro h
   apply chordEnd_ne_vtx hP hd.1 hdir
-  rw [hend, h]
+  grind
+
+set_option hygiene false
+
+local macro "obtain_σ_3" : tactic => `(tactic| (
+    obtain ⟨σ, hσ, hdir, hend, hseg⟩ := vtxChords_spec hd))
 
 /-- The endpoints of a vertex-to-vertex chord are not adjacent (the chord's open part is
 interior, so it is not an edge). -/
-theorem vtxChords_not_adjacent {P : Polygon} (hP : P.Simple) {d : ℕ × ℕ} (hd : d ∈ vtxChords P) :
+theorem vtxChords_not_adjacent {P : Polygon} (hP : P.Simple) (hd : d ∈ vtxChords P) :
     d.2 ≠ (d.1 + 1) % P.n ∧ d.1 ≠ (d.2 + 1) % P.n := by
-  obtain ⟨σ, hσ, hdir, hend, hseg⟩ := vtxChords_spec hd
+  obtain_σ_3
   have hk := hd.1
-  have hm := hd.2.1
-  have hpos := chordParam_pos hP hk hdir
+  have hpos := auto chordParam_pos
   have hzo : rayPt (P.vtx d.1) σ (chordParam P d.1 σ / 2) ∈ openChordSet P d.1 σ :=
-    ⟨chordParam P d.1 σ / 2, ⟨by linarith, by linarith⟩, rfl⟩
+    ⟨chordParam P d.1 σ / 2, by grind, rfl⟩
   have hzi := openChordSet_subset_interior hP hk hdir hzo
   have hzs : rayPt (P.vtx d.1) σ (chordParam P d.1 σ / 2) ∈ diagSeg P d := by
-    rw [hseg, chordSet_eq_openChordSet_union hP hk hdir]
-    exact Or.inl hzo
+    rw [hseg, auto chordSet_eq_openChordSet_union]
+    grind
   constructor
   · intro h
     apply hzi.2
-    exact ⟨d.1, hk, by unfold Polygon.edge; rw [← h]; exact hzs⟩
+    exact ⟨d.1, hk, by unfold Polygon.edge; rwa [← h]⟩
   · intro h
     apply hzi.2
-    exact ⟨d.2, hm, by unfold Polygon.edge; rw [← h, segment_comm]; exact hzs⟩
+    exact ⟨d.2, hd.2.1, by unfold Polygon.edge; rwa [← h, segment_comm]⟩
 
 /-- **Each vertex-to-vertex chord is an interior diagonal.** -/
-theorem vtxChords_isDiagonal {P : Polygon} (hP : P.Simple) {d : ℕ × ℕ} (hd : d ∈ vtxChords P) :
+theorem vtxChords_isDiagonal {P : Polygon} (hP : P.Simple) (hd : d ∈ vtxChords P) :
     ∃ s L, IsDiagonal P s L ∧ s % P.n = d.1 ∧ (s + L) % P.n = d.2 ∧ diagSeg P d ⊆ P.filled := by
-  obtain ⟨σ, hσ, hdir, hend, hseg⟩ := vtxChords_spec hd
+  obtain_σ_3
   have hk := hd.1
-  have hm := hd.2.1
-  have hne := vtxChords_ne hP hd
   obtain ⟨h1, h2⟩ := vtxChords_not_adjacent hP hd
-  obtain ⟨L, hL2, hLn, hsL⟩ := exists_diag_index (simple_three_le hP) hk hm hne h1 h2
-  have hs : d.1 % P.n = d.1 := Nat.mod_eq_of_lt hk
-  refine ⟨d.1, L, ⟨hL2, hLn, ?_⟩, hs, hsL, ?_⟩
-  · rw [hs, hsL]
+  obtain ⟨L, hL2, hLn, hsL⟩ := exists_diag_index (simple_three_le hP) hk hd.2.1 (vtxChords_ne hP hd) h1 h2
+  refine ⟨d.1, L, ⟨hL2, hLn, ?_⟩, Nat.mod_eq_of_lt hk, hsL, ?_⟩
+  · rw [Nat.mod_eq_of_lt hk, hsL]
     intro p hp hp1 hp2
-    have hp' : p ∈ chordSet P d.1 σ := by rw [← hseg]; exact hp
-    rcases mem_chordSet_cases hP hk hdir hp' with e | e | e
-    · exact absurd e hp1
-    · exact absurd (e.trans hend) hp2
-    · exact e.2
+    rcases mem_chordSet_cases hP hk hdir (show p ∈ chordSet P d.1 σ by grind [chordSet]) with e | e | e
+    all_goals grind
   · rw [hseg]
-    exact chordSet_subset_filled hP hk hdir
+    exact auto chordSet_subset_filled
 
 /-- The index of a vertex point (`Classical.epsilon`; meaningful for vertices of a simple
 polygon, see `vtxIndex_vtx`). -/
 noncomputable def vtxIndex (P : Polygon) (p : Point) : ℕ :=
   Classical.epsilon fun m => m < P.n ∧ P.vtx m = p
 
-theorem vtxIndex_vtx {P : Polygon} (hP : P.Simple) {m : ℕ} (hm : m < P.n) :
+theorem vtxIndex_vtx {P : Polygon} (hP : P.Simple) (hm : m < P.n) :
     vtxIndex P (P.vtx m) = m := by
-  have h := Classical.epsilon_spec (p := fun m' => m' < P.n ∧ P.vtx m' = P.vtx m) ⟨m, hm, rfl⟩
+  have h := auto Classical.epsilon_spec (p := fun m' => m' < P.n ∧ P.vtx m' = P.vtx m)
   exact simple_vtx_inj hP h.1 hm h.2
 
 theorem vtxChords_subset_image {P : Polygon} (hP : P.Simple) :
-    vtxChords P ⊆ (fun x : ℕ × ℝ => (x.1, vtxIndex P (chordEnd P x.1 x.2))) ''
-      ((↑(Finset.range P.n) : Set ℕ) ×ˢ ({1, -1} : Set ℝ)) := by
+    vtxChords P ⊆ (fun x => (x.1, vtxIndex P (chordEnd P x.1 x.2))) ''
+      ((↑(Finset.range P.n)) ×ˢ ({1, -1} : Set ℝ)) := by
   rintro ⟨k, m⟩ ⟨hk, hm, σ, hσ, -, hend⟩
-  refine ⟨(k, σ), ⟨by simpa using hk, ?_⟩, ?_⟩
-  · simp only [mem_insert_iff, mem_singleton_iff]
-    exact hσ
-  · show (k, vtxIndex P (chordEnd P k σ)) = (k, m)
-    rw [hend, vtxIndex_vtx hP hm]
+  refine ⟨(k, σ), by grind, ?_⟩
+  all_goals grind [vtxIndex_vtx]
 
 theorem vtxChords_finite {P : Polygon} (hP : P.Simple) : (vtxChords P).Finite :=
   ((Finset.range P.n).finite_toSet.prod ((finite_singleton (-1 : ℝ)).insert 1)).image _
     |>.subset (vtxChords_subset_image hP)
 
 /-- **A vertex-to-vertex chord meets a trapezoid diagonal at most in common endpoints.** -/
-theorem vtxChords_inter_trapDiagonals {P : Polygon} (hP : P.Simple) {d d' : ℕ × ℕ}
+theorem vtxChords_inter_trapDiagonals {P : Polygon} (hP : P.Simple)
     (hd : d ∈ trapDiagonals P) (hd' : d' ∈ vtxChords P) :
     diagSeg P d ∩ diagSeg P d' ⊆
       ({P.vtx d.1, P.vtx d.2} : Set Point) ∩ {P.vtx d'.1, P.vtx d'.2} := by
   obtain ⟨D, hD, rfl⟩ := hd
-  obtain ⟨σ, hσ, hdir, hend, hseg⟩ := vtxChords_spec hd'
+  obtain ⟨σ, hσ, hdir, hend⟩ := vtxChords_spec hd'
   rintro p ⟨hp, hp'⟩
-  have hpc : p ∈ chordUnion P :=
-    ⟨chordSet P d'.1 σ, ⟨d'.1, σ, hd'.1, hσ, hdir, rfl⟩, by rw [← hseg]; exact hp'⟩
-  have h1 : p ∉ D.region := fun h => (D.region_subset_freeRegion hP h).2 hpc
-  have hend1 := D.eq_endpoint_of_mem_diagSeg hP hD hp h1
+  have hend1 := D.eq_endpoint_of_mem_diagSeg hP hD hp fun h => (D.region_subset_freeRegion hP h).2 ⟨chordSet P d'.1 σ, ⟨d'.1, σ, hd'.1, hσ, hdir, rfl⟩, by grind⟩
   have hpb : p ∈ P.boundary := by
     rcases hend1 with rfl | rfl
     · exact vtx_mem_boundary P (D.top_lt hP)
     · exact vtx_mem_boundary P (D.bot_lt hP)
   have hmem : p ∈ ({P.vtx d'.1, chordEnd P d'.1 σ} : Set Point) := by
     rw [← chordSet_inter_boundary hP hd'.1 hdir]
-    exact ⟨by rw [← hseg]; exact hp', hpb⟩
-  simp only [mem_inter_iff, mem_insert_iff, mem_singleton_iff] at hmem ⊢
-  refine ⟨hend1, ?_⟩
-  rcases hmem with e | e
-  · exact Or.inl e
-  · exact Or.inr (e.trans hend)
+    grind
+  grind [TrapData.diag]
 
 /-- **Two vertex-to-vertex chords with distinct segments meet at most in common endpoints.**
 (The pairs `(k, m)` and `(m, k)` name the same chord when both directions are recorded.) -/
-theorem vtxChords_inter {P : Polygon} (hP : P.Simple) {d d' : ℕ × ℕ} (hd : d ∈ vtxChords P)
+theorem vtxChords_inter {P : Polygon} (hP : P.Simple) (hd : d ∈ vtxChords P)
     (hd' : d' ∈ vtxChords P) (hne : diagSeg P d ≠ diagSeg P d') :
     diagSeg P d ∩ diagSeg P d' ⊆
       ({P.vtx d.1, P.vtx d.2} : Set Point) ∩ {P.vtx d'.1, P.vtx d'.2} := by
-  obtain ⟨σ, hσ, hdir, hend, hseg⟩ := vtxChords_spec hd
+  obtain_σ_3
   obtain ⟨σ', hσ', hdir', hend', hseg'⟩ := vtxChords_spec hd'
   rw [hseg, hseg'] at hne ⊢
   intro p hp
   have := chord_inter hP hd.1 hd'.1 hσ hσ' hdir hdir' hne hp
-  rw [hend, hend'] at this
-  exact this
+  grind
 
 /-! ### All inserted diagonals -/
 
@@ -370,33 +343,29 @@ theorem allDiagonals_finite {P : Polygon} (hP : P.Simple) : (allDiagonals P).Fin
   (trapDiagonals_finite hP).union (vtxChords_finite hP)
 
 /-- **Every inserted diagonal is an interior diagonal.** -/
-theorem allDiagonals_isDiagonal {P : Polygon} (hP : P.Simple) {d : ℕ × ℕ}
+theorem allDiagonals_isDiagonal {P : Polygon} (hP : P.Simple)
     (hd : d ∈ allDiagonals P) :
     ∃ s L, IsDiagonal P s L ∧ s % P.n = d.1 ∧ (s + L) % P.n = d.2 ∧ diagSeg P d ⊆ P.filled := by
   rcases hd with hd | hd
-  · exact trapDiagonals_isDiagonal hP hd
-  · exact vtxChords_isDiagonal hP hd
+  all_goals grind [vtxChords_isDiagonal, trapDiagonals_isDiagonal]
 
 /-- Indices of an inserted diagonal are in range and distinct. -/
-theorem allDiagonals_lt {P : Polygon} (hP : P.Simple) {d : ℕ × ℕ} (hd : d ∈ allDiagonals P) :
+theorem allDiagonals_lt {P : Polygon} (hP : P.Simple) (hd : d ∈ allDiagonals P) :
     d.1 < P.n ∧ d.2 < P.n ∧ d.1 ≠ d.2 := by
-  rcases hd with hd | hd
-  · exact ⟨(trapDiagonals_spec hP hd).1, (trapDiagonals_spec hP hd).2.1,
-      (trapDiagonals_spec hP hd).2.2.1⟩
-  · exact ⟨hd.1, hd.2.1, vtxChords_ne hP hd⟩
+  grind [trapDiagonals_spec, allDiagonals, vtxChords, vtxChords_ne]
 
 /-- **Two inserted diagonals with distinct segments meet at most in common endpoints.** -/
-theorem allDiagonals_inter {P : Polygon} (hP : P.Simple) {d d' : ℕ × ℕ} (hd : d ∈ allDiagonals P)
+theorem allDiagonals_inter {P : Polygon} (hP : P.Simple) (hd : d ∈ allDiagonals P)
     (hd' : d' ∈ allDiagonals P) (hne : diagSeg P d ≠ diagSeg P d') :
     diagSeg P d ∩ diagSeg P d' ⊆
       ({P.vtx d.1, P.vtx d.2} : Set Point) ∩ {P.vtx d'.1, P.vtx d'.2} := by
   rcases hd with hd | hd <;> rcases hd' with hd' | hd'
-  · exact trapDiagonals_inter hP hd hd' (fun h => hne (by rw [h]))
-  · exact vtxChords_inter_trapDiagonals hP hd hd'
+  · grind [trapDiagonals_inter]
+  · exact auto vtxChords_inter_trapDiagonals
   · intro p hp
     have := vtxChords_inter_trapDiagonals hP hd' hd ⟨hp.2, hp.1⟩
-    exact ⟨this.2, this.1⟩
-  · exact vtxChords_inter hP hd hd' hne
+    grind
+  grind [vtxChords_inter]
 
 /-! ### The mountain decomposition theorem: statement and plan
 
@@ -458,7 +427,3 @@ trapezoid and its top/bottom sides.  Auxiliary facts available here:
 or bottom side), `IsTrap.top_side` / `IsTrap.bot_side` (the open sides are boundary or chord
 points), `TrapData.top_eq_side_of_adjacent`, `TrapData.bot_eq_side_of_adjacent`.
 -/
-
-end
-
-end Chazelle.Mountain

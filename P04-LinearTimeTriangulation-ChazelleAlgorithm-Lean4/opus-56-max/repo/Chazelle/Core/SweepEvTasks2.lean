@@ -18,13 +18,9 @@ public import Chazelle.Core.SweepEvTasks
 `AsmTask`: `InitTask → RunTask → SweepEvSpec` (the assembly, `Meets`).
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
-open Chazelle.Chain (SideAttach sidePt)
+open Set Machine Machine.Stmt Programs SweepIo SweepRam Sweep
 open Chazelle.Visibility (rayPt)
 
 @[expose] public section
@@ -44,13 +40,13 @@ def finL : List Instr :=
 def fin : Stmt := block finL
 
 /-- The configuration after the finalisation (only registers change). -/
-def finCfg (c : Config) : Config := { c with nreg := regB c.nmem finL c.nreg }
+def _root_.Chazelle.Config.finCfg (c : Config) : Config := { c with nreg := regB c.nmem finL c.nreg }
 
 /-- **The post of the run steps** (from `c₀`, the start of the run steps, to `c'`): the outputs
 `Out` read at the registers of `finCfg c'`; the three arrays lie at or above the allocator of
 `c₀` and below that of `c'`; at most `16 (K₁ + K₂ + 1)` stops and log records. -/
 def RunOut (P : Polygon) (J : Merge.Junction) (N₁ N₂ : NF) (c₀ c' : Config) : Prop :=
-  Out P J N₂ (finCfg c') ∧
+  Out P J N₂ c'.finCfg ∧
     c₀.nreg ALLOC ≤ c'.nreg sB ∧ c'.nreg sB + 5 * c'.nreg sC ≤ c'.nreg ALLOC ∧
     c₀.nreg ALLOC ≤ c'.nreg lB ∧ c'.nreg lB + 7 * c'.nreg lC ≤ c'.nreg ALLOC ∧
     c'.nreg cTB + 3 * (2 * N₂.nChords) ≤ c'.nreg ALLOC ∧
@@ -75,16 +71,16 @@ def RunTask : Prop :=
 /-- The facts of the precondition `Pre` for given `H J N₁ N₂` (the body of its existential). -/
 def PreAt (_X : MemCtx) (Ok : Polygon → Model → Prop) (P : Polygon) (c : Config) (H : Host)
     (J : Merge.Junction) (N₁ N₂ : NF) : Prop :=
-  JunctionAt c.nmem (rd c bSweep 0) (rd c bSweep 1) (rd c bSweep 2) (Qof P) H J ∧
+  JunctionAt c.nmem (rd c bSweep 0) (rd c bSweep 1) (rd c bSweep 2) P.sheared H J ∧
     J.P.Simple ∧
-    Ok P (chainModel J.left) ∧ Ok P (chainModel J.right) ∧
+    Ok P J.left.model ∧ Ok P J.right.model ∧
     NFWithin c.nmem (rd c bSweep 3) (c.nreg ALLOC) N₁ ∧
     NFWithin c.nmem (rd c bSweep 4) (c.nreg ALLOC) N₂ ∧
-    IsNF (chainModel J.left) (Qof P) N₁ ∧ IsNF (chainModel J.right) (Qof P) N₂ ∧
-    (chainModel J.left).DegLe (N₁.F (chainModel J.left) (Qof P)) (rd c bSweep 6) ∧
-    (chainModel J.right).DegLe (N₂.F (chainModel J.right) (Qof P)) (rd c bSweep 6) ∧
-    (chainModel J.left).Semigranular (N₁.F (chainModel J.left) (Qof P)) (rd c bSweep 5) ∧
-    (chainModel J.right).Semigranular (N₂.F (chainModel J.right) (Qof P)) (rd c bSweep 5) ∧
+    J.left.model.IsNF P.sheared N₁ ∧ J.right.model.IsNF P.sheared N₂ ∧
+    J.left.model.DegLe (N₁.F J.left.model P.sheared) (rd c bSweep 6) ∧
+    J.right.model.DegLe (N₂.F J.right.model P.sheared) (rd c bSweep 6) ∧
+    J.left.model.Semigranular (N₁.F J.left.model P.sheared) (rd c bSweep 5) ∧
+    J.right.model.Semigranular (N₂.F J.right.model P.sheared) (rd c bSweep 5) ∧
     St0S P c H J
 
 /-- **Task I: the initialisation**, at cost `κI · (K₁ + K₂ + 1)` (`K₁ = c.nmem (rd c bSweep 3)`,
@@ -114,31 +110,31 @@ of `C₂`, and whose first hit in `C` comes strictly before its first hit in `C�
    (`Lst < oW (p + t)`), and not the shared vertex;
 2. the chord determines the query: two such queries `j, j'` with the same chord are equal. -/
 def OriginTask : Prop :=
-  ∀ (J : Merge.Junction) (Q : Polygon) (N : NF), J.P.Simple → IsNF (chainModel J.right) Q N →
-    (chainModel J.whole).ChordFamily Q (F₂plus J (N.F (chainModel J.right) Q)) →
-    (∀ j, j < 2 * N.nChords → endOrigin J Q N j ∈ J.right.set → endOrigin J Q N j ≠ J.shared →
-      endOrigin J Q N j ≠ J.right.top →
-      J.whole.hitParam (endOrigin J Q N j) (endDir j) <
-        J.right.hitParam (endOrigin J Q N j) (endDir j) →
-      ¬ StopChord2 J (N.F (chainModel J.right) Q)
-          (Merge.shoot J.whole (endOrigin J Q N j) (endDir j)) ∧
-        ∃ (p : ℕ) (t : ℝ), p < (chainModel J.whole).W.n ∧ 0 ≤ t ∧ t < 1 ∧
-          SideAttach (chainModel J.whole).W
-            (Merge.shoot J.whole (endOrigin J Q N j) (endDir j)) p t ∧
-          sidePt (chainModel J.whole).W p t = rayPt (endOrigin J Q N j) (endDir j)
-            (J.whole.hitParam (endOrigin J Q N j) (endDir j)) ∧
-          (Lst J : ℝ) < oW J (p + t) ∧ sidePt (chainModel J.whole).W p t ≠ J.shared) ∧
+  ∀ (J : Merge.Junction) (Q : Polygon) (N : NF), J.P.Simple → J.right.model.IsNF Q N →
+    J.whole.model.ChordFamily Q (J.F₂plus (N.F J.right.model Q)) →
+    (∀ j, j < 2 * N.nChords → J.endOrigin Q N j ∈ J.right.set → J.endOrigin Q N j ≠ J.shared →
+      J.endOrigin Q N j ≠ J.right.top →
+      J.whole.hitParam (J.endOrigin Q N j) (endDir j) <
+        J.right.hitParam (J.endOrigin Q N j) (endDir j) →
+      ¬ StopChord2 J (N.F J.right.model Q)
+          (J.whole.shoot (J.endOrigin Q N j) (endDir j)) ∧
+        ∃ (p : ℕ) (t : ℝ), p < J.whole.model.W.n ∧ 0 ≤ t ∧ t < 1 ∧
+          J.whole.model.W.SideAttach
+            (J.whole.shoot (J.endOrigin Q N j) (endDir j)) p t ∧
+          J.whole.model.W.sidePt p t = rayPt (J.endOrigin Q N j) (endDir j)
+            (J.whole.hitParam (J.endOrigin Q N j) (endDir j)) ∧
+          (Lst J : ℝ) < J.oW (p + t) ∧ J.whole.model.W.sidePt p t ≠ J.shared) ∧
     (∀ j j', j < 2 * N.nChords → j' < 2 * N.nChords →
-      endOrigin J Q N j ∈ J.right.set → endOrigin J Q N j ≠ J.shared →
-      endOrigin J Q N j ≠ J.right.top →
-      J.whole.hitParam (endOrigin J Q N j) (endDir j) <
-        J.right.hitParam (endOrigin J Q N j) (endDir j) →
-      endOrigin J Q N j' ∈ J.right.set → endOrigin J Q N j' ≠ J.shared →
-      endOrigin J Q N j' ≠ J.right.top →
-      J.whole.hitParam (endOrigin J Q N j') (endDir j') <
-        J.right.hitParam (endOrigin J Q N j') (endDir j') →
-      Merge.shoot J.whole (endOrigin J Q N j) (endDir j) =
-        Merge.shoot J.whole (endOrigin J Q N j') (endDir j') → j = j')
+      J.endOrigin Q N j ∈ J.right.set → J.endOrigin Q N j ≠ J.shared →
+      J.endOrigin Q N j ≠ J.right.top →
+      J.whole.hitParam (J.endOrigin Q N j) (endDir j) <
+        J.right.hitParam (J.endOrigin Q N j) (endDir j) →
+      J.endOrigin Q N j' ∈ J.right.set → J.endOrigin Q N j' ≠ J.shared →
+      J.endOrigin Q N j' ≠ J.right.top →
+      J.whole.hitParam (J.endOrigin Q N j') (endDir j') <
+        J.right.hitParam (J.endOrigin Q N j') (endDir j') →
+      J.whole.shoot (J.endOrigin Q N j) (endDir j) =
+        J.whole.shoot (J.endOrigin Q N j') (endDir j') → j = j')
 
 /-! ## The assembly -/
 
@@ -146,8 +142,4 @@ def OriginTask : Prop :=
 (program `init ; run sh ; fin`). -/
 def AsmTask : Prop := InitTask → RunTask → SweepEvSpec
 
-end
-
-end SweepEv
-
-end Chazelle.Core
+attribute [grind =] lB lC RunTask InitTask OriginTask AsmTask

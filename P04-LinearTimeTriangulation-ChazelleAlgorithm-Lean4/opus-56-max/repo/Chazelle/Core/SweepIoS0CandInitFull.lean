@@ -9,9 +9,7 @@ public import Chazelle.Core.SweepIoS0CandBsMain
 `initPartSpec : InitPartSpec` from `initPart` and the binary search `lsearchSpec`.
 -/
 
-namespace Chazelle.Core
-
-namespace SweepIo
+namespace Chazelle.Core.SweepIo
 
 namespace S0C
 
@@ -19,11 +17,3 @@ namespace S0C
 
 /-- **The initialisation contract of the side-0 stop and table candidates.** -/
 theorem initPartSpec : InitPartSpec := initPart lsearchSpec
-
-end
-
-end S0C
-
-end SweepIo
-
-end Chazelle.Core

@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.GranSize
 public import Chazelle.Core.SortRam
 
@@ -14,13 +15,13 @@ public import Chazelle.Core.SortRam
   allocation of the state area (`base_exec`).
 -/
 
-namespace Chazelle.Core
-
-namespace Gran
+namespace Chazelle.Core.Gran
 
 open Machine Machine.Stmt Programs SignK
 
 @[expose] public section
+
+variable {P : Polygon} {W MD B dst a b cnt K A R D b0 : ℕ} {c c' : Config} {d : Dm}
 
 /-- Read the header. Registers: `r10 = K`, `r11 = A`, `r12 = R`, `r13 = CB`, `r15 = AB`,
 `r16 = RB`, `r17 = SB`, `r22 = LB`, `r23` the model kind, `r24` the chain length, `r14 = γ`,
@@ -37,22 +38,23 @@ def hdrBlock : Stmt := block [.constN 90019 1, .constN 90020 3, .constN 90021 2,
 def szStmt : Stmt := .ifLtN 90023 90019 (.instr (.addN 90018 90024 90024)) (.instr (.inputSize 90018))
 
 /-- The header. -/
-def hdrStmt : Stmt := .seq hdrBlock szStmt
+def hdrStmt : Stmt := hdrBlock ;; szStmt
 
 /-- The registers of the header. -/
 def Bhdr (r : ℕ) : Bool := decide (90010 ≤ r ∧ r < 90025) || decide (r = 90060) ||
   decide (r = 50000) || decide (r = 50001)
+
+attribute [grind =] Bhdr
 
 theorem wr_hdrStmt : wr Bhdr hdrStmt = true := by decide
 
 /-- The number of counted edges computed by `szStmt`. -/
 def szOf (P : Polygon) (kind m : ℕ) : ℕ := if kind = 0 then 2 * m else P.n
 
-theorem hdr_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {MD B : ℕ}
+theorem hdr_exec (c : Config) (hw : WordsBounded W c)
     (h0 : c.nreg 90000 = MD) (h1 : c.nreg 90001 = B) (hB : B + 7 ≤ W) (hMD : MD + 3 ≤ W)
     (hn : P.n ≤ W) (hm : c.nmem MD = 0 → 2 * c.nmem (MD + 3) ≤ W) :
-    ∃ c' k, Exec P W hdrStmt c c' k ∧ k ≤ 30 ∧
-      c'.nreg 90010 = c.nmem B ∧ c'.nreg 90011 = c.nmem (B + 1) ∧
+    runs P W hdrStmt c 30 c', c'.nreg 90010 = c.nmem B ∧ c'.nreg 90011 = c.nmem (B + 1) ∧
       c'.nreg 90012 = c.nmem (B + 2) ∧ c'.nreg 90013 = c.nmem (B + 3) ∧
       c'.nreg 90015 = c.nmem (B + 4) ∧ c'.nreg 90016 = c.nmem (B + 5) ∧
       c'.nreg 90017 = c.nmem (B + 6) ∧ c'.nreg 90022 = c.nmem (B + 7) ∧
@@ -76,97 +78,73 @@ theorem hdr_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {M
       q.2.2.2.2.2.2.2.2.2.2.2.2.2.1, q.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
       q.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, q.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2,
       exec_frameB e wr_hdrStmt⟩
-  have hW3 : 3 ≤ W := by omega
-  obtain ⟨c₁, k₁, e₁, hk₁, q⟩ : ∃ c₁ k₁, Exec P W hdrBlock c c₁ k₁ ∧ k₁ = 24 ∧
-      (c₁.nreg 90010 = c.nmem B ∧ c₁.nreg 90011 = c.nmem (B + 1) ∧
+  obtain ⟨c₁, k₁, e₁, hk₁, q⟩ : runsEq P W hdrBlock c 24 c₁,
+    (c₁.nreg 90010 = c.nmem B ∧ c₁.nreg 90011 = c.nmem (B + 1) ∧
       c₁.nreg 90012 = c.nmem (B + 2) ∧ c₁.nreg 90013 = c.nmem (B + 3) ∧
       c₁.nreg 90015 = c.nmem (B + 4) ∧ c₁.nreg 90016 = c.nmem (B + 5) ∧
       c₁.nreg 90017 = c.nmem (B + 6) ∧ c₁.nreg 90022 = c.nmem (B + 7) ∧
       c₁.nreg 90023 = c.nmem MD ∧ c₁.nreg 90024 = c.nmem (MD + 3) ∧
       c₁.nreg 90014 = c.nreg 90003 ∧ c₁.nreg 90019 = 1 ∧ c₁.nreg 90020 = 3 ∧
       c₁.nreg 90021 = 2 ∧ c₁.nreg 50000 = MD ∧ c₁.nreg 50001 = B ∧ c₁.nmem = c.nmem) := by
-    unfold hdrBlock
     exec_block
     all_goals try omega
     all_goals try (config_simp; rw [h1]; omega)
     all_goals try (config_simp; rw [h0]; omega)
     refine ⟨rfl, ?_⟩
     config_simp
-    rw [h0, h1]
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl, ?_, rfl, rfl⟩ <;> ring_nf
-  obtain ⟨q10, q11, q12, q13, q15, q16, q17, q22, q23, q24, q14, q19, q20, q21, q50, q51,
-    qm⟩ := q
-  have w₁ := e₁.wb_right
+    grind
+  obtain ⟨q10⟩ := q
   by_cases hk : c.nmem MD = 0
-  · have t : c₁.nreg 90023 < c₁.nreg 90019 := by rw [q23, q19, hk]; omega
-    have e₂ := Exec.addN (P := P) w₁ 90018 90024 90024 (by rw [q24]; have := hm hk; omega)
-    refine ⟨_, _, .seq e₁ (.ifLtN_true t e₂), by omega, ?_⟩
-    config_simp
-    refine ⟨q10, q11, q12, q13, q15, q16, q17, q22, q23, q24, ?_, q14, q19, q20, q21, q50, q51⟩
-    rw [q24]; unfold szOf; rw [ite_eq_left hk]; ring
-  · have t : ¬ c₁.nreg 90023 < c₁.nreg 90019 := by rw [q23, q19]; omega
-    have e₂ := Exec.inputSize (P := P) w₁ 90018 hn
-    refine ⟨_, _, .seq e₁ (.ifLtN_false t e₂), by omega, ?_⟩
-    config_simp
-    refine ⟨q10, q11, q12, q13, q15, q16, q17, q22, q23, q24, ?_, q14, q19, q20, q21, q50, q51⟩
-    unfold szOf; rw [ite_eq_right hk]
+  · refine ⟨_, _, e₁ ;; auto .ifLtN_true _ (auto Exec.addN e₁.wb_right 90018 90024 90024), by omega, ?_⟩
+    grind [szOf]
+  · refine ⟨_, _, e₁ ;; auto .ifLtN_false _ (Exec.inputSize e₁.wb_right 90018 hn), by omega, ?_⟩
+    grind [szOf]
 
 /-! ## Products -/
 
 /-- `dst := r a * r b` (counter `cnt`). -/
 def mulS (dst a b cnt : ℕ) : Stmt :=
-  .seq (block [.constN dst 0, .constN cnt 0])
-    (.whileLtN cnt a (block [.addN dst dst b, .addN cnt cnt 90019]))
+  block [.constN dst 0, .constN cnt 0] ;;
+    .whileLtN cnt a (block [.addN dst dst b, .addN cnt cnt 90019])
 
-theorem mul_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {dst a b cnt : ℕ}
+theorem mul_exec (c : Config) (hw : WordsBounded W c)
     (h1 : dst ≠ cnt) (h2 : dst ≠ a) (h3 : dst ≠ b) (h4 : cnt ≠ a) (h5 : cnt ≠ b)
     (h6 : dst ≠ 90019) (h7 : cnt ≠ 90019) (h19 : c.nreg 90019 = 1)
     (hW : c.nreg a * c.nreg b ≤ W) (ha : c.nreg a ≤ W) :
-    ∃ c' k, Exec P W (mulS dst a b cnt) c c' k ∧ k ≤ 4 * c.nreg a + 4 ∧
-      c'.nreg dst = c.nreg a * c.nreg b ∧
-      (∀ r, r ≠ dst → r ≠ cnt → c'.nreg r = c.nreg r) ∧ c'.nmem = c.nmem ∧
+    runs P W (mulS dst a b cnt) c (4 * c.nreg a + 4) c', c'.nreg dst = c.nreg a * c.nreg b ∧
+      keeps c' c [dst, cnt] ∧ c'.nmem = c.nmem ∧
       FrameB (fun r => decide (r = dst) || decide (r = cnt)) c c' := by
   suffices hh : ∃ c' k, Exec P W (mulS dst a b cnt) c c' k ∧ k ≤ 4 * c.nreg a + 4 ∧
       c'.nreg dst = c.nreg a * c.nreg b by
-    obtain ⟨c', k, e, hk, hd⟩ := hh
+    obtain ⟨c', k, e, hk⟩ := hh
     have F := exec_frameB e (B := fun r => decide (r = dst) || decide (r = cnt))
       (by simp [mulS, wr, block, wrOK])
-    exact ⟨c', k, e, hk, hd, fun r a1 a2 => F.1 r (by simp [a1, a2]), F.2.2.1, F⟩
-  have hW0 : 0 ≤ W := Nat.zero_le _
-  obtain ⟨c₁, k₁, e₁, hk₁, q⟩ : ∃ c₁ k₁, Exec P W (block [.constN dst 0, .constN cnt 0]) c c₁ k₁ ∧
-      k₁ = 2 ∧ (c₁.nreg dst = 0 ∧ c₁.nreg cnt = 0 ∧
-        ∀ r, r ≠ dst → r ≠ cnt → c₁.nreg r = c.nreg r) := by
-    refine spec_step (Exec.constN hw dst 0 hW0) fun hw₁ => ?_
-    refine spec_step (Exec.constN hw₁ cnt 0 hW0) fun hw₂ => ?_
-    refine spec_nil hw₂ ⟨rfl, by simp [upd, h1], by simp [upd], fun r a1 a2 => by simp [upd, a1, a2]⟩
+    grind
+  obtain ⟨c₁, k₁, e₁, hk₁, q⟩ : runsEq P W (block [.constN dst 0, .constN cnt 0]) c 2 c₁,
+    (c₁.nreg dst = 0 ∧ c₁.nreg cnt = 0 ∧
+        keeps c₁ c [dst, cnt]) := by
+    refine spec_step (Exec.constN hw dst 0 (Nat.zero_le _)) fun hw₁ => ?_
+    refine spec_step (Exec.constN hw₁ cnt 0 (Nat.zero_le _)) fun hw₂ => ?_
+    refine auto spec_nil
   obtain ⟨q1, q2, qr⟩ := q
-  obtain ⟨c', k, e, ⟨hw', hc', hd', hr'⟩, hx, hk⟩ := Exec.whileLtN_bounded (P := P) (a := cnt)
-    (b := a) (body := block [.addN dst dst b, .addN cnt cnt 90019])
+  obtain ⟨c', k, e, ⟨hw', hc', hd', hr'⟩, hx, hk⟩ := Exec.whileLtN_bounded (P := P) (a := cnt) (body := block [.addN dst dst b, .addN cnt cnt 90019])
     (fun d => WordsBounded W d ∧ d.nreg cnt ≤ c.nreg a ∧ d.nreg dst = d.nreg cnt * c.nreg b ∧
-      ∀ r, r ≠ dst → r ≠ cnt → d.nreg r = c.nreg r)
+      keeps d c [dst, cnt])
     (fun d => c.nreg a - d.nreg cnt) 2 (fun _ h => h.1)
     (fun d ⟨hwd, hle, hdd, hrd⟩ ht => by
       rw [hrd a (Ne.symm h2) (Ne.symm h4)] at ht
-      have hb : d.nreg b = c.nreg b := hrd b (Ne.symm h3) (Ne.symm h5)
-      have h19' : d.nreg 90019 = 1 := by rw [hrd _ (Ne.symm h6) (Ne.symm h7), h19]
+      have hb : d.nreg b = c.nreg b := by grind
+      have h19' : d.nreg 90019 = 1 := by grind
       have hmul : (d.nreg cnt + 1) * c.nreg b ≤ c.nreg a * c.nreg b :=
-        Nat.mul_le_mul_right _ (by omega)
-      have hsum : d.nreg dst + d.nreg b ≤ W := by
-        rw [hdd, hb]; rw [Nat.add_mul] at hmul; omega
-      refine spec_step (Exec.addN hwd dst dst b hsum) fun hw₁ => ?_
-      refine spec_step (Exec.addN hw₁ cnt cnt 90019 (by
-        simp [upd, h1.symm, show (90019 : ℕ) ≠ dst from Ne.symm h6]; rw [h19']; omega))
+        auto Nat.mul_le_mul_right
+      refine spec_step (auto Exec.addN hwd dst dst b) fun hw₁ => ?_
+      refine spec_step (auto Exec.addN hw₁ cnt cnt 90019)
         fun hw₂ => ?_
-      refine spec_nil hw₂ ⟨⟨hw₂, ?_, ?_, fun r a1 a2 => ?_⟩, by omega, ?_⟩
-      · simp [upd, h1.symm, show (90019 : ℕ) ≠ dst from Ne.symm h6, h19']; omega
-      · simp [upd, h1, h1.symm, show (90019 : ℕ) ≠ dst from Ne.symm h6, h19', hdd, hb]; ring
-      · simp [upd, a1, a2, hrd r a1 a2]
-      · simp [upd, h1.symm, show (90019 : ℕ) ≠ dst from Ne.symm h6, h19']; omega)
-    ⟨e₁.wb_right, by omega, by rw [q1, q2]; ring, qr⟩
+      refine auto spec_nil
+      all_goals grind)
+    ⟨e₁.wb_right, by omega, by grind, qr⟩
   rw [hr' a (Ne.symm h2) (Ne.symm h4)] at hx
-  have hfull : c'.nreg cnt = c.nreg a := by omega
-  refine ⟨c', _, .seq e₁ e, ?_, by rw [hd', hfull]⟩
-  rw [q2] at hk
+  refine ⟨c', _, e₁ ;; e, ?_, by grind⟩
   omega
 
 /-! ## The layout -/
@@ -186,11 +164,13 @@ def allocLoop : Stmt := .whileLtN 9999 90029 (.instr (.addN 9999 9999 90019))
 
 /-- Products, bases, allocation. -/
 def baseStmt : Stmt :=
-  .seq (mulS 90025 90012 90002 90061) (.seq (mulS 90026 90002 90010 90061)
-    (.seq baseBlock allocLoop))
+  mulS 90025 90012 90002 90061 ;; mulS 90026 90002 90010 90061 ;;
+    baseBlock ;; allocLoop
 
 /-- The registers of `baseStmt`. -/
 def Bbase (r : ℕ) : Bool := decide (90025 ≤ r ∧ r < 90062) || decide (r = 9999)
+
+attribute [grind =] Bbase
 
 theorem wrS_baseStmt : wrS Bbase baseStmt = true := by decide
 
@@ -215,18 +195,24 @@ structure Bases (c : Config) (d : Dm) : Prop where
   bStk : c.nreg 90043 = d.b0 + d.oStk
   bTmp : c.nreg 90044 = d.b0 + d.oTmp
 
-theorem Bases.frame {c c' : Config} {d : Dm} (h : Bases c d)
-    (hr : ∀ r, 90030 ≤ r → r < 90045 → c'.nreg r = c.nreg r) : Bases c' d := by
+section
+variable (h : Bases c d)
+include h
+
+theorem Bases.frame
+    (hr : agreesOn r c' c, 90030 ≤ r → r < 90045) : Bases c' d := by
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15⟩ := h
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    (rw [hr _ (by norm_num) (by norm_num)]; assumption)
+    (rw [auto hr]; assumption)
 
 /-- The constants and the bases give `Cst`. -/
-theorem Cst.of_bases {c : Config} {E : Env} {d : Dm} (h : Bases c d) (hγ : c.nreg 90014 = E.γ)
+theorem Cst.of_bases {E : Env} (hγ : c.nreg 90014 = E.γ)
     (hsz : c.nreg 90018 = E.sz) (h1 : c.nreg 90019 = 1) (h3 : c.nreg 90020 = 3)
     (h2 : c.nreg 90021 = 2) : Cst c E d :=
   ⟨hγ, hsz, h1, h3, h2, h.bLive, h.bS0, h.bS1, h.bNd0, h.bNd1, h.bDeg, h.bWt, h.bExb, h.bCnt,
     h.bNxt, h.bPrv, h.bEg, h.bPz, h.bStk, h.bTmp⟩
+
+end
 
 theorem dmOf_oEnd (K A R D b0 : ℕ) : (dmOf K A R D b0).oEnd =
     9 * K + 3 * R + R * D + 5 * A + D * K + D + 1 := by
@@ -236,12 +222,12 @@ theorem dmOf_oEnd (K A R D b0 : ℕ) : (dmOf K A R D b0).oEnd =
 
 set_option maxHeartbeats 4000000 in
 /-- The bases. -/
-theorem baseBlock_exec {P : Polygon} {W : ℕ} (c₂ : Config) (w₂ : WordsBounded W c₂)
-    {K A R D b0 : ℕ} (g10 : c₂.nreg 90010 = K) (g11 : c₂.nreg 90011 = A)
+theorem baseBlock_exec (c₂ : Config) (w₂ : WordsBounded W c₂)
+ (g10 : c₂.nreg 90010 = K) (g11 : c₂.nreg 90011 = A)
     (g12 : c₂.nreg 90012 = R) (g02 : c₂.nreg 90002 = D) (g19 : c₂.nreg 90019 = 1)
     (g25 : c₂.nreg 90025 = R * D) (d₂ : c₂.nreg 90026 = D * K) (gA : c₂.nreg 9999 = b0)
     (hroom : b0 + (9 * K + 3 * R + R * D + 5 * A + D * K + D + 1) ≤ W) :
-    ∃ c₃ k₃, Exec P W baseBlock c₂ c₃ k₃ ∧ k₃ = 22 ∧
+    runsEq P W baseBlock c₂ 22 c₃,
       (Bases c₃ (dmOf K A R D b0) ∧ c₃.nreg 90027 = b0 + (dmOf K A R D b0).oEx ∧
         c₃.nreg 90028 = b0 + (dmOf K A R D b0).oList ∧
         c₃.nreg 90029 = b0 + (dmOf K A R D b0).oEnd) := by
@@ -273,7 +259,7 @@ theorem baseBlock_exec {P : Polygon} {W : ℕ} (c₂ : Config) (w₂ : WordsBoun
       o6, o7, o8, o9, o10, o11, o12, o13, o14, o15, o16, hE] <;> omega
 
 
-theorem base_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {K A R D : ℕ}
+theorem base_exec (c : Config) (hw : WordsBounded W c)
     (h10 : c.nreg 90010 = K) (h11 : c.nreg 90011 = A) (h12 : c.nreg 90012 = R)
     (h02 : c.nreg 90002 = D) (h19 : c.nreg 90019 = 1)
     (hroom : c.nreg ALLOC + (dmOf K A R D (c.nreg ALLOC)).oEnd ≤ W) :
@@ -284,91 +270,45 @@ theorem base_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {
       c'.nreg 90027 = c.nreg ALLOC + (dmOf K A R D (c.nreg ALLOC)).oEx ∧
       c'.nreg 90028 = c.nreg ALLOC + (dmOf K A R D (c.nreg ALLOC)).oList ∧
       c'.nreg 90026 = D * K ∧ c'.nreg ALLOC ≤ c.nreg ALLOC + k ∧
-      (∀ r, (r < 90025 ∨ 90045 ≤ r) → r ≠ 90061 → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
+      (agreesOn r c' c, (r < 90025 ∨ 90045 ≤ r) → r ≠ 90061 → r ≠ ALLOC) ∧
       c'.nmem = c.nmem ∧ FrameS Bbase c c' := by
   set b0 := c.nreg ALLOC with hb0
   have hE := dmOf_oEnd K A R D b0
   rw [hE] at hroom ⊢
   have hRD : R * D ≤ W := by omega
-  have hDK : D * K ≤ W := by omega
-  -- the products
-  obtain ⟨c₁, k₁, e₁, hk₁, d₁, r₁, m₁, F₁⟩ := mul_exec (P := P) (dst := 90025) (a := 90012)
-    (b := 90002) (cnt := 90061) c hw (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) h19 (by rw [h12, h02]; exact hRD) (by rw [h12]; omega)
+  obtain ⟨c₁, k₁, e₁, hk₁, d₁, r₁, m₁⟩ := auto mul_exec (P := P) (dst := 90025) (a := 90012)
+    (b := 90002) (cnt := 90061) c
   rw [h12, h02] at d₁
   rw [h12] at hk₁
-  obtain ⟨c₂, k₂, e₂, hk₂, d₂, r₂, m₂, F₂⟩ := mul_exec (P := P) (dst := 90026) (a := 90002)
-    (b := 90010) (cnt := 90061) c₁ e₁.wb_right (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by rw [r₁ _ (by decide) (by decide), h19])
-    (by rw [r₁ _ (by decide) (by decide), r₁ _ (by decide) (by decide), h02, h10]; exact hDK)
-    (by rw [r₁ _ (by decide) (by decide), h02]; omega)
-  rw [r₁ _ (by decide) (by decide), r₁ _ (by decide) (by decide), h02, h10] at d₂
-  rw [r₁ _ (by decide) (by decide), h02] at hk₂
-  have g : ∀ r, r ≠ 90025 → r ≠ 90026 → r ≠ 90061 → c₂.nreg r = c.nreg r := fun r a1 a2 a3 => by
-    rw [r₂ r a2 a3, r₁ r a1 a3]
-  have w₂ := e₂.wb_right
-  have g10 : c₂.nreg 90010 = K := by rw [g _ (by decide) (by decide) (by decide), h10]
-  have g11 : c₂.nreg 90011 = A := by rw [g _ (by decide) (by decide) (by decide), h11]
-  have g12 : c₂.nreg 90012 = R := by rw [g _ (by decide) (by decide) (by decide), h12]
-  have g02 : c₂.nreg 90002 = D := by rw [g _ (by decide) (by decide) (by decide), h02]
-  have g19 : c₂.nreg 90019 = 1 := by rw [g _ (by decide) (by decide) (by decide), h19]
-  have g25 : c₂.nreg 90025 = R * D := by rw [r₂ _ (by decide) (by decide), d₁]
-  have gA : c₂.nreg 9999 = b0 := by rw [g _ (by decide) (by decide) (by decide)]; rfl
+  obtain ⟨c₂, k₂, e₂, hk₂, d₂, r₂⟩ := auto mul_exec (P := P) (dst := 90026) (a := 90002)
+    (b := 90010) (cnt := 90061) c₁ e₁.wb_right
+  rwd [r₁, r₁, h02, h10] at d₂
+  rwd [r₁, h02] at hk₂
+  have g : keeps c₂ c [90025, 90026, 90061] := by grind
+  have gA : c₂.nreg 9999 = b0 := by grind
   -- the bases
-  obtain ⟨c₃, k₃, e₃, hk₃, q⟩ := baseBlock_exec (P := P) c₂ w₂ g10 g11 g12 g02 g19 g25 d₂ gA
+  obtain ⟨c₃, k₃, e₃, hk₃, q⟩ := auto baseBlock_exec (P := P) c₂ e₂.wb_right _ _ _ _ _ _ d₂ gA
     hroom
   have F₃ := exec_frameB e₃ (B := fun r => decide (90027 ≤ r ∧ r < 90045))
     (by simp [baseBlock, wr, block, wrOK])
-  have r₃ : ∀ r, (r < 90025 ∨ 90045 ≤ r) → c₃.nreg r = c₂.nreg r := fun r hr =>
-    F₃.1 r (by simp; omega)
-  have m₃ : c₃.nmem = c₂.nmem := F₃.2.2.1
+  have r₃ : agreesOn r c₃ c₂, (r < 90025 ∨ 90045 ≤ r) := by grind
   obtain ⟨B₃, q27, q28, q29⟩ := q
-  have w₃ := e₃.wb_right
-  -- the allocation
-  have t29 : c₃.nreg 90029 = b0 + (dmOf K A R D b0).oEnd := q29
+  have t29 := q29
   rw [hE] at t29
-  obtain ⟨c₄, k₄, e₄, ⟨hw₄, hle₄, hr₄, hm₄, hrr₄, hrm₄, ho₄⟩, hx, hk₄, hlb⟩ :=
-    SortR.whileLtN_potential_lb (P := P) (W := W) (a := 9999) (b := 90029)
+  obtain ⟨c₄, k₄, e₄, ⟨-, hle₄, hr₄, hm₄, -⟩, hx⟩ :=
+    auto SortR.whileLtN_potential_lb (P := P) (W := W) (a := 9999)
     (body := .instr (.addN 9999 9999 90019))
     (fun d => WordsBounded W d ∧ d.nreg 9999 ≤ c₃.nreg 90029 ∧
-      (∀ r, r ≠ 9999 → d.nreg r = c₃.nreg r) ∧ d.nmem = c₃.nmem ∧ d.rreg = c₃.rreg ∧
-      d.rmem = c₃.rmem ∧ d.output = c₃.output)
-    (fun d => 3 * (c₃.nreg 90029 - d.nreg 9999)) (fun d => d.nreg 9999) (fun d h => h.1)
+      keeps d c₃ [9999] ∧ d.nmem = c₃.nmem ∧ sameRest d c₃)
+    (fun d => 3 * (c₃.nreg 90029 - d.nreg 9999)) (fun d => d.nreg 9999) _
     (fun d ⟨hwd, hled, hrd, hmd, hrrd, hrmd, hod⟩ ht => by
       have h1d : d.nreg 90019 = 1 := by
-        rw [hrd _ (by decide), r₃ 90019 (by left; decide), g19]
-      have h29 : d.nreg 90029 = c₃.nreg 90029 := hrd _ (by decide)
-      rw [h29] at ht
-      refine spec_instr (Exec.addN hwd _ _ _ (by rw [h1d]; omega)) fun hw2 => ?_
-      refine ⟨⟨hw2, by config_simp; omega, fun r hr => ?_, hmd, hrrd, hrmd, hod⟩, ?_, ?_⟩
-      · config_simp; rw [Machine.upd_other _ _ _ hr]; exact hrd r hr
-      · config_simp; rw [h1d]; omega
-      · config_simp; rw [h1d])
-    ⟨w₃, by rw [r₃ 9999 (by left; decide), gA, t29]; omega, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
-  have h29 : c₄.nreg 90029 = c₃.nreg 90029 := hr₄ _ (by decide)
-  rw [h29] at hx
-  refine ⟨c₄, _, .seq e₁ (.seq e₂ (.seq e₃ e₄)), ?_, B₃.frame fun r a1 a2 => hr₄ r (by omega),
-    ?_, ?_, ?_, ?_, ?_, fun r hr a1 a2 => ?_, ?_, exec_frameS (.seq e₁ (.seq e₂ (.seq e₃ e₄)))
+        grind
+      rw [show d.nreg 90029 = c₃.nreg 90029 by grind] at ht
+      refine spec_instr (auto Exec.addN) fun hw2 => ?_
+      grind)
+    ⟨e₃.wb_right, by rw [r₃ 9999 (by left; decide), gA, t29]; omega, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
+  refine ⟨c₄, _, e₁ ;; e₂ ;; e₃ ;; e₄, by grind, auto B₃.frame,
+    (by grind), ?_, ?_, ?_, ?_, by grind, ?_, exec_frameS (e₁ ;; e₂ ;; e₃ ;; e₄)
       wrS_baseStmt⟩
-  · rw [r₃ 9999 (by left; decide), gA, t29, Nat.add_sub_cancel_left] at hk₄
-    clear * - hk₁ hk₂ hk₃ hk₄
-    omega
-  · have h1 : c₄.nreg 9999 ≤ c₃.nreg 90029 := hle₄
-    rw [t29] at h1 hx
-    show c₄.nreg 9999 = _
-    clear * - h1 hx
-    omega
-  · rw [hr₄ _ (by decide), q27]
-  · rw [hr₄ _ (by decide), q28]
-  · rw [hr₄ _ (by decide), F₃.1 _ (by decide), d₂]
-  · rw [r₃ 9999 (by left; decide), gA] at hlb
-    show c₄.nreg 9999 ≤ b0 + _
-    omega
-  · rw [hr₄ r a2, r₃ r hr, g r (by omega) (by omega) a1]
-  · rw [hm₄, m₃, m₂, m₁]
-
-end
-
-end Gran
-
-end Chazelle.Core
+  all_goals grind

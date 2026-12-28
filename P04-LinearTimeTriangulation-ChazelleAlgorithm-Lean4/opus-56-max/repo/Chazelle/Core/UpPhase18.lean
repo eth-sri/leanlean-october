@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.UpPhase17
 
 /-!
@@ -11,13 +12,15 @@ public import Chazelle.Core.UpPhase17
 
 namespace Chazelle.Core.Up
 
-open Machine Machine.Stmt Programs Chazelle Chazelle.Core.L41
+open Machine Programs Chazelle Chazelle.Core.L41
 
 @[expose] public section
 
+variable {n g r : ℕ}
+
 /-- **One grade.** -/
 def gradeB (sB sL sG sP : Stmt) : Stmt :=
-  .seq (chainsL sB sL sG sP) (.seq rowS (.seq recA (.seq copyL (.seq recB gamS))))
+  chainsL sB sL sG sP ;; rowS ;; recA ;; copyL ;; recB ;; gamS
 
 /-- **The grade invariant** at the head of grade `g`: the registers of the grade and the grade
 record `h` with grades `< g` (the row of grade `g - 1` at `R`), the setup record `S` and the
@@ -40,50 +43,36 @@ def GK (r : ℕ) : Prop :=
     r = 170003 ∨ r = 170004 ∨ r = 170006 ∨ (170020 ≤ r ∧ r ≤ 170029) ∨ r = 170037 ∨
     (170080 ≤ r ∧ r < 180000)
 
+attribute [grind =] GK
+
 section proofs
 
 variable {O : OracleIface} {P : Polygon} {W : ℕ}
 
-theorem two_pow_le_of_le_top {n g : ℕ} (hn : 2 ≤ n) (hg : g ≤ topGrade n) : 2 ^ g ≤ 2 * n := by
-  have h1 : 2 ^ g ≤ 2 ^ topGrade n := Nat.pow_le_pow_right (by norm_num) hg
+theorem two_pow_le_of_le_top (hn : 2 ≤ n) (hg : g ≤ topGrade n) : 2 ^ g ≤ 2 * n := by
+  have h1 : 2 ^ g ≤ 2 ^ topGrade n := auto Nat.pow_le_pow_right
   rcases Nat.lt_or_ge 1 (n - 1) with h | h
-  · have h2 := Nat.pow_pred_clog_lt_self (b := 2) (by norm_num) h
-    unfold topGrade at h1
+  · have h2 := auto Nat.pow_pred_clog_lt_self (b := 2)
     have h3 : 1 ≤ Nat.clog 2 (n - 1) := by
       rcases Nat.eq_zero_or_pos (Nat.clog 2 (n - 1)) with h0 | h0
-      · have := Nat.le_pow_clog (b := 2) (by norm_num) (n - 1); rw [h0] at this; simp at this
-        omega
-      · exact h0
+      · have := auto Nat.le_pow_clog (b := 2) _ (n - 1); grind
+      omega
     have e : 2 ^ Nat.clog 2 (n - 1) = 2 * 2 ^ (Nat.clog 2 (n - 1)).pred := by
       rw [← pow_succ', show (Nat.clog 2 (n - 1)).pred + 1 = Nat.clog 2 (n - 1) by rw [Nat.pred_eq_sub_one]; omega]
-    omega
+    grind
   · have : topGrade n = 0 := by
       unfold topGrade; rw [show n - 1 = 1 by omega]; simp
-    rw [this] at h1; simp at h1; omega
+    grind
 
-theorem GK.kept {r : ℕ} (h : GK r) : Kept r ∧ r ≠ 170015 ∧ r ≠ 170016 ∧ r ≠ 170017 ∧
+theorem GK.kept (h : GK r) : Kept r ∧ r ≠ 170015 ∧ r ≠ 170016 ∧ r ≠ 170017 ∧
     r ≠ 170018 ∧ r ≠ 170035 ∧ r ≠ 170036 := by
-  unfold GK at h
-  rcases h with ⟨h1, h2⟩ | h
-  · refine ⟨Or.inl ⟨h1, h2⟩, ?_⟩
-    rcases h1 with h1 | h1
-    · unfold OutB bandOf at h1; omega
-    · omega
-  · refine ⟨Or.inr ⟨by unfold bandOf bUp; omega, by omega⟩, by omega⟩
+  rcases h with ⟨h1⟩ | h
+  · grind
+  · refine ⟨by grind, by omega⟩
 
 theorem GK.ne_alloc {r : ℕ} (h : GK r) : r ≠ ALLOC := h.kept.1.ne_alloc
 
-theorem GK.range {r : ℕ} (h : GK r) : r < 10000 ∨ r = 230000 ∨ 250000 ≤ r ∨
+theorem GK.range (h : GK r) : r < 10000 ∨ r = 230000 ∨ 250000 ≤ r ∨
     (170000 ≤ r ∧ r ≤ 170004) ∨ r = 170006 ∨ (170020 ≤ r ∧ r ≤ 170029) ∨ r = 170037 ∨
     (170080 ≤ r ∧ r < 180000) := by
-  unfold GK at h
-  rcases h with ⟨h1 | h1, -⟩ | h
-  · unfold OutB bandOf at h1; omega
-  · omega
-  · omega
-
-end proofs
-
-end
-
-end Chazelle.Core.Up
+  grind

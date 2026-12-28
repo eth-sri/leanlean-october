@@ -32,15 +32,11 @@ of the `M₁` candidate), `r1F 4030 … 4036`, `r2F 4040 … 4046`, `4047 … 40
 `4096 … 4109`, `4116 … 4199` (scratch), `4110 … 4115` (`FaceRTask`).
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep SweepStop
+open Set Machine Programs SweepIo SweepRam Sweep SweepStop
 open Chazelle.Visibility (rayPt)
-open Chazelle.Chain (SideAttach sidePt sideLeft)
-open Chazelle.Merge (FreeAt)
+open Chazelle.Chain (sideLeft)
 
 @[expose] public section
 
@@ -63,21 +59,17 @@ origin (`ResOK` at `r2F`, good when the direction is free for `C₂`); for the s
 (origin on `C₂`), if the direction is free for `C₂`, the arrival position `(pE2, pH2)` of the origin
 in the walk of `C₂` (direction `-σ`). -/
 def M2Out (P : Polygon) (J : Merge.Junction) (N : NF) (kind k b : ℕ) (c' : Config) : Prop :=
-  ResOK P J.right (stOrig J (Qof P) N kind k b) (dirOf b)
-      (FreeAt J.right (stOrig J (Qof P) N kind k b) (dirOf b)) r2F c' ∧
-    (kind ≠ 1 → FreeAt J.right (stOrig J (Qof P) N kind k b) (dirOf b) →
-      c'.nreg pE2 < (chainModel J.right).W.n ∧
-      ProperPos (chainModel J.right) (Qof P) P.n ⟨c'.nreg pE2, c'.nreg pH2⟩ ∧
-      Arrival (chainModel J.right).W (stOrig J (Qof P) N kind k b) (-dirOf b) (c'.nreg pE2)
-        ((chainModel J.right).param (Qof P) ⟨c'.nreg pE2, c'.nreg pH2⟩))
+  ResOK P J.right (J.stOrig P.sheared N kind k b) (dirOf b)
+      (J.right.FreeAt (J.stOrig P.sheared N kind k b) (dirOf b)) r2F c' ∧
+    (kind ≠ 1 → J.right.FreeAt (J.stOrig P.sheared N kind k b) (dirOf b) →
+      c'.nreg pE2 < J.right.model.W.n ∧
+      J.right.model.ProperPos P.sheared P.n ⟨c'.nreg pE2, c'.nreg pH2⟩ ∧
+      Arrival J.right.model.W (J.stOrig P.sheared N kind k b) (-dirOf b) (c'.nreg pE2)
+        (J.right.model.param P.sheared ⟨c'.nreg pE2, c'.nreg pH2⟩))
 
-/-- **Task M2: the candidate of `C₂`** for an admissible code with a free direction (`OrgD`), from
-the origin's position `(oPE, oPH)` in the walk of `C₂` (`OrgPos`), with the model context of `C₂`
-at `gMD2, gCD2, sw 4`, cost `κ D (F γ + TLR + 1)`.  (Shared and top codes: `callArr` in the walk
-of `C₂` from `(oPE, oPH)`, then `lhSave` from the arrival; wall codes: `lhSave` from
-`(oPE, oPH)`.) -/
-def M2Task : Prop :=
-  ∃ (m2 : Stmt → Stmt) (κ : ℕ → ℕ), ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
+/-- The judgement of `M2Task`. -/
+def M2On (m2 : Stmt → Stmt) (κ : ℕ → ℕ) : Prop :=
+  ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
     (Ok : Polygon → Model → Prop) (P : Polygon) (W : ℕ) (c₀ c : Config) (J : Merge.Junction)
     (N₁ N₂ : NF), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ → IInv W c₀ c →
       MCtx P W J.right N₂ (c₀.nreg TBR) gMD2 gCD2 (sw 4) c →
@@ -85,7 +77,15 @@ def M2Task : Prop :=
       OrgPos P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) (c.nreg oPE) (c.nreg oPH) →
       c.nreg ALLOC + κ (c₀.nreg (sw 6)) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1) ≤ W →
       IRS P W c₀ (m2 sh) c (κ (c₀.nreg (sw 6)) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1))
-        (fun c' => M2Out P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) c' ∧ EFr M2R c c')
+        fun c' => M2Out P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) c' ∧ EFr M2R c c'
+
+/-- **Task M2: the candidate of `C₂`** for an admissible code with a free direction (`OrgD`), from
+the origin's position `(oPE, oPH)` in the walk of `C₂` (`OrgPos`), with the model context of `C₂`
+at `gMD2, gCD2, sw 4`, cost `κ D (F γ + TLR + 1)`.  (Shared and top codes: `callArr` in the walk
+of `C₂` from `(oPE, oPH)`, then `lhSave` from the arrival; wall codes: `lhSave` from
+`(oPE, oPH)`.) -/
+def M2Task : Prop :=
+  ∃ (m2 : Stmt → Stmt) (κ : ℕ → ℕ), M2On m2 κ
 
 /-! ## The candidate of `C₁` -/
 
@@ -93,6 +93,24 @@ def M2Task : Prop :=
 def M1R (r : ℕ) : Prop :=
   (sw 700 ≤ r ∧ r < sw 2200) ∨ (sw 3000 ≤ r ∧ r < sw 4000) ∨ (sw 4027 ≤ r ∧ r ≤ sw 4036) ∨
     (sw 4068 ≤ r ∧ r < sw 4092) ∨ (sw 4096 ≤ r ∧ r < sw 4110) ∨ (sw 5000 ≤ r ∧ r < sw 6000)
+
+/-- The judgement of `M1Task`. -/
+def M1On (m1 : Stmt → Stmt) (κ : ℕ → ℕ) : Prop :=
+  ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
+    (Ok : Polygon → Model → Prop) (P : Polygon) (W : ℕ) (c₀ c : Config) (J : Merge.Junction)
+    (N₁ N₂ : NF), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ → IInv W c₀ c →
+      OrgD P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) →
+      OrgPos P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) (c.nreg oPE) (c.nreg oPH) →
+      c.nreg ALLOC + κ (c₀.nreg (sw 6)) * (if c.nreg oKd = 1 then 1 else
+          N₁.nChords + N₂.nChords + 1) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1) ≤ W →
+      IRS P W c₀ (m1 sh) c (κ (c₀.nreg (sw 6)) * (if c.nreg oKd = 1 then 1 else
+          N₁.nChords + N₂.nChords + 1) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1))
+        fun c' => ResOK P J.left (J.stOrig P.sheared N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB))
+          (dirOf (c.nreg oB))
+          (J.left.FreeAt (J.stOrig P.sheared N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB))
+              (dirOf (c.nreg oB)) ∧
+            (J.stOrig P.sheared N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB)).2 ≤ J.left.top.2)
+          r1F c' ∧ EFr M1R c c'
 
 /-- **Task M1: the candidate of `C₁`** (`ResOK` at `r1F`, good when the origin is not above the
 top of `C₁` and the direction is free for `C₁`) for an admissible code with a free direction, from
@@ -102,21 +120,7 @@ the origin's position `(oPE, oPH)` in the walk of `C₂`, cost `κ D (F γ + TLR
 walk of `C₁` (`boxTwin_pos`); top code: unless the top of `C₂` is above the top of `C₁`, the
 brute-force shot `BruteTask` from it.) -/
 def M1Task : Prop :=
-  ∃ (m1 : Stmt → Stmt) (κ : ℕ → ℕ), ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
-    (Ok : Polygon → Model → Prop) (P : Polygon) (W : ℕ) (c₀ c : Config) (J : Merge.Junction)
-    (N₁ N₂ : NF), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ → IInv W c₀ c →
-      OrgD P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) →
-      OrgPos P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) (c.nreg oPE) (c.nreg oPH) →
-      c.nreg ALLOC + κ (c₀.nreg (sw 6)) * (if c.nreg oKd = 1 then 1 else
-          N₁.nChords + N₂.nChords + 1) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1) ≤ W →
-      IRS P W c₀ (m1 sh) c (κ (c₀.nreg (sw 6)) * (if c.nreg oKd = 1 then 1 else
-          N₁.nChords + N₂.nChords + 1) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1))
-        (fun c' => ResOK P J.left (stOrig J (Qof P) N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB))
-          (dirOf (c.nreg oB))
-          (FreeAt J.left (stOrig J (Qof P) N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB))
-              (dirOf (c.nreg oB)) ∧
-            (stOrig J (Qof P) N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB)).2 ≤ J.left.top.2)
-          r1F c' ∧ EFr M1R c c')
+  ∃ (m1 : Stmt → Stmt) (κ : ℕ → ℕ), M1On m1 κ
 
 /-! ## The finish: offsets, parent, labels, records -/
 
@@ -126,29 +130,23 @@ the arrival of the origin in direction `-σ`), the attachment `A₁` at the far 
 for the shared and top codes the arrival position `(pE2, pH2)` of the origin in the walk of
 `C₂`. -/
 def FinPre (P : Polygon) (J : Merge.Junction) (N : NF) (kind k b : ℕ) (c : Config) : Prop :=
-  c.nreg (oF0 + 1) < (chainModel J.whole).W.n ∧
-    ProperPos (chainModel J.whole) (Qof P) P.n ⟨c.nreg (oF0 + 1), c.nreg (oF0 + 2)⟩ ∧
-    Arrival (chainModel J.whole).W (stOrig J (Qof P) N kind k b) (-dirOf b) (c.nreg (oF0 + 1))
-      ((chainModel J.whole).param (Qof P) ⟨c.nreg (oF0 + 1), c.nreg (oF0 + 2)⟩) ∧
-    c.nreg (a1F + 1) < (chainModel J.whole).W.n ∧
-    ProperPos (chainModel J.whole) (Qof P) P.n ⟨c.nreg (a1F + 1), c.nreg (a1F + 2)⟩ ∧
-    Arrival (chainModel J.whole).W (farPt J.whole (stOrig J (Qof P) N kind k b) (dirOf b))
+  c.nreg (oF0 + 1) < J.whole.model.W.n ∧
+    J.whole.model.ProperPos P.sheared P.n ⟨c.nreg (oF0 + 1), c.nreg (oF0 + 2)⟩ ∧
+    Arrival J.whole.model.W (J.stOrig P.sheared N kind k b) (-dirOf b) (c.nreg (oF0 + 1))
+      (J.whole.model.param P.sheared ⟨c.nreg (oF0 + 1), c.nreg (oF0 + 2)⟩) ∧
+    c.nreg (a1F + 1) < J.whole.model.W.n ∧
+    J.whole.model.ProperPos P.sheared P.n ⟨c.nreg (a1F + 1), c.nreg (a1F + 2)⟩ ∧
+    Arrival J.whole.model.W (farPt J.whole (J.stOrig P.sheared N kind k b) (dirOf b))
       (dirOf b) (c.nreg (a1F + 1))
-      ((chainModel J.whole).param (Qof P) ⟨c.nreg (a1F + 1), c.nreg (a1F + 2)⟩) ∧
-    (kind ≠ 1 → c.nreg pE2 < (chainModel J.right).W.n ∧
-      ProperPos (chainModel J.right) (Qof P) P.n ⟨c.nreg pE2, c.nreg pH2⟩ ∧
-      Arrival (chainModel J.right).W (stOrig J (Qof P) N kind k b) (-dirOf b) (c.nreg pE2)
-        ((chainModel J.right).param (Qof P) ⟨c.nreg pE2, c.nreg pH2⟩))
+      (J.whole.model.param P.sheared ⟨c.nreg (a1F + 1), c.nreg (a1F + 2)⟩) ∧
+    (kind ≠ 1 → c.nreg pE2 < J.right.model.W.n ∧
+      J.right.model.ProperPos P.sheared P.n ⟨c.nreg pE2, c.nreg pH2⟩ ∧
+      Arrival J.right.model.W (J.stOrig P.sheared N kind k b) (-dirOf b) (c.nreg pE2)
+        (J.right.model.param P.sheared ⟨c.nreg pE2, c.nreg pH2⟩))
 
-/-- **Task Fin: the finish of the per-origin step** for an admissible code with a free direction:
-the offsets of `A₀`, `A₁` (`callOff` against `Lst` and `0`: the records on the `C₁` part, anchor,
-pocket, `anc_pocket_iff`), the parent (`k + 1` for a wall code, else `ParTask` from `(pE2, pH2)`,
-`parent_key_iff`), the labels (the regions `up, dn` of the parent, else `FaceRTask` at the
-counterpart of the stretch attachment, `LabTask`, `NoParCut`), and the raw records of `A₀`
-(`dc = b`) and `A₁` (`dc = 1 - b`) on the `C₁` part (`orig_attach`, `attach_two`), as `OrgOut`.
-Cost as `OrgTask`. -/
-def FinTask : Prop :=
-  ∃ (fin : Stmt) (κ : ℕ → ℕ), ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
+/-- The judgement of `FinTask`. -/
+def FinOn (fin : Stmt) (κ : ℕ → ℕ) : Prop :=
+  ∀ (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
     (Ok : Polygon → Model → Prop) (P : Polygon) (W : ℕ) (c₀ c : Config) (J : Merge.Junction)
     (N₁ N₂ : NF), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ → IInv W c₀ c →
       OrgD P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) →
@@ -160,6 +158,16 @@ def FinTask : Prop :=
           N₁.nChords + N₂.nChords + 1) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1))
         (OrgOut P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) c)
 
+/-- **Task Fin: the finish of the per-origin step** for an admissible code with a free direction:
+the offsets of `A₀`, `A₁` (`callOff` against `Lst` and `0`: the records on the `C₁` part, anchor,
+pocket, `anc_pocket_iff`), the parent (`k + 1` for a wall code, else `ParTask` from `(pE2, pH2)`,
+`parent_key_iff`), the labels (the regions `up, dn` of the parent, else `FaceRTask` at the
+counterpart of the stretch attachment, `LabTask`, `NoParCut`), and the raw records of `A₀`
+(`dc = b`) and `A₁` (`dc = 1 - b`) on the `C₁` part (`orig_attach`, `attach_two`), as `OrgOut`.
+Cost as `OrgTask`. -/
+def FinTask : Prop :=
+  ∃ (fin : Stmt) (κ : ℕ → ℕ), FinOn fin κ
+
 /-! ## The counterpart of a stretch attachment without a parent (mathematics) -/
 
 /-- **Task N (mathematics)**: a stop chord `e ∈ F₂⁺` contained in no chord of `S₂`, attached at
@@ -169,13 +177,9 @@ there contains a chord of `F₂⁺` attached at `(gW + d, t)`, `Corr0.transfer`;
 attached at the same position inside a walk edge are nested, hence equal, `Corr0.nest`). -/
 def NoParCut : Prop :=
   ∀ (J : Merge.Junction) (Q : Polygon) (S₂ : Set (Set Point)) (e : Set Point), J.P.Simple →
-    (chainModel J.right).ChordFamily Q S₂ → e ∈ F₂plus J S₂ → (∀ c ∈ S₂, ¬ e ⊆ c) →
+    J.right.model.ChordFamily Q S₂ → e ∈ J.F₂plus S₂ → (∀ c ∈ S₂, ¬ e ⊆ c) →
     ∀ (d : ℕ) (t : ℝ), d < Lst J → 0 < t → t < 1 →
-    SideAttach (chainModel J.whole).W e ((gW J + d) % (chainModel J.whole).W.n) t →
-    ¬ (chainModel J.right).IsCut S₂ ((cpA J d : ℝ) + t)
+    J.whole.model.W.SideAttach e ((gW J + d) % J.whole.model.W.n) t →
+    ¬ J.right.model.IsCut S₂ ((cpA J d : ℝ) + t)
 
-end
-
-end SweepEv
-
-end Chazelle.Core
+attribute [grind =] m2F r1F r2F a1F M2R M2Task M1R M1Task FinTask NoParCut

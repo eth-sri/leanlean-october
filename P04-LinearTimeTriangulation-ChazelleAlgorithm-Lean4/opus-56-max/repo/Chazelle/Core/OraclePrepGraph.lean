@@ -19,44 +19,31 @@ open OracleR OracleBook
 namespace OracleQ
 
 /-- **The book data of the preprocessing is correct.** -/
-theorem graphOK_of {C : Chain} {Q : Polygon} {N : NF} (hN : IsNF (chainModel C) Q N)
+theorem graphOK_of {C : Chain} {Q : Polygon} {N : NF} (hN : C.model.IsNF Q N)
     (hP : C.P.Simple) {D : List (ℕ × ℕ)} (hD : D.Nodup) (hDm : ∀ x, x ∈ D ↔ x ∈ zipRaw C Q N) :
-    GraphOK C Q N ⟨N.arcs.length + 3, starList (rgi N) N.arcs.length, D⟩ where
+    GraphOK C Q N ⟨N.arcs.length + 3, starList N.rgi N.arcs.length, D⟩ where
   three_le := by simp
   arcs_le := by simp
   I_nodup := starList_nodup _ _
   O_nodup := hD
   I_ok := fun c hc => by
-    obtain ⟨h1, h2, h3⟩ := mem_starList.1 hc
-    refine ⟨by omega, by simp; omega, fun h => ?_⟩
-    simp at h; omega
+    obtain ⟨h1⟩ := mem_starList.1 hc
+    grind [ChordOK]
   O_ok := fun c hc => by
     obtain ⟨h1, h2, -⟩ := zipRaw_sound hN hP ((hDm c).1 hc)
-    refine ⟨h1, by simp; omega, fun h => ?_⟩
-    simp at h; omega
+    grind [ChordOK]
   I_star := fun c hc => by
-    obtain ⟨h1, h2, h3⟩ := mem_starList.1 hc
-    obtain ⟨f1, f2, f3⟩ := fpos_spec (rgi N) c.2
-    refine ⟨by omega, h1, by rw [h2, f1], fun q _ hq => ?_⟩
-    rw [h2] at hq ⊢
-    exact f3 q (hq.trans f1)
+    obtain ⟨h1⟩ := mem_starList.1 hc
+    obtain ⟨f1⟩ := fpos_spec N.rgi c.2
+    grind [StarOK]
   O_zip := fun c hc => by
     obtain ⟨h1, h2, h3⟩ := zipRaw_sound hN hP ((hDm c).1 hc)
     exact ⟨by omega, h2, h3⟩
   I_complete := fun p hp => by
-    obtain ⟨f1, f2, f3⟩ := fpos_spec (rgi N) p
-    refine ⟨fpos (rgi N) p, by omega, f1, fun q _ hq => f3 q hq, ?_⟩
-    rcases starList_complete (rgi N) hp with h | h | h
-    · exact Or.inl h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (Or.inl h))
+    obtain ⟨f1, f2⟩ := fpos_spec N.rgi p
+    refine ⟨fpos N.rgi p, by omega, f1, by grind, ?_⟩
+    rcases starList_complete N.rgi hp with h | h | h
+    all_goals grind
   O_complete := fun p q hpq hq hZ => by
     rcases zipRaw_complete hN hP hpq hq hZ with h | h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inl ((hDm _).2 h)
-
-end OracleQ
-
-end
-
-end Chazelle.Core
+    all_goals grind

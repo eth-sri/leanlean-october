@@ -22,13 +22,38 @@ the memory only at or above the allocator on entry (`Frame`), and costs a consta
 at most `4` exit chords and `5` arcs, degree `≤ 4`).
 -/
 
-namespace Chazelle.Core
-
-namespace DrvR
+namespace Chazelle.Core.DrvR
 
 @[expose] public section
 
 open Machine
+
+/-- The judgement of `HostRamSpec`. -/
+def HostRamOn (s : Stmt) (κ : ℕ) : Prop :=
+  Meets s {bDownDrv}
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧ c.nreg 215002 ≤ 1 ∧
+      (c.nreg 215002 = 1 ↔ P.sheared.LeftInside) ∧
+      ∃ (L : List (ℕ × ℕ × ℕ)) (E : List ℕ), L ≠ [] ∧
+        P.sheared.interiorModel.ChordTriplesOK P.sheared L ∧ E.Perm (List.range (2 * L.length)) ∧
+        E.Pairwise (P.sheared.interiorModel.codeLe P.sheared L) ∧
+        P.sheared.interiorModel.DegLe
+          ((BuildNF.buildNF P.sheared.interiorModel P.sheared L E).F P.sheared.interiorModel
+            P.sheared) 4 ∧
+        NFWithin c.nmem (c.nreg 215000) (c.nreg ALLOC)
+          (BuildNF.buildNF P.sheared.interiorModel P.sheared L E) ∧
+        c.nreg 215001 < (BuildNF.buildNF P.sheared.interiorModel P.sheared L E).nRegions)
+    (fun P c c' =>
+      (agreesOn q c' c, bandOf q = bDownDrv → (q < 215000 ∨ 216000 ≤ q)) ∧
+      ∀ (L : List (ℕ × ℕ × ℕ)) (E : List ℕ), L ≠ [] →
+        P.sheared.interiorModel.ChordTriplesOK P.sheared L → E.Perm (List.range (2 * L.length)) →
+        E.Pairwise (P.sheared.interiorModel.codeLe P.sheared L) →
+        NFAt c.nmem (c.nreg 215000) (BuildNF.buildNF P.sheared.interiorModel P.sheared L E) →
+        let H := regHost (decide (c.nreg 215002 = 1)) P.sheared.n
+          (BuildNF.buildNF P.sheared.interiorModel P.sheared L E) (c.nreg 215001)
+        c.nreg ALLOC ≤ c'.nreg 215010 ∧ c'.nreg 215010 + 3 * H.length + 1 ≤ c'.nreg ALLOC ∧
+          HostAt c'.nmem (c'.nreg 215010) H ∧ c'.nreg 215011 = H.length ∧
+          c'.nreg 215012 = (H.pts P.sheared.n).length)
+    fun _ _ => κ
 
 /-- **The contract of the host RAM (D3a).**  For region `r` (register `215001`) of the normal form
 `N = buildNF I Q L E` at the handle in register `215000` (valid sorted input, at least one chord,
@@ -36,33 +61,6 @@ degree `≤ 4`), with the `LeftInside` bit in register `215002`: a fresh `HostAt
 `regHost li n N r` at the handle in register `215010`, its item count in `215011` and its point
 count in `215012`. -/
 def HostRamSpec : Prop :=
-  ∃ (s : Stmt) (κ : ℕ), Meets s {bDownDrv}
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧ c.nreg 215002 ≤ 1 ∧
-      (c.nreg 215002 = 1 ↔ Mountain.LeftInside (Qof P)) ∧
-      ∃ (L : List (ℕ × ℕ × ℕ)) (E : List ℕ), L ≠ [] ∧
-        ChordTriplesOK (interiorModel (Qof P)) (Qof P) L ∧ E.Perm (List.range (2 * L.length)) ∧
-        E.Pairwise (BuildNF.codeLe (interiorModel (Qof P)) (Qof P) L) ∧
-        (interiorModel (Qof P)).DegLe
-          ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).F (interiorModel (Qof P))
-            (Qof P)) 4 ∧
-        NFWithin c.nmem (c.nreg 215000) (c.nreg ALLOC)
-          (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E) ∧
-        c.nreg 215001 < (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).nRegions)
-    (fun P c c' =>
-      (∀ q, bandOf q = bDownDrv → (q < 215000 ∨ 216000 ≤ q) → c'.nreg q = c.nreg q) ∧
-      ∀ (L : List (ℕ × ℕ × ℕ)) (E : List ℕ), L ≠ [] →
-        ChordTriplesOK (interiorModel (Qof P)) (Qof P) L → E.Perm (List.range (2 * L.length)) →
-        E.Pairwise (BuildNF.codeLe (interiorModel (Qof P)) (Qof P) L) →
-        NFAt c.nmem (c.nreg 215000) (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E) →
-        let H := regHost (decide (c.nreg 215002 = 1)) (Qof P).n
-          (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E) (c.nreg 215001)
-        c.nreg ALLOC ≤ c'.nreg 215010 ∧ c'.nreg 215010 + 3 * H.length + 1 ≤ c'.nreg ALLOC ∧
-          HostAt c'.nmem (c'.nreg 215010) H ∧ c'.nreg 215011 = H.length ∧
-          c'.nreg 215012 = (H.pts (Qof P).n).length)
-    (fun _ _ => κ)
+  ∃ (s : Stmt) (κ : ℕ), HostRamOn s κ
 
-end
-
-end DrvR
-
-end Chazelle.Core
+attribute [grind =] HostRamSpec

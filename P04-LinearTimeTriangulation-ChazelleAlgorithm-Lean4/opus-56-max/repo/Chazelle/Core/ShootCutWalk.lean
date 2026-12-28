@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.ShootCutPiece
 public import Chazelle.Core.NFLocateChain
 
@@ -33,6 +35,8 @@ namespace ShootCut
 
 section Run
 
+variable {i d r a ℓ t : ℕ}
+
 variable (C : Chain) {Q : Polygon} {H : Host}
 
 /-- The tour coordinate of tour position `i`. -/
@@ -40,112 +44,86 @@ noncomputable def tJ (i : ℕ) : ℕ := (C.sideS C.sideBeta + i) % (2 * C.m)
 
 theorem tJ_lt (i : ℕ) : tJ C i < 2 * C.m := Nat.mod_lt _ C.two_m_pos
 
-theorem tJ_add {i d : ℕ} (h : tJ C i + d < 2 * C.m) : tJ C (i + d) = tJ C i + d := by
+theorem tJ_add (h : tJ C i + d < 2 * C.m) : tJ C (i + d) = tJ C i + d := by
   unfold tJ at h ⊢
   rw [← Nat.add_assoc, ← Nat.mod_add_mod, Nat.mod_eq_of_lt h]
 
 /-- The walk vertex of tour position `i` is the chain vertex `sideE m (tJ i)`. -/
 theorem walk_vtx (i : ℕ) (hi : i ≤ 2 * C.m) :
-    (chainModel C).W.vtx (i + 6) = C.vertex (sideE C.m (tJ C i)) := by
-  show (C.sideWalk C.sideBeta).vtx (i + 6) = _
+    C.model.W.vtx (i + 6) = C.vertex (sideE C.m (tJ C i)) := by
+  show_sideWalk
   rw [C.sideWalk_vtx_tour _ hi]
   rfl
 
 /-- The chain index at tour position `i + d` when the tour climbs. -/
-theorem sideE_up {i d : ℕ} (hJ : tJ C i + d ≤ C.m) :
+theorem sideE_up (hJ : tJ C i + d ≤ C.m) :
     sideE C.m (tJ C (i + d)) = sideE C.m (tJ C i) + d := by
-  have h1 := C.one_le
-  rw [tJ_add C (by omega)]
-  unfold sideE
-  rw [ite_eq_left hJ, ite_eq_left (by omega)]
+  grind [tJ_add]
 
 /-- The chain index at tour position `i + d` when the tour descends. -/
-theorem sideE_down {i d : ℕ} (hm : C.m ≤ tJ C i) (hJ : tJ C i + d ≤ 2 * C.m) :
+theorem sideE_down (hm : C.m ≤ tJ C i) (hJ : tJ C i + d ≤ 2 * C.m) :
     sideE C.m (tJ C (i + d)) = sideE C.m (tJ C i) - d := by
-  have h1 := C.one_le
-  have hlt := tJ_lt C i
   rcases (show tJ C i + d < 2 * C.m ∨ tJ C i + d = 2 * C.m by omega) with h | h
-  · rw [tJ_add C h]
-    unfold sideE
-    split_ifs <;> omega
+  · grind [tJ_add]
   · have e : tJ C (i + d) = 0 := by
-      have e1 : tJ C (i + d) = (tJ C i + d) % (2 * C.m) := by
-        unfold tJ; rw [← Nat.add_assoc, ← Nat.mod_add_mod]
-      rw [e1, h, Nat.mod_self]
-    rw [e]
-    unfold sideE
-    split_ifs <;> omega
+      rw [show tJ C (i + d) = (tJ C i + d) % (2 * C.m) by
+          unfold tJ; grind, h, Nat.mod_self]
+    grind
+
+section
+variable (hP : C.P = H.poly Q)
+include hP
 
 /-- **A run stretch, climbing.** -/
-theorem run_up (hP : C.P = H.poly Q) {i d : ℕ} (hJ : tJ C i + d ≤ C.m) (hi : i + d ≤ 2 * C.m)
-    {r a ℓ t : ℕ} (hr : r < H.length) (hrun : H[r] = .run a ℓ)
+theorem run_up (hJ : tJ C i + d ≤ C.m) (hi : i + d ≤ 2 * C.m)
+ (hr : r < H.length) (hrun : H[r] = .run a ℓ)
     (hu : (C.s + sideE C.m (tJ C i)) % C.P.n = NFLoc.preLen Q.n H r + t) (ht : t + d ≤ ℓ)
     (hq : (a + t) % Q.n + d < Q.n) :
-    (chainModel C).W.vtx (i + d + 6) = Q.vtx ((a + t) % Q.n + d) := by
-  have hN : C.P.n = (H.pts Q.n).length := by rw [hP]; simp [Host.poly, Polygon.n]
+    C.model.W.vtx (i + d + 6) = Q.vtx ((a + t) % Q.n + d) := by
   have hsucc := NFLoc.preLen_succ Q.n H hr
-  have hlen := NFLoc.preLen_mono Q.n H (show r + 1 ≤ H.length by omega)
-  rw [NFLoc.preLen_length] at hlen
-  rw [hrun] at hsucc
-  simp only [NFLoc.itemCnt] at hsucc
+  have_hlen
   -- host index
-  have hidx : (C.s + sideE C.m (tJ C (i + d))) % C.P.n = NFLoc.preLen Q.n H r + (t + d) := by
-    rw [sideE_up C hJ, ← Nat.add_assoc, Nat.add_mod, hu, Nat.mod_eq_of_lt (show d < C.P.n by omega)]
-    rw [Nat.mod_eq_of_lt (by omega)]
-    omega
-  have hpt : (H.pts Q.n)[(C.s + sideE C.m (tJ C (i + d))) % C.P.n]? =
-      some (SymPt.vtx ((a + (t + d)) % Q.n)) := by
-    rw [hidx, NFLoc.pts_getElem? Q.n H hr (by omega) (by rw [hrun]; simp [NFLoc.itemCnt]; omega),
-      hrun, show NFLoc.preLen Q.n H r + (t + d) - NFLoc.preLen Q.n H r = t + d by omega,
-      NFLoc.run_pts_getElem? _ _ _ ht]
   rw [show i + d + 6 = (i + d) + 6 by ring, walk_vtx C _ hi,
-    NFLoc.chain_vertex_host C hP _ hpt]
+    NFLoc.chain_vertex_host C hP _ (by
+      rw [show (C.s + sideE C.m (tJ C (i + d))) % C.P.n = NFLoc.preLen Q.n H r + (t + d) by
+          rw_sideE_up
+          omega, auto NFLoc.pts_getElem? Q.n H hr _ (by grind [NFLoc.itemCnt]),
+        hrun, show NFLoc.preLen Q.n H r + (t + d) - NFLoc.preLen Q.n H r = t + d by omega,
+        auto NFLoc.run_pts_getElem?])]
   show Q.vtx _ = _
   congr 1
-  have hn : 0 < Q.n := by omega
   rw [← Nat.add_assoc, Nat.add_mod, Nat.mod_eq_of_lt (show d < Q.n by omega),
     Nat.mod_eq_of_lt hq]
 
 /-- **A run stretch, descending.** -/
-theorem run_down (hP : C.P = H.poly Q) {i d : ℕ} (hm : C.m ≤ tJ C i) (hJ : tJ C i + d ≤ 2 * C.m)
+theorem run_down (hm : C.m ≤ tJ C i) (hJ : tJ C i + d ≤ 2 * C.m)
     (hi : i + d ≤ 2 * C.m)
-    {r a ℓ t : ℕ} (hr : r < H.length) (hrun : H[r] = .run a ℓ)
+ (hr : r < H.length) (hrun : H[r] = .run a ℓ)
     (hu : (C.s + sideE C.m (tJ C i)) % C.P.n = NFLoc.preLen Q.n H r + t) (ht : t ≤ ℓ) (hdt : d ≤ t)
     (hq : d ≤ (a + t) % Q.n) (hn : 0 < Q.n) :
-    (chainModel C).W.vtx (i + d + 6) = Q.vtx ((a + t) % Q.n - d) := by
-  have hN : C.P.n = (H.pts Q.n).length := by rw [hP]; simp [Host.poly, Polygon.n]
+    C.model.W.vtx (i + d + 6) = Q.vtx ((a + t) % Q.n - d) := by
+  have hN : C.P.n = (H.pts Q.n).length := by grind [Polygon.n, Host.poly]
   have hsucc := NFLoc.preLen_succ Q.n H hr
-  have hlen := NFLoc.preLen_mono Q.n H (show r + 1 ≤ H.length by omega)
-  rw [NFLoc.preLen_length] at hlen
-  rw [hrun] at hsucc
-  simp only [NFLoc.itemCnt] at hsucc
+  have_hlen
   have hkd : d ≤ sideE C.m (tJ C i) := by
-    have := sideE_down C (d := d) hm hJ
-    have hle := Chazelle.Chain.sideE_le (m := C.m) (j := tJ C i) (tJ_lt C i).le
-    unfold sideE at *
-    split_ifs at * <;> omega
-  have hidx : (C.s + sideE C.m (tJ C (i + d))) % C.P.n = NFLoc.preLen Q.n H r + (t - d) := by
-    rw [sideE_down C hm hJ]
-    have hpos : 0 < C.P.n := C.n_pos
-    have e := Nat.div_add_mod (C.s + sideE C.m (tJ C i)) C.P.n
-    rw [hu] at e
-    have e2 : C.s + (sideE C.m (tJ C i) - d) =
-        C.P.n * ((C.s + sideE C.m (tJ C i)) / C.P.n) + (NFLoc.preLen Q.n H r + (t - d)) := by
-      omega
-    rw [e2, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-  have hpt : (H.pts Q.n)[(C.s + sideE C.m (tJ C (i + d))) % C.P.n]? =
-      some (SymPt.vtx ((a + (t - d)) % Q.n)) := by
-    rw [hidx, NFLoc.pts_getElem? (p := NFLoc.preLen Q.n H r + (t - d)) Q.n H hr (by omega)
-        (by rw [hrun]; simp only [NFLoc.itemCnt]; omega),
-      hrun, show NFLoc.preLen Q.n H r + (t - d) - NFLoc.preLen Q.n H r = t - d by omega,
-      NFLoc.run_pts_getElem? _ _ _ (by omega)]
+    grind
   rw [show i + d + 6 = (i + d) + 6 by ring, walk_vtx C _ hi,
-    NFLoc.chain_vertex_host C hP _ hpt]
+    NFLoc.chain_vertex_host C hP _ (by
+      rw [show (C.s + sideE C.m (tJ C (i + d))) % C.P.n = NFLoc.preLen Q.n H r + (t - d) by
+          rw [sideE_down C hm hJ]
+          have e := Nat.div_add_mod (C.s + sideE C.m (tJ C i)) C.P.n
+          rw [show C.s + (sideE C.m (tJ C i) - d) =
+        C.P.n * ((C.s + sideE C.m (tJ C i)) / C.P.n) + (NFLoc.preLen Q.n H r + (t - d)) by
+              omega, Nat.mul_add_mod, Nat.mod_eq_of_lt (by grind [Polygon.n, Host.poly])], auto NFLoc.pts_getElem? Q.n H hr _
+          (by grind [NFLoc.itemCnt]),
+        hrun, show NFLoc.preLen Q.n H r + (t - d) - NFLoc.preLen Q.n H r = t - d by omega,
+        auto NFLoc.run_pts_getElem?])]
   show Q.vtx _ = _
   congr 1
   have e := Nat.div_add_mod (a + t) Q.n
-  have e2 : a + (t - d) = Q.n * ((a + t) / Q.n) + ((a + t) % Q.n - d) := by omega
-  rw [e2, Nat.mul_add_mod, Nat.mod_eq_of_lt (by have := Nat.mod_lt (a + t) hn; omega)]
+  rw [show a + (t - d) = Q.n * ((a + t) / Q.n) + ((a + t) % Q.n - d) by omega, Nat.mul_add_mod, Nat.mod_eq_of_lt (by have := Nat.mod_lt (a + t) hn; omega)]
+
+end
 
 end Run
 
@@ -156,10 +134,4 @@ theorem grade_vertex {Q : Polygon} {Cα : Chain} (hP : Cα.P = Q) (hx : Cα.s + 
     (hd : d ≤ Cα.m) : Cα.vertex d = Q.vtx (Cα.s + d) := by
   unfold Chain.vertex Chain.edgeIdx
   subst hP
-  rw [Nat.mod_eq_of_lt (by omega)]
-
-end ShootCut
-
-end
-
-end Chazelle.Core
+  rwd [Nat.mod_eq_of_lt]

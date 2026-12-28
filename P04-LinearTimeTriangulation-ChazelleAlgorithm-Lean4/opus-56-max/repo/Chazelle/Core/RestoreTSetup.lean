@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.RestoreTEnv
 
 /-!
@@ -10,49 +12,42 @@ public import Chazelle.Core.RestoreTEnv
 * `tSetup`: the constants `83020 … 83023` (`tSetup_exec`: the run invariant holds after it).
 -/
 
-namespace Chazelle.Core
-
-namespace Restore
+namespace Chazelle.Core.Restore
 
 @[expose] public section
 
-open Machine Machine.Stmt Programs SweepPrim
+open Machine Machine.Stmt Programs
 
 variable {P : Polygon} {W : ℕ} {M : Model} {N : NF} {c₀ c : Config}
 
-theorem chainModel_n' (C : Chain) : (chainModel C).W.n = 2 * C.m + 7 := C.sideWalk_n _
+theorem chainModel_n' (C : Chain) : C.model.W.n = 2 * C.m + 7 := C.sideWalk_n _
 
 /-- **The walk of a chain model fits the word bound.** -/
-theorem walk_le_W {m : ℕ → ℕ} {MD A : ℕ} (hMD : ModelDescAt m MD (Qof P) M)
-    (hwf : ModelDescWF P A m MD) (hW : hostWords P.n ≤ W) {C : Chain} (hM : M = chainModel C) :
+theorem walk_le_W {m : ℕ → ℕ} {MD A : ℕ} (hMD : ModelDescAt m MD P.sheared M)
+    (hwf : ModelDescWF P A m MD) (hW : hostWords P.n ≤ W) {C : Chain} (hM : M = C.model) :
     2 * C.m + 7 ≤ W := by
   obtain ⟨hz, H, C', hC, hM'⟩ := chainDesc_of hMD hM
-  obtain ⟨hl, hHW, -, -⟩ := (hwf.2 hz).2 H C' hC
-  have hN := NFLoc.chain_n_le hC hl hHW
+  obtain ⟨hl, hHW, -⟩ := (hwf.2 hz).2 H C' hC
+  have hN := auto NFLoc.chain_n_le
   have hm := C'.m_lt
-  have e : C.m = C'.m := by
-    have := congrArg (fun M : Model => M.W.n) (hM.symm.trans hM')
-    simp only [chainModel_n'] at this
-    omega
-  unfold hostWords at hW
-  omega
+  grind [chainModel_n']
 
 /-- **The fixed data of a run** from the precondition of `TestOK`. -/
-theorem tgood_of (hG : GoodEnv P) (hW : hostWords P.n ≤ W)
-    (hMD : ModelDescAt c₀.nmem (c₀.nreg 83000) (Qof P) M)
+theorem tgood_of (hG : P.GoodEnv) (hW : hostWords P.n ≤ W)
+    (hMD : ModelDescAt c₀.nmem (c₀.nreg 83000) P.sheared M)
     (hwf : ModelDescWF P (c₀.nreg ALLOC) c₀.nmem (c₀.nreg 83000))
     (hreg : c₀.nmem (c₀.nreg 83000) = 0 → ∀ H C,
-      ChainDescAt c₀.nmem (c₀.nreg 83000 + 1) (Qof P) H C → HostRegular (Qof P).n H)
+      ChainDescAt c₀.nmem (c₀.nreg 83000 + 1) P.sheared H C → HostRegular P.sheared.n H)
     (hsimp : c₀.nmem (c₀.nreg 83000) = 0 → ∀ H C,
-      ChainDescAt c₀.nmem (c₀.nreg 83000 + 1) (Qof P) H C → C.P.Simple)
-    (hkind : OkModel P M ∨ M = interiorModel (Qof P)) (hGM : GoodModel M)
-    (hN : NFWithin c₀.nmem (c₀.nreg 83001) (c₀.nreg ALLOC) N) (hNF : IsNF M (Qof P) N)
+      ChainDescAt c₀.nmem (c₀.nreg 83000 + 1) P.sheared H C → C.P.Simple)
+    (hkind : OkModel P M ∨ M = P.sheared.interiorModel) (hGM : M.GoodModel)
+    (hN : NFWithin c₀.nmem (c₀.nreg 83001) (c₀.nreg ALLOC) N) (hNF : M.IsNF P.sheared N)
     (hr : c₀.nreg 83002 < N.nRegions) (hxe : c₀.nreg 83005 < M.W.n)
-    (hxp : ProperPos M (Qof P) P.n ⟨c₀.nreg 83005, c₀.nreg 83006⟩)
-    (hxc : c₀.nreg 83006 = 0 ∨ 0 < M.param (Qof P) ⟨c₀.nreg 83005, c₀.nreg 83006⟩)
-    (hxC : ∀ C : Chain, M = chainModel C → M.pos (Qof P) ⟨c₀.nreg 83005, c₀.nreg 83006⟩ ∈ C.set)
+    (hxp : M.ProperPos P.sheared P.n ⟨c₀.nreg 83005, c₀.nreg 83006⟩)
+    (hxc : c₀.nreg 83006 = 0 ∨ 0 < M.param P.sheared ⟨c₀.nreg 83005, c₀.nreg 83006⟩)
+    (hxC : ∀ C : Chain, M = C.model → M.pos P.sheared ⟨c₀.nreg 83005, c₀.nreg 83006⟩ ∈ C.set)
     (hh : c₀.nreg 83007 < P.n)
-    (hy : ((Qof P).vtx (c₀.nreg 83007)).2 = (M.pos (Qof P) ⟨c₀.nreg 83005, c₀.nreg 83006⟩).2)
+    (hy : (P.sheared.vtx (c₀.nreg 83007)).2 = (M.pos P.sheared ⟨c₀.nreg 83005, c₀.nreg 83006⟩).2)
     (hσ : c₀.nreg 83008 ≤ 1) : TGood P W M N c₀ :=
   ⟨hG, hW, hMD, hwf, hreg, hsimp, hkind, hGM, fun _C hM => walk_le_W hMD hwf hW hM, hN, hNF, hr, hxe,
     hxp, hxc, hxC, hh, hy, hσ⟩
@@ -64,28 +59,13 @@ def tSetup : Stmt :=
 theorem tSetup_exec (hw : WordsBounded W c) (hMD : c.nreg 83000 + 6 ≤ c.nreg ALLOC) :
     ∃ c' k, Exec P W tSetup c c' k ∧ k = 4 ∧ TInv W c c' ∧ RF dBands (c.nreg ALLOC) c c' k := by
   have hAW := hw.1 ALLOC
-  obtain ⟨c', k, ex, hk, q22, q23, q20, q21, hr, hrr, hm, hrm, ho⟩ : ∃ c' k, Exec P W tSetup c c' k ∧
-      k = 4 ∧ c'.nreg 83022 = 0 ∧ c'.nreg 83023 = 1 ∧ c'.nreg 83020 = c.nreg 83000 + 1 ∧
+  obtain ⟨c', k, ex, hk, q22, q23, q20, q21, hr, hrr, hm, hrm, ho⟩ : runsEq P W tSetup c 4 c',
+    c'.nreg 83022 = 0 ∧ c'.nreg 83023 = 1 ∧ c'.nreg 83020 = c.nreg 83000 + 1 ∧
       c'.nreg 83021 = c.nmem (c.nreg 83000) ∧
-      (∀ r, r ≠ 83020 → r ≠ 83021 → r ≠ 83022 → r ≠ 83023 → c'.nreg r = c.nreg r) ∧
+      keeps c' c [83020, 83021, 83022, 83023] ∧
       c'.rreg = c.rreg ∧ c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-    unfold tSetup
     exec_block
-    · omega
-    · omega
-    · config_simp; omega
-    · refine ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp, ?_, rfl, rfl,
-        rfl, rfl⟩
-      intro r h1 h2 h3 h4
-      simp [upd, h1, h2, h3, h4]
-  have hA : c'.nreg ALLOC = c.nreg ALLOC := hr ALLOC (by unfold ALLOC; omega)
-    (by unfold ALLOC; omega) (by unfold ALLOC; omega) (by unfold ALLOC; omega)
-  refine ⟨c', k, ex, hk, ⟨ex.wb_right, fun q h1 h2 => hr q (by omega) (by omega) (by omega)
-    (by omega), by omega, fun a _ => by rw [hm], q20, q21, q22, q23⟩, ?_⟩
-  exact rf_of_regs (fun r hr' => hr r (by omega) (by omega) (by omega) (by omega)) hrr hm hrm ho
-
-end
-
-end Restore
-
-end Chazelle.Core
+    all_goals grind
+  have_hA_7
+  refine ⟨c', k, ex, hk, ⟨ex.wb_right, by grind, by omega, by grind, q20, q21, q22, q23⟩, ?_⟩
+  exact auto rf_of_regs

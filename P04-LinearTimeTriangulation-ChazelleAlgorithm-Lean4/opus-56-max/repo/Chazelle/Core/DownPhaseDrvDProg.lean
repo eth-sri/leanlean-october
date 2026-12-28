@@ -36,9 +36,7 @@ Registers of `bDownDrv` (`216000 + i`):
 The key decisions use `42100 … 42109` of `bBuild` and the model descriptor in `r40000`.
 -/
 
-namespace Chazelle.Core
-
-namespace DrvD
+namespace Chazelle.Core.DrvD
 
 open Machine Machine.Stmt Programs SignK
 
@@ -86,12 +84,12 @@ def decS : Stmt :=
 
 /-- One arc of the scan. -/
 def scanBody : Stmt :=
-  .seq ldArc (.seq (BuildRam.halfS 42100 42101 42102 42103 42106 42107)
-    (.seq (BuildRam.halfS 42104 42105 42100 42101 42108 42109)
-      (.seq decS (block [.addN 216044 216044 216002]))))
+  ldArc ;; BuildRam.halfS 42100 42101 42102 42103 42106 42107 ;;
+    BuildRam.halfS 42104 42105 42100 42101 42108 42109 ;;
+      decS ;; block [.addN 216044 216044 216002]
 
 /-- **The arc scan** of the end `x = (r216040, r216041)` over the arcs of the region. -/
-def scanS : Stmt := .seq (.instr (.constN 216044 0)) (.whileLtN 216044 216042 scanBody)
+def scanS : Stmt := .instr (.constN 216044 0) ;; .whileLtN 216044 216042 scanBody
 
 /-! ## The call of the splitting step -/
 
@@ -112,15 +110,15 @@ def stB : Stmt := block [.storeN 216022 216053, .addN 216022 216022 216002]
 
 /-- Append the chord and the buckets of its two ends. -/
 def appS : Stmt :=
-  .seq appT (.seq scanS (.seq stB (.seq (.instr (.copyN 216040 81010)) (.seq scanS stB))))
+  appT ;; scanS ;; stB ;; .instr (.copyN 216040 81010) ;; scanS ;; stB
 
 /-- Call the splitting step on region `r` and append its chord, if any. -/
-def callS (sF : Stmt) : Stmt := .seq argS (.seq sF (.ifLtN 216003 81007 appS .skip))
+def callS (sF : Stmt) : Stmt := argS ;; sF ;; .ifLtN 216003 81007 appS .skip
 
 /-- The step of the region loop. -/
 def regBody (sF : Stmt) : Stmt :=
-  .seq (.instr (.loadN 216032 216031)) (.seq (.ifLtN 216004 216032 (callS sF) .skip)
-    (block [.addN 216031 216031 216006, .addN 216030 216030 216002]))
+  .instr (.loadN 216032 216031) ;; .ifLtN 216004 216032 (callS sF) .skip ;;
+    block [.addN 216031 216031 216006, .addN 216030 216030 216002]
 
 /-- The region loop. -/
 def regS (sF : Stmt) : Stmt := .whileLtN 216030 216013 (regBody sF)
@@ -133,11 +131,11 @@ def splArgs : Stmt := block [.copyN 210020 216018, .copyN 210021 216020, .copyN 
 
 /-- One round. -/
 def roundBody (sF sB : Stmt) : Stmt :=
-  .seq hdS (.seq resS (.seq midS (.seq (regS sF) (.seq splArgs (.seq (DrvR.splS sB)
-    (block [.addN 216010 216010 216002]))))))
+  hdS ;; resS ;; midS ;; regS sF ;; splArgs ;; DrvR.splS sB ;;
+    block [.addN 216010 216010 216002]
 
 /-- **The restoration rounds.** -/
-def roundsS (sF sB : Stmt) : Stmt := .seq initS (.whileLtN 216010 216000 (roundBody sF sB))
+def roundsS (sF sB : Stmt) : Stmt := initS ;; .whileLtN 216010 216000 (roundBody sF sB)
 
 /-! ## Write sets -/
 
@@ -145,39 +143,30 @@ def roundsS (sF sB : Stmt) : Stmt := .seq initS (.whileLtN 216010 216000 (roundB
 def Bscan (r : ℕ) : Bool :=
   decide (216044 ≤ r ∧ r < 216060) || decide (42100 ≤ r ∧ r < 42110) || BuildRam.Bhalf r
 
+attribute [grind =] Bscan
+
 /-- A register frame for fewer registers is one for more. -/
 theorem fbMono {B B' : ℕ → Bool} {c c' : Config} (h : FrameB B c c')
     (hB : ∀ r, B r = true → B' r = true) : FrameB B' c c' :=
-  ⟨fun r hr => h.1 r (by cases h' : B r; rfl; rw [hB r h'] at hr; exact absurd hr (by simp)),
-    fun r hr => h.2.1 r (by cases h' : B r; rfl; rw [hB r h'] at hr; exact absurd hr (by simp)),
-    h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
+  by grind
 
 /-- The registers `ldArc` writes. -/
 def BldArc (r : ℕ) : Bool :=
   decide (r = 216045) || decide (r = 216046) || decide (r = 216054) || decide (r = 216055) ||
     decide (42100 ≤ r ∧ r ≤ 42105)
 
+attribute [grind =] BldArc
+
 theorem wr_ldArc : wr BldArc ldArc = true := by decide
 
 theorem wr_decS : wr (fun r => decide (r = 216053)) decS = true := by decide
 
 theorem bldArc_scan (r : ℕ) (h : BldArc r = true) : Bscan r = true := by
-  simp only [BldArc, Bscan, Bool.or_eq_true, decide_eq_true_eq] at h ⊢; omega
+  grind
 
 theorem b53_scan (r : ℕ) (h : decide (r = 216053) = true) : Bscan r = true := by
-  simp only [Bscan, Bool.or_eq_true, decide_eq_true_eq] at h ⊢; omega
+  grind
 
 theorem bhalf_scan {dd dst : ℕ} (hdd : 42100 ≤ dd ∧ dd < 42110) (hdst : 42100 ≤ dst ∧ dst < 42110)
     (r : ℕ) (h : BuildRam.BhalfS dd dst r = true) : Bscan r = true := by
-  simp only [BuildRam.BhalfS, Bool.or_eq_true, decide_eq_true_eq] at h
-  simp only [Bscan, Bool.or_eq_true, decide_eq_true_eq]
-  rcases h with (h | h) | h
-  · exact Or.inr h
-  · subst h; exact Or.inl (Or.inr hdd)
-  · subst h; exact Or.inl (Or.inr hdst)
-
-end
-
-end DrvD
-
-end Chazelle.Core
+  grind

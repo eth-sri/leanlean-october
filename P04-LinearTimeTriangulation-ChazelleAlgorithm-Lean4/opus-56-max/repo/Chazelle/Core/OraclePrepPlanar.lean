@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.OraclePrepRotMath
 
 /-!
@@ -12,66 +13,61 @@ public import Chazelle.Core.OraclePrepRotMath
   dart of a valid book describe a planar map (`PlanarMapAt`).
 -/
 
-namespace Chazelle.Core
-
-namespace OracleR
+namespace Chazelle.Core.OracleR
 
 open OracleBook OracleBook.BookData
 
 @[expose] public section
 
-theorem inj_of_surj {M : ℕ} {s : ℕ → ℕ} (hlt : ∀ t, t < M → s t < M)
-    (hs : ∀ d, d < M → ∃ t, t < M ∧ s t = d) {t t' : ℕ} (ht : t < M) (ht' : t' < M)
+variable {M t t' Bh : ℕ} {s G K m : ℕ → ℕ}
+
+theorem inj_of_surj (hlt : ∀ t, t < M → s t < M)
+    (hs : ∀ d, d < M → ∃ t, t < M ∧ s t = d) (ht : t < M) (ht' : t' < M)
     (h : s t = s t') : t = t' := by
   let f : Fin M → Fin M := fun x => ⟨s x, hlt x x.2⟩
   have hsurj : Function.Surjective f := fun d => by
     obtain ⟨t, ht, e⟩ := hs d d.2
     exact ⟨⟨t, ht⟩, Fin.ext e⟩
-  have hinj := Finite.injective_iff_surjective.2 hsurj
-  have := hinj (a₁ := ⟨t, ht⟩) (a₂ := ⟨t', ht'⟩) (Fin.ext h)
-  exact congrArg Fin.val this
+  have := (Finite.injective_iff_surjective.2 hsurj) (a₁ := ⟨t, ht⟩) (a₂ := ⟨t', ht'⟩) (Fin.ext h)
+  grind
 
-theorem sortedDarts_of {M : ℕ} {G K s : ℕ → ℕ}
+theorem sortedDarts_of
     (hsort : SortedSeq (fun d => (G d, K d)) s M) (hlt : ∀ t, t < M → s t < M)
     (hs : ∀ d, d < M → ∃ t, t < M ∧ s t = d)
     (hinj : ∀ d d', d < M → d' < M → G d = G d' → K d = K d' → d = d') :
     SortedDarts M G K s := by
   refine ⟨hlt, hs, fun t t' htt ht' => ?_⟩
   have h := hsort t t' htt.le ht'
-  unfold PLe at h; unfold PLt; simp only at h ⊢
+  unfold PLt; simp only at h ⊢
   rcases h with h | ⟨h1, h2⟩
-  · exact Or.inl h
+  · omega
   · rcases eq_or_lt_of_le h2 with e | e
-    · have := hinj _ _ (hlt t (by omega)) (hlt t' ht') h1 e
-      exact absurd (inj_of_surj hlt hs (by omega) ht' this) (by omega)
-    · exact Or.inr ⟨h1, e⟩
+    · exact auto absurd (auto inj_of_surj hlt hs _ ht' (hinj _ _ (auto hlt t) (hlt t' ht') h1 e))
+    omega
 
 variable {B : BookData}
 
 /-- **The rotation of the sorted darts is the rotation of the book map.** -/
-theorem rot_eq_csucc (hV : B.Valid) {s : ℕ → ℕ}
+theorem rot_eq_csucc (hV : B.Valid)
     (h : SortedDarts (2 * B.E) (fun d => View.tail B.N (B.view d)) (fun d => View.key B.N (B.view d)) s)
-    {t : ℕ} (ht : t < 2 * B.E) :
-    (csucc (gN (B := B)) (kN (B := B)) ⟨s t, h.lt t ht⟩).1 =
+ (ht : t < 2 * B.E) :
+    (csucc (gN) (kN) ⟨s t, h.lt t ht⟩).1 =
       rotN (2 * B.E) (fun d => View.tail B.N (B.view d)) s t := by
   obtain ⟨hl, hg, hc⟩ := rotN_spec h ht
-  have := csucc_eq (keyInj hV) (d := ⟨s t, h.lt t ht⟩) (e := ⟨_, hl⟩) hg (by
-    rcases hc with ⟨a, b⟩ | ⟨a, b⟩
-    · exact Or.inl ⟨a, fun f hf hk => b f.1 f.2 hf hk⟩
-    · exact Or.inr ⟨fun f hf => a f.1 f.2 hf, fun f hf => b f.1 f.2 hf⟩)
-  rw [this]
+  have := csucc_eq (keyInj hV) (d := ⟨s t, h.lt t ht⟩) (e := ⟨_, hl⟩) hg (by grind [kN, gN])
+  grind
 
 /-- **The book map in memory is a planar map.** -/
-theorem planarMapAt_of_arrays (hV : B.Valid) {m : ℕ → ℕ} {Bh : ℕ}
+theorem planarMapAt_of_arrays (hV : B.Valid)
     (hopp : ∀ d, d < 2 * B.E → m (m Bh + d) = oppN d)
-    (hrot : ∀ d (hd : d < 2 * B.E), m (m (Bh + 1) + d) = (csucc (gN (B := B)) (kN (B := B)) ⟨d, hd⟩).1)
+    (hrot : ∀ d hd, m (m (Bh + 1) + d) = (csucc (gN) (kN (B := B)) ⟨d, hd⟩).1)
     (hvt : ∀ d, d < 2 * B.E → m (m (Bh + 2) + d) = View.tail B.N (B.view d)) :
     PlanarMapAt m Bh B.N B.E :=
   ⟨FaceT hV, inferInstance, inferInstance, B.map hV, B.planar hV,
     fun d => ⟨hopp d d.2, hrot d d.2, hvt d d.2⟩⟩
 
 /-- **The graph of the map in memory is the graph of the book.** -/
-theorem memGraph_eq {m : ℕ → ℕ} {Bh : ℕ}
+theorem memGraph_eq
     (hopp : ∀ d, d < 2 * B.E → m (m Bh + d) = oppN d)
     (hvt : ∀ d, d < 2 * B.E → m (m (Bh + 2) + d) = View.tail B.N (B.view d)) :
     memGraph m Bh B.N B.E = OracleQ.bookGraph B := by
@@ -79,17 +75,10 @@ theorem memGraph_eq {m : ℕ → ℕ} {Bh : ℕ}
     intro u v
     constructor
     · rintro ⟨d, hd, h1, h2⟩
-      refine ⟨d, hd, by rw [← h1, hvt d hd], ?_⟩
+      refine ⟨d, hd, by grind, ?_⟩
       rw [hopp d hd, hvt _ (oppN_lt hd), view_oppN, View.tail_rev] at h2
-      exact h2
+      omega
     · rintro ⟨d, hd, h1, h2⟩
-      refine ⟨d, hd, by rw [hvt d hd, h1], ?_⟩
+      refine ⟨d, hd, by grind, ?_⟩
       rw [hopp d hd, hvt _ (oppN_lt hd), view_oppN, View.tail_rev, h2]
-  ext u v
-  simp only [memGraph, OracleQ.bookGraph, hdart]
-
-end
-
-end OracleR
-
-end Chazelle.Core
+  grind [OracleQ.bookGraph, memGraph]

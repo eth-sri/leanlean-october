@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.SweepEvStepL4
 
 /-!
@@ -17,17 +19,14 @@ records `rs`, `ax` of `c`).  At the next key `K' = (pK, tK)` (offset `o'`):
   chord and is anchored.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
-open Chazelle.Chain (SideAttach sidePt)
+open Set Machine Programs Sweep
 open Chazelle.Visibility (rayPt rayPt_fst rayPt_snd)
-open Chazelle.Merge (FreeAt)
 
 @[expose] public section
+
+variable {q i : ℕ} {e : Set Point}
 
 /-- **The context of one iteration that does not finish.** -/
 structure SCtx (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
@@ -39,9 +38,9 @@ structure SCtx (sh : Stmt) (Bs : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
   hI : IterRel P J N₁ N₂ c cw cs co c'
   hd : c'.nreg dF = 0
   hBA : BatchA P J N₂ cs
-    (ShotList.loSet (chainModel J.left) (Qof P) cs.nmem (cs.nreg wGB) (cs.nreg wGK) [])
+    (ShotList.loSet J.left.model P.sheared cs.nmem (cs.nreg wGB) (cs.nreg wGK) [])
     (iterO N₂ cs) co A
-  hval : ∀ t ∈ A, ValidJ J (Qof P) N₂ t.1
+  hval : ∀ t ∈ A, ValidJ J P.sheared N₂ t.1
   hD : StopData P J N₂ c rs ax
 
 namespace SCtx
@@ -53,161 +52,138 @@ variable {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx} {Ok : Poly
 include S
 
 /-- The parameter of the next key. -/
-theorem posK : c'.nreg kE < (chainModel J.whole).W.n ∧
-    0 ≤ (chainModel J.whole).param (Qof P) ⟨c'.nreg kE, c'.nreg kH⟩ ∧
-    (chainModel J.whole).param (Qof P) ⟨c'.nreg kE, c'.nreg kH⟩ < 1 :=
+theorem posK : c'.nreg kE < J.whole.model.W.n ∧
+    0 ≤ J.whole.model.param P.sheared ⟨c'.nreg kE, c'.nreg kH⟩ ∧
+    J.whole.model.param P.sheared ⟨c'.nreg kE, c'.nreg kH⟩ < 1 :=
   let h := (stp_next_key S.E S.L S.hI S.hd).2.1
   ⟨h.1, h.2.1.1, h.2.1.2.1⟩
 
 /-- No cut strictly between the key and the next key. -/
-theorem gapK : ∀ e ∈ F₂plus J (N₂.F (chainModel J.right) (Qof P)), ∀ (q : ℕ) (s : ℝ),
-    SideAttach (chainModel J.whole).W e q s →
-      ¬ (keyOff P J c < oW J (q + s) ∧ oW J (q + s) < keyOff P J c') := by
+theorem gapK : ∀ e ∈ J.F₂plus (N₂.F J.right.model P.sheared), ∀ q s,
+    J.whole.model.W.SideAttach e q s →
+      ¬ (P.keyOff J c < J.oW (q + s) ∧ J.oW (q + s) < P.keyOff J c') := by
   intro e he q s hA
   exact no_cut_iter S.E S.L S.hI (q + s) ⟨e, he, q, s, hA, rfl⟩ (by have := hA.2.1; positivity)
-    (by have := hA.2.2.1; have : ((q : ℕ) : ℝ) + 1 ≤ (chainModel J.whole).W.n := by
+    (by have := hA.2.2.1; have : ((q : ℕ) : ℝ) + 1 ≤ J.whole.model.W.n := by
           exact_mod_cast hA.1
         linarith)
 
 /-- A position at the offset of the next key is the next key. -/
-theorem posEq {q : ℕ} {s : ℝ} (hq : q < (chainModel J.whole).W.n) (hs0 : 0 ≤ s) (hs1 : s < 1)
-    (h : oW J (q + s) = keyOff P J c') :
-    q = c'.nreg kE ∧ s = (chainModel J.whole).param (Qof P) ⟨c'.nreg kE, c'.nreg kH⟩ := by
+theorem posEq {s : ℝ} (hq : q < J.whole.model.W.n) (hs0 : 0 ≤ s) (hs1 : s < 1)
+    (h : J.oW (q + s) = P.keyOff J c') :
+    q = c'.nreg kE ∧ s = J.whole.model.param P.sheared ⟨c'.nreg kE, c'.nreg kH⟩ := by
   obtain ⟨h1, h2, h3⟩ := S.posK
-  exact pos_eq_of_oW S.E.hP S.E.hNF₂.1.2.1 S.E.hNF₂.1.1 hq h1 hs0 hs1 h2 h3 h
+  exact auto pos_eq_of_oW S.E.hP S.E.hNF₂.1.2.1 S.E.hNF₂.1.1
 
 /-- The stop offsets read from the records. -/
-theorem stopOff_rs {i : ℕ} (hi : i < rs.length) :
-    stopOff P J c i = soff P J rs[i] := by
+theorem stopOff_rs (hi : i < rs.length) :
+    stopOff P J c i = P.soff J rs[i] := by
   obtain ⟨-, -, hrec, -⟩ := S.hD
   obtain ⟨e0, e1, -⟩ := hrec i hi
-  rw [List.getD_eq_getElem _ _ hi] at e0 e1
-  show offK P J (c.nmem (c.nreg sB + 5 * i)) (c.nmem (c.nreg sB + 5 * i + 1)) = _
-  rw [e0, e1]
+  rw [auto List.getD_eq_getElem] at e0 e1
+  show_offK
   rfl
 
 /-- **A skipped stop is attached at the next key.** -/
-theorem skip_at {i : ℕ} (h1 : c.nreg sP ≤ i) (h2 : i < c'.nreg sP) :
-    ∃ hi : i < rs.length,
-      stopSet J (Qof P) N₂ rs[i].2.2.1 rs[i].2.2.2.1 rs[i].2.2.2.2 ∈
-        F₂plus J (N₂.F (chainModel J.right) (Qof P)) ∧
-      StopChord2 J (N₂.F (chainModel J.right) (Qof P))
-        (stopSet J (Qof P) N₂ rs[i].2.2.1 rs[i].2.2.2.1 rs[i].2.2.2.2) ∧
-      SideAttach (chainModel J.whole).W
-        (stopSet J (Qof P) N₂ rs[i].2.2.1 rs[i].2.2.2.1 rs[i].2.2.2.2) (c'.nreg kE)
-        ((chainModel J.whole).param (Qof P) ⟨c'.nreg kE, c'.nreg kH⟩) ∧
-      rs[i].1 = c'.nreg kE ∧ (chainModel J.whole).param (Qof P) ⟨rs[i].1, rs[i].2.1⟩ =
-        (chainModel J.whole).param (Qof P) ⟨c'.nreg kE, c'.nreg kH⟩ := by
+theorem skip_at (h1 : c.nreg sP ≤ i) (h2 : i < c'.nreg sP) :
+    ∃ hi,
+      J.stopSet P.sheared N₂ rs[i].2.2.1 rs[i].2.2.2.1 rs[i].2.2.2.2 ∈
+        J.F₂plus (N₂.F J.right.model P.sheared) ∧
+      StopChord2 J (N₂.F J.right.model P.sheared)
+        (J.stopSet P.sheared N₂ rs[i].2.2.1 rs[i].2.2.2.1 rs[i].2.2.2.2) ∧
+      J.whole.model.W.SideAttach
+        (J.stopSet P.sheared N₂ rs[i].2.2.1 rs[i].2.2.2.1 rs[i].2.2.2.2) (c'.nreg kE)
+        (J.whole.model.param P.sheared ⟨c'.nreg kE, c'.nreg kH⟩) ∧
+      rs[i].1 = c'.nreg kE ∧ J.whole.model.param P.sheared ⟨rs[i].1, rs[i].2.1⟩ =
+        J.whole.model.param P.sheared ⟨c'.nreg kE, c'.nreg kH⟩ := by
   obtain ⟨-, hle, -, hk3⟩ := stp_ptr_c' S.E S.L S.hI S.hd
-  obtain ⟨-, -, esC', -, -⟩ := stp_arrays_c' S.E S.L S.hI S.hd
+  obtain ⟨-, -, esC', -⟩ := stp_arrays_c' S.E S.L S.hI S.hd
   have hlen := S.hD.1
   have hi : i < rs.length := by omega
   refine ⟨hi, ?_⟩
   obtain ⟨f0, f1, a0, -⟩ := stop_facts S.hD.2.2.2.2.1 hi
-  have ho := hk3 i h1 h2
-  rw [S.stopOff_rs hi] at ho
-  obtain ⟨e1, e2⟩ := S.posEq a0.1 a0.2.1 a0.2.2.1 ho
-  refine ⟨f0, f1, ?_, e1, e2⟩
-  rw [← e2, ← e1]
-  exact a0
+  grind [Polygon.SideAttach, Polygon.soff, posEq, stopOff_rs]
+
+section
+variable (he : e ∈ J.F₂plus (N₂.F J.right.model P.sheared))
+  (hA : J.whole.model.W.SideAttach e (c'.nreg kE) (J.whole.model.param P.sheared ⟨c'.nreg kE, c'.nreg kH⟩))
+include he hA
 
 /-- **A stop chord at the next key is a skipped stop.** -/
-theorem stop_idx {e : Set Point} (he : e ∈ F₂plus J (N₂.F (chainModel J.right) (Qof P)))
-    (hA : SideAttach (chainModel J.whole).W e (c'.nreg kE)
-      ((chainModel J.whole).param (Qof P) ⟨c'.nreg kE, c'.nreg kH⟩))
-    (hs : StopChord2 J (N₂.F (chainModel J.right) (Qof P)) e) :
-    ∃ i, ∃ hi : i < rs.length, c.nreg sP ≤ i ∧ i < c'.nreg sP ∧
-      stopSet J (Qof P) N₂ rs[i].2.2.1 rs[i].2.2.2.1 rs[i].2.2.2.2 = e := by
-  obtain ⟨hlt, -, -⟩ := stp_next_key S.E S.L S.hI S.hd
+theorem stop_idx
+    (hs : StopChord2 J (N₂.F J.right.model P.sheared) e) :
+    ∃ i, ∃ hi, c.nreg sP ≤ i ∧ i < c'.nreg sP ∧
+      J.stopSet P.sheared N₂ rs[i].2.2.1 rs[i].2.2.2.1 rs[i].2.2.2.2 = e := by
+  obtain ⟨hlt, -⟩ := stp_next_key S.E S.L S.hI S.hd
   obtain ⟨hlen, -, -, -, hok, -⟩ := S.hD
-  have hL : (Lst J : ℝ) ≤ oW J (c'.nreg kE +
-      (chainModel J.whole).param (Qof P) ⟨c'.nreg kE, c'.nreg kH⟩) := by
-    have := S.L.keyL
-    show (Lst J : ℝ) ≤ keyOff P J c'
-    linarith
-  have hmem := hok.2.1 e he hs _ _ hA hL
-  obtain ⟨r, hr, hreq⟩ := List.mem_map.1 hmem
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hr
+  obtain ⟨r, hr, hreq⟩ := List.mem_map.1 (hok.2.1 e he hs _ _ hA (by
+        have := S.L.keyL
+        show (Lst J) ≤ P.keyOff J c'
+        linarith))
+  obtain_i_3
   simp only [Prod.mk.injEq] at hreq
   obtain ⟨h1, h2, h3⟩ := hreq
-  have ho : stopOff P J c i = keyOff P J c' := by
+  have ho : stopOff P J c i = P.keyOff J c' := by
     rw [S.stopOff_rs hi]
-    unfold soff
+    unfold Polygon.soff
     rw [h2, h1]
     rfl
-  have hic : i < c.nreg sC := hlen ▸ hi
+  have hic := hlen ▸ hi
   obtain ⟨-, -, hptr, -⟩ := stp_ptr_c' S.E S.L S.hI S.hd
-  obtain ⟨-, -, esC', -, -⟩ := stp_arrays_c' S.E S.L S.hI S.hd
+  obtain ⟨-, -, esC', -⟩ := stp_arrays_c' S.E S.L S.hI S.hd
   have hso := (stp_stops_c' S.E S.L S.hI S.hd).2 i hic
   refine ⟨i, hi, ?_, ?_, h3⟩
   · by_contra h
-    have := (S.L.ptrL i hic).1 (by omega)
+    have := auto (S.L.ptrL i hic).1
     linarith
-  · exact (hptr i (by omega)).2 (by rw [hso.2.2, ho])
+  grind
 
 /-- **A non-stop chord at the next key** is the chord of an accepted triple at its offset, and
 the best candidate is there. -/
-theorem nonstop_acc {e : Set Point} (he : e ∈ F₂plus J (N₂.F (chainModel J.right) (Qof P)))
-    (hA : SideAttach (chainModel J.whole).W e (c'.nreg kE)
-      ((chainModel J.whole).param (Qof P) ⟨c'.nreg kE, c'.nreg kH⟩))
-    (hs : ¬ StopChord2 J (N₂.F (chainModel J.right) (Qof P)) e) :
-    ∃ t ∈ A, offT P J t = keyOff P J c' ∧
-      Merge.shoot J.whole (endOrigin J (Qof P) N₂ t.1) (endDir t.1) = e ∧
-      co.nreg bF = 1 ∧ offK P J (co.nreg bE) (co.nreg bH) = keyOff P J c' := by
-  obtain ⟨hlt, -, -⟩ := stp_next_key S.E S.L S.hI S.hd
+theorem nonstop_acc
+    (hs : ¬ StopChord2 J (N₂.F J.right.model P.sheared) e) :
+    ∃ t ∈ A, offT P J t = P.keyOff J c' ∧
+      J.whole.shoot (J.endOrigin P.sheared N₂ t.1) (endDir t.1) = e ∧
+      co.nreg bF = 1 ∧ P.offK J (co.nreg bE) (co.nreg bH) = P.keyOff J c' := by
+  obtain ⟨hlt, -⟩ := stp_next_key S.E S.L S.hI S.hd
   obtain ⟨-, -, -, ewX, ewE, ewH⟩ := iter_stops S.L S.hI
-  have hsome := stp_key_some S.hI S.hd
   obtain ⟨hW, -, hR, -, hK⟩ := S.hI
-  obtain ⟨hkp, -, -, -⟩ := stp_pre_frame hW hR
-  have ekE : cs.nreg kE = c.nreg kE := hkp 2400 (by omega)
-  have ekH : cs.nreg kH = c.nreg kH := hkp 2401 (by omega)
-  obtain ⟨-, -, hKb, -, hKw, -⟩ := hK.2.2.2 hsome
+  obtain ⟨hkp, -⟩ := stp_pre_frame hW hR
+  obtain ⟨-, -, hKb, -, hKw, -⟩ := hK.2.2.2 (stp_key_some S.hI S.hd)
   obtain ⟨k, hk, a, σ, ha, haR, hav, hat, hfree, rfl, hlt', j, hj, hjk, hjO, hjD, h, hh, hmA⟩ :=
-    stp_accepted_of_found S.E S.L hW hR S.hBA he hA hlt S.gapK hs (fun h0 => by
-      have := hKw (by rw [ewX]; exact h0)
+    stp_accepted_of_found S.E S.L hW hR S.hBA he hA hlt S.gapK hs fun h0 => by
+      have := hKw (by rwa [ewX])
       rw [ewE, ewH] at this
-      exact this)
-  have hoT : offT P J (j, c'.nreg kE, h) = keyOff P J c' := by
-    show oW J (_ + (chainModel J.whole).param (Qof P) ⟨_, h⟩) = _
+      exact this
+  have hoT : offT P J (j, c'.nreg kE, h) = P.keyOff J c' := by
+    show J.oW (_ + J.whole.model.param P.sheared ⟨_, h⟩) = _
     rw [hh]
     rfl
-  obtain ⟨hbF, hle⟩ := S.hBA.bMin _ hmA (by rw [hoT, ekE, ekH]; exact hlt)
-  have hge := hKb hbF
-  exact ⟨_, hmA, hoT, by rw [hjO, hjD], hbF, le_antisymm (hle.trans hoT.le) hge⟩
-
-/-- **The chord of an accepted triple at the offset of the next key** is attached there, is not
-a stop chord and is anchored. -/
-theorem triple_at {t : ℕ × ℕ × ℕ} (ht : t ∈ A) (hto : offT P J t = keyOff P J c') :
-    Merge.shoot J.whole (endOrigin J (Qof P) N₂ t.1) (endDir t.1) ∈
-        F₂plus J (N₂.F (chainModel J.right) (Qof P)) ∧
-      SideAttach (chainModel J.whole).W
-        (Merge.shoot J.whole (endOrigin J (Qof P) N₂ t.1) (endDir t.1)) (c'.nreg kE)
-        ((chainModel J.whole).param (Qof P) ⟨c'.nreg kE, c'.nreg kH⟩) ∧
-      ¬ StopChord2 J (N₂.F (chainModel J.right) (Qof P))
-        (Merge.shoot J.whole (endOrigin J (Qof P) N₂ t.1) (endDir t.1)) ∧
-      ¬ EvBrk J (Merge.shoot J.whole (endOrigin J (Qof P) N₂ t.1) (endDir t.1)) := by
-  have hP := S.E.hP
-  obtain ⟨-, hj, hfree, hmemF, hAt, -, -, hpw, hlt'⟩ := S.hBA.acc t ht
-  obtain ⟨haR, hav, hat⟩ := S.hval t ht
-  obtain ⟨hc, ha⟩ := query_chord (J := J) (Q := Qof P) hj
-  have hS₂a : N₂.F (chainModel J.right) (Qof P) ⊆ Merge.augChords J.right := S.E.hNF₂.1.2.1
-  obtain ⟨e1, e2⟩ := S.posEq hpw.1 hpw.2.1.1 hpw.2.1.2.1 hto
-  refine ⟨hmemF, by rw [← e2, ← e1]; exact hAt,
-    origin_not_stop hP hS₂a (hS₂a hc) ha haR hav hat hlt', fun hbr => ?_⟩
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
-  have haD : endOrigin J (Qof P) N₂ t.1 ∉ J.whole.dom := fun hd =>
-    J.whole.not_mem_set_of_mem_dom hd (J.right_set_subset haR)
-  obtain ⟨q, s, hq, hqpt⟩ := endpoint_attach hM (F₂plus_subset J hS₂a hmemF) (origin_mem J) haD
-  have := off_right_pt J hP (S₂ := ∅) (empty_subset _) finite_empty hq.1 hq.2.1 hq.2.2.1
-    (by rw [hqpt]; exact haR) (by rw [hqpt]; exact hav)
-  rw [← oW_eq, ← Lst_eq] at this
-  have := hbr q s hq
-  linarith
-
-end SCtx
+  obtain ⟨hbF⟩ := S.hBA.bMin _ hmA (by grind [Polygon.keyOff])
+  grind [Polygon.keyOff]
 
 end
 
-end SweepEv
-
-end Chazelle.Core
+/-- **The chord of an accepted triple at the offset of the next key** is attached there, is not
+a stop chord and is anchored. -/
+theorem triple_at {t : ℕ × ℕ × ℕ} (ht : t ∈ A) (hto : offT P J t = P.keyOff J c') :
+    J.whole.shoot (J.endOrigin P.sheared N₂ t.1) (endDir t.1) ∈
+        J.F₂plus (N₂.F J.right.model P.sheared) ∧
+      J.whole.model.W.SideAttach
+        (J.whole.shoot (J.endOrigin P.sheared N₂ t.1) (endDir t.1)) (c'.nreg kE)
+        (J.whole.model.param P.sheared ⟨c'.nreg kE, c'.nreg kH⟩) ∧
+      ¬ StopChord2 J (N₂.F J.right.model P.sheared)
+        (J.whole.shoot (J.endOrigin P.sheared N₂ t.1) (endDir t.1)) ∧
+      ¬ EvBrk J (J.whole.shoot (J.endOrigin P.sheared N₂ t.1) (endDir t.1)) := by
+  obtain ⟨-, hj, hfree, hmemF, hAt, -, -, hpw, hlt'⟩ := S.hBA.acc t ht
+  obtain ⟨haR, hav, hat⟩ := S.hval t ht
+  obtain_hc
+  obtain ⟨e1⟩ := S.posEq hpw.1 hpw.2.1.1 hpw.2.1.2.1 hto
+  refine ⟨hmemF, by grind,
+    origin_not_stop S.E.hP S.E.hNF₂.1.2.1 (S.E.hNF₂.1.2.1 hc) ha haR hav hat hlt', fun hbr => ?_⟩
+  obtain ⟨q, s, hq, hqpt⟩ := endpoint_attach (FactsChain.walkAx J.whole S.E.hP) (F₂plus_subset J S.E.hNF₂.1.2.1 hmemF) (origin_mem J) fun hd =>
+      J.whole.not_mem_set_of_mem_dom hd (J.right_set_subset haR)
+  have := auto off_right_pt J S.E.hP (empty_subset _) finite_empty hq.1 hq.2.1 hq.2.2.1
+  rw [← oW_eq, ← Lst_eq] at this
+  have := hbr q s hq
+  linarith

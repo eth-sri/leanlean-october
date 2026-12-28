@@ -13,24 +13,15 @@ position (`code = 0`), is a valid sweep query at the point (`query_of_arr`); in 
 direction is not free for `C` (`not_free_of_none`), so the query can be dropped.
 -/
 
-namespace Chazelle.Core
-
-namespace FuseAsm
+namespace Chazelle.Core.FuseAsm
 
 @[expose] public section
 
-open Chazelle.Chain (sidePt)
 
 /-- **No departure position: the direction is not free.** -/
 theorem not_free_of_none (J : Merge.Junction) (hP : J.P.Simple) (i : ℕ) {z : Point} {σ : ℝ}
-    (hσ : σ = 1 ∨ σ = -1) (hz : z ∈ (sideChain J i).set) (hz2 : z.2 ≤ (sideChain J i).top.2)
-    (hnone : ∀ p t, ¬ Sweep.Arrival (chainModel (sideChain J i)).W z (-σ) p t) :
-    ¬ Merge.FreeAt J.whole z σ := fun hf => by
+    (hσ : σ = 1 ∨ σ = -1) (hz : z ∈ (J.sideChain i).set) (hz2 : z.2 ≤ (J.sideChain i).top.2)
+    (hnone : ∀ p t, ¬ Sweep.Arrival (J.sideChain i).model.W z (-σ) p t) :
+    ¬ J.whole.FreeAt z σ := fun hf => by
   obtain ⟨p, t, h⟩ := arrival_of_free J hP i hσ hz hz2 hf
-  exact hnone p t h
-
-end
-
-end FuseAsm
-
-end Chazelle.Core
+  grind

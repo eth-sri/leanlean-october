@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.DownPhaseDrvBSpec
 public import Chazelle.Core.DownPhaseDrvDRound3
 public import Chazelle.Core.DownPhaseBaseMain
@@ -27,13 +29,13 @@ the splice's `210020 … 210024`; `200000 … 200003` (band `bDown`) and `40000 
 (band `bBuild`) as arguments.
 -/
 
-namespace Chazelle.Core
-
-namespace DrvB.BTop
+namespace Chazelle.Core.DrvB.BTop
 
 open Machine Machine.Stmt Programs SignK BuildRam
 
 @[expose] public section
+
+variable {r R B₂ H MX K₂ : ℕ}
 
 /-- `B₂ := ALLOC`, `n`, the constant `1`, the counter, the target `2 n` of the reservation. -/
 def tPre : Stmt := block [.copyN 212019 9999, .inputSize 219300, .constN 219301 1,
@@ -66,8 +68,8 @@ def tOut : Stmt := block [.copyN 210006 40003]
 
 /-- **The top level of the base case.** -/
 def topS (sR sD sB : Stmt) : Stmt :=
-  .seq tPre (.seq tRes (.seq sR (.seq tArgs (.seq (DrvR.splS sB) (.seq tDrop (.seq sD
-    (.seq tBld (.seq sB tOut))))))))
+  tPre ;; tRes ;; sR ;; tArgs ;; DrvR.splS sB ;; tDrop ;; sD ;;
+    tBld ;; sB ;; tOut
 
 /-! ## Write sets -/
 
@@ -80,60 +82,53 @@ def Bres (r : ℕ) : Bool := decide (r = 219302) || decide (r = 9999)
 /-- The registers `tArgs` writes. -/
 def Bargs (r : ℕ) : Bool := decide (210020 ≤ r ∧ r ≤ 210024) || decide (219300 ≤ r ∧ r ≤ 219307)
 
-theorem bres_false {r : ℕ} (h1 : r ≠ 219302) (h2 : r ≠ 9999) : Bres r = false := by
-  simp only [Bres, Bool.or_eq_false_iff, decide_eq_false_iff_not]; exact ⟨h1, h2⟩
+attribute [grind =] Bpre Bres Bargs
 
-theorem bpre_false {r : ℕ} (h1 : r ≠ 212019) (h2 : r < 219300 ∨ 219303 < r) : Bpre r = false := by
-  simp only [Bpre, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+theorem bres_false (h1 : r ≠ 219302) (h2 : r ≠ 9999) : Bres r = false := by
+  grind
 
-theorem bargs_false {r : ℕ} (h1 : r < 210020 ∨ 210024 < r) (h2 : r < 219300 ∨ 219307 < r) :
+theorem bpre_false (h1 : r ≠ 212019) (h2 : r < 219300 ∨ 219303 < r) : Bpre r = false := by
+  grind
+
+theorem bargs_false (h1 : r < 210020 ∨ 210024 < r) (h2 : r < 219300 ∨ 219307 < r) :
     Bargs r = false := by
-  simp only [Bargs, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+  grind
 
 theorem inDrv_pre : DrvD.InDrv Bpre := by
-  intro r hr
-  simp only [Bpre, Bool.or_eq_true, decide_eq_true_eq] at hr
-  exact ⟨DrvD.mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
+  grind [DrvD.InDrv]
 
 theorem inDrv_args : DrvD.InDrv Bargs := by
-  intro r hr
-  simp only [Bargs, Bool.or_eq_true, decide_eq_true_eq] at hr
-  exact ⟨DrvD.mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
+  grind [DrvD.InDrv]
 
 theorem inDrv_drop : DrvD.InDrv (fun r => decide (200000 ≤ r ∧ r ≤ 200003)) := by
-  intro r hr
-  simp only [decide_eq_true_eq] at hr
-  exact ⟨DrvD.mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
+  grind [DrvD.InDrv]
 
 theorem inDrv_bld : DrvD.InDrv (fun r => decide (40000 ≤ r ∧ r ≤ 40004)) := by
-  intro r hr
-  simp only [decide_eq_true_eq] at hr
-  exact ⟨DrvD.mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
+  grind [DrvD.InDrv]
 
 section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 1000000 in
+set_option hygiene false
+
+local macro "exact_c_15" : tactic => `(tactic| (
+    exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2, auto exec_frameB⟩))
+
 /-- `tPre`. -/
 theorem tPre_exec (c : Config) (hw : WordsBounded W c) (hW : 2 * P.n + 1 ≤ W) :
-    ∃ c' k, Exec P W tPre c c' k ∧ k = 5 ∧ c'.nreg 212019 = c.nreg ALLOC ∧
+    runsEq P W tPre c 5 c', c'.nreg 212019 = c.nreg ALLOC ∧
       c'.nreg 219301 = 1 ∧ c'.nreg 219302 = 0 ∧ c'.nreg 219303 = 2 * P.n ∧
       FrameB Bpre c c' := by
-  obtain ⟨c', k, ex, hk, q⟩ : ∃ c' k, Exec P W tPre c c' k ∧ k = 5 ∧
-      (c'.nreg 212019 = c.nreg ALLOC ∧ c'.nreg 219301 = 1 ∧ c'.nreg 219302 = 0 ∧
+  obtain ⟨c', k, ex, hk, q⟩ : runsEq P W tPre c 5 c',
+    (c'.nreg 212019 = c.nreg ALLOC ∧ c'.nreg 219301 = 1 ∧ c'.nreg 219302 = 0 ∧
         c'.nreg 219303 = 2 * P.n) := by
-    unfold tPre
     exec_block
-    all_goals try (config_simp; omega)
-    refine ⟨rfl, ?_, ?_, ?_, ?_⟩
-    all_goals config_simp
-    all_goals (try rfl)
-    all_goals omega
-  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2, exec_frameB ex (by decide)⟩
+    all_goals grind
+  exact_c_15
 
 /-- **The reservation** of `5 R` words. -/
-theorem tRes_exec {c : Config} (hw : WordsBounded W c) {R : ℕ} (h03 : c.nreg 219303 = R)
+theorem tRes_exec {c : Config} (hw : WordsBounded W c) (h03 : c.nreg 219303 = R)
     (h02 : c.nreg 219302 = 0) (h01 : c.nreg 219301 = 1) (hW : c.nreg ALLOC + 5 * R + 1 ≤ W)
     (A₀ : ℕ) :
     ∃ c' k, Exec P W tRes c c' k ∧ k ≤ 8 * R + 2 ∧ c'.nreg ALLOC = c.nreg ALLOC + 5 * R ∧
@@ -143,102 +138,73 @@ theorem tRes_exec {c : Config} (hw : WordsBounded W c) {R : ℕ} (h03 : c.nreg 2
     FrameB Bres c e ∧ j ≤ R
   have key : ∀ j e, j < R → Inv j e → ∃ e' k, Exec P W tResBody e e' k ∧ Inv (j + 1) e' ∧
       Restore.RF DrvR.drvBands A₀ e e' k ∧ k = 6 := by
-    intro j e hj ⟨hw, h1, h2, h3, h4, hf, _⟩
-    have h4' : e.nreg 9999 = c.nreg ALLOC + 5 * j := h4
-    obtain ⟨e', k, ex, hk, q⟩ : ∃ e' k, Exec P W tResBody e e' k ∧ k = 6 ∧
-        (e'.nreg 219302 = j + 1 ∧ e'.nreg 9999 = c.nreg ALLOC + 5 * (j + 1)) := by
-      unfold tResBody
-      exec_block
-      all_goals try (config_simp; (try simp only [h1, h3, h4']); omega)
-      refine ⟨rfl, ?_, ?_⟩ <;> config_simp <;> simp only [h1, h3, h4']; omega
-    have hf' : FrameB Bres e e' := exec_frameB ex (by decide)
-    have hnot : ∀ r, bandOf r ∉ DrvR.drvBands → r ≠ ALLOC → Bres r = false := fun r hr hra => by
-      simp only [Bres, Bool.or_eq_false_iff, decide_eq_false_iff_not]
-      refine ⟨fun h => hr (by rw [h]; exact DrvD.mem_drvBands (by norm_num) (by norm_num)), hra⟩
-    refine ⟨e', k, ex, ⟨ex.wb_right, q.1, (hf'.1 _ (by decide)).trans h2,
-      (hf'.1 _ (by decide)).trans h3, by show e'.nreg 9999 = _; rw [q.2], hf.trans hf', hj⟩,
-      ⟨fun r hr hra => hf'.1 r (hnot r hr hra), fun r _ =>
-        WalkKey.exec_rframe ex (B := fun _ => false) (by decide) r rfl, fun a _ => by rw [hf'.2.2.1],
-        fun a _ => by rw [hf'.2.2.2.1], hf'.2.2.2.2, by show e.nreg 9999 ≤ e'.nreg 9999; omega,
-        by show e'.nreg 9999 ≤ e.nreg 9999 + k; omega⟩, hk⟩
-  have I0 : Inv 0 c := ⟨hw, h02, h03, h01, by simp, FrameB.refl _ _, Nat.zero_le _⟩
-  obtain ⟨c', k, ex, ⟨j, w', h1, h2, -, h4, hf, hjle⟩, hx, RFl, hk⟩ := Restore.whileLtN_frame
-    (P := P) (W := W) (a := 219302) (b := 219303) (body := tResBody) (B := DrvR.drvBands)
-    (A₀ := A₀) (fun e => ∃ j, Inv j e) (fun e => R - e.nreg 219302) 6 (fun e ⟨_, h⟩ => h.1)
+    intro_j_2
+    obtain ⟨e', k, ex, hk, q⟩ : runsEq P W tResBody e 6 e',
+      (e'.nreg 219302 = j + 1 ∧ e'.nreg 9999 = c.nreg ALLOC + 5 * (j + 1)) := by
+      exec_block <;> grind
+    have hf' : FrameB Bres e e' := auto exec_frameB
+    refine ⟨e', k, ex, ⟨ex.wb_right, q.1, by grind,
+      by grind, by grind, hf.trans hf', hj⟩,
+      ⟨by grind, fun r _ =>
+        auto WalkKey.exec_rframe ex (B := fun _ => false) _ r rfl, by grind,
+        by grind, hf'.2.2.2.2, by grind⟩, hk⟩
+  obtain ⟨c', k, ex, ⟨j, w', h1, h2, -, h4, hf, hjle⟩, hx, RFl, hk⟩ := auto Restore.whileLtN_frame (W := W) (b := 219303) (fun e => ∃ j, Inv j e) (fun e => R - e.nreg 219302) 6 _
     (fun e ⟨j, hI⟩ ht => by
-      obtain ⟨hw, h1, h2, -⟩ := id hI
-      rw [h1, h2] at ht
-      obtain ⟨e', k, ex, hI', RF', hk⟩ := key j e ht hI
-      exact ⟨e', k, ex, ⟨j + 1, hI'⟩, RF', by omega, by rw [h1, hI'.2.1]; omega⟩) ⟨0, I0⟩
-  have hjR : j = R := by rw [h1, h2] at hx; omega
+      obtain_hw
+      exact ⟨e', k, ex, by grind, RF', by grind⟩) ⟨0, (show Inv 0 c by grind)⟩
+  have hjR : j = R := by omega
   subst hjR
   refine ⟨c', k, ex, ?_, h4, hf, RFl⟩
-  rw [h02] at hk
-  simpa using hk
+  omega
 
-set_option maxHeartbeats 2000000 in
+section
+variable (c : Config) (hw : WordsBounded W c)
+include hw
+
 /-- `tArgs`. -/
-theorem tArgs_exec (c : Config) (hw : WordsBounded W c) {B₂ H MX K₂ : ℕ}
+theorem tArgs_exec
     (h19 : c.nreg 212019 = B₂) (h05 : c.nreg 210005 = H) (h18 : c.nreg 212018 = MX)
     (h20 : c.nreg 216020 = K₂) (hB : B₂ + 6 * P.n ≤ W) (hH : H + 1 ≤ W) (hM : 4 * MX ≤ W) :
-    ∃ c' k, Exec P W tArgs c c' k ∧ k = 12 ∧ c'.nreg 210020 = B₂ ∧ c'.nreg 210021 = K₂ ∧
+    runsEq P W tArgs c 12 c', c'.nreg 210020 = B₂ ∧ c'.nreg 210021 = K₂ ∧
       c'.nreg 210022 = B₂ + 6 * P.n ∧ c'.nreg 210023 = c.nmem (H + 1) ∧
       c'.nreg 210024 = 4 * MX ∧ FrameB Bargs c c' := by
-  obtain ⟨c', k, ex, hk, q⟩ : ∃ c' k, Exec P W tArgs c c' k ∧ k = 12 ∧
-      (c'.nreg 210020 = B₂ ∧ c'.nreg 210021 = K₂ ∧ c'.nreg 210022 = B₂ + 6 * P.n ∧
+  obtain ⟨c', k, ex, hk, q⟩ : runsEq P W tArgs c 12 c',
+    (c'.nreg 210020 = B₂ ∧ c'.nreg 210021 = K₂ ∧ c'.nreg 210022 = B₂ + 6 * P.n ∧
         c'.nreg 210023 = c.nmem (H + 1) ∧ c'.nreg 210024 = 4 * MX) := by
-    unfold tArgs
-    exec_block
-    all_goals try (config_simp; (try simp only [h19, h05, h18, h20]); omega)
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> (try simp only [h19, h05, h18, h20]) <;>
-      (try omega)
-  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2.1, q.2.2.2.2, exec_frameB ex (by decide)⟩
+    exec_block <;> config_simp <;> grind
+  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2.1, q.2.2.2.2, auto exec_frameB⟩
 
-set_option maxHeartbeats 1000000 in
 /-- `tDrop`. -/
-theorem tDrop_exec (c : Config) (hw : WordsBounded W c) :
-    ∃ c' k, Exec P W tDrop c c' k ∧ k = 4 ∧ c'.nreg 200000 = c.nreg 210001 ∧
+theorem tDrop_exec :
+    runsEq P W tDrop c 4 c', c'.nreg 200000 = c.nreg 210001 ∧
       c'.nreg 200001 = c.nreg 210002 ∧ c'.nreg 200002 = c.nreg 210003 ∧
       c'.nreg 200003 = c.nreg 210004 ∧
       FrameB (fun r => decide (200000 ≤ r ∧ r ≤ 200003)) c c' := by
-  obtain ⟨c', k, ex, hk, q⟩ : ∃ c' k, Exec P W tDrop c c' k ∧ k = 4 ∧
-      (c'.nreg 200000 = c.nreg 210001 ∧ c'.nreg 200001 = c.nreg 210002 ∧
+  obtain ⟨c', k, ex, hk, q⟩ : runsEq P W tDrop c 4 c',
+    (c'.nreg 200000 = c.nreg 210001 ∧ c'.nreg 200001 = c.nreg 210002 ∧
         c'.nreg 200002 = c.nreg 210003 ∧ c'.nreg 200003 = c.nreg 210004) := by
-    unfold tDrop
     exec_block
-    refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> config_simp
-  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2, exec_frameB ex (by decide)⟩
+    grind
+  exact_c_15
 
-set_option maxHeartbeats 1000000 in
 /-- `tBld`. -/
-theorem tBld_exec (c : Config) (hw : WordsBounded W c) :
-    ∃ c' k, Exec P W tBld c c' k ∧ k = 4 ∧ c'.nreg 40000 = c.nreg 210001 ∧
+theorem tBld_exec :
+    runsEq P W tBld c 4 c', c'.nreg 40000 = c.nreg 210001 ∧
       c'.nreg 40001 = c.nreg 200004 ∧ c'.nreg 40002 = c.nreg 200005 ∧
       c'.nreg 40004 = c.nreg 200006 ∧
       FrameB (fun r => decide (40000 ≤ r ∧ r ≤ 40004)) c c' := by
-  obtain ⟨c', k, ex, hk, q⟩ : ∃ c' k, Exec P W tBld c c' k ∧ k = 4 ∧
-      (c'.nreg 40000 = c.nreg 210001 ∧ c'.nreg 40001 = c.nreg 200004 ∧
+  obtain ⟨c', k, ex, hk, q⟩ : runsEq P W tBld c 4 c',
+    (c'.nreg 40000 = c.nreg 210001 ∧ c'.nreg 40001 = c.nreg 200004 ∧
         c'.nreg 40002 = c.nreg 200005 ∧ c'.nreg 40004 = c.nreg 200006) := by
-    unfold tBld
     exec_block
-    refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> config_simp
-  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2, exec_frameB ex (by decide)⟩
+    grind
+  exact_c_15
 
 /-- `tOut`. -/
-theorem tOut_exec (c : Config) (hw : WordsBounded W c) :
-    ∃ c' k, Exec P W tOut c c' k ∧ k = 1 ∧ c'.nreg 210006 = c.nreg 40003 ∧
+theorem tOut_exec :
+    runsEq P W tOut c 1 c', c'.nreg 210006 = c.nreg 40003 ∧
       FrameB (fun r => decide (r = 210006)) c c' := by
-  obtain ⟨c', k, ex, hk, q⟩ : ∃ c' k, Exec P W tOut c c' k ∧ k = 1 ∧
-      c'.nreg 210006 = c.nreg 40003 := by
-    unfold tOut
+  obtain ⟨c', k, ex, hk, q⟩ : runsEq P W tOut c 1 c', c'.nreg 210006 = c.nreg 40003 := by
     exec_block
-    refine ⟨rfl, ?_⟩; config_simp
-  exact ⟨c', k, ex, hk, q, exec_frameB ex (by decide)⟩
-
-end exec
-
-end
-
-end DrvB.BTop
-
-end Chazelle.Core
+    grind
+  exact ⟨c', k, ex, hk, q, auto exec_frameB⟩

@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Separator.Clusters
 
 /-!
@@ -42,7 +43,7 @@ theorem label_adj' (δ : V → D) (hδ : ∀ v, M.vert (δ v) = v) {f : F} (e : 
     (T.not_isAnc_of_notMem_sepSet h2 hdf) (T.not_isAnc_head_of_notMem_sepSet h2 hdf)
     (hδ _) (hδ _)
   rw [T.mem_cross, T.mem_cross]
-  exact ⟨fun h => EqvGen.trans _ _ _ h key, fun h => EqvGen.trans _ _ _ h (EqvGen.symm _ _ key)⟩
+  exact ⟨fun h => auto EqvGen.trans, fun h => EqvGen.trans _ _ _ h (auto EqvGen.symm)⟩
 
 omit [DecidableEq F] in
 /-- **Every vertex off `sepSet f` has a label**: its chosen face lies beyond some non-tree dart
@@ -53,7 +54,7 @@ theorem exists_label' (hM : M.Planar) (δ : V → D) (hδ : ∀ v, M.vert (δ v)
   have hfv : M.face (δ v) ≠ f := by
     intro h
     exact T.not_isAnc_of_notMem_sepSet hv h (by rw [hδ]; exact T.isAnc_refl v)
-  set U : Set F := {g | g = f ∨ ∃ d ∈ T.coDarts, M.face d = f ∧ g ∈ T.cross d}
+  set U := {g | g = f ∨ ∃ d ∈ T.coDarts, M.face d = f ∧ g ∈ T.cross d}
   have hstep : ∀ x y, M.faceRel T.coDarts x y → x ∈ U → y ∈ U := by
     rintro x y ⟨e, he, rfl, rfl⟩ hx
     rcases hx with hx | ⟨d, hd, hdf, hxd⟩
@@ -61,15 +62,13 @@ theorem exists_label' (hM : M.Planar) (δ : V → D) (hδ : ∀ v, M.vert (δ v)
     · by_cases h1 : e = d
       · subst h1; exact absurd hxd (T.face_notMem_cross hM hd)
       · by_cases h2 : e = M.opp d
-        · subst h2; left; rw [M.opp_opp]; exact hdf
-        · exact Or.inr ⟨d, hd, hdf, T.cross_closed (T.mem_Sd.mpr ⟨he, h1, h2⟩) hxd⟩
-  have hmem : M.face (δ v) ∈ U :=
+        · subst h2; left; rw [M.opp_opp]; omega
+        · exact Or.inr ⟨d, hd, hdf, T.cross_closed (auto T.mem_Sd.mpr) hxd⟩
+  have hmem :=
     mem_of_eqvGen (M.faceRel T.coDarts) U hstep
       (fun x y hxy hy => hstep y x (faceRel_opp T.coDarts_oppClosed hxy) hy)
       (T.eqvGen_faceRel_coDarts hM.1 f (M.face (δ v))) (Or.inl rfl)
-  rcases hmem with h | h
-  · exact absurd h hfv
-  · exact h
+  grind
 
 omit [DecidableEq F] in
 /-- The label of a vertex is unique. -/
@@ -101,11 +100,11 @@ variable {T} (C : CoTree T)
 def parent (g : F) : F := if g = C.r0 then C.r0 else M.face (C.fpar g)
 
 /-- `IsDesc h g`: `g` lies on the path from `h` to the root. -/
-def IsDesc (h g : F) : Prop := ∃ n : ℕ, C.parent^[n] h = g
+def IsDesc (h g : F) : Prop := ∃ n, C.parent^[n] h = g
 
 omit [Fintype F] in
 theorem parent_of_ne {g : F} (hg : g ≠ C.r0) : C.parent g = M.face (C.fpar g) := by
-  simp [parent, hg]
+  grind [parent]
 
 omit [Fintype F] in
 theorem isDesc_refl (g : F) : C.IsDesc g g := ⟨0, rfl⟩
@@ -117,74 +116,57 @@ theorem isDesc_parent_iff {h g : F} (hh : h ≠ g) : C.IsDesc h g ↔ C.IsDesc (
   · rintro ⟨n, hn⟩
     rcases n with _ | n
     · exact absurd hn hh
-    · exact ⟨n, by rw [Function.iterate_succ_apply] at hn; exact hn⟩
+    · exact ⟨n, by rw [Function.iterate_succ_apply] at hn; omega⟩
   · rintro ⟨n, hn⟩
-    exact ⟨n + 1, by rw [Function.iterate_succ_apply]; exact hn⟩
+    exact ⟨n + 1, by rw [Function.iterate_succ_apply]; omega⟩
 
 /-- The parent darts and their opposites. -/
 noncomputable def treeDarts : Finset D :=
-  ((Finset.univ.erase C.r0).image C.fpar) ∪ ((Finset.univ.erase C.r0).image (fun g => M.opp (C.fpar g)))
+  ((Finset.univ.erase C.r0).image C.fpar) ∪ ((Finset.univ.erase C.r0).image fun g => M.opp (C.fpar g))
+
+section
+variable (hM : M.Planar)
+include hM
 
 /-- **Every non-tree dart is a parent dart or the opposite of one** (planar maps). -/
-theorem coDarts_eq (hM : M.Planar) : T.coDarts = C.treeDarts := by
+theorem coDarts_eq : T.coDarts = C.treeDarts := by
   classical
-  have hsub : C.treeDarts ⊆ T.coDarts := by
-    intro e he
-    rcases Finset.mem_union.mp he with h | h
-    · obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp h
-      exact C.mem g (Finset.ne_of_mem_erase hg)
-    · obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp h
-      exact T.opp_mem_coDarts (C.mem g (Finset.ne_of_mem_erase hg))
-  have hinj1 : Set.InjOn C.fpar (Finset.univ.erase C.r0 : Finset F) := by
+  have hinj1 : Set.InjOn C.fpar (Finset.univ.erase C.r0) := by
     intro g hg g' hg' h
     have e1 := C.head g (Finset.ne_of_mem_erase hg)
-    have e2 := C.head g' (Finset.ne_of_mem_erase hg')
-    rw [← e1, ← e2, h]
-  have hinj2 : Set.InjOn (fun g => M.opp (C.fpar g)) (Finset.univ.erase C.r0 : Finset F) := by
-    intro g hg g' hg' h
-    exact hinj1 hg hg' (M.opp_injective h)
-  have hdisj : Disjoint ((Finset.univ.erase C.r0).image C.fpar)
-      ((Finset.univ.erase C.r0).image (fun g => M.opp (C.fpar g))) := by
-    rw [Finset.disjoint_left]
-    intro e h1 h2
-    obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp h1
-    obtain ⟨g', hg', heq⟩ := Finset.mem_image.mp h2
-    have hg0 := Finset.ne_of_mem_erase hg
-    have hg0' := Finset.ne_of_mem_erase hg'
-    -- `g'` is the parent of `g` and `g` the parent of `g'`
-    have a1 : M.face (C.fpar g') = g := by
-      have := C.head g hg0; rw [← heq, M.opp_opp] at this; exact this
-    have a2 : M.face (C.fpar g) = g' := by
-      have := C.head g' hg0'; rw [heq] at this; exact this
-    have l1 := C.lev g hg0
-    have l2 := C.lev g' hg0'
-    rw [a2] at l1; rw [a1] at l2
-    omega
+    grind [head]
   have hcard : C.treeDarts.card = 2 * (Fintype.card F - 1) := by
     unfold treeDarts
-    rw [Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injOn hinj1,
-      Finset.card_image_of_injOn hinj2, Finset.card_erase_of_mem (Finset.mem_univ _),
+    rw [Finset.card_union_of_disjoint (by
+        rw [Finset.disjoint_left]
+        intro e h1 h2
+        obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp h1
+        obtain ⟨g', hg', heq⟩ := Finset.mem_image.mp h2
+        have hg0 := Finset.ne_of_mem_erase hg
+        have a1 : M.face (C.fpar g') = g := by
+          have := C.head g hg0; rw [← heq, M.opp_opp] at this; omega
+        have l1 := C.lev g hg0
+        grind [lev, head]), Finset.card_image_of_injOn hinj1,
+      Finset.card_image_of_injOn (by
+        intro g hg g' hg' h
+        exact hinj1 hg hg' (M.opp_injective h)), Finset.card_erase_of_mem (Finset.mem_univ _),
       Finset.card_univ]
     omega
   have hco := T.card_coDarts hM
-  have hF : 0 < Fintype.card F := Fintype.card_pos_iff.mpr ⟨C.r0⟩
-  exact (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
+  exact (Finset.eq_of_subset_of_card_le (by
+      intro e he
+      rcases Finset.mem_union.mp he with h | h
+      · grind [mem]
+      · obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp h
+        exact T.opp_mem_coDarts (C.mem g (Finset.ne_of_mem_erase hg))) (by omega)).symm
 
-theorem mem_coDarts_iff (hM : M.Planar) {e : D} :
+theorem mem_coDarts_iff {e : D} :
     e ∈ T.coDarts ↔ ∃ g, g ≠ C.r0 ∧ (e = C.fpar g ∨ e = M.opp (C.fpar g)) := by
   rw [C.coDarts_eq hM]
-  unfold treeDarts
-  simp only [Finset.mem_union, Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true]
-  constructor
-  · rintro (⟨g, hg, rfl⟩ | ⟨g, hg, rfl⟩)
-    · exact ⟨g, hg, Or.inl rfl⟩
-    · exact ⟨g, hg, Or.inr rfl⟩
-  · rintro ⟨g, hg, rfl | rfl⟩
-    · exact Or.inl ⟨g, hg, rfl⟩
-    · exact Or.inr ⟨g, hg, rfl⟩
+  grind [treeDarts]
 
 /-- **The side entered through a parent dart is the subtree below it.** -/
-theorem cross_fpar (hM : M.Planar) {g : F} (hg : g ≠ C.r0) (h : F) :
+theorem cross_fpar {g : F} (hg : g ≠ C.r0) (h : F) :
     h ∈ T.cross (C.fpar g) ↔ C.IsDesc h g := by
   classical
   rw [T.mem_cross, C.head g hg]
@@ -193,74 +175,55 @@ theorem cross_fpar (hM : M.Planar) {g : F} (hg : g ≠ C.r0) (h : F) :
     intro hr
     refine mem_of_eqvGen _ {x | C.IsDesc x g} ?_ ?_ hr (C.isDesc_refl g)
     · rintro x y ⟨e, he, rfl, rfl⟩ hx
-      obtain ⟨he1, hne1, hne2⟩ := T.mem_Sd.mp he
+      obtain ⟨he1, hne1⟩ := T.mem_Sd.mp he
       obtain ⟨x', hx'0, rfl | rfl⟩ := (C.mem_coDarts_iff hM).mp he1
       · -- crossing down the parent dart of `x'`
-        have hx'g : x' ≠ g := fun h => hne1 (by rw [h])
-        show C.IsDesc _ g
-        rw [C.head x' hx'0, C.isDesc_parent_iff hx'g, C.parent_of_ne hx'0]
-        exact hx
+        grind [head, isDesc_parent_iff, parent]
       · -- crossing up to the parent
-        have hx'g : x' ≠ g := fun h => hne2 (by rw [h])
+        have hx'g : x' ≠ g := by grind
         show C.IsDesc _ g
         simp only [Set.mem_ofPred_eq] at hx
         rw [C.head x' hx'0, C.isDesc_parent_iff hx'g, C.parent_of_ne hx'0] at hx
         rw [M.opp_opp]
-        exact hx
+        omega
     · rintro x y ⟨e, he, rfl, rfl⟩ hy
-      obtain ⟨he1, hne1, hne2⟩ := T.mem_Sd.mp he
+      obtain ⟨he1, hne1⟩ := T.mem_Sd.mp he
       obtain ⟨x', hx'0, rfl | rfl⟩ := (C.mem_coDarts_iff hM).mp he1
-      · have hx'g : x' ≠ g := fun h => hne1 (by rw [h])
-        show C.IsDesc _ g
-        simp only [Set.mem_ofPred_eq] at hy
-        rw [C.head x' hx'0, C.isDesc_parent_iff hx'g, C.parent_of_ne hx'0] at hy
-        exact hy
-      · have hx'g : x' ≠ g := fun h => hne2 (by rw [h])
+      · grind [head, isDesc_parent_iff, parent]
+      · have hx'g : x' ≠ g := by grind
         show C.IsDesc _ g
         simp only [Set.mem_ofPred_eq] at hy
         rw [M.opp_opp] at hy
-        rw [C.head x' hx'0, C.isDesc_parent_iff hx'g, C.parent_of_ne hx'0]
-        exact hy
+        grind [head, isDesc_parent_iff, parent]
   · -- every descendant reaches `g` along parent darts other than `fpar g`
     rintro ⟨n, hn⟩
     induction n generalizing h with
     | zero => rw [← hn]; exact EqvGen.refl _
     | succ n ih =>
       rw [Function.iterate_succ_apply] at hn
-      have hpar := ih (C.parent h) hn
       by_cases hhg : h = g
       · rw [hhg]; exact EqvGen.refl _
       have hh0 : h ≠ C.r0 := by
         intro h0
         rw [h0, show C.parent C.r0 = C.r0 by simp [parent],
           Function.iterate_fixed (show C.parent C.r0 = C.r0 by simp [parent])] at hn
-        exact hg hn.symm
-      refine EqvGen.trans _ _ _ hpar (EqvGen.rel _ _ ⟨C.fpar h, ?_, ?_, C.head h hh0⟩)
+        grind
+      refine EqvGen.trans _ _ _ (ih (C.parent h) hn) (EqvGen.rel _ _ ⟨C.fpar h, ?_, ?_, C.head h hh0⟩)
       · refine T.mem_Sd.mpr ⟨C.mem h hh0, fun heq => hhg ?_, fun heq => ?_⟩
         · rw [← C.head h hh0, ← C.head g hg, heq]
         · -- `h` would be the parent of `g` and `g` the parent of `h`
           have a1 : h = M.face (C.fpar g) := by
             rw [← C.head h hh0, heq, M.opp_opp]
-          have a2 : M.face (C.fpar h) = g := by
-            rw [heq]; exact C.head g hg
           have l1 := C.lev g hg
-          have l2 := C.lev h hh0
-          rw [← a1] at l1; rw [a2] at l2
-          omega
-      · exact (C.parent_of_ne hh0).symm
+          grind [lev, head]
+      grind [parent]
 
 /-- **The side entered through the opposite of a parent dart is the complement of the subtree.** -/
-theorem cross_opp_fpar (hM : M.Planar) {g : F} (hg : g ≠ C.r0) (h : F) :
+theorem cross_opp_fpar {g : F} (hg : g ≠ C.r0) (h : F) :
     h ∈ T.cross (M.opp (C.fpar g)) ↔ ¬ C.IsDesc h g := by
   have hd := C.mem g hg
   constructor
   · intro h1 h2
     exact T.notMem_cross_opp hM hd ((C.cross_fpar hM hg h).mpr h2) h1
   · intro h1
-    exact (T.mem_cross_or hM hd h).resolve_left (fun h2 => h1 ((C.cross_fpar hM hg h).mp h2))
-
-end CoTree
-
-end
-
-end Chazelle.Core.Cluster
+    exact (T.mem_cross_or hM hd h).resolve_left fun h2 => h1 ((C.cross_fpar hM hg h).mp h2)

@@ -30,13 +30,10 @@ facts of the queries, and the auxiliary fact `Aux` of the side-0 initialisation)
 Registers of the loop: `pJ pA pR = sw 5000 … 5002`, free: `sw 5003 … 5999`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepIo
 
-namespace SweepIo
-
-open Machine Machine.Stmt Programs SweepRam SweepPrim WalkEmbed Sweep
+open Machine Programs SweepRam
 open Chazelle.Visibility (rayPt)
-open Chazelle.Merge (FreeAt)
 
 @[expose] public section
 
@@ -47,6 +44,8 @@ def sSide : ℕ := sw 98
 def pJ : ℕ := sw 5000
 def pA : ℕ := sw 5001
 def pR : ℕ := sw 5002
+
+attribute [grind =] sSide pJ pA pR
 
 /-- **The base configuration of the answer phase.** -/
 structure ABase (P : Polygon) (W : ℕ) (X : MemCtx) (Ok : Polygon → Model → Prop)
@@ -60,9 +59,9 @@ structure ABase (P : Polygon) (W : ℕ) (X : MemCtx) (Ok : Polygon → Model →
   hLn : c₀.nreg (sw 9) = L.length
   hLm : c₀.nreg (sw 8) + 3 * L.length ≤ c₀.nreg ALLOC
   hLat : ChordListAt c₀.nmem (c₀.nreg (sw 8)) L
-  hq : ∀ q ∈ L, QueryOK J (Qof P) i q
-  hht : ∀ q ∈ L, ((chainModel (sideChain J i)).pos (Qof P) ⟨q.1, q.2.1⟩).2 =
-    ((Qof P).vtx (q.2.1 - 1)).2
+  hq : ∀ q ∈ L, QueryOK J P.sheared i q
+  hht : ∀ q ∈ L, ((J.sideChain i).model.pos P.sheared ⟨q.1, q.2.1⟩).2 =
+    (P.sheared.vtx (q.2.1 - 1)).2
   hend : i = 1 → ∃ L₁ : List (ℕ × ℕ × ℕ), L = sweepEndQ N₂.chords ++ L₁ ∧ L₁.length ≤ 3
   hres : c₀.nreg (sw 11) = c₀.nreg ALLOC
   hTLR : c₀.nreg TLR ≤ Nat.clog 2 (N₁.nChords + N₂.nChords + 1) + 6
@@ -70,7 +69,7 @@ structure ABase (P : Polygon) (W : ℕ) (X : MemCtx) (Ok : Polygon → Model →
 /-- The point of the query `j`. -/
 noncomputable def qPt (J : Merge.Junction) (P : Polygon) (i : ℕ) (L : List (ℕ × ℕ × ℕ)) (j : ℕ) :
     Point :=
-  (chainModel (sideChain J i)).pos (Qof P) ⟨(L.getD j (0, 0, 0)).1, (L.getD j (0, 0, 0)).2.1⟩
+  (J.sideChain i).model.pos P.sheared ⟨(L.getD j (0, 0, 0)).1, (L.getD j (0, 0, 0)).2.1⟩
 
 open Classical in
 /-- **The cost of the query `j`**: `κ D (F γ + TLR + 1)`, plus `κ D (A₁ + 1) (F γ + 1)` for a
@@ -91,13 +90,13 @@ def QrySpec (Aux : Polygon → Merge.Junction → NF → Config → Prop) : Prop
       c.nreg pJ = j → j < L.length → c.nreg pA = c₀.nreg (sw 8) + 3 * j →
       c.nreg pR = c₀.nreg (sw 11) + 4 * j → c.nreg pR + 4 ≤ c.nreg ALLOC →
       c.nreg ALLOC + qCost κq F c₀ J P N₁ N₂ L i j ≤ W →
-      IRS P W c₀ (qry sh) c (qCost κq F c₀ J P N₁ N₂ L i j) (fun c' =>
+      IRS P W c₀ (qry sh) c (qCost κq F c₀ J P N₁ N₂ L i j) fun c' =>
         (∃ r : ℕ × ℕ × ℕ × ℕ, c'.nmem (c.nreg pR) = r.1 ∧ c'.nmem (c.nreg pR + 1) = r.2.1 ∧
           c'.nmem (c.nreg pR + 2) = r.2.2.1 ∧ c'.nmem (c.nreg pR + 3) = r.2.2.2 ∧
-          SeesInWhole J (Qof P) i (L.getD j (0, 0, 0)) r) ∧
+          SeesInWhole J P.sheared i (L.getD j (0, 0, 0)) r) ∧
         (∀ a, a < c.nreg ALLOC → (a < c.nreg pR ∨ c.nreg pR + 4 ≤ a) → c'.nmem a = c.nmem a) ∧
-        (∀ r, sw 5000 ≤ r → r < sw 6000 → c'.nreg r = c.nreg r) ∧
-        c.nreg ALLOC ≤ c'.nreg ALLOC)
+        (agreesOn r c' c, sw 5000 ≤ r → r < sw 6000) ∧
+        c.nreg ALLOC ≤ c'.nreg ALLOC
 
 /-- **The cost of the loop**. -/
 def loopCost (κ : ℕ → ℕ) (F : ℕ → ℕ) (c₀ : Config) (N₁ : NF) (L : List (ℕ × ℕ × ℕ)) : ℕ :=
@@ -112,19 +111,15 @@ def LoopSpec (Aux : Polygon → Merge.Junction → NF → Config → Prop) : Pro
       (E : ℕ) (L : List (ℕ × ℕ × ℕ)) (i : ℕ),
       ABase P W X Ok Aux J H N₁ N₂ E L i c₀ →
       c₀.nreg ALLOC + loopCost κL F c₀ N₁ L ≤ W →
-      IRS P W c₀ (loopS sh) c₀ (loopCost κL F c₀ N₁ L) (fun c' =>
+      IRS P W c₀ (loopS sh) c₀ (loopCost κL F c₀ N₁ L) fun c' =>
         ∃ R : List (ℕ × ℕ × ℕ × ℕ), R.length = L.length ∧
           c₀.nreg (sw 11) + 4 * L.length ≤ c'.nreg ALLOC ∧
           ResultListAt c'.nmem (c₀.nreg (sw 11)) R ∧
-          ∀ j, j < L.length → SeesInWhole J (Qof P) i (L.getD j (0, 0, 0)) (R.getD j (0, 0, 0, 0)))
+          ∀ j, j < L.length → SeesInWhole J P.sheared i (L.getD j (0, 0, 0)) (R.getD j (0, 0, 0, 0))
 
 /-- **The assembly**: `SweepSpecH` from stages 2/3, a side-0 initialisation and the loop. -/
 def AsmGoal : Prop :=
-  SweepEvSpec → ∀ (init0 : Stmt) (Aux : Polygon → Merge.Junction → NF → Config → Prop)
-    (κ0 : ℕ → ℕ), InitSpec init0 Aux κ0 → LoopSpec Aux → SweepSpecH
+  SweepEvSpec → ∀ init0 Aux
+    κ0, InitSpec init0 Aux κ0 → LoopSpec Aux → SweepSpecH
 
-end
-
-end SweepIo
-
-end Chazelle.Core
+attribute [grind =] AsmGoal

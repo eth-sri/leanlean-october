@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.DownPhaseDrvBEmit
 
 /-!
@@ -18,18 +20,18 @@ interior walk is the only region (`newL0`).
 * the same for `newL0` (`K = 0`).
 -/
 
-namespace Chazelle.Core
-
-namespace DrvB
+namespace Chazelle.Core.DrvB
 
 @[expose] public section
 
 open Set
 open Chazelle.Visibility (DirInterior chordEnd chordSet chords OpenEdgePt)
 open DrvR (ivB qE walkItems regHost)
-open BuildNF (buildNF codeLe)
+open BuildNF (buildNF)
 
 /-! ## The family of a chord list -/
+
+variable {c : Set Point} {n r : ℕ}
 
 /-- The chords of a list of triples. -/
 def famL (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) : Set (Set Point) :=
@@ -37,7 +39,7 @@ def famL (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) : Set (Set Poi
 
 theorem famL_append (M : Model) (Q : Polygon) (L L₂ : List (ℕ × ℕ × ℕ)) :
     famL M Q (L ++ L₂) = famL M Q L ∪ famL M Q L₂ := by
-  ext c; simp [famL, or_and_right, exists_or]
+  ext c; grind [famL]
 
 /-- **The chords of `buildNF` are those of its list.** -/
 theorem F_build (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ) :
@@ -47,32 +49,28 @@ theorem F_build (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : Li
   constructor
   · rintro ⟨r, ⟨i, hi, rfl⟩, rfl⟩
     exact ⟨_, BuildOrder.getD_mem hi, rfl⟩
-  · rintro ⟨x, hx, rfl⟩
-    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hx
-    refine ⟨_, ⟨i, hi, rfl⟩, ?_⟩
-    have : L.getD i (0, 0, 0) = L[i] := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+  · rintro_x
     unfold BuildNF.chordRec
-    rw [this]
+    rw_getD
     rfl
 
 /-- A vertex chord meets the interior. -/
-theorem chord_dom_nonempty {Q : Polygon} (hQ : Q.Simple) {c : Set Point} (hc : c ∈ chords Q) :
-    (c ∩ (interiorModel Q).D).Nonempty := by
-  obtain ⟨i, σ, hi, hσ, hdir, rfl⟩ := hc
-  have hpos := Visibility.chordParam_pos hQ hi hdir
+theorem chord_dom_nonempty {Q : Polygon} (hQ : Q.Simple) (hc : c ∈ chords Q) :
+    (c ∩ Q.interiorModel.D).Nonempty := by
+  obtain_i_6
+  have hpos := auto Visibility.chordParam_pos
   refine ⟨Visibility.rayPt (Q.vtx i) σ (Visibility.chordParam Q i σ / 2), ?_, ?_⟩
-  · rw [Visibility.chordSet_eq_image hQ hi hdir]
-    exact ⟨_, ⟨by linarith, by linarith⟩, rfl⟩
-  · exact (Visibility.chord_spec hQ hi hdir).2.2 _ (by linarith) (by linarith)
+  · rw [auto Visibility.chordSet_eq_image]
+    grind
+  · exact (auto Visibility.chord_spec).2.2 _ (by linarith) (by linarith)
 
 /-- The chords of `Q` are admissible chords of its interior model, at vertex heights. -/
-theorem chords_family {Q : Polygon} (hQ : Q.Simple) {c : Set Point} (hc : c ∈ chords Q) :
-    c ∈ (interiorModel Q).Adm := FullDegInt.hc_full hQ hc
+theorem chords_family {Q : Polygon} (hQ : Q.Simple) (hc : c ∈ chords Q) :
+    c ∈ Q.interiorModel.Adm := FullDegInt.hc_full hQ hc
 
 /-! ## Points of a well-formed host -/
 
-theorem host_pts_lt {n : ℕ} (hn : 0 < n) {H : Host} (hH : HostWF n H) :
+theorem host_pts_lt (hn : 0 < n) {H : Host} (hH : HostWF n H) :
     ∀ s ∈ H.pts n, s.Lt n := by
   intro s hs
   simp only [Host.pts, List.mem_flatMap] at hs
@@ -84,13 +82,10 @@ theorem host_pts_lt {n : ℕ} (hn : 0 < n) {H : Host} (hH : HostWF n H) :
     obtain ⟨k, -, rfl⟩ := hs
     exact Nat.mod_lt _ hn
   | pt x =>
-    simp only [HostItem.pts, List.mem_singleton] at hs
-    subst hs; exact hwf
+    grind [HostItem.pts]
 
 theorem wlist_mem {li : Bool} {pts : List SymPt} {s : SymPt} (h : s ∈ wlist li pts) : s ∈ pts := by
-  unfold wlist at h; split_ifs at h
-  · exact h
-  · exact List.mem_reverse.1 h
+  unfold wlist at h; grind
 
 /-! ## The new chords (`K > 0`) -/
 
@@ -107,78 +102,74 @@ section K
 variable {Q : Polygon} {L : List (ℕ × ℕ × ℕ)} {E : List ℕ} {reg : ℕ → Set Point} {li : Bool}
 
 /-- The facts of one region. -/
-theorem region_facts {r : ℕ} (X : DownMath.RegCtx Q L E reg r) (hli : li = true ↔ Mountain.LeftInside Q) :
-    RegOK Q ((buildNF (interiorModel Q) Q L E).F (interiorModel Q) Q) (reg r)
-      (polyOf Q (regPts li Q.n (buildNF (interiorModel Q) Q L E) r)) ∧
-      ∀ s ∈ regPts li Q.n (buildNF (interiorModel Q) Q L E) r, s.Lt Q.n := by
+theorem region_facts (X : DownMath.RegCtx Q L E reg r) (hli : li = true ↔ Q.LeftInside) :
+    RegOK Q ((buildNF Q.interiorModel Q L E).F Q.interiorModel Q) (reg r)
+      (polyOf Q (regPts li Q.n (buildNF Q.interiorModel Q L E) r)) ∧
+      ∀ s ∈ regPts li Q.n (buildNF Q.interiorModel Q L E) r, s.Lt Q.n := by
   refine ⟨regOK_host X hli, fun s hs => ?_⟩
   obtain ⟨-, -, -, -, -, -, -, hwf⟩ := DownMath.walk_rep X hli
-  have hn : 0 < Q.n := by have := X.hQ.1; omega
-  have hwf' : HostWF Q.n (regHost li Q.n (buildNF (interiorModel Q) Q L E) r) := by
-    unfold regHost; split_ifs
-    · exact hwf
-    · intro it hit; exact hwf it (List.mem_reverse.1 hit)
-  exact host_pts_lt hn hwf' s (wlist_mem hs)
+  exact host_pts_lt (by have := X.hQ.1; omega) (by grind [regHost, HostWF]) s (wlist_mem hs)
 
 /-- The context of the base case (`K > 0`). -/
 structure BaseCtx (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ) (reg : ℕ → Set Point)
     (li : Bool) : Prop where
   hQ : Q.Simple
-  hdh : DistinctHeights Q
-  hL : ChordTriplesOK (interiorModel Q) Q L
+  hdh : Q.DistinctHeights
+  hL : Q.interiorModel.ChordTriplesOK Q L
   hperm : E.Perm (List.range (2 * L.length))
-  hsort : E.Pairwise (codeLe (interiorModel Q) Q L)
+  hsort : E.Pairwise (Q.interiorModel.codeLe Q L)
   hK : 0 < L.length
-  hregs : Restore.NFRegs (interiorModel Q) Q (buildNF (interiorModel Q) Q L E) reg
-  hli : li = true ↔ Mountain.LeftInside Q
+  hregs : Q.interiorModel.NFRegs Q (buildNF Q.interiorModel Q L E) reg
+  hli : li = true ↔ Q.LeftInside
 
-theorem BaseCtx.rc (B : BaseCtx Q L E reg li) {r : ℕ}
-    (hr : r < (buildNF (interiorModel Q) Q L E).nRegions) : DownMath.RegCtx Q L E reg r :=
+section
+variable (B : BaseCtx Q L E reg li)
+include B
+
+theorem BaseCtx.rc
+    (hr : r < (buildNF Q.interiorModel Q L E).nRegions) : DownMath.RegCtx Q L E reg r :=
   ⟨B.hQ, B.hdh, B.hL, B.hperm, B.hsort, B.hK, B.hregs, hr⟩
 
-theorem BaseCtx.fam (B : BaseCtx Q L E reg li) :
-    (interiorModel Q).ChordFamily Q ((buildNF (interiorModel Q) Q L E).F (interiorModel Q) Q) :=
+theorem BaseCtx.fam :
+    Q.interiorModel.ChordFamily Q ((buildNF Q.interiorModel Q L E).F Q.interiorModel Q) :=
   (DownMath.isNF_build B.hQ B.hL B.hperm B.hsort).1
 
-set_option maxHeartbeats 2000000 in
 /-- The facts of a new chord. -/
-theorem newL_mem (B : BaseCtx Q L E reg li) {x : ℕ × ℕ × ℕ}
-    (hx : x ∈ newL li Q (buildNF (interiorModel Q) Q L E)) :
-    ∃ r, r < (buildNF (interiorModel Q) Q L E).nRegions ∧
-      x ∈ regList li Q (regPts li Q.n (buildNF (interiorModel Q) Q L E) r) ∧
-      (recOf x).toSet (interiorModel Q) Q ∈ chords Q ∧
-      (recOf x).toSet (interiorModel Q) Q ∉ famL (interiorModel Q) Q L ∧
-      (recOf x).toSet (interiorModel Q) Q ∩ (interiorModel Q).D ⊆ reg r ∧
-      (recOf x).Attached (interiorModel Q) Q ∧
-      ProperPos (interiorModel Q) Q Q.n (recOf x).lpos ∧
-      ProperPos (interiorModel Q) Q Q.n (recOf x).rpos ∧ x.1 < Q.n := by
-  unfold newL at hx
+theorem newL_mem {x : ℕ × ℕ × ℕ}
+    (hx : x ∈ newL li Q (buildNF Q.interiorModel Q L E)) :
+    ∃ r, r < (buildNF Q.interiorModel Q L E).nRegions ∧
+      x ∈ regList li Q (regPts li Q.n (buildNF Q.interiorModel Q L E) r) ∧
+      (recOf x).toSet Q.interiorModel Q ∈ chords Q ∧
+      (recOf x).toSet Q.interiorModel Q ∉ famL Q.interiorModel Q L ∧
+      (recOf x).toSet Q.interiorModel Q ∩ Q.interiorModel.D ⊆ reg r ∧
+      (recOf x).Attached Q.interiorModel Q ∧
+      Q.interiorModel.ProperPos Q Q.n (recOf x).lpos ∧
+      Q.interiorModel.ProperPos Q Q.n (recOf x).rpos ∧ x.1 < Q.n := by
   obtain ⟨r, hr, hxr⟩ := List.mem_flatMap.1 hx
   rw [List.mem_range] at hr
-  obtain ⟨hR, hl⟩ := region_facts (B.rc hr) B.hli
-  have := regList_sound B.hQ B.hdh B.hli B.fam hR hl hxr
+  obtain_hR_2
+  have := auto regList_sound B.hQ B.hdh B.hli B.fam
   rw [F_build] at this
-  exact ⟨r, hr, hxr, this⟩
+  grind
 
 /-- **The new chord list is valid** with the old one. -/
-theorem newL_ok (B : BaseCtx Q L E reg li) :
-    ChordTriplesOK (interiorModel Q) Q (L ++ newL li Q (buildNF (interiorModel Q) Q L E)) := by
+theorem newL_ok :
+    Q.interiorModel.ChordTriplesOK Q (L ++ newL li Q (buildNF Q.interiorModel Q L E)) := by
   have hL := B.hL
   refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
   · -- finite
-    have : {c | ∃ x ∈ L ++ newL li Q (buildNF (interiorModel Q) Q L E), c = (recOf x).toSet (interiorModel Q) Q} =
-        (fun x => (recOf x).toSet (interiorModel Q) Q) '' {x | x ∈ L ++ newL li Q (buildNF (interiorModel Q) Q L E)} := by
-      ext c; simp [eq_comm]
-    rw [this]
+    rw [show {c | ∃ x ∈ L ++ newL li Q (buildNF Q.interiorModel Q L E), c = (recOf x).toSet Q.interiorModel Q} =
+        (fun x => (recOf x).toSet Q.interiorModel Q) '' {x | x ∈ L ++ newL li Q (buildNF Q.interiorModel Q L E)} by
+        grind]
     exact (List.finite_toSet _).image _
-  · rintro c ⟨x, hx, rfl⟩
+  · rintro_c_5
     rcases List.mem_append.1 hx with hx | hx
-    · exact hL.1.2.1 ⟨x, hx, rfl⟩
+    · exact hL.1.2.1 (by grind)
     · obtain ⟨-, -, -, h, -⟩ := newL_mem B hx
       exact chords_family B.hQ h
-  · rintro c ⟨x, hx, rfl⟩
+  · rintro_c_5
     rcases List.mem_append.1 hx with hx | hx
-    · exact hL.1.2.2 _ ⟨x, hx, rfl⟩
+    · exact auto hL.1.2.2
     · obtain ⟨-, -, -, -, -, -, -, -, -, h⟩ := newL_mem B hx
       exact ⟨x.1, h, _, _, rfl⟩
   · -- distinct
@@ -188,57 +179,55 @@ theorem newL_ok (B : BaseCtx Q L E reg li) :
       rw [List.map_flatMap, List.nodup_flatMap]
       refine ⟨fun r hr => ?_, ?_⟩
       · rw [List.mem_range] at hr
-        obtain ⟨hR, hl⟩ := region_facts (B.rc hr) B.hli
+        obtain_hR_2
         exact regList_nodup B.hQ B.hdh B.hli B.fam hR hl
       · refine List.nodup_range.pairwise_of_forall_ne fun r hr r' hr' hrr => ?_
         rw [List.mem_range] at hr hr'
         refine List.disjoint_left.2 fun c hc hc' => hrr ?_
         obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hc
         obtain ⟨x', hx', hxx⟩ := List.mem_map.1 hc'
-        obtain ⟨hR, hl⟩ := region_facts (B.rc hr) B.hli
+        obtain_hR_2
         obtain ⟨hR', hl'⟩ := region_facts (B.rc hr') B.hli
         obtain ⟨hcQ, -, hcR, -⟩ := regList_sound B.hQ B.hdh B.hli B.fam hR hl hx
-        obtain ⟨-, -, hcR', -⟩ := regList_sound B.hQ B.hdh B.hli B.fam hR' hl' hx'
-        rw [hxx] at hcR'
-        obtain ⟨z, hz⟩ := chord_dom_nonempty B.hQ hcQ
-        have hreg := B.hregs.1
-        rcases Chazelle.Chain.regionsIn_eq_or_disjoint (hreg.1 r hr) (hreg.1 r' hr') with h | h
-        · exact hreg.2.1 r r' hr hr' h
-        · exact absurd (h.le_bot ⟨hcR hz, hcR' hz⟩) (by simp)
+        obtain ⟨-, -, hcR', -⟩ := auto regList_sound B.hQ B.hdh B.hli B.fam
+        obtain ⟨z⟩ := chord_dom_nonempty B.hQ hcQ
+        rcases Chazelle.Chain.regionsIn_eq_or_disjoint (B.hregs.1.1 r hr) (B.hregs.1.1 r' hr') with h | h
+        · exact auto B.hregs.1.2.1 r r'
+        grind
     · intro c hc c' hc' hcc
       subst hcc
       obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hc
       obtain ⟨x', hx', hxx⟩ := List.mem_map.1 hc'
       obtain ⟨-, -, -, -, h, -⟩ := newL_mem B hx'
       exact h ⟨x, hx, hxx⟩
-  · intro x hx
-    rcases List.mem_append.1 hx with hx | hx
+  · intro_x_3
     · exact hL.2.2.1 x hx
     · obtain ⟨-, -, -, -, -, -, h, -⟩ := newL_mem B hx
-      exact h
-  · intro x hx
-    rcases List.mem_append.1 hx with hx | hx
+      omega
+  · intro_x_3
     · exact hL.2.2.2 x hx
     · obtain ⟨-, -, -, -, -, -, -, -, -, h⟩ := newL_mem B hx
-      exact h
+      omega
 
 /-- **Every vertex chord of `Q` is a chord of the completed list.** -/
-theorem newL_full (B : BaseCtx Q L E reg li) :
-    chords Q ⊆ famL (interiorModel Q) Q (L ++ newL li Q (buildNF (interiorModel Q) Q L E)) := by
+theorem newL_full :
+    chords Q ⊆ famL Q.interiorModel Q (L ++ newL li Q (buildNF Q.interiorModel Q L E)) := by
   intro c hc
   rw [famL_append]
-  by_cases hcS : c ∈ famL (interiorModel Q) Q L
-  · exact Or.inl hcS
+  by_cases hcS : c ∈ famL Q.interiorModel Q L
+  · grind
   right
   have hFam := B.fam
   rw [F_build] at hFam
-  obtain ⟨R, hR, hcR, -⟩ := DownDrv.full_in_region B.hQ hFam hc hcS
+  obtain ⟨R, hR, hcR, -⟩ := auto DownDrv.full_in_region B.hQ
   rw [← F_build (E := E)] at hR
   obtain ⟨r, hr, rfl⟩ := B.hregs.1.2.2 R hR
   obtain ⟨hRo, hl⟩ := region_facts (B.rc hr) B.hli
   rw [F_build] at hRo
-  obtain ⟨x, hx, hxc⟩ := regList_complete B.hQ B.hdh B.hli hRo hl hc hcS hcR
-  exact ⟨x, List.mem_flatMap.2 ⟨r, List.mem_range.2 hr, hx⟩, hxc.symm⟩
+  obtain ⟨x, hx, hxc⟩ := auto regList_complete B.hQ B.hdh B.hli
+  exact ⟨x, auto List.mem_flatMap.2, hxc.symm⟩
+
+end
 
 end K
 
@@ -252,49 +241,51 @@ section K0
 
 variable {Q : Polygon} {li : Bool}
 
-theorem run_pts_lt (hQ : Q.Simple) :
+section
+variable (hQ : Q.Simple)
+include hQ
+
+theorem run_pts_lt :
     ∀ s ∈ wlist li (Host.pts Q.n [HostItem.run 0 (Q.n - 1)]), s.Lt Q.n := by
   intro s hs
   have hn : 0 < Q.n := by have := hQ.1; omega
   refine host_pts_lt hn ?_ s (wlist_mem hs)
-  intro it hit
-  simp only [List.mem_singleton] at hit
-  subst hit
-  exact ⟨by omega, by omega⟩
+  grind [HostWF]
 
-theorem regOK0 (hQ : Q.Simple) (hli : li = true ↔ Mountain.LeftInside Q) :
-    RegOK Q ∅ (interiorModel Q).D (polyOf Q (wlist li (Host.pts Q.n [HostItem.run 0 (Q.n - 1)]))) := by
+theorem regOK0 (hli : li = true ↔ Q.LeftInside) :
+    RegOK Q ∅ Q.interiorModel.D (polyOf Q (wlist li (Host.pts Q.n [HostItem.run 0 (Q.n - 1)]))) := by
   rw [polyOf_wlist_run hQ hli]; exact regOK_empty hQ hli
 
 /-- **The new chord list is valid** (`K = 0`). -/
-theorem newL0_ok (hQ : Q.Simple) (hDH : DistinctHeights Q)
-    (hli : li = true ↔ Mountain.LeftInside Q) :
-    ChordTriplesOK (interiorModel Q) Q (newL0 li Q) := by
-  have hFam : (interiorModel Q).ChordFamily Q (∅ : Set (Set Point)) :=
-    ⟨finite_empty, empty_subset _, fun c hc => absurd hc (notMem_empty c)⟩
+theorem newL0_ok (hDH : Q.DistinctHeights)
+    (hli : li = true ↔ Q.LeftInside) :
+    Q.interiorModel.ChordTriplesOK Q (newL0 li Q) := by
+  have hFam : Q.interiorModel.ChordFamily Q (∅) :=
+    ⟨finite_empty, empty_subset _, by grind⟩
   have hR := regOK0 hQ hli
   have hl := run_pts_lt (li := li) hQ
-  refine ⟨⟨?_, ?_, ?_⟩, regList_nodup hQ hDH hli hFam hR hl, fun x hx => ?_, fun x hx => ?_⟩
-  · have : {c | ∃ x ∈ newL0 li Q, c = (recOf x).toSet (interiorModel Q) Q} =
-        (fun x => (recOf x).toSet (interiorModel Q) Q) '' {x | x ∈ newL0 li Q} := by
-      ext c; simp [eq_comm]
-    rw [this]
+  refine ⟨⟨?_, ?_, ?_⟩, auto regList_nodup, fun x hx => ?_, fun x hx => ?_⟩
+  · rw [show {c | ∃ x ∈ newL0 li Q, c = (recOf x).toSet Q.interiorModel Q} =
+        (fun x => (recOf x).toSet Q.interiorModel Q) '' {x | x ∈ newL0 li Q} by
+        grind]
     exact (List.finite_toSet _).image _
-  · rintro c ⟨x, hx, rfl⟩
-    exact chords_family hQ (regList_sound hQ hDH hli hFam hR hl hx).1
-  · rintro c ⟨x, hx, rfl⟩
-    exact ⟨x.1, (regList_sound hQ hDH hli hFam hR hl hx).2.2.2.2.2.2, _, _, rfl⟩
-  · exact (regList_sound hQ hDH hli hFam hR hl hx).2.2.2.1
-  · exact (regList_sound hQ hDH hli hFam hR hl hx).2.2.2.2.2.2
+  · rintro_c_5
+    exact chords_family hQ (auto regList_sound).1
+  · rintro_c_5
+    exact ⟨x.1, (auto regList_sound).2.2.2.2.2.2, _, _, rfl⟩
+  · exact (auto regList_sound).2.2.2.1
+  · exact (auto regList_sound).2.2.2.2.2.2
 
 /-- **Every vertex chord of `Q` is emitted** (`K = 0`). -/
-theorem newL0_full (hQ : Q.Simple) (hDH : DistinctHeights Q)
-    (hli : li = true ↔ Mountain.LeftInside Q) :
-    chords Q ⊆ famL (interiorModel Q) Q (newL0 li Q) := by
+theorem newL0_full (hDH : Q.DistinctHeights)
+    (hli : li = true ↔ Q.LeftInside) :
+    chords Q ⊆ famL Q.interiorModel Q (newL0 li Q) := by
   intro c hc
-  obtain ⟨x, hx, hxc⟩ := regList_complete hQ hDH hli (regOK0 hQ hli) (run_pts_lt hQ) hc
-    (notMem_empty c) (fun z hz => hz.2)
+  obtain ⟨x, hx, hxc⟩ := auto regList_complete hQ hDH hli (regOK0 hQ hli) (run_pts_lt hQ) hc
+    (notMem_empty c)
   exact ⟨x, hx, hxc.symm⟩
+
+end
 
 end K0
 
@@ -302,22 +293,13 @@ end K0
 
 /-- **A valid list of vertex chords has at most `2 n` chords.** -/
 theorem length_le_of_chords {Q : Polygon} {L₂ : List (ℕ × ℕ × ℕ)}
-    (hnd : (L₂.map fun x => (recOf x).toSet (interiorModel Q) Q).Nodup)
-    (hc : ∀ x ∈ L₂, (recOf x).toSet (interiorModel Q) Q ∈ chords Q) : L₂.length ≤ 2 * Q.n := by
-  have h1 : (L₂.map fun x => (recOf x).toSet (interiorModel Q) Q).toFinset.card = L₂.length := by
-    rw [List.toFinset_card_of_nodup hnd, List.length_map]
-  have h2 : ((L₂.map fun x => (recOf x).toSet (interiorModel Q) Q).toFinset : Set (Set Point)) ⊆
-      chords Q := by
-    intro c hc'
-    simp only [List.coe_toFinset, mem_ofPred_eq, List.mem_map] at hc'
-    obtain ⟨x, hx, rfl⟩ := hc'
-    exact hc x hx
-  have h3 := Set.ncard_le_ncard h2 (Visibility.chords_finite Q)
-  rw [Set.ncard_coe_finset, h1] at h3
+    (hnd : (L₂.map fun x => (recOf x).toSet Q.interiorModel Q).Nodup)
+    (hc : ∀ x ∈ L₂, (recOf x).toSet Q.interiorModel Q ∈ chords Q) : L₂.length ≤ 2 * Q.n := by
+  have h3 := Set.ncard_le_ncard (show ((L₂.map fun x => (recOf x).toSet Q.interiorModel Q).toFinset : Set (Set Point)) ⊆
+      chords Q by
+      intro c hc'
+      simp only [List.coe_toFinset, mem_ofPred_eq, List.mem_map] at hc'
+      grind) (Visibility.chords_finite Q)
+  rw [Set.ncard_coe_finset, show (L₂.map fun x => (recOf x).toSet Q.interiorModel Q).toFinset.card = L₂.length by
+      rw [List.toFinset_card_of_nodup hnd, List.length_map]] at h3
   exact h3.trans (Visibility.chords_ncard_le Q)
-
-end
-
-end DrvB
-
-end Chazelle.Core

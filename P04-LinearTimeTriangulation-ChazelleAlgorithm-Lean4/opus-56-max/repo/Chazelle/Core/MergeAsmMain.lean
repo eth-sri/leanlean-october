@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.MergeAsmDesc
 public import Chazelle.Core.MergeAsmCost
 public import Chazelle.Core.RestoreDrvPos
@@ -21,61 +22,59 @@ monotone (finding F-G2) and positive (`Restore.oracle_pos`, on a configuration h
 descriptor); restoration's output has `≤ cR d₀ D (K + 1)` chords (finding F-G3).
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.MergeAsm
 
-namespace MergeAsm
-
-open Machine Machine.Stmt Programs SignK
+open Machine Programs SignK
 
 @[expose] public section
 
 /-! ## Frames and contexts -/
 
+variable {b k₁ k₂ g k A n d W γ bw : ℕ} {c c' c₁ c₂ : Config} {X : MemCtx} {P : Polygon}
+  {B Bs Bc : Finset ℕ} {f F G H : ℕ → ℕ}
+
 /-- The bands of the merge. -/
 def MB : Finset ℕ := mergeBands ∪ oracleBands
 
-theorem frame_band {b : ℕ} {c c' : Config} (h : FrameB (inBand b) c c') (hb : b ∈ MB)
-    (hb0 : b ≠ 0) (k : ℕ) : Frame MB c c' k :=
-  NFLoc.frame_of_frameB h (fun r hr => by
-    simp only [inBand, decide_eq_true_eq] at hr
-    refine ⟨hr ▸ hb, fun h => ?_⟩
-    rw [h] at hr; exact hb0 (hr.symm.trans bandOf_alloc)) k
+attribute [grind =] MB
 
-theorem ftr {c c₁ c₂ : Config} {k₁ k₂ : ℕ} (h₁ : Frame MB c c₁ k₁)
+theorem frame_band (h : FrameB (inBand b) c c') (hb : b ∈ MB)
+    (hb0 : b ≠ 0) (k : ℕ) : Frame MB c c' k :=
+  auto NFLoc.frame_of_frameB h _ k
+
+theorem ftr (h₁ : Frame MB c c₁ k₁)
     (h₂ : Frame MB c₁ c₂ k₂) : Frame MB c c₂ (k₁ + k₂) :=
   (h₁.trans h₂).mono (by simp) le_rfl
 
-theorem holds_frame {X : MemCtx} {P : Polygon} {g : ℕ} {B : Finset ℕ} {c c' : Config} {k : ℕ}
+theorem holds_frame
     (hX : X.holds P c.nmem g (c.nreg ALLOC)) (hf : Frame B c c' k) :
     X.holds P c'.nmem g (c'.nreg ALLOC) :=
-  X.mono _ _ _ _ _ hf.2.2.2.2.2.1 (X.local_ _ _ _ _ _ (fun a ha => (hf.2.2.1 a ha).symm) hX)
+  X.mono _ _ _ _ _ hf.2.2.2.2.2.1 (auto X.local_ _ _ _ _ _ _ hX)
 
-theorem cap_frame {X : MemCtx} (hloc : X.CapLocal) {P : Polygon} {g : ℕ} {B : Finset ℕ}
-    {c c' : Config} {k : ℕ} (hX : X.holds P c.nmem g (c.nreg ALLOC)) (hf : Frame B c c' k) :
+theorem cap_frame (hloc : X.CapLocal)
+ (hX : X.holds P c.nmem g (c.nreg ALLOC)) (hf : Frame B c c' k) :
     X.cap P c'.nmem g = X.cap P c.nmem g :=
-  hloc P c.nmem c'.nmem g _ (fun a ha => hf.2.2.1 a ha) hX
+  auto hloc P c.nmem c'.nmem g _ _ hX
 
 /-- The frame of the descriptor copy. -/
-theorem descS_frame {c c' : Config} {A : ℕ} (hA : c.nreg ALLOC = A) (hA' : c'.nreg ALLOC = A + 6)
+theorem descS_frame (hA : c.nreg ALLOC = A) (hA' : c'.nreg ALLOC = A + 6)
     (hm : ∀ a, (a < A ∨ A + 6 ≤ a) → c'.nmem a = c.nmem a)
-    (hr : ∀ r, (r < 100010 ∨ 100022 ≤ r) → r ≠ ALLOC → c'.nreg r = c.nreg r)
+    (hr : agreesOn r c' c, (r < 100010 ∨ 100022 ≤ r) → r ≠ ALLOC)
     (hrr : c'.rreg = c.rreg) (hrm : c'.rmem = c.rmem) (ho : c'.output = c.output) :
     Frame MB c c' 27 := by
-  refine ⟨fun r hb hra => hr r ?_ hra, fun r _ => by rw [hrr], fun a ha => hm a (by omega),
-    fun a _ => by rw [hrm], ho, by omega, by omega⟩
+  refine ⟨fun r hb hra => hr r ?_ hra, by grind, by grind,
+    by grind, ho, by grind⟩
   by_contra h
-  push Not at h
   apply hb
-  have : bandOf r = bMerge := by unfold bandOf bMerge; omega
-  rw [this]; decide
+  grind
 
 /-! ## The constant -/
 
 /-- The largest value of `f` on `0 … n`. -/
 def supTo (f : ℕ → ℕ) (n : ℕ) : ℕ := (Finset.range (n + 1)).sup f
 
-theorem le_supTo {f : ℕ → ℕ} {n d : ℕ} (h : d ≤ n) : f d ≤ supTo f n :=
-  Finset.le_sup (f := f) (Finset.mem_range.2 (by omega))
+theorem le_supTo (h : d ≤ n) : f d ≤ supTo f n :=
+  auto Finset.le_sup (f := f)
 
 /-- The constant of Lemma 2.3 in the form `K₁ + K₂ + 1 ≤ β (m + 1)`. -/
 def βf (c23 : ℕ → ℕ) (D : ℕ) : ℕ := 16 * c23 D + 1
@@ -97,56 +96,37 @@ def withDesc (c : Config) (bw : ℕ) : Config :=
       else if c.nreg ALLOC < a ∧ a < c.nreg ALLOC + 6 then c.nmem (bw + (a - c.nreg ALLOC - 1))
       else c.nmem a }
 
-theorem oracle_pos_merge {sh cu : Stmt} {Bs Bc : Finset ℕ} {F G H : ℕ → ℕ} {X : MemCtx}
+theorem oracle_pos_merge {sh cu : Stmt}
     {Ok : Polygon → Model → Prop} (hloc : X.CapLocal) (hsh : ShooterOK sh Bs F X Ok)
-    (hcu : CutterOK cu Bc G H X Ok) {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
-    (hG : GoodEnv P) (hWh : hostWords P.n ≤ W) {g γ bw : ℕ}
+    (hcu : CutterOK cu Bc G H X Ok) (hw : WordsBounded W c)
+    (hG : P.GoodEnv) (hWh : hostWords P.n ≤ W)
     (hX : X.holds P c.nmem g (c.nreg ALLOC)) (hcap : γ ≤ X.cap P c.nmem g) (hγ : 1 ≤ γ)
     (hγW : γ ≤ W + 6) (hgW : g ≤ W) {Hs : Host} {C : Chain}
-    (hwf : ChainWF P (c.nreg ALLOC) c.nmem bw) (hC : ChainDescAt c.nmem bw (Qof P) Hs C)
-    (hP : C.P.Simple) (hOk : Ok P (chainModel C)) (hreg : HostRegular (Qof P).n Hs) :
+    (hwf : ChainWF P (c.nreg ALLOC) c.nmem bw) (hC : ChainDescAt c.nmem bw P.sheared Hs C)
+    (hP : C.P.Simple) (hOk : Ok P C.model) (hreg : HostRegular P.sheared.n Hs) :
     1 ≤ F γ ∧ 1 ≤ G γ := by
-  obtain ⟨A, hAd⟩ : ∃ A, c.nreg ALLOC = A := ⟨_, rfl⟩
+  obtain ⟨A, hAd⟩ : ∃ A, c.nreg ALLOC = A := by grind
   rw [hAd] at hwf hX
   set ĉ := withDesc c bw
   have hA : ĉ.nreg ALLOC = A + 6 := by simp [ĉ, withDesc, hAd]
-  have hAW : A ≤ W := hAd ▸ hw.1 ALLOC
+  have hAW := hAd ▸ hw.1 ALLOC
   have hmem : ∀ a, ĉ.nmem a = if a = A then 0 else if A < a ∧ a < A + 6 then
-      c.nmem (bw + (a - A - 1)) else c.nmem a := fun a => by simp only [ĉ, withDesc, hAd]
-  have he : ∀ a, a < A → ĉ.nmem a = c.nmem a := fun a ha => by
-    rw [hmem, ite_eq_right (by omega), ite_eq_right (by omega)]
+      c.nmem (bw + (a - A - 1)) else c.nmem a := fun a => by grind [withDesc]
+  have he : sameBelow A ĉ.nmem c.nmem := by grind
   have hbA := hwf.1
-  have hw' : WordsBounded (W + 6) ĉ := by
-    refine ⟨fun r => ?_, fun a => ?_⟩
-    · simp only [ĉ, withDesc]
-      by_cases hr : r = ALLOC
-      · subst hr; simp only [upd_same]; omega
-      · simp only [upd_other _ _ _ hr]; have := hw.1 r; omega
-    · rw [hmem]
-      split_ifs
-      · omega
-      · have := hw.2 (bw + (a - A - 1)); omega
-      · have := hw.2 a; omega
-  have h0 : ĉ.nmem A = 0 := by rw [hmem, ite_eq_left rfl]
-  have hc : ∀ j, j < 5 → ĉ.nmem (A + 1 + j) = c.nmem (bw + j) := fun j hj => by
-    rw [hmem, ite_eq_right (by omega), ite_eq_left (by omega), show A + 1 + j - A - 1 = j by omega]
-  obtain ⟨hMD, hMWF⟩ := modelDesc_copy hwf hC le_rfl he h0 hc (E' := A + 6) le_rfl
-  have hCd : ChainDescAt ĉ.nmem (A + 1) (Qof P) Hs C := by
-    obtain ⟨-, -, hEb, -⟩ := hwf.2 Hs C hC
-    exact chainDescAt_copy hC hEb he hc
-  have hreg' : ĉ.nmem A = 0 → ∀ H' C', ChainDescAt ĉ.nmem (A + 1) (Qof P) H' C' →
-      HostRegular (Qof P).n H' := fun _ H' C' h' => by
-    rw [NFLoc.hostAt_unique h'.1 hCd.1]; exact hreg
-  have hX' : X.holds P ĉ.nmem g (ĉ.nreg ALLOC) := by
-    rw [hA]
-    exact X.mono _ _ _ _ _ (by omega) (X.local_ _ _ _ _ _ (fun a ha => (he a ha).symm) hX)
-  have hcap' : γ ≤ X.cap P ĉ.nmem g := by
-    rw [hloc P c.nmem ĉ.nmem g _ he hX]; exact hcap
-  exact Restore.oracle_pos hsh hcu hw' hG (by omega) hX' hcap' (by rw [hA]; exact hMWF) hreg' hMD
-    (Or.inl ⟨C, hP, rfl⟩) hOk hγ (by omega) hγW (by omega)
-
-end
-
-end MergeAsm
-
-end Chazelle.Core
+  obtain ⟨hMD, hMWF⟩ := auto modelDesc_copy hwf hC le_rfl he _ _ le_rfl
+  exact auto Restore.oracle_pos hsh hcu (by
+      refine ⟨fun r => ?_, fun a => ?_⟩
+      · simp only [ĉ, withDesc]
+        by_cases hr : r = ALLOC
+        · grind
+        · simp only [upd_other _ _ _ hr]; have := hw.1 r; omega
+      · rw [hmem]
+        split_ifs
+        · omega
+        · have := hw.2 (bw + (a - A - 1)); omega
+        · have := hw.2 a; omega) hG _ (by exact auto X.mono _ _ _ _ _ _ (auto X.local_ _ _ _ _ _ _ hX)) (by rw [auto hloc P c.nmem ĉ.nmem g]; omega) _ (fun _ H' C' h' => by
+      rw [NFLoc.hostAt_unique h'.1 (show ChainDescAt ĉ.nmem (A + 1) P.sheared Hs C by
+          obtain ⟨-, -, hEb, -⟩ := hwf.2 Hs C hC
+          exact auto chainDescAt_copy).1]; omega) hMD
+    (auto Or.inl) hOk hγ _ hγW

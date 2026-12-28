@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.OracleAtFacts
 
 /-!
@@ -10,14 +12,13 @@ the query origin (`120001 … 120003`) and the direction (`120004`) into the con
 `120010 … 120049` of the query (`QConst`).  Main result: `qLoad_exec`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.OracleR
 
-namespace OracleR
-
-open Machine Machine.Stmt Programs SignK WalkKey
-open OracleQ
-
+open Machine Machine.Stmt Programs SignK
 @[expose] public section
+
+variable {P : Polygon} {W O E k : ℕ} {m : ℕ → ℕ} {V : QV} {H : Host} {C : Chain} {N : NF}
+  {B : OracleBook.BookData} {o : QOrigin}
 
 /-- The small constants, and the words at `O`, `O + 1`, `O + 4 … O + 17`. -/
 def qLoadA : Stmt :=
@@ -50,27 +51,29 @@ def qLoadB : Stmt :=
 /-- The derived constants: `sideS`, the top vertex, the height vertex, the direction bit, the
 origin. -/
 def qLoadC : Stmt :=
-  .seq (ifEq 120018 120011 (.instr (.copyN 120021 120017)) (.instr (.subN 120021 120019 120017)))
-    (.seq (.instr (.addN 120022 120015 120017))
-      (.seq (modSub 120022 120010)
-        (.seq (ifEq 120001 120011 (.instr (.copyN 120023 120003)) (.instr (.copyN 120023 120002)))
-          (.seq (ifEq 120004 120011 (.instr (.constN 120024 1)) (.instr (.constN 120024 0)))
-            (block [.copyN 120025 120001, .copyN 120026 120002, .copyN 120027 120003])))))
+  ifEq 120018 120011 (.instr (.copyN 120021 120017)) (.instr (.subN 120021 120019 120017)) ;;
+    .instr (.addN 120022 120015 120017) ;;
+      modSub 120022 120010 ;;
+        ifEq 120001 120011 (.instr (.copyN 120023 120003)) (.instr (.copyN 120023 120002)) ;;
+          ifEq 120004 120011 (.instr (.constN 120024 1)) (.instr (.constN 120024 0)) ;;
+            block [.copyN 120025 120001, .copyN 120026 120002, .copyN 120027 120003]
 
 /-- **Loading the constants of the query.** -/
-def qLoad : Stmt := .seq qLoadA (.seq qLoadB qLoadC)
+def qLoad : Stmt := qLoadA ;; qLoadB ;; qLoadC
 
 /-- The registers written by `qLoad`. -/
 def BLd (r : ℕ) : Bool := decide (120010 ≤ r ∧ r ≤ 120049) || decide (120190 ≤ r ∧ r ≤ 120191)
 
+attribute [grind =] BLd
+
 theorem wr_qLoad : wr BLd qLoad = true := by decide
 
 /-- The values loaded by `qLoadA`. -/
-theorem qLoadA_exec {P : Polygon} {W : ℕ} {m : ℕ → ℕ} {O E : ℕ} {V : QV} {H : Host} {C : Chain}
-    {N : NF} {B : OracleBook.BookData} {k : ℕ} (hA : QAt P m O E V H C N B k) (hEW : E ≤ W)
+theorem qLoadA_exec
+    (hA : QAt P m O E V H C N B k) (hEW : E ≤ W)
     (c : Config) (hw : WordsBounded W c) (hm : c.nmem = m) (hO : c.nreg 120000 = O)
     (hW : P.n + 8 ≤ W) :
-    ∃ c' k, Exec P W qLoadA c c' k ∧ k = 39 ∧
+    runsEq P W qLoadA c 39 c',
       c'.nreg 120010 = P.n ∧ c'.nreg 120011 = 1 ∧ c'.nreg 120012 = 0 ∧ c'.nreg 120048 = 2 ∧
       c'.nreg 120028 = 6 ∧ c'.nreg 120013 = V.D ∧ c'.nreg 120014 = V.NB ∧
       c'.nreg 120030 = V.A ∧ c'.nreg 120031 = V.POS ∧ c'.nreg 120032 = V.FL ∧
@@ -90,14 +93,16 @@ def BLdB (r : ℕ) : Bool :=
   decide (120015 ≤ r ∧ r ≤ 120020) || decide (r = 120029) || decide (120043 ≤ r ∧ r ≤ 120047) ||
     decide (120190 ≤ r ∧ r ≤ 120191)
 
+attribute [grind =] BLdB
+
 theorem wr_qLoadB : wr BLdB qLoadB = true := by decide
 
 /-- The values loaded by `qLoadB`. -/
-theorem qLoadB_exec {P : Polygon} {W : ℕ} {m : ℕ → ℕ} {O E : ℕ} {V : QV} {H : Host} {C : Chain}
-    {N : NF} {B : OracleBook.BookData} {k : ℕ} (hA : QAt P m O E V H C N B k) (hEW : E ≤ W)
+theorem qLoadB_exec
+    (hA : QAt P m O E V H C N B k) (hEW : E ≤ W)
     (c : Config) (hw : WordsBounded W c) (hm : c.nmem = m) (h11 : c.nreg 120011 = 1)
     (h13 : c.nreg 120013 = V.D) (h14 : c.nreg 120014 = V.NB) (hmW : 2 * V.m + 7 ≤ W) :
-    ∃ c' k, Exec P W qLoadB c c' k ∧ k = 25 ∧
+    runsEq P W qLoadB c 25 c',
       c'.nreg 120015 = V.s ∧ c'.nreg 120016 = V.m ∧ c'.nreg 120017 = V.tIdx ∧
       c'.nreg 120018 = V.β ∧ c'.nreg 120019 = 2 * V.m ∧ c'.nreg 120020 = 2 * V.m + 7 ∧
       c'.nreg 120029 = 2 * V.m + 6 ∧ c'.nreg 120043 = V.CB ∧ c'.nreg 120044 = V.AB ∧
@@ -105,7 +110,6 @@ theorem qLoadB_exec {P : Polygon} {W : ℕ} {m : ℕ → ℕ} {O E : ℕ} {V : Q
   have hD := hA.D_le
   have hNB := hA.NB_TB
   have hTB := hA.TB_le
-  unfold qLoadB
   exec_block
   all_goals (config_simp; (try simp only [h11, h13, h14, hm, hA.dm, Nat.add_assoc] at *); (try norm_num); (try omega))
   exact ⟨hA.ds, hA.dt, hA.dβ, by ring, hA.nCB, hA.nAB, hA.nRB, hA.nSB, hA.nLB⟩
@@ -127,211 +131,181 @@ def σbOf (v : ℕ) : ℕ := if v = 1 then 1 else 0
 /-- The registers written by `qLoadC`. -/
 def BLdC (r : ℕ) : Bool := decide (120021 ≤ r ∧ r ≤ 120027)
 
+attribute [grind =] σbOf BLdC
+
 theorem wr_qLoadC : wr BLdC qLoadC = true := by decide
 
+set_option hygiene false
+
+local macro "obtain_o1" : tactic => `(tactic| (
+    obtain ⟨o1, o2⟩ := ho
+    obtain ⟨k', e', hk'⟩ := ifEq_ne_exec (S := .instr (.copyN 120023 120003))
+      (show c₃.nreg 120001 ≠ c₃.nreg 120011 by
+        rw [g1, g _ (by norm_num) (by norm_num)];  omega) eB
+    grind [qhzOf]))
+
+local macro "rw_bandReg" : tactic => `(tactic| (
+    rw [show bandReg bOQuery 1 = 120001 from rfl] at ho
+    rcases o with (i | ⟨e, h⟩) | h <;> simp only [QOriginIn, Config.SymPtIn] at ho <;> norm_num at ho))
+
 /-- The derived constants of `qLoadC`. -/
-theorem qLoadC_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {n s m t β : ℕ}
+theorem qLoadC_exec (c : Config) (hw : WordsBounded W c) {n s m t β : ℕ}
     (hn : c.nreg 120010 = n) (h11 : c.nreg 120011 = 1) (hs : c.nreg 120015 = s)
     (ht : c.nreg 120017 = t) (hβ : c.nreg 120018 = β) (h19 : c.nreg 120019 = 2 * m)
-    (hst : s + t < 2 * n) (hsW : s + t ≤ W) (hW : 1 ≤ W) {o : QOrigin}
+    (hst : s + t < 2 * n) (hsW : s + t ≤ W) (hW : 1 ≤ W)
     (ho : QOriginIn c (bandReg bOQuery 1) o) :
-    ∃ c' k, Exec P W qLoadC c c' k ∧ k ≤ 30 ∧ FrameB BLdC c c' ∧
+    runs P W qLoadC c 30 c', FrameB BLdC c c' ∧
       c'.nreg 120021 = (if β = 1 then t else 2 * m - t) ∧ c'.nreg 120022 = (s + t) % n ∧
       c'.nreg 120023 = qhzOf o ∧ c'.nreg 120024 = σbOf (c.nreg 120004) ∧
       c'.nreg 120025 = c.nreg 120001 ∧ c'.nreg 120026 = c.nreg 120002 ∧
       c'.nreg 120027 = c.nreg 120003 := by
   -- 1. sideS
-  obtain ⟨c₁, k₁, e₁, hk₁, v₁, r₁⟩ : ∃ c₁ k₁, Exec P W (ifEq 120018 120011
-      (.instr (.copyN 120021 120017)) (.instr (.subN 120021 120019 120017))) c c₁ k₁ ∧ k₁ ≤ 5 ∧
-      c₁.nreg 120021 = (if β = 1 then t else 2 * m - t) ∧
-      (∀ r, r ≠ 120021 → c₁.nreg r = c.nreg r) := by
+  obtain ⟨c₁, k₁, e₁, hk₁, v₁, r₁⟩ : runs P W (ifEq 120018 120011
+      (.instr (.copyN 120021 120017)) (.instr (.subN 120021 120019 120017))) c 5 c₁,
+    c₁.nreg 120021 = (if β = 1 then t else 2 * m - t) ∧
+      keeps c₁ c [120021] := by
     by_cases hb : β = 1
     · obtain ⟨c₁, e₁, v₁, r₁⟩ := copy_exec (P := P) hw 120021 120017
-      exact ⟨c₁, _, ifEq_eq_exec (by rw [hβ, h11, hb]) e₁, by omega,
-        by rw [v₁, ht, ite_eq_left hb], r₁⟩
+      exact ⟨c₁, _, ifEq_eq_exec (by omega) e₁, by omega,
+        by grind, r₁⟩
     · obtain ⟨k', e', hk'⟩ := ifEq_ne_exec (S := .instr (.copyN 120021 120017))
         (show c.nreg 120018 ≠ c.nreg 120011 by rw [hβ, h11]; exact hb)
         (Exec.subN (P := P) hw 120021 120019 120017)
-      refine ⟨_, _, e', by omega, ?_, fun r hr => ?_⟩
-      · config_simp; rw [h19, ht, ite_eq_right hb]
-      · config_simp; rw [Machine.upd_other _ _ _ hr]
+      grind
   have w₁ := e₁.wb_right
   -- 2. the top vertex
-  obtain ⟨c₂, e₂, v₂, r₂, -⟩ := add_exec (P := P) w₁ 120022 120015 120017 (by
-    rw [r₁ _ (by decide), r₁ _ (by decide), hs, ht]; exact hsW)
+  obtain ⟨c₂, e₂, v₂, r₂, -⟩ := add_exec (P := P) w₁ 120022 120015 120017 (by grind)
   rw [r₁ _ (by decide), r₁ _ (by decide), hs, ht] at v₂
   obtain ⟨c₃, k₃, e₃, hk₃, v₃, r₃, -⟩ := modSub_exec (P := P) (r := 120022) (nr := 120010)
-    (by decide) c₂ e₂.wb_right (by rw [v₂, r₂ _ (by decide), r₁ _ (by decide), hn]; exact hst)
+    (by decide) c₂ e₂.wb_right (by grind)
   rw [v₂, r₂ _ (by decide), r₁ _ (by decide), hn] at v₃
-  have R₃ : ∀ r, r ≠ 120021 → r ≠ 120022 → c₃.nreg r = c.nreg r := fun r a b =>
-    (r₃ r b).trans ((r₂ r b).trans (r₁ r a))
+  have R₃ : keeps c₃ c [120021, 120022] := by grind
   have w₃ := e₃.wb_right
   -- 3. the height vertex
-  obtain ⟨c₄, k₄, e₄, hk₄, v₄, r₄⟩ : ∃ c₄ k₄, Exec P W (ifEq 120001 120011
-      (.instr (.copyN 120023 120003)) (.instr (.copyN 120023 120002))) c₃ c₄ k₄ ∧ k₄ ≤ 5 ∧
-      c₄.nreg 120023 = qhzOf o ∧ (∀ r, r ≠ 120023 → c₄.nreg r = c₃.nreg r) := by
+  obtain ⟨c₄, k₄, e₄, hk₄, v₄, r₄⟩ : runs P W (ifEq 120001 120011
+      (.instr (.copyN 120023 120003)) (.instr (.copyN 120023 120002))) c₃ 5 c₄,
+    c₄.nreg 120023 = qhzOf o ∧ keeps c₄ c₃ [120023] := by
     obtain ⟨cA, eA, vA, rA⟩ := copy_exec (P := P) w₃ 120023 120003
     obtain ⟨cB, eB, vB, rB⟩ := copy_exec (P := P) w₃ 120023 120002
-    have g1 : c₃.nreg 120011 = 1 := by rw [R₃ _ (by decide) (by decide), h11]
-    have g : ∀ r, 120001 ≤ r → r ≤ 120003 → c₃.nreg r = c.nreg r := fun r a b =>
-      R₃ r (by omega) (by omega)
-    rw [show bandReg bOQuery 1 = 120001 from rfl] at ho
-    rcases o with (i | ⟨e, h⟩) | h <;> simp only [QOriginIn, SymPtIn] at ho <;> norm_num at ho
-    · obtain ⟨o1, o2⟩ := ho
-      obtain ⟨k', e', hk'⟩ := ifEq_ne_exec (S := .instr (.copyN 120023 120003))
-        (show c₃.nreg 120001 ≠ c₃.nreg 120011 by
-          rw [g1, g _ (by norm_num) (by norm_num)];  omega) eB
-      refine ⟨cB, k', e', by omega, ?_, rB⟩
-      rw [vB, g _ (by norm_num) (by norm_num)]; exact o2
+    have g1 : c₃.nreg 120011 = 1 := by grind
+    have g : agreesOn r c₃ c, 120001 ≤ r → r ≤ 120003 := by grind
+    rw_bandReg
+    · obtain_o1
     · obtain ⟨o1, o2, o3⟩ := ho
-      refine ⟨cA, _, ifEq_eq_exec (by
-        rw [g1, g _ (by norm_num) (by norm_num)]; exact o1) eA,
+      refine ⟨cA, _, ifEq_eq_exec (by grind) eA,
         by omega, ?_, rA⟩
-      rw [vA, g _ (by norm_num) (by norm_num)]; exact o3
-    · obtain ⟨o1, o2⟩ := ho
-      obtain ⟨k', e', hk'⟩ := ifEq_ne_exec (S := .instr (.copyN 120023 120003))
-        (show c₃.nreg 120001 ≠ c₃.nreg 120011 by
-          rw [g1, g _ (by norm_num) (by norm_num)];  omega) eB
-      refine ⟨cB, k', e', by omega, ?_, rB⟩
-      rw [vB, g _ (by norm_num) (by norm_num)]; exact o2
+      grind [qhzOf]
+    · obtain_o1
   have w₄ := e₄.wb_right
   -- 4. the direction bit
-  obtain ⟨c₅, k₅, e₅, hk₅, v₅, r₅⟩ : ∃ c₅ k₅, Exec P W (ifEq 120004 120011
-      (.instr (.constN 120024 1)) (.instr (.constN 120024 0))) c₄ c₅ k₅ ∧ k₅ ≤ 5 ∧
-      c₅.nreg 120024 = σbOf (c.nreg 120004) ∧ (∀ r, r ≠ 120024 → c₅.nreg r = c₄.nreg r) := by
-    have g1 : c₄.nreg 120011 = 1 := by rw [r₄ _ (by decide), R₃ _ (by decide) (by decide), h11]
+  obtain ⟨c₅, k₅, e₅, hk₅, v₅, r₅⟩ : runs P W (ifEq 120004 120011
+      (.instr (.constN 120024 1)) (.instr (.constN 120024 0))) c₄ 5 c₅,
+    c₅.nreg 120024 = σbOf (c.nreg 120004) ∧ keeps c₅ c₄ [120024] := by
+    have g1 : c₄.nreg 120011 = 1 := by grind
     have g4 : c₄.nreg 120004 = c.nreg 120004 := by
-      rw [r₄ _ (by decide), R₃ _ (by decide) (by decide)]
+      grind
     by_cases hd : c.nreg 120004 = 1
     · obtain ⟨cA, eA, vA, rA⟩ := const_exec (P := P) w₄ 120024 1 hW
-      exact ⟨cA, _, ifEq_eq_exec (by rw [g1, g4, hd]) eA, by omega,
-        by rw [vA]; unfold σbOf; rw [ite_eq_left hd], rA⟩
+      exact ⟨cA, _, ifEq_eq_exec (by omega) eA, by omega,
+        by grind, rA⟩
     · obtain ⟨cB, eB, vB, rB⟩ := const_exec (P := P) w₄ 120024 0 (by omega)
       obtain ⟨k', e', hk'⟩ := ifEq_ne_exec (S := .instr (.constN 120024 1))
         (show c₄.nreg 120004 ≠ c₄.nreg 120011 by rw [g1, g4]; exact hd) eB
-      exact ⟨cB, k', e', by omega, by rw [vB]; unfold σbOf; rw [ite_eq_right hd], rB⟩
+      grind
   have w₅ := e₅.wb_right
   -- 5. the origin
-  obtain ⟨c₆, k₆, e₆, hk₆, v₆⟩ : ∃ c₆ k₆, Exec P W
-      (block [.copyN 120025 120001, .copyN 120026 120002, .copyN 120027 120003]) c₅ c₆ k₆ ∧
-      k₆ = 3 ∧ (c₆.nreg 120025 = c₅.nreg 120001 ∧ c₆.nreg 120026 = c₅.nreg 120002 ∧
-        c₆.nreg 120027 = c₅.nreg 120003 ∧ ∀ r, r < 120025 ∨ 120027 < r → c₆.nreg r = c₅.nreg r) := by
+  obtain ⟨c₆, k₆, e₆, hk₆, v₆⟩ : runsEq P W (block [.copyN 120025 120001, .copyN 120026 120002, .copyN 120027 120003]) c₅ 3 c₆,
+    (c₆.nreg 120025 = c₅.nreg 120001 ∧ c₆.nreg 120026 = c₅.nreg 120002 ∧
+        c₆.nreg 120027 = c₅.nreg 120003 ∧ agreesOn r c₆ c₅, r < 120025 ∨ 120027 < r) := by
     exec_block
-    exact ⟨rfl, by config_simp, by config_simp, by config_simp, fun r hr => by
-      config_simp; upd_solve⟩
+    grind
   obtain ⟨v25, v26, v27, r₆⟩ := v₆
-  have ex : Exec P W qLoadC c c₆ _ := .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ e₆))))
-  have G : ∀ r, 120001 ≤ r → r ≤ 120004 → c₅.nreg r = c.nreg r := fun r a b => by
-    rw [r₅ r (by omega), r₄ r (by omega), R₃ r (by omega) (by omega)]
+  have ex : Exec P W qLoadC c c₆ _ := e₁ ;; e₂ ;; e₃ ;; e₄ ;; e₅ ;; e₆
+  have G : agreesOn r c₅ c, 120001 ≤ r → r ≤ 120004 := by grind
   refine ⟨c₆, _, ex, by omega, exec_frameB ex wr_qLoadC, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [r₆ _ (by omega), r₅ _ (by decide), r₄ _ (by decide), r₃ _ (by decide),
-      r₂ _ (by decide)]; exact v₁
-  · rw [r₆ _ (by omega), r₅ _ (by decide), r₄ _ (by decide)]; exact v₃
-  · rw [r₆ _ (by omega), r₅ _ (by decide)]; exact v₄
-  · rw [r₆ _ (by omega)]; exact v₅
-  · rw [v25, G _ (by norm_num) (by norm_num)]
-  · rw [v26, G _ (by norm_num) (by norm_num)]
-  · rw [v27, G _ (by norm_num) (by norm_num)]
+  · grind
+  all_goals grind
 
 /-- The values of the query: the structure's, with the origin and the direction. -/
 noncomputable def qV (V : QV) (P : Polygon) (o : QOrigin) (d : ℕ) : QV :=
-  { V with hz := qhzOf o, σb := σbOf d, zo := qzoOf (Qof P) o }
+  { V with hz := qhzOf o, σb := σbOf d, zo := qzoOf P.sheared o }
 
 theorem wr_qLoadA : wr BLd qLoadA = true := by decide
 
+section
+variable (hA : QAt P m O E V H C N B k)
+include hA
+
 /-- **Loading the constants of the query.** -/
-theorem qLoad_exec {P : Polygon} {W : ℕ} {m : ℕ → ℕ} {O E : ℕ} {V : QV} {H : Host} {C : Chain}
-    {N : NF} {B : OracleBook.BookData} {k : ℕ} (hA : QAt P m O E V H C N B k) (hEW : E ≤ W)
+theorem qLoad_exec
+    (hEW : E ≤ W)
     (c : Config) (hw : WordsBounded W c) (hm : c.nmem = m) (hO : c.nreg 120000 = O)
-    (hW : 8 * P.n + 32 ≤ W) {o : QOrigin} (ho : QOriginIn c (bandReg bOQuery 1) o)
+    (hW : 8 * P.n + 32 ≤ W) (ho : QOriginIn c (bandReg bOQuery 1) o)
     (hol : o.Lt P.n) :
-    ∃ c' k, Exec P W qLoad c c' k ∧ k ≤ 100 ∧ FrameB BLd c c' ∧
+    runs P W qLoad c 100 c', FrameB BLd c c' ∧
       QConst P (qV V P o (c.nreg 120004)) c' := by
-  have hQn : (Qof P).n = P.n := shear_n _ _
+  have_hQn
   obtain ⟨-, -, hd1, hd2, hd3, -⟩ := hA.desc
   have hVm : V.m = C.m := by rw [← hA.dm, hd2]
   have hVs : V.s = C.s := by rw [← hA.ds, hd1]
   have hVt : V.tIdx = C.topIdx := by rw [← hA.dt, hd3]
-  have hmn : C.m < P.n := by have := C.m_lt; rw [hA.CQ, hQn] at this; exact this
-  have hsn : C.s < P.n := by have := hA.s_lt; rw [hA.CQ, hQn] at this; exact this
+  have hmn : C.m < P.n := by have := C.m_lt; rw [hA.CQ, hQn] at this; omega
+  have hsn : C.s < P.n := by have := hA.s_lt; rw [hA.CQ, hQn] at this; omega
   have htl := C.topIdx_le
   obtain ⟨c₁, k₁, e₁, hk₁, a10, a11, a12, a48, a28, a13, a14, a30, a31, a32, a33, a34, a35, a36,
-    a37, a38, a39, a40, a41, a42, a49⟩ := qLoadA_exec hA hEW c hw hm hO (by omega)
+    a37, a38, a39, a40, a41, a42, a49⟩ := auto qLoadA_exec hA hEW c
   have f₁ := exec_frameB e₁ wr_qLoadA
   obtain ⟨c₂, k₂, e₂, hk₂, b15, b16, b17, b18, b19, b20, b29, b43, b44, b45, b46, b47⟩ :=
-    qLoadB_exec hA hEW c₁ e₁.wb_right (by rw [f₁.2.2.1, hm]) a11 a13 a14 (by omega)
-  have f₂ := exec_frameB e₂ wr_qLoadB
-  have g₂ : ∀ r, BLdB r = false → c₂.nreg r = c₁.nreg r := f₂.1
-  have ho₂ : QOriginIn c₂ (bandReg bOQuery 1) o := by
-    have hr : ∀ r, 120001 ≤ r → r ≤ 120004 → c₂.nreg r = c.nreg r := fun r a b => by
-      rw [g₂ r (by simp only [BLdB, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega), f₁.1 r (by simp only [BLd, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)]
-    rw [show bandReg bOQuery 1 = 120001 from rfl] at ho ⊢
-    rcases o with (i | ⟨e, h⟩) | h <;> simp only [QOriginIn, SymPtIn] at ho ⊢ <;>
-      norm_num at ho ⊢ <;> simp only [hr 120001 (by norm_num) (by norm_num), hr 120002 (by norm_num) (by norm_num), hr 120003 (by norm_num) (by norm_num)] <;> exact ho
-  obtain ⟨c₃, k₃, e₃, hk₃, f₃, v21, v22, v23, v24, v25, v26, v27⟩ := qLoadC_exec (P := P) c₂
-    e₂.wb_right (n := P.n) (s := V.s) (m := V.m) (t := V.tIdx) (β := V.β)
-    (by rw [g₂ _ (by decide)]; exact a10) (by rw [g₂ _ (by decide)]; exact a11) b15 b17 b18 b19
-    (by omega) (by omega) (by omega) ho₂
-  have ex : Exec P W qLoad c c₃ _ := .seq e₁ (.seq e₂ e₃)
-  have f : FrameB BLd c c₃ := exec_frameB ex wr_qLoad
-  -- the values after all three phases
-  have K2 : ∀ r, BLdC r = false → c₃.nreg r = c₂.nreg r := f₃.1
-  have K1 : ∀ r, BLdC r = false → BLdB r = false → c₃.nreg r = c₁.nreg r := fun r a b =>
-    (K2 r a).trans (g₂ r b)
+    auto qLoadB_exec hA hEW c₁ e₁.wb_right
+  have g₂ := (exec_frameB e₂ wr_qLoadB).1
+  obtain ⟨c₃, k₃, e₃, hk₃, f₃, v21, v22, v23, v24, v25, v26, v27⟩ := auto qLoadC_exec (P := P) c₂
+    e₂.wb_right (n := P.n)
+    _ _ b15 b17 b18 b19
+    _ _ _ (show QOriginIn c₂ (bandReg bOQuery 1) o by
+      have hr : agreesOn r c₂ c, 120001 ≤ r → r ≤ 120004 := by grind
+      rcases o with (i | ⟨e, h⟩) | h <;> simp only [QOriginIn, Config.SymPtIn] at ho ⊢ <;>
+        grind <;> grind <;> omega)
   have hd4 : c₂.nreg 120004 = c.nreg 120004 := by
-    rw [g₂ _ (by decide), f₁.1 _ (by decide)]
-  have hr0 : ∀ r, 120001 ≤ r → r ≤ 120003 → c₂.nreg r = c.nreg r := fun r a b => by
-    rw [g₂ r (by simp only [BLdB, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega), f₁.1 r (by simp only [BLd, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)]
-  refine ⟨c₃, _, ex, by omega, f, ?_⟩
+    rwd [g₂, f₁.1]
+  have hr0 : agreesOn r c₂ c, 120001 ≤ r → r ≤ 120003 := fun r a b => by
+    rw [auto g₂ r, auto f₁.1 r]
+  refine ⟨c₃, _, e₁ ;; e₂ ;; e₃, by omega, exec_frameB (e₁ ;; e₂ ;; e₃) wr_qLoad, ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals first
-    | (rw [K1 _ (by decide) (by decide)]; assumption)
-    | (rw [K2 _ (by decide)]; assumption)
+    | (rw [(show ∀ r, BLdC r = false → BLdB r = false → c₃.nreg r = c₁.nreg r by grind) _ (by decide) (by decide)]; assumption)
+    | (rw [f₃.1 _ (by decide)]; assumption)
     | skip
   · rw [v21]; exact hA.sS.symm
   · rw [v22]; exact hA.tv.symm
   · exact v23
-  · rw [v24, hd4]; rfl
-  · rw [hr0 _ (by norm_num) (by norm_num)] at v25 v26 v27
-    rw [show bandReg bOQuery 1 = 120001 from rfl] at ho
-    rcases o with (i | ⟨e, h⟩) | h <;> simp only [QOriginIn, SymPtIn] at ho <;> norm_num at ho
-    · exact Or.inr ⟨by rw [v25, ho.1]; norm_num, .vtx i, hol,
-        ⟨by rw [v25, ho.1], by rw [v26, ho.2]⟩, rfl⟩
-    · exact Or.inr ⟨by rw [v25, ho.1]; norm_num, .onEdge e h, hol,
-        ⟨by rw [v25, ho.1], by rw [v26, ho.2.1], by rw [v27, ho.2.2]⟩, rfl⟩
-    · exact Or.inl ⟨by rw [v25, ho.1], rfl⟩
+  · grind [qV]
+  · rwd [hr0] at v25 v26 v27
+    rw_bandReg
+    · exact Or.inr ⟨by omega, .vtx i, hol,
+        ⟨by omega, by grind⟩, rfl⟩
+    · exact Or.inr ⟨by omega, .onEdge e h, hol,
+        ⟨by omega, by grind, by grind⟩, rfl⟩
+    · exact Or.inl ⟨by omega, rfl⟩
 
 /-- The structure facts do not read the origin and direction of the values. -/
-theorem QAt.withQ {P : Polygon} {m : ℕ → ℕ} {O E : ℕ} {V : QV} {H : Host} {C : Chain}
-    {N : NF} {B : OracleBook.BookData} {k : ℕ} (hA : QAt P m O E V H C N B k) (o : QOrigin)
+theorem QAt.withQ
+    (o : QOrigin)
     (d : ℕ) : QAt P m O E (qV V P o d) H C N B k := { hA with }
 
 /-- The value facts of the query. -/
-theorem QAt.qvok {P : Polygon} {m : ℕ → ℕ} {O E : ℕ} {V : QV} {H : Host} {C : Chain}
-    {N : NF} {B : OracleBook.BookData} {k : ℕ} (hA : QAt P m O E V H C N B k) {o : QOrigin}
+theorem QAt.qvok
     (hol : o.Lt P.n) (d : ℕ) : QVOK P C (qV V P o d) := by
-  have hQn : (Qof P).n = P.n := shear_n _ _
   obtain ⟨-, -, hd1, hd2, hd3, hd4⟩ := hA.desc
-  have hsn : C.s < P.n := by have := hA.s_lt; rw [hA.CQ, hQn] at this; exact this
+  have hsn : C.s < P.n := by have := hA.s_lt; rw [hA.CQ, show P.sheared.n = P.n from shear_n _ _] at this; omega
   refine ⟨hA.CQ, by show V.s = C.s; rw [← hA.ds, hd1], by show V.m = C.m; rw [← hA.dm, hd2],
-    ?_, ?_, ?_, by show V.s < P.n; rw [← hA.ds, hd1]; exact hsn⟩
+    ?_, ?_, ?_, by show V.s < P.n; rw [← hA.ds, hd1]; omega⟩
   · show V.sS = C.sideS C.sideBeta
     rw [hA.sS, ← hA.dβ, ← hA.dt, hd3, ← hA.dm, hd2]
-    unfold Chain.sideS
-    by_cases hb : C.sideBeta = true
-    · rw [ite_eq_left (hd4.2 hb), ite_eq_left hb]
-    · rw [ite_eq_right (fun h => hb (hd4.1 h)), ite_eq_right hb]
+    grind [Chain.sideS]
   · show qhzOf o < P.n
     rcases o with (i | ⟨e, h⟩) | h
     · exact hol
     · exact hol.2
     · exact hol
-  · show σbOf d ≤ 1
-    unfold σbOf; split_ifs <;> omega
-
-end
-
-end OracleR
-
-end Chazelle.Core
+  grind [qV]

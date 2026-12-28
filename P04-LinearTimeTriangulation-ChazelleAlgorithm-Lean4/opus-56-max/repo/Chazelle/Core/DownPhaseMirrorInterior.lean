@@ -13,9 +13,7 @@ chords and the vertex chords (`Visibility.chords`) of `Q.mir` are the mirrored o
 direction `σ` of a vertex chord becoming `-σ`.
 -/
 
-namespace Chazelle.Core
-
-namespace Mir
+namespace Chazelle.Core.Mir
 
 @[expose] public section
 
@@ -52,57 +50,47 @@ theorem chords_mir (Q : Polygon) : Visibility.chords Q.mir = mirF (Visibility.ch
   constructor
   · rintro ⟨i, σ, hi, hσ, hD, rfl⟩
     rw [mir_n] at hi
-    refine ⟨i, -σ, hi, by rcases hσ with rfl | rfl <;> norm_num, ?_, ?_⟩
-    · rw [← dirInterior_mir, neg_neg]; exact hD
+    refine ⟨i, -σ, hi, by grind, ?_, ?_⟩
+    · rw [← dirInterior_mir, neg_neg]; omega
     · rw [← neg_neg σ, chordSet_mir, image_mir_image_mir, neg_neg]
   · rintro ⟨i, σ, hi, hσ, hD, hc⟩
-    refine ⟨i, -σ, by rw [mir_n]; exact hi, by rcases hσ with rfl | rfl <;> norm_num,
+    refine ⟨i, -σ, by grind [Polygon.n, Polygon.mir], by grind,
       (dirInterior_mir Q i σ).2 hD, ?_⟩
-    rw [chordSet_mir, ← hc, image_mir_image_mir]
+    grind [chordSet_mir, mir]
 
 /-- **The horizontal chords of the mirrored interior.** -/
 theorem adm_mir (D : Set Point) :
-    {c | ∃ y a b : ℝ, IsHChordIn (mir '' D) y a b ∧ c = hseg y a b} =
-      mirF {c | ∃ y a b : ℝ, IsHChordIn D y a b ∧ c = hseg y a b} := by
+    {c | ∃ y a b, IsHChordIn (mir '' D) y a b ∧ c = hseg y a b} =
+      mirF {c | ∃ y a b, IsHChordIn D y a b ∧ c = hseg y a b} := by
   ext c
   rw [mem_mirF]
   constructor
   · rintro ⟨y, a, b, hch, rfl⟩
     refine ⟨y, -b, -a, ?_, hseg_mir y a b⟩
-    rw [← isHChordIn_mir, neg_neg, neg_neg]; exact hch
+    rw [← isHChordIn_mir, neg_neg, neg_neg]; omega
   · rintro ⟨y, a, b, hch, hc⟩
     refine ⟨y, -b, -a, isHChordIn_mir.2 hch, ?_⟩
     rw [← hseg_mir, ← hc, image_mir_image_mir]
 
-theorem interiorWalk_n (Q : Polygon) : (interiorWalk Q).n = Q.n := by
-  unfold interiorWalk; split_ifs
-  · rfl
-  · exact FactsInterior.rev_n Q
+theorem interiorWalk_n (Q : Polygon) : Q.interiorWalk.n = Q.n := by
+  grind [Polygon.n, Polygon.interiorWalk]
 
 /-- **The interior walk of the mirrored polygon.** -/
 theorem walkMir_interior (hQ : Q.Simple) :
-    WalkMir (interiorWalk Q) (interiorWalk Q.mir) (Q.n - 1) := by
+    WalkMir Q.interiorWalk Q.mir.interiorWalk (Q.n - 1) := by
   have h3 := Chazelle.Jordan.simple_three_le hQ
   have hL := leftInside_mir Q hQ
   have hWn := interiorWalk_n Q
-  refine ⟨by rw [interiorWalk_n, interiorWalk_n, mir_n], by rw [hWn]; omega, fun j hj => ?_⟩
+  refine ⟨by rw [interiorWalk_n, interiorWalk_n, mir_n], by omega, fun j hj => ?_⟩
   rw [hWn] at hj ⊢
   have hidx : (Q.n - 1 + Q.n - j) % Q.n = Q.n - 1 - j := by
-    rw [show Q.n - 1 + Q.n - j = (Q.n - 1 - j) + Q.n * 1 by omega, Nat.add_mul_mod_self_left,
-      Nat.mod_eq_of_lt (by omega)]
-  rw [hidx]
-  unfold interiorWalk
-  by_cases hQL : Mountain.LeftInside Q
-  · have hM : ¬ Mountain.LeftInside Q.mir := fun h => hL.1 h hQL
-    rw [ite_eq_right hM, ite_eq_left hQL, FactsInterior.rev_vtx _ j (by rw [mir_n]; exact hj), mir_n,
-      mir_vtx]
-  · have hM : Mountain.LeftInside Q.mir := hL.2 hQL
-    rw [ite_eq_left hM, ite_eq_right hQL, FactsInterior.rev_vtx _ _ (by omega), mir_vtx,
-      show Q.n - 1 - (Q.n - 1 - j) = j by omega]
+    rwd [show Q.n - 1 + Q.n - j = (Q.n - 1 - j) + Q.n * 1 by omega, Nat.add_mul_mod_self_left,
+      Nat.mod_eq_of_lt]
+  grind [Polygon.n, Polygon.mir, Polygon.vtx, Polygon.interiorWalk]
 
 /-- **The interior model of the mirrored polygon is the mirrored interior model.** -/
 theorem modelMir_interior (hQ : Q.Simple) :
-    ModelMir (interiorModel Q) (interiorModel Q.mir) (Q.n - 1) where
+    ModelMir Q.interiorModel Q.mir.interiorModel (Q.n - 1) where
   D := mir_interior Q
   walk := walkMir_interior hQ
   counted _ _ := Iff.rfl
@@ -110,9 +98,3 @@ theorem modelMir_interior (hQ : Q.Simple) :
     show {c | ∃ y a b : ℝ, IsHChordIn (Q.mir.filled \ Q.mir.boundary) y a b ∧ c = hseg y a b} = _
     rw [mir_interior]; exact adm_mir _
   Full := chords_mir Q
-
-end
-
-end Mir
-
-end Chazelle.Core

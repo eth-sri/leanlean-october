@@ -18,9 +18,4 @@ namespace Chazelle.Core
 normal forms and the splitting step of Lemma 3.2. -/
 theorem restoreSpec_of_find (hB : BuildNFSpec) (hF : Restore.FindSpec) : RestoreSpec := by
   obtain ⟨mk, κ, cR, h⟩ := Restore.restoreSpecLocal_of_find hB hF
-  exact ⟨mk, κ, cR, fun sh cu Bs Bc F G H X Ok hloc hhalf hOkM hBs hBc hsh hcu =>
-    h sh cu Bs Bc F G H X Ok hloc hhalf hOkM hBs hBc hsh hcu⟩
-
-end
-
-end Chazelle.Core
+  exact ⟨mk, κ, cR, by omega⟩

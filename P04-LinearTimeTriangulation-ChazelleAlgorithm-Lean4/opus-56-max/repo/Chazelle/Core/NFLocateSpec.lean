@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.NFLocateChain
 
 /-!
@@ -42,9 +44,7 @@ The revised `LocateSpec` contains exactly these hypotheses; the postcondition an
 unchanged.
 -/
 
-namespace Chazelle.Core
-
-namespace NFLoc
+namespace Chazelle.Core.NFLoc
 
 open Machine Machine.Stmt Programs SignK WalkKey
 open Chazelle.Chain (sideInArc)
@@ -53,9 +53,12 @@ open Chazelle.Chain (sideInArc)
 
 /-! ## The combined direction procedure -/
 
+variable {m : ℕ → ℕ} {B D E a v b o W : ℕ} {Q P : Polygon} {H H' : Host} {C C' : Chain}
+  {M M' : Model}
+
 /-- Dispatch on the model kind (`0` chain, `1` interior). -/
 def locDir : Stmt :=
-  .seq (block [.constN 50032 1, .loadN 50033 50000]) (.ifLtN 50033 50032 chainDir intDir)
+  block [.constN 50032 1, .loadN 50033 50000] ;; .ifLtN 50033 50032 chainDir intDir
 
 theorem wr_locDir : wr Bdir locDir = true := by decide
 
@@ -64,115 +67,91 @@ theorem wr_locDir : wr Bdir locDir = true := by decide
 addressable, the start below the number `N` of host points, `2 N` within the word bound.  (It
 follows from the specification's `ModelDescWF` and `hostWords`: `locChainWF_of`.) -/
 def LocChainWF (P : Polygon) (W : ℕ) (m : ℕ → ℕ) (D : ℕ) : Prop :=
-  m D = 0 → ∀ H C, ChainDescAt m (D + 1) (Qof P) H C →
+  m D = 0 → ∀ H C, ChainDescAt m (D + 1) P.sheared H C →
     H.length ≤ 64 ∧ HostWF P.n H ∧ m (D + 1) + 3 * H.length + 4 ≤ W ∧ C.s < C.P.n ∧
       2 * C.P.n ≤ W
 
 /-- The precondition of the direction procedure. -/
 def LocDPre (P : Polygon) (W : ℕ) (c : Config) : Prop :=
-  GoodEnv P ∧ P.n + 3 ≤ W ∧ c.nreg 50000 + 6 ≤ W ∧ LocChainWF P W c.nmem (c.nreg 50000) ∧
-    ∃ M, ModelDescAt c.nmem (c.nreg 50000) (Qof P) M ∧ c.nreg 50002 < M.W.n
+  P.GoodEnv ∧ P.n + 3 ≤ W ∧ c.nreg 50000 + 6 ≤ W ∧ LocChainWF P W c.nmem (c.nreg 50000) ∧
+    ∃ M, ModelDescAt c.nmem (c.nreg 50000) P.sheared M ∧ c.nreg 50002 < M.W.n
 
 /-- The layout determines the chain. -/
-theorem chain_eq_of_desc {m : ℕ → ℕ} {B : ℕ} {Q : Polygon} {H H' : Host} {C C' : Chain}
+theorem chain_eq_of_desc
     (h : ChainDescAt m B Q H C) (h' : ChainDescAt m B Q H' C') : C = C' := by
-  have hH : H = H' := hostAt_unique h.1 h'.1
-  have hP : C.P = C'.P := by rw [h.2.1, h'.2.1, hH]
-  have hs : C.s = C'.s := h.2.2.1.symm.trans h'.2.2.1
-  have hm : C.m = C'.m := h.2.2.2.1.symm.trans h'.2.2.2.1
+  have hP : C.P = C'.P := by rw [h.2.1, h'.2.1, hostAt_unique h.1 h'.1]
+  have hs := h.2.2.1.symm.trans h'.2.2.1
+  have hm := h.2.2.2.1.symm.trans h'.2.2.2.1
   cases C
   cases C'
-  simp only at hP hs hm
-  subst hP hs hm
-  rfl
+  grind
 
 /-- **The descriptor determines the model.** -/
-theorem modelDesc_unique {m : ℕ → ℕ} {D : ℕ} {Q : Polygon} {M M' : Model}
+theorem modelDesc_unique
     (h : ModelDescAt m D Q M) (h' : ModelDescAt m D Q M') : M = M' := by
-  rcases h with ⟨h0, H, C, hC, rfl⟩ | ⟨h1, -, rfl⟩ <;>
-    rcases h' with ⟨h0', H', C', hC', rfl⟩ | ⟨h1', -, rfl⟩
-  · rw [chain_eq_of_desc hC hC']
-  · omega
-  · omega
-  · rfl
+  grind [chain_eq_of_desc, ModelDescAt]
 
 /-- **The direction procedure meets its contract** (at most `5100` steps). -/
 theorem locDir_ok : DirOK locDir 5100 LocDPre := by
   intro P W c hw ⟨hG, hW, hDW, hCW, M, hM, he⟩
-  obtain ⟨c₁, k₁, e₁, hk₁, q32, q33, r₁⟩ : ∃ c₁ k₁, Exec P W
-      (block [.constN 50032 1, .loadN 50033 50000]) c c₁ k₁ ∧ k₁ = 2 ∧ c₁.nreg 50032 = 1 ∧
+  obtain ⟨c₁, k₁, e₁, hk₁, q32, q33, r₁⟩ : runsEq P W (block [.constN 50032 1, .loadN 50033 50000]) c 2 c₁,
+    c₁.nreg 50032 = 1 ∧
       c₁.nreg 50033 = c.nmem (c.nreg 50000) ∧
-      (∀ r, r ≠ 50032 → r ≠ 50033 → c₁.nreg r = c.nreg r) ∧ c₁.nmem = c.nmem := by
+      keeps c₁ c [50032, 50033] ∧ c₁.nmem = c.nmem := by
     exec_block
-    · omega
-    · exact ⟨rfl, by config_simp, by config_simp, fun r h1 h2 => by simp [h1, h2], rfl⟩
+    all_goals grind
   obtain ⟨r₁, m₁⟩ := r₁
-  have w₁ := e₁.wb_right
-  have d₁ : c₁.nreg 50000 = c.nreg 50000 := r₁ _ (by omega) (by omega)
-  have x₁ : c₁.nreg 50002 = c.nreg 50002 := r₁ _ (by omega) (by omega)
+  have d₁ : c₁.nreg 50000 = c.nreg 50000 := by grind
+  have x₁ : c₁.nreg 50002 = c.nreg 50002 := by grind
   suffices hmain : ∃ c' k, Exec P W locDir c c' k ∧ k ≤ 5100 ∧
       c'.nreg 10502 = dirCode M (c.nreg 50002) by
     obtain ⟨c', k, ex, hk, hd⟩ := hmain
     exact ⟨c', k, ex, hk, exec_frameB ex wr_locDir, fun M' hM' => by
-      rw [hd, modelDesc_unique hM hM']⟩
-  rcases hM with ⟨h0, H, C, hC, rfl⟩ | ⟨h1, hbit, rfl⟩
+      grind [modelDesc_unique]⟩
+  rcases_hM
   · obtain ⟨hlen, hwf, hHW, hs, hNW⟩ := hCW h0 H C hC
-    have he' : c₁.nreg 50002 < 2 * C.m + 7 := by
-      rw [x₁]; simpa [chainModel, C.sideWalk_n] using he
-    obtain ⟨c₂, k₂, e₂, hk₂, -, d₂⟩ := chainDir_exec (P := P) hG hW c₁ w₁ (H := H) (C := C)
-      (by rw [d₁, m₁]; exact hC) (by rw [d₁]; exact hDW) (by rw [d₁, m₁]; exact hHW) hwf hs hNW
-      he'
-    refine ⟨c₂, _, .seq e₁ (.ifLtN_true (by rw [q33, q32, h0]; omega) e₂), by omega, ?_⟩
-    rw [d₂, x₁]
-  · have he' : c₁.nreg 50002 < P.n := by
-      rw [x₁]
-      have := interiorWalk_n (Qof P)
-      simp only [interiorModel] at he
-      rw [this] at he
-      have hn : (Qof P).n = P.n := shear_n _ _
-      omega
-    obtain ⟨c₂, k₂, e₂, hk₂, -, d₂⟩ := intDir_exec (P := P) hG hW c₁ w₁ he'
-      (by rw [d₁]; omega) (by rw [d₁, m₁]; exact hbit)
-    refine ⟨c₂, _, .seq e₁ (.ifLtN_false (by rw [q33, q32, h1]; omega) e₂), by omega, ?_⟩
-    rw [d₂, x₁]
+    obtain ⟨c₂, k₂, e₂, hk₂, -, d₂⟩ := auto chainDir_exec hG hW c₁ e₁.wb_right
+      (by rwa [d₁, m₁]) _ _ hwf hs hNW
+      (by rw [x₁]; simpa [Chain.model, C.sideWalk_n] using he)
+    refine ⟨c₂, _, e₁ ;; auto .ifLtN_true, by omega, ?_⟩
+    grind
+  · obtain ⟨c₂, k₂, e₂, hk₂, -, d₂⟩ := auto intDir_exec hG hW c₁ e₁.wb_right (by
+        rw [x₁]
+        have := interiorWalk_n P.sheared
+        simp only [Polygon.interiorModel] at he
+        have_hn
+        omega)
+    refine ⟨c₂, _, e₁ ;; auto .ifLtN_false, by omega, ?_⟩
+    grind
 
 /-! ## The specification -/
 
 /-! ## Robust layouts are addressable -/
 
 /-- A word that robustly holds a value lies below the bound. -/
-theorem robust_addr {E : ℕ} {m : ℕ → ℕ} {a v : ℕ} (h : Robust E m fun m' => m' a = v) :
+theorem robust_addr (h : Robust E m fun m' => m' a = v) :
     a < E := by
   by_contra hge
-  have := h (Function.update m a (v + 1)) (fun b hb => by
-    rw [Function.update_of_ne (by omega)])
-  simp at this
+  have := auto h (Function.update m a (v + 1))
+  grind
 
 /-- A word reached through a pointer that robustly holds a value: the pointer and the word lie
 below the bound. -/
-theorem robust_addr2 {E : ℕ} {m : ℕ → ℕ} {b o v : ℕ}
+theorem robust_addr2
     (h : Robust E m fun m' => m' (m' b + o) = v) : b < E ∧ m b + o < E := by
   have hb : b < E := by
     by_contra hge
-    have hX : b ≠ E + b + 1 + o := by omega
-    have := h (Function.update (Function.update m b (E + b + 1)) (E + b + 1 + o) (v + 1))
-      (fun a ha => by
-        rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega)])
-    simp only at this
-    rw [Function.update_of_ne hX, Function.update_self, Function.update_self] at this
-    omega
+    have := auto h (Function.update (Function.update m b (E + b + 1)) (E + b + 1 + o) (v + 1))
+    grind
   refine ⟨hb, ?_⟩
   by_contra hge
-  have := h (Function.update m (m b + o) (v + 1)) (fun a ha => by
-    rw [Function.update_of_ne (by omega)])
-  simp only at this
-  rw [Function.update_of_ne (show b ≠ m b + o by omega), Function.update_self] at this
-  omega
+  have := auto h (Function.update m (m b + o) (v + 1))
+  grind
 
 /-- **A normal form readable below `E`** has its header, arc area and sequence table below
 `E`. -/
-theorem nfWithin_bounds {m : ℕ → ℕ} {B E : ℕ} {M : Model} {Q : Polygon} {N : NF}
-    (h : NFWithin m B E N) (hNF : IsNF M Q N) (hA : 0 < N.arcs.length) :
+theorem nfWithin_bounds {N : NF}
+    (h : NFWithin m B E N) (hNF : M.IsNF Q N) (hA : 0 < N.arcs.length) :
     B + 7 ≤ E ∧ m (B + 4) + 5 * N.arcs.length ≤ E ∧ m (B + 6) + N.arcs.length ≤ E := by
   have hsl := seq_length hNF
   have h1 : Robust E m fun m' => m' (m' (B + 4) + 5 * (N.arcs.length - 1) + 4) =
@@ -180,35 +159,25 @@ theorem nfWithin_bounds {m : ℕ → ℕ} {B E : ℕ} {M : Model} {Q : Polygon} 
     ((h m' hm').2.2.2.2.2.2.1 _ (by omega)).2.2.2.2
   have h2 : Robust E m fun m' => m' (m' (B + 6) + (N.arcs.length - 1)) =
       N.seq.getD (N.arcs.length - 1) 0 := fun m' hm' =>
-    (h m' hm').2.2.2.2.2.2.2.2.1 _ (by omega)
-  have a1 := robust_addr2 (b := B + 4) (o := 5 * (N.arcs.length - 1) + 4)
-    (by simpa only [Nat.add_assoc] using h1)
+    auto (h m' hm').2.2.2.2.2.2.2.2.1
+  have a1 := auto robust_addr2 (o := 5 * (N.arcs.length - 1) + 4)
   have a2 := robust_addr2 h2
-  refine ⟨by omega, by omega, by omega⟩
+  omega
 
 /-- A well-formed host of a chain of the geometry polygon has at most `64 n` points. -/
-theorem chain_n_le {P : Polygon} {m : ℕ → ℕ} {B : ℕ} {H : Host} {C : Chain}
-    (hC : ChainDescAt m B (Qof P) H C) (hlen : H.length ≤ 64) (hwf : HostWF P.n H) :
+theorem chain_n_le
+    (hC : ChainDescAt m B P.sheared H C) (hlen : H.length ≤ 64) (hwf : HostWF P.n H) :
     C.P.n ≤ 64 * P.n := by
-  have hQn : (Qof P).n = P.n := shear_n _ _
-  have e : C.P.n = (H.pts P.n).length := by
-    rw [hC.2.1]
-    show ((H.pts (Qof P).n).map (SymPt.eval (Qof P))).length = _
-    rw [List.length_map, hQn]
-  rw [e]
+  have_hQn
+  rw [show C.P.n = (H.pts P.n).length by
+      rw [hC.2.1]
+      grind [Polygon.n, Host.poly]]
   exact (Host.pts_length_le hwf).trans (Nat.mul_le_mul_right _ hlen)
 
 /-- **The specification's descriptor conditions give the direction procedure's.** -/
-theorem locChainWF_of {P : Polygon} {W E : ℕ} {m : ℕ → ℕ} {D : ℕ} (h : ModelDescWF P E m D)
+theorem locChainWF_of (h : ModelDescWF P E m D)
     (hE : E ≤ W) (hW : hostWords P.n ≤ W) : D + 6 ≤ W ∧ LocChainWF P W m D := by
   refine ⟨by have := h.1; omega, fun h0 H C hC => ?_⟩
-  obtain ⟨h1, h2, h3, h4⟩ := (h.2 h0).2 H C hC
-  have hN := chain_n_le hC h1 h2
-  unfold hostWords at hW
-  exact ⟨h1, h2, by omega, h4, by omega⟩
-
-end
-
-end NFLoc
-
-end Chazelle.Core
+  obtain ⟨h1, h2, h3⟩ := (h.2 h0).2 H C hC
+  have hN := auto chain_n_le
+  grind

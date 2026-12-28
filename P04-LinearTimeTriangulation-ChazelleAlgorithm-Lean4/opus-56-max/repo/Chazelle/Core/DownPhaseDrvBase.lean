@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.FactsFullDegInt
 
 /-!
@@ -11,9 +12,7 @@ no chord of `S` inside the domain (two interior chords sharing a domain point ar
 domain part lies in one region of `S`.  Design: `docs/design-downphase-driver.md` §4.4.
 -/
 
-namespace Chazelle.Core
-
-namespace DownDrv
+namespace Chazelle.Core.DownDrv
 
 @[expose] public section
 
@@ -24,19 +23,15 @@ open Chazelle.Visibility (hseg chords)
 variable {Q : Polygon} {S : Set (Set Point)}
 
 /-- **B-M1: a vertex chord not in `S` lies in one region of `S`.** -/
-theorem full_in_region (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
+theorem full_in_region (hQ : Q.Simple) (hFam : Q.interiorModel.ChordFamily Q S)
     {c : Set Point} (hc : c ∈ chords Q) (hcS : c ∉ S) :
-    ∃ R ∈ (interiorModel Q).regions S, c ∩ (interiorModel Q).D ⊆ R ∧
-      (c ∩ (interiorModel Q).D).Nonempty := by
-  set D := (interiorModel Q).D with hD
+    ∃ R ∈ Q.interiorModel.regions S, c ∩ Q.interiorModel.D ⊆ R ∧
+      (c ∩ Q.interiorModel.D).Nonempty := by
+  set D := Q.interiorModel.D with hD
   have hHC := FullDegInt.hc_full hQ hc
   obtain ⟨y, a, b, hch, rfl⟩ := hHC
   have hab := hch.lt
   -- the domain part of the chord is its open part
-  have hopen : hseg y a b ∩ D ⊆ (fun x : ℝ => ((x, y) : Point)) '' Ioo a b := by
-    rintro w ⟨hw, hwD⟩
-    obtain ⟨h1, h2⟩ := FullDegInt.open_of_mem hch hw hwD
-    exact ⟨w.1, ⟨h1, h2⟩, Prod.ext rfl hw.1.symm⟩
   have hsubD : (fun x : ℝ => ((x, y) : Point)) '' Ioo a b ⊆ hseg y a b ∩ D := by
     rintro _ ⟨x, ⟨h1, h2⟩, rfl⟩
     exact ⟨⟨rfl, h1.le, h2.le⟩, hch.open_mem x h1 h2⟩
@@ -47,18 +42,11 @@ theorem full_in_region (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S
     refine ⟨hwD, ?_⟩
     rintro ⟨e, he, hwe⟩
     obtain ⟨y', a', b', hch', rfl⟩ := hFam.2.1 he
-    have := FullDegInt.eq_of_common ⟨y, a, b, hch, rfl⟩ ⟨y', a', b', hch', rfl⟩ hwc hwe hwD
-    exact hcS (this ▸ he)
-  have hpre : IsPreconnected ((fun x : ℝ => ((x, y) : Point)) '' Ioo a b) :=
-    isPreconnected_Ioo.image _ (by fun_prop : Continuous fun x : ℝ => ((x, y) : Point)).continuousOn
+    have := auto FullDegInt.eq_of_common ⟨y, a, b, hch, rfl⟩ ⟨y', a', b', hch', rfl⟩
+    grind
   set z₀ : Point := ((a + b) / 2, y)
-  have hz₀ : z₀ ∈ (fun x : ℝ => ((x, y) : Point)) '' Ioo a b :=
-    ⟨(a + b) / 2, ⟨by linarith, by linarith⟩, rfl⟩
-  refine ⟨connectedComponentIn (freeIn D S) z₀, ⟨z₀, hfree hz₀, rfl⟩, ?_, ⟨z₀, hsubD hz₀⟩⟩
-  exact hopen.trans (hpre.subset_connectedComponentIn hz₀ hfree)
-
-end
-
-end DownDrv
-
-end Chazelle.Core
+  refine ⟨connectedComponentIn (freeIn D S) z₀, ⟨z₀, hfree (by grind), rfl⟩, ?_, ⟨z₀, hsubD (by grind)⟩⟩
+  exact (show hseg y a b ∩ D ⊆ (fun x : ℝ => ((x, y) : Point)) '' Ioo a b by
+      rintro w ⟨hw, hwD⟩
+      obtain ⟨h1⟩ := auto FullDegInt.open_of_mem
+      exact ⟨w.1, by grind, Prod.ext rfl hw.1.symm⟩).trans (auto (isPreconnected_Ioo.image _ (by fun_prop : Continuous fun x : ℝ => ((x, y) : Point)).continuousOn).subset_connectedComponentIn)

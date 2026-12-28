@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.ClusterSplitTail
 public import Chazelle.Core.ClusterSplitCorrect
 public import Chazelle.Core.ClusterStack
@@ -19,23 +20,29 @@ open Chazelle.Separator Chazelle.Separator.CombMap
 
 section centroid
 
+variable {pre firstN act : ℕ → ℕ} {lo hi f : ℕ}
+
 variable {μ N : ℕ} {F : Type} [Fintype F] [DecidableEq F] {M : CombMap (Fin μ) F (Fin N)}
   {T : SpanTree M} {a : F → Fin N} {ha : ∀ g, M.face (a g) = g} {C : CoTree (starTree T a ha)}
   {R : BTree}
 
+section
+variable (hR : R.OK) (hRn : R.n = N)
+include hR hRn
+
 /-- Descendants are preorder intervals. -/
-theorem desc_interval (hR : R.OK) (hRn : R.n = N) (hup : ∀ g : Fin N, R.up g = C.parent g)
-    {pre slot : ℕ → ℕ} (hP : R.PreInv pre slot R.n) (g h : Fin N) :
+theorem desc_interval (hup : ∀ g : Fin N, R.up g = C.parent g)
+    {slot : ℕ → ℕ} (hP : R.PreInv pre slot R.n) (g h : Fin N) :
     C.IsDesc h g ↔ pre g ≤ pre h ∧ pre h < pre g + (R.sub g).card := by
-  rw [isDesc_iff_anc hup, hP.anc_iff hR (by rw [hRn]; exact g.2) (by rw [hRn]; exact h.2)]
+  rwd [isDesc_iff_anc hup, hP.anc_iff]
 
 /-- **The climb finds a centroid.** -/
-theorem centroid_typed (hR : R.OK) (hRn : R.n = N) (hup : ∀ g : Fin N, R.up g = C.parent g)
-    (hroot : R.root = (C.r0 : ℕ)) {pre slot : ℕ → ℕ} (hP : R.PreInv pre slot R.n)
-    {first : Fin μ → Fin N} {firstN : ℕ → ℕ} (hfN : ∀ v : Fin μ, firstN v = first v)
-    {act : ℕ → ℕ} {lo hi : ℕ} (hinj : Set.InjOn act (Finset.Ico lo hi))
+theorem centroid_typed (hup : ∀ g : Fin N, R.up g = C.parent g)
+    (hroot : R.root = C.r0) {slot : ℕ → ℕ} (hP : R.PreInv pre slot R.n)
+    {first : Fin μ → Fin N} (hfN : ∀ v : Fin μ, firstN v = first v)
+ (hinj : Set.InjOn act (Finset.Ico lo hi))
     (hlt : ∀ v ∈ items act (lo, hi), v < μ)
-    (hs : Sorted (fun i => pre (firstN (act i))) lo hi) {f : ℕ} (hf : f < N)
+    (hs : Sorted (fun i => pre (firstN (act i))) lo hi) (hf : f < N)
     (hres : (BTree.GdN pre (fun g => (R.sub g).card) (fun i => pre (firstN (act i))) lo hi
         (firstN (act (lo + (hi - lo) / 2))) ∧ f = firstN (act (lo + (hi - lo) / 2))) ∨
       ∃ x n, R.up^[n] (firstN (act (lo + (hi - lo) / 2))) = x ∧
@@ -43,33 +50,22 @@ theorem centroid_typed (hR : R.OK) (hRn : R.n = N) (hup : ∀ g : Fin N, R.up g 
         BTree.GdN pre (fun g => (R.sub g).card) (fun i => pre (firstN (act i))) lo hi (R.up x) ∧
         f = R.up x)
     (hlh : lo < hi) :
-    Good C (delta first a) (liftP (μ := μ) (F := F) (items act (lo, hi))) ⟨f, hf⟩ ∧
+    Good C (delta first a) (liftP (items act (lo, hi))) ⟨f, hf⟩ ∧
       ∀ g, g ≠ C.r0 → C.parent g = ⟨f, hf⟩ →
-        ¬ Good C (delta first a) (liftP (μ := μ) (F := F) (items act (lo, hi))) g := by
-  have hint := desc_interval hR hRn hup hP
+        ¬ Good C (delta first a) (liftP (items act (lo, hi))) g := by
   have hphi : ∀ i, lo ≤ i → i < hi → firstN (act i) < R.n ∧
       (fun i => pre (firstN (act i))) i = pre (firstN (act i)) := by
     intro i h1 h2
-    have hv := hlt (act i) (mem_items.mpr ⟨i, h1, h2, rfl⟩)
+    have hv := hlt (act i) (auto mem_items.mpr)
     refine ⟨?_, rfl⟩
-    rw [hfN ⟨act i, hv⟩, hRn]; exact Fin.isLt _
-  have hmed : lo ≤ lo + (hi - lo) / 2 ∧ lo + (hi - lo) / 2 < hi := by omega
-  have hy : firstN (act (lo + (hi - lo) / 2)) < R.n := (hphi _ hmed.1 hmed.2).1
-  have hanc : ∀ z, z < R.n → BTree.GdN pre (fun g => (R.sub g).card)
-      (fun i => pre (firstN (act i))) lo hi z → R.Anc z (firstN (act (lo + (hi - lo) / 2))) :=
-    fun z hz hg => BTree.good_anc_median hR hP hs hphi hz hg
-  obtain ⟨hgf, hch⟩ := BTree.centroid_of_climb hR hy hanc hres
-  have hgood : ∀ z : Fin N, Good C (delta first a) (liftP (μ := μ) (F := F) (items act (lo, hi)))
+    rw [hfN ⟨act i, hv⟩, hRn]; omega
+  obtain ⟨hgf⟩ := BTree.centroid_of_climb hR (by grind) (fun z hz hg => BTree.good_anc_median hR hP hs hphi hz hg) hres
+  have hgood : ∀ z : Fin N, Good C (delta first a) (liftP (items act (lo, hi)))
       z ↔ BTree.GdN pre (fun g => (R.sub g).card) (fun i => pre (firstN (act i))) lo hi z :=
-    fun z => good_iff hfN hint hinj hlt z
-  refine ⟨(hgood _).mpr hgf, fun g hg hpar hgg => ?_⟩
-  have hgr : (g : ℕ) ≠ R.root := by rw [hroot]; exact fun h => hg (Fin.ext h)
-  have hpar' : R.par g = f := by
-    have := hup g
-    unfold BTree.up at this
-    rw [ite_eq_right hgr, hpar] at this
-    exact this
-  exact hch g (by rw [hRn]; exact g.2) hgr hpar' ((hgood g).mp hgg)
+    (good_iff hfN (desc_interval hR hRn hup hP) hinj hlt)
+  grind [BTree.up]
+
+end
 
 end centroid
 
@@ -93,34 +89,20 @@ theorem markStep_df {m : ℕ → ℕ} {S : SS} {lo hi lbot ltop : ℕ} {upT : �
     by_cases hbt : lbot ≤ min (T.level u) ltop
     · rw [ite_eq_left hbt]
       unfold markMem
-      have e : (∃ x', S.bDF + (x : ℕ) = S.bDF + x' ∧ lo ≤ m (S.bPOS + x') ∧
+      have e : (∃ x', S.bDF + x = S.bDF + x' ∧ lo ≤ m (S.bPOS + x') ∧
           m (S.bPOS + x') < hi ∧ ∃ i', i' < min (T.level u) ltop + 1 - lbot ∧
             x' = upT^[i'] (upT^[T.level u - min (T.level u) ltop] u)) ↔ T.IsAnc x u := by
         rw [← hw]
         constructor
         · rintro ⟨x', hx', -, -, i', hi', rfl⟩
           refine ⟨hbt, i', hi', ?_⟩
-          have : (x : ℕ) = upT^[i'] (upT^[T.level u - min (T.level u) ltop] u) := by omega
-          rw [this, ← Function.iterate_add_apply, Nat.add_comm]
+          rw [show x = upT^[i'] (upT^[T.level u - min (T.level u) ltop] u) by omega, ← Function.iterate_add_apply, Nat.add_comm]
         · rintro ⟨-, i', hi', h⟩
           refine ⟨x, rfl, (hpos x x.2).mpr hin |>.1, (hpos x x.2).mpr hin |>.2, i', hi', ?_⟩
           rw [h, ← Function.iterate_add_apply, Nat.add_comm]
-      by_cases ha : T.IsAnc x u
-      · rw [ite_eq_left (e.mpr ha), ite_eq_left ⟨hin, ha⟩]
-      · rw [ite_eq_right (fun h => ha (e.mp h)), ite_eq_right (fun h => ha h.2)]
-    · rw [ite_eq_right hbt, ite_eq_right]
-      rintro ⟨-, ha⟩
-      exact hbt (hw.mpr ha).1
-  · have hno : ¬ ((x : ℕ) ∈ items act (lo, hi) ∧ T.IsAnc x u) := fun h => hin h.1
-    rw [ite_eq_right hno]
-    split_ifs
-    · unfold markMem
-      rw [ite_eq_right]
-      rintro ⟨x', hx', h1, h2, -⟩
-      have : x' = x := by omega
-      subst this
-      exact hin ((hpos x x.2).mp ⟨h1, h2⟩)
-    · rfl
+      grind
+    grind
+  grind [markMem]
 
 open Classical in
 /-- **The marks of the three corners** are the separator `markN` among the items. -/
@@ -140,30 +122,24 @@ theorem marksF_df {a : F → Fin N} {m0 : ℕ → ℕ} {S : SS} {lo hi lbot ltop
     marksF m0 S lo hi lbot ltop upT f (S.bDF + x) =
       if (x : ℕ) ∈ items act (lo, hi) ∧ markN T a f x then 1 else m0 (S.bDF + x) := by
   -- the memories of the marks agree with `m0` on `POS` and `LEV`
-  have keep : ∀ (m : ℕ → ℕ) (u : ℕ), u < S.μ → (∀ y, y < μ → m (S.bPOS + y) = m0 (S.bPOS + y) ∧
+  have keep : ∀ m u, u < S.μ → (∀ y, y < μ → m (S.bPOS + y) = m0 (S.bPOS + y) ∧
       m (S.bLEV + y) = m0 (S.bLEV + y)) → ∀ y, y < μ →
       markStep m S lo hi lbot ltop upT u (S.bPOS + y) = m0 (S.bPOS + y) ∧
       markStep m S lo hi lbot ltop upT u (S.bLEV + y) = m0 (S.bLEV + y) := by
     intro m u hu hm y hy
     rw [markStep_other hupl hu (hDF y hy).1, markStep_other hupl hu (hDF y hy).2]
     exact hm y hy
-  have hv0 : m0 (S.bVERT + f) = M.vert f := hvert f
-  have hv1 : m0 (S.bVERT + m0 (S.bOPP + f)) = M.head f := by
-    rw [hopp f, hvert]; rfl
-  have hv2 : m0 (S.bVERT + m0 (S.bATT + f)) = M.vert (a (M.face f)) := by rw [hatt f, hvert]
   unfold marksF
-  rw [hv0, hv1, hv2]
-  have k1 := keep m0 (M.vert f) (by rw [hSμ]; exact Fin.isLt _) (fun y _ => ⟨rfl, rfl⟩)
+  rw [hvert f, show m0 (S.bVERT + m0 (S.bOPP + f)) = M.head f by
+      rw [hopp f, hvert]; rfl, show m0 (S.bVERT + m0 (S.bATT + f)) = M.vert (a (M.face f)) by rw [hatt f, hvert]]
+  have k1 := keep m0 (M.vert f) (by rw [hSμ]; exact Fin.isLt _) fun y _ => ⟨rfl, rfl⟩
   have k2 := keep (markStep m0 S lo hi lbot ltop upT (M.vert f)) (M.head f)
     (by rw [hSμ]; exact Fin.isLt _) k1
-  have hpos1 := fun y hy => (k1 y hy).1 ▸ hpos y hy
-  have hpos2 := fun y hy => (k2 y hy).1 ▸ hpos y hy
-  rw [markStep_df T hup hpos2 hwin _ (by rw [(k2 _ (Fin.isLt _)).2]; exact hlev _) x,
-    markStep_df T hup hpos1 hwin _ (by rw [(k1 _ (Fin.isLt _)).2]; exact hlev _) x,
+  rw [markStep_df T hup (fun y hy => (k2 y hy).1 ▸ hpos y hy) hwin _ (by rw [(k2 _ (Fin.isLt _)).2]; exact hlev _) x,
+    markStep_df T hup (fun y hy => (k1 y hy).1 ▸ hpos y hy) hwin _ (by rw [(k1 _ (Fin.isLt _)).2]; exact hlev _) x,
     markStep_df T hup hpos hwin _ (hlev _) x]
   have hmk : markN T a f x ↔ T.IsAnc x (M.vert f) ∨ T.IsAnc x (M.head f) ∨
       T.IsAnc x (M.vert (a (M.face f))) := by
-    unfold markN
     exact ⟨fun ⟨_, h⟩ => h, fun h => ⟨x.2, h⟩⟩
   by_cases h1 : (x : ℕ) ∈ items act (lo, hi) ∧ T.IsAnc x (M.vert (a (M.face f)))
   · rw [ite_eq_left h1, ite_eq_left ⟨h1.1, hmk.mpr (Or.inr (Or.inr h1.2))⟩]
@@ -189,8 +165,7 @@ theorem inClass_congr {sO sF fp pr sz sO' sF' fp' pr' sz' : ℕ → ℕ} {r0 X f
     (h5 : sz' (sF (sO X)) = sz (sF (sO X))) (h6 : fp' f = fp f) (h7 : sO' (fp f) = sO (fp f))
     (h8 : pr' f = pr f) (h9 : sz' f = sz f) :
     inClass sO' sF' fp' pr' sz' r0 X f κ ↔ inClass sO sF fp pr sz r0 X f κ := by
-  unfold inClass
-  rw [h1, h2, h3, h4, h5, h6, h7, h8, h9]
+  grind [inClass]
 
 /-! ## The static facts and the invariant of the driver -/
 
@@ -210,10 +185,10 @@ def slabN (c k x : ℕ) : ℕ := if h : x < μ then (T.level ⟨x, h⟩ + c) / k
 open Classical in
 /-- The light levels. -/
 noncomputable def Hset (c k : ℕ) : Finset ℕ :=
-  (Finset.range μ).filter (fun x => ∃ h : x < μ, (T.level ⟨x, h⟩ + c) % k = k - 1)
+  (Finset.range μ).filter fun x => ∃ h, (T.level ⟨x, h⟩ + c) % k = k - 1
 
 /-- Adjacency along a dart. -/
-def AdjN (M : CombMap (Fin μ) F (Fin N)) (x y : ℕ) : Prop := ∃ d : Fin N, (M.vert d : ℕ) = x ∧ (M.head d : ℕ) = y
+def AdjN (M : CombMap (Fin μ) F (Fin N)) (x y : ℕ) : Prop := ∃ d, (M.vert d) = x ∧ (M.head d) = y
 
 end defs
 
@@ -278,8 +253,8 @@ theorem enc_surj {x : ℕ} (hx : x < 3 * N) : ∃ y, enc N y = x := by
   by_cases h1 : x < N
   · exact ⟨.inl ⟨x, h1⟩, rfl⟩
   · by_cases h2 : x < 2 * N
-    · exact ⟨.inr (.inl ⟨x - N, by omega⟩), by simp only [enc]; omega⟩
-    · exact ⟨.inr (.inr ⟨x - 2 * N, by omega⟩), by simp only [enc]; omega⟩
+    · exact ⟨.inr (.inl ⟨x - N, by omega⟩), by grind [enc]⟩
+    · exact ⟨.inr (.inr ⟨x - 2 * N, by omega⟩), by grind [enc]⟩
 
 /-- The class-test memory facts. -/
 theorem SFacts.cpMem {S : SS} {A0 U : ℕ} {m : ℕ → ℕ}
@@ -288,19 +263,17 @@ theorem SFacts.cpMem {S : SS} {A0 U : ℕ} {m : ℕ → ℕ}
   have hL := h.lay
   have := hL.hSO; have := hL.hSF; have := hL.hFPAR; have := hL.hFPRE; have := hL.hFSZ
   have := hL.hNU; have := hL.hW; have := h.hN
-  have hLU0 : 0 ≤ S.L * U := Nat.zero_le _
   refine ⟨by omega, by omega, by omega, by omega, by omega, fun x hx => ?_, fun x hx => ?_,
     fun g hg => ?_, fun g hg => ?_⟩
-  · obtain ⟨y, rfl⟩ := enc_surj (N := N) (x := x) (by omega)
+  · obtain ⟨y, rfl⟩ := auto enc_surj (N := N) (x := x)
     rw [h.so, h.hN]; exact enc_lt _
-  · obtain ⟨y, rfl⟩ := enc_surj (N := N) (x := x) (by omega)
-    rw [h.sf, h.hN]; exact Fin.isLt _
-  · rw [h.hN]; exact h.fpar_lt g (by omega)
-  · rw [h.pre g (by omega), h.sz g (by omega)]
+  · obtain ⟨y, rfl⟩ := auto enc_surj (N := N) (x := x)
+    rw [h.sf, h.hN]; omega
+  · rw [h.hN]; exact auto h.fpar_lt g
+  · rwd [h.pre, h.sz]
     obtain ⟨hp1, hp2⟩ := h.R_ok.pos_spec (show g < R.n by rw [h.R_n]; omega)
     have hb := h.R_pre.bound (R.pos g) hp1
-    rw [hp2, h.R_n] at hb
-    omega
+    grind [R_n]
 
 /-- The marking memory facts. -/
 theorem SFacts.markMem {S : SS} {A0 U : ℕ} {m : ℕ → ℕ}
@@ -310,16 +283,15 @@ theorem SFacts.markMem {S : SS} {A0 U : ℕ} {m : ℕ → ℕ}
   have := hL.hLEV; have := hL.hUPT; have := hL.hPOW; have := hL.hPV; have := hL.hPOS
   have := hL.hDF; have := hL.hμU; have := hL.hW; have := hL.hLU; have := h.hμ
   have := h.pow_big
-  have hLU0 : S.L * S.μ ≤ S.L * U := Nat.mul_le_mul_left _ (by omega)
-  have hSμ : S.μ = μ := h.hμ
-  refine ⟨fun x hx => by rw [hSμ]; exact h.upT_lt x (by omega), fun x hx => h.pv x (by omega),
-    fun j hj x hx => by rw [hSμ]; exact h.upt_tab j hj x (by omega), h.pow, fun x hx => ?_,
+  have hLU0 : S.L * S.μ ≤ S.L * U := auto Nat.mul_le_mul_left
+  refine ⟨fun x hx => by grind [upT_lt], fun x hx => auto h.pv x,
+    fun j hj x hx => by grind [upt_tab], h.pow, fun x hx => ?_,
     fun x hx => ?_,
     by omega, by omega, by omega, by omega, by omega, by omega, by omega, by omega, by omega,
     by omega, by omega⟩
-  · have := h.lev ⟨x, by omega⟩; simp only at this; rw [this]
+  · have := h.lev ⟨x, by omega⟩; rw [this]
     have := h.lev_lt ⟨x, by omega⟩; omega
-  · have := h.lev ⟨x, by omega⟩; simp only at this; rw [this]
+  · have := h.lev ⟨x, by omega⟩; rw [this]
     have := h.lev_lt ⟨x, by omega⟩; omega
 
 end derived
@@ -352,20 +324,7 @@ theorem DInv.pos_iff {S : SS} {m : ℕ → ℕ} {stk : List (ℕ × ℕ)} {fin :
     (hp : Lv stk fin p) {x : ℕ} (hx : x < μ) :
     (p.1 ≤ m (S.bPOS + x) ∧ m (S.bPOS + x) < p.2) ↔ x ∈ items (fun i => m (S.bACT + i)) p := by
   constructor
-  · rintro ⟨h1, h2⟩
+  · rintro ⟨h1⟩
     have hle := hI.rng p hp
-    rcases hI.pos_out x hx with h | ⟨q, hq, h3, h4, h5⟩
-    · omega
-    · by_cases hqp : q = p
-      · subst hqp; exact mem_items.mpr ⟨_, h3, h4, h5⟩
-      · rcases hI.sinv.rdisj q p hq hp hqp with h | h | h | h <;> omega
-  · intro h
-    obtain ⟨i, h1, h2, rfl⟩ := mem_items.mp h
-    rw [hI.pos_in p hp i h1 h2]
-    exact ⟨h1, h2⟩
-
-end inv
-
-end
-
-end Chazelle.Core.Cluster
+    grind [items, pos_out]
+  grind [items, pos_in]

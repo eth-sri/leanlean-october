@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Programs.Steps
 public import Chazelle.Spec
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.Convex.Topology
@@ -24,11 +25,13 @@ Inside `namespace Chazelle` the bare name `segment` is `Chazelle.segment`;
 Mathlib's segment is always written `_root_.segment ℝ a b` here.
 -/
 
-namespace Chazelle
-
-namespace Geometry
+namespace Chazelle.Geometry
 
 @[expose] public section
+
+variable {a b p : Point} {s S T : Set Point}
+
+attribute [grind =] det
 
 /-! ### Coordinates of vector operations -/
 
@@ -44,16 +47,18 @@ namespace Geometry
 @[simp] theorem zero_snd : ((0 : Point)).2 = 0 := rfl
 
 /-- Two points are equal iff both coordinates agree. -/
-theorem point_ext_iff {a b : Point} : a = b ↔ a.1 = b.1 ∧ a.2 = b.2 := Prod.ext_iff
+theorem point_ext_iff : a = b ↔ a.1 = b.1 ∧ a.2 = b.2 := Prod.ext_iff
 
 /-- Two points are equal if both coordinates agree. -/
-theorem point_ext {a b : Point} (h1 : a.1 = b.1) (h2 : a.2 = b.2) : a = b := Prod.ext h1 h2
+theorem point_ext (h1 : a.1 = b.1) (h2 : a.2 = b.2) : a = b := Prod.ext h1 h2
 
 /-! ### The affine parametrisation `lerp` -/
 
 /-- The point at parameter `t` on the line through `a` and `b`
 (`t = 0` gives `a`, `t = 1` gives `b`). -/
 def lerp (a b : Point) (t : ℝ) : Point := (a.1 + t * (b.1 - a.1), a.2 + t * (b.2 - a.2))
+
+attribute [grind =] lerp
 
 @[simp] theorem lerp_fst (a b : Point) (t : ℝ) : (lerp a b t).1 = a.1 + t * (b.1 - a.1) := rfl
 @[simp] theorem lerp_snd (a b : Point) (t : ℝ) : (lerp a b t).2 = a.2 + t * (b.2 - a.2) := rfl
@@ -66,42 +71,30 @@ theorem lerp_eq_add_smul (a b : Point) (t : ℝ) : lerp a b t = a + t • (b - a
 theorem lerp_eq_smul_add_smul (a b : Point) (t : ℝ) : lerp a b t = (1 - t) • a + t • b := by
   ext <;> simp [lerp] <;> ring
 
-@[simp] theorem lerp_zero (a b : Point) : lerp a b 0 = a := by ext <;> simp [lerp]
+@[simp] theorem lerp_zero (a b : Point) : lerp a b 0 = a := by grind
 
-@[simp] theorem lerp_one (a b : Point) : lerp a b 1 = b := by ext <;> simp [lerp]
+@[simp] theorem lerp_one (a b : Point) : lerp a b 1 = b := by grind
 
-@[simp] theorem lerp_self (a : Point) (t : ℝ) : lerp a a t = a := by ext <;> simp [lerp]
+@[simp] theorem lerp_self (a : Point) (t : ℝ) : lerp a a t = a := by grind
 
 /-- Reversing the segment: `lerp b a t = lerp a b (1 - t)`. -/
 theorem lerp_symm (a b : Point) (t : ℝ) : lerp b a t = lerp a b (1 - t) := by
-  ext <;> simp [lerp] <;> ring
+  grind
 
 /-- `lerp a b` is continuous in the parameter. -/
 theorem continuous_lerp (a b : Point) : Continuous (lerp a b) := by
   unfold lerp; fun_prop
 
 /-- `lerp a b t` is injective in `t` when `a ≠ b`. -/
-theorem lerp_injective {a b : Point} (hab : a ≠ b) : Function.Injective (lerp a b) := by
+theorem lerp_injective (hab : a ≠ b) : Function.Injective (lerp a b) := by
   intro s t hst
-  rw [point_ext_iff] at hst
-  simp only [lerp_fst, lerp_snd] at hst
-  by_contra hne
-  apply hab
-  apply point_ext
-  · have : (s - t) * (b.1 - a.1) = 0 := by linear_combination hst.1
-    rcases mul_eq_zero.1 this with h | h
-    · exact absurd (sub_eq_zero.1 h) hne
-    · linarith
-  · have : (s - t) * (b.2 - a.2) = 0 := by linear_combination hst.2
-    rcases mul_eq_zero.1 this with h | h
-    · exact absurd (sub_eq_zero.1 h) hne
-    · linarith
+  grind
 
 /-! ### The specification's segment is Mathlib's segment -/
 
 /-- Membership in `Chazelle.segment` via `lerp`. -/
-theorem mem_segment_iff_lerp {a b p : Point} :
-    p ∈ Chazelle.segment a b ↔ ∃ t : ℝ, 0 ≤ t ∧ t ≤ 1 ∧ p = lerp a b t :=
+theorem mem_segment_iff_lerp :
+    p ∈ Chazelle.segment a b ↔ ∃ t, 0 ≤ t ∧ t ≤ 1 ∧ p = lerp a b t :=
   Iff.rfl
 
 /-- `lerp a b t` lies on the segment for `0 ≤ t ≤ 1`. -/
@@ -114,16 +107,10 @@ theorem segment_eq (a b : Point) : Chazelle.segment a b = _root_.segment ℝ a b
   ext p
   rw [segment_eq_image']
   constructor
-  · rintro ⟨t, ht0, ht1, rfl⟩
-    exact ⟨t, ⟨ht0, ht1⟩, (lerp_eq_add_smul a b t).symm⟩
+  · rintro_t
+    exact ⟨t, by grind, (lerp_eq_add_smul a b t).symm⟩
   · rintro ⟨t, ⟨ht0, ht1⟩, rfl⟩
     exact ⟨t, ht0, ht1, lerp_eq_add_smul a b t⟩
-
-/-- Membership in the segment via Mathlib's two-weight description. -/
-theorem mem_segment_iff_weights {a b p : Point} :
-    p ∈ Chazelle.segment a b ↔
-      ∃ s t : ℝ, 0 ≤ s ∧ 0 ≤ t ∧ s + t = 1 ∧ s • a + t • b = p := by
-  rw [segment_eq]; rfl
 
 /-- The segment is symmetric. -/
 theorem segment_comm (a b : Point) : Chazelle.segment a b = Chazelle.segment b a := by
@@ -152,12 +139,12 @@ theorem segment_subset_convexHull {s : Set Point} {a b : Point} (ha : a ∈ s) (
   rw [segment_eq]; exact _root_.segment_subset_convexHull ha hb
 
 /-- A segment with both endpoints in a convex set lies in it. -/
-theorem segment_subset_of_convex {s : Set Point} (hs : Convex ℝ s) {a b : Point}
+theorem segment_subset_of_convex (hs : Convex ℝ s)
     (ha : a ∈ s) (hb : b ∈ s) : Chazelle.segment a b ⊆ s := by
   rw [segment_eq]; exact hs.segment_subset ha hb
 
 /-- The convex hull of a finite set of points is compact. -/
-theorem isCompact_convexHull_of_finite {s : Set Point} (hs : s.Finite) :
+theorem isCompact_convexHull_of_finite (hs : s.Finite) :
     IsCompact (convexHull ℝ s) :=
   hs.isCompact_convexHull ℝ
 
@@ -172,41 +159,35 @@ theorem isClosed_segment (a b : Point) : IsClosed (Chazelle.segment a b) :=
 
 /-- A segment is the continuous image of `[0,1]` under `lerp a b`. -/
 theorem segment_eq_image_lerp (a b : Point) :
-    Chazelle.segment a b = lerp a b '' Set.Icc (0 : ℝ) 1 := by
+    Chazelle.segment a b = lerp a b '' Set.Icc 0 1 := by
   ext p
   constructor
-  · rintro ⟨t, h0, h1, rfl⟩; exact ⟨t, ⟨h0, h1⟩, rfl⟩
-  · rintro ⟨t, ⟨h0, h1⟩, rfl⟩; exact ⟨t, h0, h1, rfl⟩
+  · rintro ⟨t, h0, h1, rfl⟩; exact ⟨t, by grind, rfl⟩
+  grind [segment]
 
 /-! ### Bounded sets -/
 
 /-- The specification's boundedness is Mathlib's `Bornology.IsBounded` (sup norm). -/
-theorem isBoundedSet_iff {S : Set Point} : IsBoundedSet S ↔ Bornology.IsBounded S := by
+theorem isBoundedSet_iff : IsBoundedSet S ↔ Bornology.IsBounded S := by
   constructor
   · rintro ⟨R, hR⟩
     refine isBounded_iff_forall_norm_le.2 ⟨R, fun p hp => ?_⟩
     rw [norm_prod_le_iff, Real.norm_eq_abs, Real.norm_eq_abs]
-    exact hR p hp
+    grind
   · intro h
     obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 h
     refine ⟨C, fun p hp => ?_⟩
     have h1 := (norm_fst_le p).trans (hC p hp)
     have h2 := (norm_snd_le p).trans (hC p hp)
     rw [Real.norm_eq_abs] at h1 h2
-    exact ⟨h1, h2⟩
+    grind
 
 /-- A subset of a bounded set is bounded. -/
-theorem isBoundedSet_of_subset {S T : Set Point} (hT : IsBoundedSet T) (h : S ⊆ T) :
+theorem isBoundedSet_of_subset (hT : IsBoundedSet T) (h : S ⊆ T) :
     IsBoundedSet S := by
   rw [isBoundedSet_iff] at hT ⊢
   exact hT.subset h
 
 /-- A compact set is bounded. -/
-theorem isBoundedSet_of_isCompact {S : Set Point} (hS : IsCompact S) : IsBoundedSet S := by
-  rw [isBoundedSet_iff]; exact hS.isBounded
-
-end
-
-end Geometry
-
-end Chazelle
+theorem isBoundedSet_of_isCompact (hS : IsCompact S) : IsBoundedSet S := by
+  grind [isBoundedSet_iff]

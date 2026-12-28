@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Final.Wedge
 public import Chazelle.Split.Multi
 public import Chazelle.Final.Degree
@@ -61,8 +63,11 @@ open Set
 open Chazelle.Split (IsDiag NonCross splitFst splitSnd splitAll splitAll_nil splitAll_cons
   diagsFst diagsSnd sideTest sideTest_eq_true DiagSystem mem_of_mem_arcList EnumDiags
   splitPair_split SplitPair)
-open Chazelle.EarClip (subPoly n_subPoly subPoly_range)
+open Chazelle.EarClip (n_subPoly subPoly_range)
 open Chazelle.Mountain (orient orient_eq IsPiece)
+
+variable {m m' l' l A B : List ℕ} {d e : ℕ × ℕ} {pcs pcs' cs cs' : List (List ℕ)}
+  {D E : List (ℕ × ℕ)} {Q : Polygon} {t t' z k i L t₀ n r N : ℕ} {p : ℕ → Bool}
 
 variable {P : Polygon}
 
@@ -83,95 +88,75 @@ noncomputable def seqSplit (P : Polygon) : List (List ℕ) → List (ℕ × ℕ)
 theorem seqSplit_cons (pcs : List (List ℕ)) (d : ℕ × ℕ) (D : List (ℕ × ℕ)) :
     seqSplit P pcs (d :: D) = seqSplit P (cut P pcs d) D := rfl
 
-theorem cut_append (A B : List (List ℕ)) (d : ℕ × ℕ) :
-    cut P (A ++ B) d = cut P A d ++ cut P B d := by
-  unfold cut; rw [List.flatMap_append]
-
-theorem cut_cons_of_isDiag {m : List ℕ} {rest : List (List ℕ)} {d : ℕ × ℕ} (h : IsDiag P m d) :
+theorem cut_cons_of_isDiag {rest : List (List ℕ)} (h : IsDiag P m d) :
     cut P (m :: rest) d = splitFst m d :: splitSnd m d :: cut P rest d := by
-  unfold cut; rw [List.flatMap_cons, ite_eq_left h]; rfl
-
-theorem cut_cons_of_not_isDiag {m : List ℕ} {rest : List (List ℕ)} {d : ℕ × ℕ}
-    (h : ¬ IsDiag P m d) : cut P (m :: rest) d = m :: cut P rest d := by
-  unfold cut; rw [List.flatMap_cons, ite_eq_right h]; rfl
+  grind [cut]
 
 /-- Cutting along a diagonal of no piece changes nothing. -/
-theorem cut_eq_self {pcs : List (List ℕ)} {d : ℕ × ℕ} (h : ∀ m ∈ pcs, ¬ IsDiag P m d) :
+theorem cut_eq_self (h : ∀ m ∈ pcs, ¬ IsDiag P m d) :
     cut P pcs d = pcs := by
   induction pcs with
   | nil => rfl
   | cons m rest ih =>
-    rw [cut_cons_of_not_isDiag (h m List.mem_cons_self),
-      ih fun m' hm' => h m' (List.mem_cons_of_mem _ hm')]
+    grind [cut]
 
 /-- Cutting respects permutations of the piece list. -/
-theorem cut_perm {pcs pcs' : List (List ℕ)} (h : List.Perm pcs pcs') (d : ℕ × ℕ) :
+theorem cut_perm (h : List.Perm pcs pcs') (d : ℕ × ℕ) :
     List.Perm (cut P pcs d) (cut P pcs' d) :=
   List.Perm.flatMap_right _ h
 
 /-- A member of a cut is a piece of the list or one of its two pieces along `d`. -/
-theorem mem_cut {pcs : List (List ℕ)} {d : ℕ × ℕ} {m' : List ℕ} (h : m' ∈ cut P pcs d) :
+theorem mem_cut (h : m' ∈ cut P pcs d) :
     ∃ m ∈ pcs, (IsDiag P m d ∧ (m' = splitFst m d ∨ m' = splitSnd m d)) ∨
       (¬ IsDiag P m d ∧ m' = m) := by
   unfold cut at h
-  rw [List.mem_flatMap] at h
-  obtain ⟨m, hm, h'⟩ := h
-  refine ⟨m, hm, ?_⟩
-  by_cases hd : IsDiag P m d
-  · rw [ite_eq_left hd] at h'
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at h'
-    exact Or.inl ⟨hd, h'⟩
-  · rw [ite_eq_right hd, List.mem_singleton] at h'
-    exact Or.inr ⟨hd, h'⟩
+  grind
 
 theorem seqSplit_append (A B : List (List ℕ)) (D : List (ℕ × ℕ)) :
     seqSplit P (A ++ B) D = seqSplit P A D ++ seqSplit P B D := by
   induction D generalizing A B with
   | nil => rfl
-  | cons d D ih => rw [seqSplit_cons, cut_append, ih]; rfl
+  | cons d D ih => grind [seqSplit_cons, cut]
+
+section
+variable (h : ∀ m ∈ pcs, ∀ x ∈ m, x ∈ l')
+include h
 
 /-- The entries of the pieces of a cut are entries of the pieces cut. -/
-theorem sub_of_mem_cut {pcs : List (List ℕ)} {l' : List ℕ} (h : ∀ m ∈ pcs, ∀ x ∈ m, x ∈ l')
-    {d : ℕ × ℕ} : ∀ m ∈ cut P pcs d, ∀ x ∈ m, x ∈ l' := by
+theorem sub_of_mem_cut : ∀ m ∈ cut P pcs d, ∀ x ∈ m, x ∈ l' := by
   intro m' hm' x hx
   obtain ⟨m, hm, (⟨-, rfl | rfl⟩ | ⟨-, rfl⟩)⟩ := mem_cut hm'
   · exact h m hm x (mem_of_mem_arcList hx)
   · exact h m hm x (mem_of_mem_arcList hx)
-  · exact h _ hm x hx
+  grind
 
 /-- **Irrelevant diagonals.**  When all entries of the pieces are entries of `l'`, the
 diagonals without both endpoints in `l'` cut nothing. -/
-theorem seqSplit_filter {pcs : List (List ℕ)} {l' : List ℕ} (h : ∀ m ∈ pcs, ∀ x ∈ m, x ∈ l')
+theorem seqSplit_filter
     (D : List (ℕ × ℕ)) : seqSplit P pcs D = seqSplit P pcs (D.filter (sideTest l')) := by
   induction D generalizing pcs with
   | nil => rfl
   | cons d D ih =>
-    by_cases hd : sideTest l' d = true
-    · rw [List.filter_cons_of_pos hd, seqSplit_cons, seqSplit_cons, ih (sub_of_mem_cut h)]
-    · rw [List.filter_cons_of_neg hd, seqSplit_cons, ih (sub_of_mem_cut h)]
-      congr 1
-      apply cut_eq_self
-      intro m hm hdiag
-      exact hd (sideTest_eq_true.2 ⟨h m hm _ hdiag.1, h m hm _ hdiag.2.1⟩)
+    grind [IsDiag, sub_of_mem_cut, seqSplit, cut_eq_self]
+
+end
 
 /-- **Sequential cutting is `splitAll`.**  For a diagonal system `D` of `(P, l)`, cutting `[l]`
 along the members of `D` in order gives exactly `splitAll l D`. -/
-theorem seqSplit_eq_splitAll {l : List ℕ} {D : List (ℕ × ℕ)} (h : DiagSystem P l D) :
+theorem seqSplit_eq_splitAll (h : DiagSystem P l D) :
     seqSplit P [l] D = splitAll l D := by
   revert h
   refine Chazelle.Split.splitAll_induction (motive := fun l D => DiagSystem P l D →
     seqSplit P [l] D = splitAll l D) ?_ ?_ l D
-  · intro l _; rw [splitAll_nil]; rfl
+  · grind [seqSplit, splitAll]
   · intro l d D ih₁ ih₂ h
-    have hd := h.diag d List.mem_cons_self
     rw [seqSplit_cons, show cut P [l] d = [splitFst l d] ++ [splitSnd l d] from
-      cut_cons_of_isDiag hd, seqSplit_append, splitAll_cons, ← ih₁ h.fst, ← ih₂ h.snd]
-    have hsub₁ : ∀ m ∈ [splitFst l d], ∀ x ∈ m, x ∈ splitFst l d := by
-      intro m hm x hx; rw [List.mem_singleton] at hm; rw [← hm]; exact hx
+      cut_cons_of_isDiag (h.diag d List.mem_cons_self), seqSplit_append, splitAll_cons, ← ih₁ h.fst, ← ih₂ h.snd]
     have hsub₂ : ∀ m ∈ [splitSnd l d], ∀ x ∈ m, x ∈ splitSnd l d := by
-      intro m hm x hx; rw [List.mem_singleton] at hm; rw [← hm]; exact hx
+      grind
     congr 1
-    · rw [seqSplit_filter hsub₁]; rfl
+    · rw [seqSplit_filter (show ∀ m ∈ [splitFst l d], ∀ x ∈ m, x ∈ splitFst l d by
+          grind)]; rfl
     · rw [seqSplit_filter hsub₂, seqSplit_filter hsub₂ (diagsSnd l d D)]
       congr 1
       unfold diagsSnd
@@ -184,9 +169,8 @@ theorem seqSplit_eq_splitAll {l : List ℕ} {D : List (ℕ × ℕ)} (h : DiagSys
           rw [Bool.not_eq_false] at h1
           exact h.splitPair.not_mem_both h.simple (h.tail_isDiag he) (h.tail_nonCross he)
             (sideTest_eq_true.1 h1) (sideTest_eq_true.1 h2)
-        rw [h1, h2]; rfl
-      · rw [Bool.not_eq_true] at h2
-        simp [h2]
+        grind
+      grind
 
 /-! ### The invariant of sequential cutting -/
 
@@ -194,43 +178,51 @@ theorem seqSplit_eq_splitAll {l : List ℕ} {D : List (ℕ × ℕ)} (h : DiagSys
 pairwise disjoint interiors; every remaining diagonal is an interior diagonal of some piece; the
 remaining diagonals are pairwise non-crossing. -/
 structure Good (P : Polygon) (σ : ℝ) (pcs : List (List ℕ)) (E : List (ℕ × ℕ)) : Prop where
-  simple : ∀ m ∈ pcs, (subPoly P m).Simple
-  orient : ∀ m ∈ pcs, orient (subPoly P m) = σ
+  simple : ∀ m ∈ pcs, (P.subPoly m).Simple
+  orient : ∀ m ∈ pcs, orient (P.subPoly m) = σ
   disj : pcs.Pairwise fun m m' =>
-    Disjoint (interior (subPoly P m).filled) (interior (subPoly P m').filled)
+    Disjoint (interior (P.subPoly m).filled) (interior (P.subPoly m').filled)
   diag : ∀ e ∈ E, ∃ m ∈ pcs, IsDiag P m e
   noncross : E.Pairwise (NonCross P)
 
 /-- The invariant is insensitive to the order of the pieces. -/
-theorem Good.perm {σ : ℝ} {pcs pcs' : List (List ℕ)} {E : List (ℕ × ℕ)} (h : Good P σ pcs E)
+theorem Good.perm {σ : ℝ} (h : Good P σ pcs E)
     (hp : List.Perm pcs pcs') : Good P σ pcs' E where
   simple m hm := h.simple m (hp.mem_iff.2 hm)
   orient m hm := h.orient m (hp.mem_iff.2 hm)
   disj := hp.pairwise h.disj fun hd => hd.symm
   diag e he := by
-    obtain ⟨m, hm, hd⟩ := h.diag e he
-    exact ⟨m, hp.mem_iff.1 hm, hd⟩
+    grind [diag]
   noncross := h.noncross
 
+set_option hygiene false
+
+local macro "simp_hS" : tactic => `(tactic| (
+    simp only [hS', surgery, upd]
+    grind))
+
+local macro "obtain_m" : tactic => `(tactic| (
+    obtain ⟨m, hm, (⟨hd, rfl | rfl⟩ | ⟨-, rfl⟩)⟩ := mem_cut hm'))
+
 /-- The interior of a filled piece lies in the interior of the piece it was cut from. -/
-theorem interior_subset_of_mem_cut {pcs : List (List ℕ)} {d : ℕ × ℕ}
-    (hs : ∀ m ∈ pcs, (subPoly P m).Simple) {m' : List ℕ} (hm' : m' ∈ cut P pcs d) :
-    ∃ m ∈ pcs, interior (subPoly P m').filled ⊆ interior (subPoly P m).filled := by
-  obtain ⟨m, hm, (⟨hd, rfl | rfl⟩ | ⟨-, rfl⟩)⟩ := mem_cut hm'
+theorem interior_subset_of_mem_cut
+    (hs : ∀ m ∈ pcs, (P.subPoly m).Simple) (hm' : m' ∈ cut P pcs d) :
+    ∃ m ∈ pcs, interior (P.subPoly m').filled ⊆ interior (P.subPoly m).filled := by
+  obtain_m
   · exact ⟨m, hm, interior_mono (splitPair_split (hs m hm) hd).filled_subset⟩
   · exact ⟨m, hm, interior_mono (splitPair_split (hs m hm) hd).symm.filled_subset⟩
-  · exact ⟨_, hm, subset_rfl⟩
+  grind
 
 /-- **The invariant passes through a cut.** -/
 theorem Good.cut {σ : ℝ} {pcs : List (List ℕ)} {d : ℕ × ℕ} {E : List (ℕ × ℕ)}
     (h : Good P σ pcs (d :: E)) : Good P σ (cut P pcs d) E where
   simple m' hm' := by
-    obtain ⟨m, hm, (⟨hd, rfl | rfl⟩ | ⟨-, rfl⟩)⟩ := mem_cut hm'
+    obtain_m
     · exact (splitPair_split (h.simple m hm) hd).simple₁
     · exact (splitPair_split (h.simple m hm) hd).simple₂
     · exact h.simple _ hm
   orient m' hm' := by
-    obtain ⟨m, hm, (⟨hd, rfl | rfl⟩ | ⟨-, rfl⟩)⟩ := mem_cut hm'
+    obtain_m
     · rw [orient_splitFst (h.simple m hm) hd]; exact h.orient m hm
     · rw [orient_splitSnd (h.simple m hm) hd]; exact h.orient m hm
     · exact h.orient _ hm
@@ -240,33 +232,27 @@ theorem Good.cut {σ : ℝ} {pcs : List (List ℕ)} {d : ℕ × ℕ} {E : List (
     refine ⟨fun m hm => ?_, ?_⟩
     · split_ifs with hd
       · exact List.pairwise_pair.2 (splitPair_split (h.simple m hm) hd).interior_disjoint
-      · exact List.pairwise_singleton _ _
+      grind
     · refine h.disj.imp_of_mem fun {m₁ m₂} hm₁ hm₂ hdisj => ?_
       intro x hx y hy
-      have hx' : x ∈ Final.cut P [m₁] d := by
-        unfold Final.cut; rw [List.flatMap_singleton]; exact hx
-      have hy' : y ∈ Final.cut P [m₂] d := by
-        unfold Final.cut; rw [List.flatMap_singleton]; exact hy
-      obtain ⟨m₁', hm₁', hsub₁⟩ := interior_subset_of_mem_cut
-        (fun m hm => by rw [List.mem_singleton] at hm; rw [hm]; exact h.simple _ hm₁) hx'
-      obtain ⟨m₂', hm₂', hsub₂⟩ := interior_subset_of_mem_cut
-        (fun m hm => by rw [List.mem_singleton] at hm; rw [hm]; exact h.simple _ hm₂) hy'
-      rw [List.mem_singleton] at hm₁' hm₂'
-      subst hm₁' hm₂'
-      exact hdisj.mono hsub₁ hsub₂
+      obtain ⟨m₁'⟩ := interior_subset_of_mem_cut
+        (fun m hm => by grind [simple]) (show x ∈ Final.cut P [m₁] d by
+          grind [Final.cut])
+      obtain ⟨m₂'⟩ := interior_subset_of_mem_cut
+        (fun m hm => by grind [simple]) (show y ∈ Final.cut P [m₂] d by
+          grind [Final.cut])
+      grind
   diag e he := by
     classical
     obtain ⟨m, hm, hde⟩ := h.diag e (List.mem_cons_of_mem _ he)
     have hmem : ∀ m', m' ∈ (if IsDiag P m d then [splitFst m d, splitSnd m d] else [m]) →
         m' ∈ Final.cut P pcs d := fun m' hm' => by
-      unfold Final.cut; exact List.mem_flatMap.2 ⟨m, hm, hm'⟩
+      grind [cut]
     by_cases hd : IsDiag P m d
-    · have hnc : NonCross P d e := (List.pairwise_cons.1 h.noncross).1 e he
-      rcases Chazelle.Split.isDiag_split_cases (h.simple m hm) hd hde hnc with
+    · rcases Chazelle.Split.isDiag_split_cases (h.simple m hm) hd hde ((List.pairwise_cons.1 h.noncross).1 e he) with
         ⟨-, -, h1⟩ | ⟨-, -, -, h2⟩
-      · exact ⟨_, hmem _ (by rw [ite_eq_left hd]; exact List.mem_cons_self), h1⟩
-      · exact ⟨_, hmem _ (by rw [ite_eq_left hd]; simp), h2⟩
-    · exact ⟨m, hmem _ (by rw [ite_eq_right hd]; exact List.mem_singleton_self _), hde⟩
+      all_goals grind
+    grind
   noncross := (List.pairwise_cons.1 h.noncross).2
 
 /-- The invariant passes through sequential cutting. -/
@@ -277,31 +263,31 @@ theorem Good.seqSplit {σ : ℝ} {pcs : List (List ℕ)} {E : List (ℕ × ℕ)}
   | cons d E ih => exact ih h.cut
 
 /-- A simple polygon has a nonempty interior. -/
-theorem interior_filled_nonempty {Q : Polygon} (hQ : Q.Simple) : (interior Q.filled).Nonempty := by
+theorem interior_filled_nonempty (hQ : Q.Simple) : (interior Q.filled).Nonempty := by
   have hn := Chazelle.Jordan.simple_three_le hQ
-  obtain ⟨δ, hδ⟩ := (Chazelle.Mountain.eventually_offset_orient hQ (i := 0) (by omega)
-    (t := 1 / 2) ⟨by norm_num, by norm_num⟩).exists
+  obtain ⟨δ, hδ⟩ := (auto Chazelle.Mountain.eventually_offset_orient hQ (i := 0) _
+    (t := 1 / 2)).exists
   exact ⟨_, by rw [Chazelle.Jordan.interior_filled hQ]; exact hδ.1⟩
 
 /-- **Uniqueness of the piece of a diagonal**: in a list of pieces with pairwise disjoint
 interiors, a diagonal of the head piece is a diagonal of no other piece. -/
-theorem not_isDiag_of_disj {m : List ℕ} {rest : List (List ℕ)} {d : ℕ × ℕ}
-    (hs : (subPoly P m).Simple) (hd : IsDiag P m d)
-    (hdisj : ∀ m' ∈ rest, Disjoint (interior (subPoly P m).filled) (interior (subPoly P m').filled))
-    (hs' : ∀ m' ∈ rest, (subPoly P m').Simple) : ∀ m' ∈ rest, ¬ IsDiag P m' d := by
+theorem not_isDiag_of_disj {rest : List (List ℕ)}
+    (hs : (P.subPoly m).Simple) (hd : IsDiag P m d)
+    (hdisj : ∀ m' ∈ rest, Disjoint (interior (P.subPoly m).filled) (interior (P.subPoly m').filled))
+    (hs' : ∀ m' ∈ rest, (P.subPoly m').Simple) : ∀ m' ∈ rest, ¬ IsDiag P m' d := by
   intro m' hm' hd'
-  have h1 := isDiag_lerp_mem_interior hs hd (ε := 1 / 2) ⟨by norm_num, by norm_num⟩
-  have h2 := isDiag_lerp_mem_interior (hs' m' hm') hd' (ε := 1 / 2) ⟨by norm_num, by norm_num⟩
+  have h1 := auto isDiag_lerp_mem_interior hs hd (ε := 1 / 2)
+  have h2 := auto isDiag_lerp_mem_interior (hs' m' hm') hd' (ε := 1 / 2)
   rw [← Chazelle.Jordan.interior_filled hs] at h1
   rw [← Chazelle.Jordan.interior_filled (hs' m' hm')] at h2
-  exact Set.disjoint_left.1 (hdisj m' hm') h1 h2
+  grind
 
 /-- **The initial invariant**: for an enumeration of the inserted diagonals, the whole polygon
 `[List.range P.n]` with orientation `orient P`. -/
-theorem good_init (hP : P.Simple) {D : List (ℕ × ℕ)} (hD : EnumDiags P D) :
+theorem good_init (hP : P.Simple) (hD : EnumDiags P D) :
     Good P (orient P) [List.range P.n] D where
   simple m hm := by
-    rw [List.mem_singleton] at hm; rw [hm, subPoly_range]; exact hP
+    rw [List.mem_singleton] at hm; rw [hm, subPoly_range]; omega
   orient m hm := by rw [List.mem_singleton] at hm; rw [hm, subPoly_range]
   disj := List.pairwise_singleton _ _
   diag e he := ⟨_, List.mem_singleton_self _, (hD.diagSystem hP).diag e he⟩
@@ -311,54 +297,45 @@ theorem good_init (hP : P.Simple) {D : List (ℕ × ℕ)} (hD : EnumDiags P D) :
 
 section ListFacts
 
-theorem getD_mem_of_lt {c : List ℕ} {t : ℕ} (ht : t < c.length) : c.getD t 0 ∈ c := by
-  rw [Chazelle.EarClip.getD_eq_getElem_of_lt _ _ ht]; exact List.getElem_mem ht
+theorem getD_mem_of_lt {c : List ℕ} (ht : t < c.length) : c.getD t 0 ∈ c := by
+  grind
 
-theorem getD_inj_of_nodup {c : List ℕ} (hnd : c.Nodup) {t t' : ℕ} (ht : t < c.length)
+theorem getD_inj_of_nodup {c : List ℕ} (hnd : c.Nodup) (ht : t < c.length)
     (ht' : t' < c.length) (h : c.getD t 0 = c.getD t' 0) : t = t' := by
-  rw [Chazelle.EarClip.getD_eq_getElem_of_lt _ _ ht,
-    Chazelle.EarClip.getD_eq_getElem_of_lt _ _ ht'] at h
-  exact (hnd.getElem_inj_iff).1 h
+  grind
 
-theorem exists_getD_of_mem {c : List ℕ} {z : ℕ} (h : z ∈ c) : ∃ t < c.length, c.getD t 0 = z := by
+theorem exists_getD_of_mem {c : List ℕ} (h : z ∈ c) : ∃ t < c.length, c.getD t 0 = z := by
   obtain ⟨t, ht, rfl⟩ := List.mem_iff_getElem.1 h
-  exact ⟨t, ht, Chazelle.EarClip.getD_eq_getElem_of_lt _ _ ht⟩
+  exact ⟨t, ht, auto Chazelle.EarClip.getD_eq_getElem_of_lt⟩
 
-theorem getD_map_of_lt (f : ℕ → ℕ) {c : List ℕ} {t : ℕ} (ht : t < c.length) :
+theorem getD_map_of_lt (f : ℕ → ℕ) {c : List ℕ} (ht : t < c.length) :
     (c.map f).getD t 0 = f (c.getD t 0) := by
-  rw [Chazelle.EarClip.getD_eq_getElem_of_lt _ _ (by rw [List.length_map]; exact ht),
-    Chazelle.EarClip.getD_eq_getElem_of_lt _ _ ht, List.getElem_map]
+  grind
 
-theorem getD_rotate_of_lt {c : List ℕ} (r : ℕ) {t : ℕ} (ht : t < c.length) :
+theorem getD_rotate_of_lt {c : List ℕ} (r : ℕ) (ht : t < c.length) :
     (c.rotate r).getD t 0 = c.getD ((t + r) % c.length) 0 := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_rotate ht]
 
-theorem getD_take_of_lt {c : List ℕ} {k t : ℕ} (ht : t < k) : (c.take k).getD t 0 = c.getD t 0 := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_take_of_lt ht]
+theorem getD_take_of_lt {c : List ℕ} (ht : t < k) : (c.take k).getD t 0 = c.getD t 0 := by
+  grind
 
 theorem getD_drop' (c : List ℕ) (k t : ℕ) : (c.drop k).getD t 0 = c.getD (k + t) 0 := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_drop]
+  grind
 
-theorem getD_append_lt {A B : List ℕ} {t : ℕ} (ht : t < A.length) :
+theorem getD_append_lt (ht : t < A.length) :
     (A ++ B).getD t 0 = A.getD t 0 := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left ht]
+  grind
 
-theorem getD_append_ge {A B : List ℕ} {t : ℕ} (ht : A.length ≤ t) :
+theorem getD_append_ge (ht : A.length ≤ t) :
     (A ++ B).getD t 0 = B.getD (t - A.length) 0 := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_right ht]
+  grind
 
 /-- The last member of `l` satisfying `p` (or `r` if there is none): a left fold. -/
 def selectLast (p : ℕ → Bool) (l : List ℕ) (r : ℕ) : ℕ :=
   l.foldl (fun r z => if p z then z else r) r
 
-theorem selectLast_nil (p : ℕ → Bool) (r : ℕ) : selectLast p [] r = r := rfl
-
 theorem selectLast_cons (p : ℕ → Bool) (z : ℕ) (l : List ℕ) (r : ℕ) :
     selectLast p (z :: l) r = selectLast p l (if p z then z else r) := rfl
-
-theorem selectLast_append (p : ℕ → Bool) (l l' : List ℕ) (r : ℕ) :
-    selectLast p (l ++ l') r = selectLast p l' (selectLast p l r) := by
-  unfold selectLast; rw [List.foldl_append]
 
 /-- If every member satisfying `p` is `x`, selecting from `x` gives `x`. -/
 theorem selectLast_self {p : ℕ → Bool} {x : ℕ} :
@@ -368,25 +345,19 @@ theorem selectLast_self {p : ℕ → Bool} {x : ℕ} :
     rw [selectLast_cons]
     by_cases hz : p z = true
     · rw [ite_eq_left hz, h z List.mem_cons_self hz]
-      exact selectLast_self fun z' hz' => h z' (List.mem_cons_of_mem _ hz')
+      exact auto selectLast_self
     · rw [ite_eq_right hz]
-      exact selectLast_self fun z' hz' => h z' (List.mem_cons_of_mem _ hz')
+      exact auto selectLast_self
 
 /-- **Selection of the unique passing member**: if `x ∈ l` is the only member satisfying `p`,
 the selection returns it, from any start. -/
-theorem selectLast_eq_of_unique {l : List ℕ} {p : ℕ → Bool} {x : ℕ} (hx : x ∈ l)
+theorem selectLast_eq_of_unique {x : ℕ} (hx : x ∈ l)
     (hpx : p x = true) (huniq : ∀ z ∈ l, p z = true → z = x) (r : ℕ) : selectLast p l r = x := by
   induction l generalizing r with
-  | nil => exact absurd hx List.not_mem_nil
+  | nil => grind
   | cons a l ih =>
     rw [selectLast_cons]
-    by_cases ha : p a = true
-    · rw [ite_eq_left ha, huniq a List.mem_cons_self ha]
-      exact selectLast_self fun z hz => huniq z (List.mem_cons_of_mem _ hz)
-    · rw [ite_eq_right ha]
-      rcases List.mem_cons.1 hx with rfl | hx'
-      · exact absurd hpx ha
-      · exact ih hx' (fun z hz hpz => huniq z (List.mem_cons_of_mem _ hz) hpz) _
+    grind [selectLast_self]
 
 end ListFacts
 
@@ -456,37 +427,34 @@ theorem isCyc_of_chain {S : LState} {c : List ℕ} (hne : c ≠ [])
     (hp : S.prv (c.getD 0 0) = c.getD (c.length - 1) 0) : IsCyc S c := by
   refine ⟨hne, fun i hi => ?_⟩
   by_cases h : i + 1 < c.length
-  · rw [Nat.mod_eq_of_lt h]; exact hch i h
-  · have hi' : i = c.length - 1 := by omega
-    have e : (i + 1) % c.length = 0 := by
+  · rw [Nat.mod_eq_of_lt h]; grind
+  · have e : (i + 1) % c.length = 0 := by
       rw [show i + 1 = c.length by omega, Nat.mod_self]
-    rw [e, hi']; exact ⟨hn, hp⟩
+    grind
 
 /-- The chain relations of a cycle. -/
-theorem IsCyc.chain {S : LState} {c : List ℕ} (h : IsCyc S c) {t : ℕ} (ht : t + 1 < c.length) :
+theorem IsCyc.chain {S : LState} {c : List ℕ} (h : IsCyc S c) (ht : t + 1 < c.length) :
     S.nxt (c.getD t 0) = c.getD (t + 1) 0 ∧ S.prv (c.getD (t + 1) 0) = c.getD t 0 := by
-  have := h.2 t (by omega)
+  have := auto h.2 t
   rwa [Nat.mod_eq_of_lt ht] at this
 
 /-- The predecessor in a cycle. -/
-theorem IsCyc.prv_getD {S : LState} {c : List ℕ} (h : IsCyc S c) {i : ℕ} (hi : i < c.length) :
+theorem IsCyc.prv_getD {S : LState} {c : List ℕ} (h : IsCyc S c) (hi : i < c.length) :
     S.prv (c.getD i 0) = c.getD ((i + c.length - 1) % c.length) 0 := by
-  have hl : 0 < c.length := by omega
-  have := (h.2 ((i + c.length - 1) % c.length) (Nat.mod_lt _ hl)).2
+  have := (h.2 ((i + c.length - 1) % c.length) (auto Nat.mod_lt)).2
   have e : ((i + c.length - 1) % c.length + 1) % c.length = i := by
     rw [Nat.mod_add_mod, show i + c.length - 1 + 1 = i + c.length by omega, Nat.add_mod_right,
       Nat.mod_eq_of_lt hi]
-  rwa [e] at this
+  grind
 
 /-- Rotating a cycle gives a cycle. -/
 theorem IsCyc.rotate {S : LState} {c : List ℕ} (h : IsCyc S c) (r : ℕ) : IsCyc S (c.rotate r) := by
-  have hl : 0 < c.length := List.length_pos_iff.2 h.1
+  have hl := List.length_pos_iff.2 h.1
   refine ⟨fun h' => h.1 (List.rotate_eq_nil_iff.1 h'), fun i hi => ?_⟩
   rw [List.length_rotate] at hi ⊢
   rw [getD_rotate_of_lt r hi, getD_rotate_of_lt r (Nat.mod_lt _ hl)]
-  have e : ((i + 1) % c.length + r) % c.length = ((i + r) % c.length + 1) % c.length := by
-    rw [Nat.mod_add_mod, Nat.mod_add_mod, show i + 1 + r = i + r + 1 by omega]
-  rw [e]
+  rw [show ((i + 1) % c.length + r) % c.length = ((i + r) % c.length + 1) % c.length by
+      grind]
   exact h.2 _ (Nat.mod_lt _ hl)
 
 /-- **The representation invariant**: the node lists `cs` partition the nodes `0 … cnt - 1`
@@ -498,7 +466,7 @@ structure Repr (S : LState) (cs : List (List ℕ)) : Prop where
   cop : ∀ v z, z ∈ S.cop v ↔ z < S.cnt ∧ S.vtx z = v
   copNodup : ∀ v, (S.cop v).Nodup
 
-theorem Repr.perm {S : LState} {cs cs' : List (List ℕ)} (h : Repr S cs) (hp : List.Perm cs cs') :
+theorem Repr.perm {S : LState} (h : Repr S cs) (hp : List.Perm cs cs') :
     Repr S cs' where
   nodup := hp.flatten.nodup_iff.1 h.nodup
   mem z := by rw [← hp.flatten.mem_iff]; exact h.mem z
@@ -510,36 +478,28 @@ theorem Repr.perm {S : LState} {cs cs' : List (List ℕ)} (h : Repr S cs) (hp : 
 theorem Repr.rotate_head {S : LState} {c : List ℕ} {rest : List (List ℕ)} (h : Repr S (c :: rest))
     (r : ℕ) : Repr S (c.rotate r :: rest) where
   nodup := by
-    have h1 := h.nodup
-    rw [List.flatten_cons] at h1 ⊢
-    exact ((List.rotate_perm c r).append_right _).nodup_iff.2 h1
+    exact ((List.rotate_perm c r).append_right _).nodup_iff.2 h.nodup
   mem z := by
     rw [← h.mem z, List.flatten_cons, List.flatten_cons, List.mem_append, List.mem_append,
       List.mem_rotate]
   cyc c' hc' := by
-    rcases List.mem_cons.1 hc' with rfl | hc'
-    · exact (h.cyc c List.mem_cons_self).rotate r
-    · exact h.cyc c' (List.mem_cons_of_mem _ hc')
+    grind [IsCyc.rotate, cyc]
   cop := h.cop
   copNodup := h.copNodup
 
 /-- **The wedge test at a node of a cycle is the wedge test of the piece.**  For a cycle `c` and
 a position `i`, the node wedge test at `c[i]` is the wedge test at vertex `i` of the sub-polygon
 of the vertex list `c.map vtx`. -/
-theorem nodeWedge_iff {S : LState} {c : List ℕ} (hc : IsCyc S c) {i : ℕ} (hi : i < c.length)
+theorem nodeWedge_iff {S : LState} {c : List ℕ} (hc : IsCyc S c) (hi : i < c.length)
     (σ : ℝ) (w : ℕ) :
     nodeWedge P σ S (c.getD i 0) w ↔
-      wedgeTest σ ((subPoly P (c.map S.vtx)).vtx (Chazelle.Jordan.prevIdx (subPoly P (c.map S.vtx)) i))
-        ((subPoly P (c.map S.vtx)).vtx i)
-        ((subPoly P (c.map S.vtx)).vtx ((i + 1) % (subPoly P (c.map S.vtx)).n)) (P.vtx w) := by
-  have hl : 0 < c.length := by omega
-  have hn : (subPoly P (c.map S.vtx)).n = c.length := by rw [n_subPoly, List.length_map]
-  have hv : ∀ j < c.length, (subPoly P (c.map S.vtx)).vtx j = P.vtx (S.vtx (c.getD j 0)) := by
-    intro j hj
-    rw [Chazelle.EarClip.vtx_subPoly_getD P _ (by rw [List.length_map]; exact hj),
-      getD_map_of_lt _ hj]
+      wedgeTest σ ((P.subPoly (c.map S.vtx)).vtx (Chazelle.Jordan.prevIdx (P.subPoly (c.map S.vtx)) i))
+        ((P.subPoly (c.map S.vtx)).vtx i)
+        ((P.subPoly (c.map S.vtx)).vtx ((i + 1) % (P.subPoly (c.map S.vtx)).n)) (P.vtx w) := by
+  have hv : ∀ j < c.length, (P.subPoly (c.map S.vtx)).vtx j = P.vtx (S.vtx (c.getD j 0)) := by
+    grind [Polygon.subPoly, Polygon.vtx]
   unfold nodeWedge Chazelle.Jordan.prevIdx
-  rw [hn, hv _ (Nat.mod_lt _ hl), hv _ hi, hv _ (Nat.mod_lt _ hl), (hc.2 i hi).1,
+  rw [show (P.subPoly (c.map S.vtx)).n = c.length by rw [n_subPoly, List.length_map], hv _ (auto Nat.mod_lt), hv _ hi, hv _ (auto Nat.mod_lt), (hc.2 i hi).1,
     hc.prv_getD hi]
 
 /-! ### The surgery -/
@@ -548,9 +508,9 @@ section Surgery
 
 variable {S : LState} {a b x y : ℕ}
 
-theorem surgery_vtx_old {z : ℕ} (hz : z < S.cnt) : (surgery S a b x y).vtx z = S.vtx z := by
+theorem surgery_vtx_old (hz : z < S.cnt) : (surgery S a b x y).vtx z = S.vtx z := by
   simp only [surgery, upd]
-  rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+  grind
 
 theorem surgery_vtx_x' : (surgery S a b x y).vtx S.cnt = a := by
   simp only [surgery, upd]; simp
@@ -562,7 +522,7 @@ theorem surgery_vtx_y' : (surgery S a b x y).vtx (S.cnt + 1) = b := by
 copy `x = c[0]` of `a` and the copy `y = c[L]` of `b ≠ a`, `2 ≤ L ≤ c.length - 2`.  After the
 surgery the structure represents the cycles `c[0 … L]` and `y', c[L+1 …], x'` together with the
 other cycles. -/
-theorem surgery_spec {c : List ℕ} {rest : List (List ℕ)} (hR : Repr S (c :: rest)) {L : ℕ}
+theorem surgery_spec {c : List ℕ} {rest : List (List ℕ)} (hR : Repr S (c :: rest))
     (hL2 : 2 ≤ L) (hLn : L + 2 ≤ c.length) (hab : a ≠ b) (hva : S.vtx (c.getD 0 0) = a)
     (hvb : S.vtx (c.getD L 0) = b) :
     Repr (surgery S a b (c.getD 0 0) (c.getD L 0))
@@ -576,147 +536,104 @@ theorem surgery_spec {c : List ℕ} {rest : List (List ℕ)} (hR : Repr S (c :: 
   rw [List.flatten_cons, List.nodup_append] at hflat
   obtain ⟨hnd, hrnd, hdisj⟩ := hflat
   have hltc : ∀ z ∈ c, z < N := fun z hz =>
-    (hR.mem z).1 (by rw [List.flatten_cons]; exact List.mem_append_left _ hz)
+    auto (hR.mem z).1
   have hltr : ∀ z ∈ rest.flatten, z < N := fun z hz =>
-    (hR.mem z).1 (by rw [List.flatten_cons]; exact List.mem_append_right _ hz)
+    auto (hR.mem z).1
   have hcyc := hR.cyc c List.mem_cons_self
   have hg_lt : ∀ t < len, c.getD t 0 < N := fun t ht => hltc _ (getD_mem_of_lt ht)
   have hg_ne : ∀ t t', t < len → t' < len → t ≠ t' → c.getD t 0 ≠ c.getD t' 0 :=
-    fun t t' ht ht' hne h => hne (getD_inj_of_nodup hnd ht ht' h)
+    by grind
   have hpx : S.prv x = c.getD (len - 1) 0 := by
-    rw [hx, hcyc.prv_getD (by omega), show 0 + len - 1 = len - 1 by omega,
-      Nat.mod_eq_of_lt (by omega)]
-  have hny : S.nxt y = c.getD (L + 1) 0 := (hcyc.chain (t := L) (by omega)).1
+    rwd [hx, hcyc.prv_getD, show 0 + len - 1 = len - 1 by omega,
+      Nat.mod_eq_of_lt]
+  have hny : S.nxt y = c.getD (L + 1) 0 := (auto hcyc.chain).1
   -- evaluation of the new links
   have nxt_old : ∀ z, z ≠ y → z ≠ c.getD (len - 1) 0 → z < N → S'.nxt z = S.nxt z := by
     intro z h1 h2 h3
-    simp only [hS', surgery, upd]
-    rw [ite_eq_right (by omega), ite_eq_right (by rw [hpx]; exact h2), ite_eq_right (by omega), ite_eq_right h1]
+    simp_hS
   have nxt_y : S'.nxt y = x := by
-    have h1 := hg_ne L (len - 1) (by omega) (by omega) (by omega)
-    have h2 := hg_lt L (by omega)
-    simp only [hS', surgery, upd]
-    rw [ite_eq_right (by omega), ite_eq_right (by rw [hpx]; exact h1), ite_eq_right (by omega)]; simp
+    simp_hS
   have nxt_px : S'.nxt (c.getD (len - 1) 0) = N := by
-    have h2 := hg_lt (len - 1) (by omega)
-    simp only [hS', surgery, upd]
-    rw [ite_eq_right (by omega), ite_eq_left hpx.symm]
+    simp_hS
   have nxt_N : S'.nxt N = N + 1 := by
-    simp only [hS', surgery, upd]; simp [hN]
+    simp only [hS', surgery, upd]; grind
   have nxt_N1 : S'.nxt (N + 1) = c.getD (L + 1) 0 := by
-    have h2 := hg_lt (len - 1) (by omega)
-    simp only [hS', surgery, upd]
-    rw [ite_eq_right (by omega), ite_eq_right (by rw [hpx]; omega), ite_eq_left rfl, hny]
+    simp_hS
   have prv_old : ∀ z, z ≠ x → z ≠ c.getD (L + 1) 0 → z < N → S'.prv z = S.prv z := by
     intro z h1 h2 h3
-    simp only [hS', surgery, upd]
-    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by rw [hny]; exact h2), ite_eq_right h1]
+    simp_hS
   have prv_x : S'.prv x = y := by
-    have h1 := hg_ne 0 (L + 1) (by omega) (by omega) (by omega)
-    have h2 := hg_lt 0 (by omega)
-    simp only [hS', surgery, upd]
-    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by rw [hny]; exact h1)]; simp
+    simp_hS
   have prv_ny : S'.prv (c.getD (L + 1) 0) = N + 1 := by
-    have h2 := hg_lt (L + 1) (by omega)
-    simp only [hS', surgery, upd]
-    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left hny.symm]
+    simp_hS
   have prv_N : S'.prv N = c.getD (len - 1) 0 := by
-    simp only [hS', surgery, upd]
-    rw [ite_eq_right (by omega), ite_eq_left rfl, hpx]
+    simp_hS
   have prv_N1 : S'.prv (N + 1) = N := by
-    simp only [hS', surgery, upd]; simp [hN]
+    simp only [hS', surgery, upd]; grind
   -- the first new cycle
-  have hlen1 : (c.take (L + 1)).length = L + 1 := by rw [List.length_take]; omega
+  have hlen1 : (c.take (L + 1)).length = L + 1 := by grind
   have hcyc1 : IsCyc S' (c.take (L + 1)) := by
-    refine isCyc_of_chain (by rw [← List.length_pos_iff, hlen1]; omega) ?_ ?_ ?_
+    refine isCyc_of_chain (by grind) ?_ ?_ ?_
     · intro t ht
       rw [hlen1] at ht
-      rw [getD_take_of_lt (by omega), getD_take_of_lt (by omega)]
-      have hc := hcyc.chain (t := t) (by omega)
-      refine ⟨?_, ?_⟩
-      · rw [nxt_old _ (hg_ne t L (by omega) (by omega) (by omega))
-          (hg_ne t (len - 1) (by omega) (by omega) (by omega)) (hg_lt t (by omega))]
-        exact hc.1
-      · rw [prv_old _ (hg_ne (t + 1) 0 (by omega) (by omega) (by omega))
-          (hg_ne (t + 1) (L + 1) (by omega) (by omega) (by omega)) (hg_lt (t + 1) (by omega))]
-        exact hc.2
-    · rw [hlen1, show L + 1 - 1 = L by omega, getD_take_of_lt (by omega),
-        getD_take_of_lt (by omega)]
-      exact nxt_y
-    · rw [hlen1, show L + 1 - 1 = L by omega, getD_take_of_lt (by omega),
-        getD_take_of_lt (by omega)]
-      exact prv_x
+      rwd [getD_take_of_lt, getD_take_of_lt]
+      have hc := auto hcyc.chain (t := t)
+      grind
+    all_goals grind
   -- the second new cycle
   set c2 := (N + 1) :: (c.drop (L + 1) ++ [N]) with hc2
-  have hlenA : (c.drop (L + 1)).length = len - L - 1 := by rw [List.length_drop]; omega
+  have hlenA : (c.drop (L + 1)).length = len - L - 1 := by grind
   have hlen2 : c2.length = len - L + 1 := by
-    rw [hc2, List.length_cons, List.length_append, hlenA, List.length_singleton]; omega
+    grind
   have hg2_0 : c2.getD 0 0 = N + 1 := rfl
   have hg2_mid : ∀ u, u < len - L - 1 → c2.getD (u + 1) 0 = c.getD (L + 1 + u) 0 := by
     intro u hu
-    rw [hc2, List.getD_cons_succ, getD_append_lt (by rw [hlenA]; exact hu), getD_drop']
+    rwd [hc2, List.getD_cons_succ, getD_append_lt, getD_drop']
   have hg2_last : c2.getD (len - L) 0 = N := by
-    rw [hc2, show len - L = (len - L - 1) + 1 by omega, List.getD_cons_succ,
-      getD_append_ge (by rw [hlenA]), hlenA, Nat.sub_self]
+    rwd [hc2, show len - L = (len - L - 1) + 1 by omega, List.getD_cons_succ,
+      getD_append_ge, hlenA, Nat.sub_self]
     rfl
   have hcyc2 : IsCyc S' c2 := by
-    refine isCyc_of_chain (by rw [hc2]; exact List.cons_ne_nil _ _) ?_ ?_ ?_
+    refine isCyc_of_chain (by grind) ?_ ?_ ?_
     · intro t ht
       rw [hlen2] at ht
       rcases Nat.eq_zero_or_pos t with rfl | htpos
-      · rw [hg2_0, show 0 + 1 = 0 + 1 from rfl, hg2_mid 0 (by omega), Nat.add_zero]
-        exact ⟨nxt_N1, prv_ny⟩
-      · obtain ⟨u, rfl⟩ : ∃ u, t = u + 1 := ⟨t - 1, by omega⟩
-        rw [hg2_mid u (by omega)]
+      · grind
+      · obtain_u_2
+        rwd [hg2_mid]
         by_cases hu : u + 1 < len - L - 1
-        · rw [hg2_mid (u + 1) hu]
-          have hc := hcyc.chain (t := L + 1 + u) (by omega)
-          rw [show L + 1 + (u + 1) = L + 1 + u + 1 by omega]
-          refine ⟨?_, ?_⟩
-          · rw [nxt_old _ (hg_ne _ L (by omega) (by omega) (by omega))
-              (hg_ne _ (len - 1) (by omega) (by omega) (by omega)) (hg_lt _ (by omega))]
-            exact hc.1
-          · rw [prv_old _ (hg_ne _ 0 (by omega) (by omega) (by omega))
-              (hg_ne _ (L + 1) (by omega) (by omega) (by omega)) (hg_lt _ (by omega))]
-            exact hc.2
-        · have hu' : u + 1 = len - L - 1 := by omega
-          rw [show u + 1 + 1 = len - L by omega, hg2_last,
+        · grind [IsCyc.chain]
+        · rw [show u + 1 + 1 = len - L by omega, hg2_last,
             show L + 1 + u = len - 1 by omega]
-          exact ⟨nxt_px, prv_N⟩
-    · rw [hlen2, show len - L + 1 - 1 = len - L by omega, hg2_last, hg2_0]
-      exact nxt_N
-    · rw [hlen2, show len - L + 1 - 1 = len - L by omega, hg2_last, hg2_0]
-      exact prv_N1
+          omega
+    all_goals grind
   -- the other cycles are untouched
   have hcycr : ∀ c'' ∈ rest, IsCyc S' c'' := by
     intro c'' hc''
     have hold := hR.cyc c'' (List.mem_cons_of_mem _ hc'')
-    have hin : ∀ z ∈ c'', z ∈ rest.flatten := fun z hz => List.mem_flatten.2 ⟨c'', hc'', hz⟩
-    have hnotc : ∀ z ∈ c'', z ∉ c := fun z hz hzc => hdisj z hzc z (hin z hz) rfl
+    have hin : ∀ z ∈ c'', z ∈ rest.flatten := fun z hz => auto List.mem_flatten.2
+    have hnotc : ∀ z ∈ c'', z ∉ c := by grind
     refine ⟨hold.1, fun i hi => ?_⟩
     have hl : 0 < c''.length := by omega
     have hz1 := getD_mem_of_lt hi
     have hz2 := getD_mem_of_lt (Nat.mod_lt (i + 1) hl)
-    rw [nxt_old _ (fun h => hnotc _ hz1 (by rw [h]; exact getD_mem_of_lt (by omega)))
-      (fun h => hnotc _ hz1 (by rw [h]; exact getD_mem_of_lt (by omega))) (hltr _ (hin _ hz1)),
-      prv_old _ (fun h => hnotc _ hz2 (by rw [h]; exact getD_mem_of_lt (by omega)))
-      (fun h => hnotc _ hz2 (by rw [h]; exact getD_mem_of_lt (by omega))) (hltr _ (hin _ hz2))]
+    rw [nxt_old _ (fun h => hnotc _ hz1 (by grind [getD_mem_of_lt]))
+      (fun h => hnotc _ hz1 (by grind [getD_mem_of_lt])) (hltr _ (hin _ hz1)),
+      prv_old _ (fun h => hnotc _ hz2 (by grind [getD_mem_of_lt]))
+      (fun h => hnotc _ hz2 (by grind [getD_mem_of_lt])) (hltr _ (hin _ hz2))]
     exact hold.2 i hi
   -- the flattening
   have hperm : List.Perm (c.take (L + 1) :: c2 :: rest).flatten
       (c ++ rest.flatten ++ [N + 1, N]) := by
     rw [List.flatten_cons, List.flatten_cons, hc2]
     conv_rhs => rw [← List.take_append_drop (L + 1) c]
-    rw [List.perm_iff_count]
-    intro v
-    simp only [List.count_append, List.count_cons, List.count_nil, List.cons_append]
-    omega
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    grind
+  refine_script_3
   · rw [hperm.nodup_iff, List.nodup_append]
     refine ⟨?_, by simp, ?_⟩
-    · rw [← List.flatten_cons]; exact hR.nodup
+    · grind
     · intro z hz w hw
-      have : z < N := (hR.mem z).1 (by rw [List.flatten_cons]; exact hz)
+      have : z < N := by grind
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
       omega
   · intro z
@@ -726,14 +643,9 @@ theorem surgery_spec {c : List ℕ} {rest : List (List ℕ)} (hR : Repr S (c :: 
     omega
   · intro c' hc'
     rcases List.mem_cons.1 hc' with rfl | hc'
-    · exact hcyc1
-    rcases List.mem_cons.1 hc' with rfl | hc'
-    · exact hcyc2
-    · exact hcycr c' hc'
+    all_goals grind
   · intro v z
     have hcop := hR.cop
-    have hnc : ∀ w u, N ≤ u → u ∉ S.cop w := fun w u hu h => by
-      have := ((hcop w u).1 h).1; omega
     show z ∈ upd (upd S.cop a (N :: S.cop a)) b ((N + 1) :: S.cop b) v ↔
       z < N + 2 ∧ upd (upd S.vtx N a) (N + 1) b z = v
     have hvz : upd (upd S.vtx N a) (N + 1) b z =
@@ -747,61 +659,32 @@ theorem surgery_spec {c : List ℕ} {rest : List (List ℕ)} (hR : Repr S (c :: 
       · subst h1
         rw [List.mem_cons, hcop]
         constructor
-        · rintro (h | h)
-          · omega
-          · exact ⟨by omega, h.2⟩
-        · rintro ⟨-, h⟩; exact Or.inr ⟨hz, h⟩
+        all_goals omega
       · subst h2
         rw [List.mem_cons, hcop]
         constructor
-        · rintro (h | h)
-          · omega
-          · exact ⟨by omega, h.2⟩
-        · rintro ⟨-, h⟩; exact Or.inr ⟨hz, h⟩
-      · rw [hcop]
-        constructor
-        · rintro ⟨-, h⟩; exact ⟨by omega, h⟩
-        · rintro ⟨-, h⟩; exact ⟨hz, h⟩
+        all_goals omega
+      grind
     · subst hz
       rw [ite_eq_right (show ¬ N = N + 1 by omega), ite_eq_left rfl]
       split_ifs with h1 h2
-      · subst h1
-        simp only [List.mem_cons, hnc _ _ le_rfl, or_false]
-        constructor
-        · intro h; omega
-        · rintro ⟨-, h⟩; exact absurd h hab
-      · subst h2; simp
-      · simp only [hnc _ _ le_rfl, false_iff, not_and]
-        intro _ h; exact h2 h.symm
+      all_goals grind
     · by_cases hz1 : z = N + 1
       · subst hz1
         rw [ite_eq_left rfl]
         split_ifs with h1 h2
-        · subst h1; simp
-        · subst h2
-          simp only [List.mem_cons, hnc _ _ (by omega : N ≤ N + 1), or_false]
-          constructor
-          · intro h; omega
-          · rintro ⟨-, h⟩; exact absurd h.symm hab
-        · simp only [hnc _ _ (by omega : N ≤ N + 1), false_iff, not_and]
-          intro _ h; exact h1 h.symm
+        all_goals grind
       · rw [ite_eq_right hz1, ite_eq_right (show ¬ z = N by omega)]
         have hzN : ¬ z < N + 2 := by omega
         simp only [hzN, false_and, iff_false]
         split_ifs with h1 h2
-        · simp only [List.mem_cons, hnc _ _ hz.le, or_false]; omega
-        · simp only [List.mem_cons, hnc _ _ hz.le, or_false]; omega
-        · exact hnc _ _ hz.le
+        all_goals grind
   · intro v
     show (upd (upd S.cop a (N :: S.cop a)) b ((N + 1) :: S.cop b) v).Nodup
-    have hnc : ∀ w, N ∉ S.cop w ∧ N + 1 ∉ S.cop w := fun w =>
-      ⟨fun h => by have := ((hR.cop w N).1 h).1; omega,
-       fun h => by have := ((hR.cop w (N + 1)).1 h).1; omega⟩
+    have hnc : ∀ w, N ∉ S.cop w ∧ N + 1 ∉ S.cop w := by grind [Repr.cop]
     simp only [upd]
     split_ifs with h1 h2
-    · exact List.nodup_cons.2 ⟨(hnc b).2, hR.copNodup b⟩
-    · exact List.nodup_cons.2 ⟨(hnc a).1, hR.copNodup a⟩
-    · exact hR.copNodup v
+    all_goals grind [Repr.copNodup]
 
 end Surgery
 
@@ -814,96 +697,88 @@ open Chazelle.Split (diagLen diagLen_spec getD_idxOf isDiagonal_of_isDiag nodup_
 /-- The second piece of a split, as the part of the rotation to `d.1` after `d.2`, closed by
 `d.1`: `splitSnd m d = d.2 :: (m.rotate i).drop (L + 1) ++ [d.1]` with `i` the position of `d.1`
 and `L = diagLen m d`. -/
-theorem splitSnd_eq_cons {m : List ℕ} {d : ℕ × ℕ} (h1 : d.1 ∈ m) (h2 : d.2 ∈ m) (hne : d.1 ≠ d.2) :
+theorem splitSnd_eq_cons (h1 : d.1 ∈ m) (h2 : d.2 ∈ m) (hne : d.1 ≠ d.2) :
     splitSnd m d = d.2 :: ((m.rotate (m.idxOf d.1)).drop (diagLen m d + 1) ++ [d.1]) := by
-  obtain ⟨hL1, hLn, hsL⟩ := diagLen_spec h1 h2 hne
+  obtain ⟨hL1, hLn, hsL⟩ := auto diagLen_spec
   set i := m.idxOf d.1 with hi
   set L := diagLen m d with hL
   have hlen : (m.rotate i).length = m.length := List.length_rotate _ _
-  have e1 : m.rotate (m.idxOf d.2) = (m.rotate i).rotate L := by
-    rw [List.rotate_rotate, ← List.rotate_mod m (i + L), hsL]
   unfold splitSnd arcList
-  rw [e1, List.rotate_eq_drop_append_take (by omega), List.take_append,
-    List.take_of_length_le (by rw [List.length_drop]; omega), List.length_drop, hlen,
+  rw [show m.rotate (m.idxOf d.2) = (m.rotate i).rotate L by
+      rw [List.rotate_rotate, ← List.rotate_mod m (i + L), hsL], auto List.rotate_eq_drop_append_take, List.take_append,
+    auto List.take_of_length_le, List.length_drop, hlen,
     show m.length - L + 1 - (m.length - L) = 1 by omega, List.take_take,
-    show min 1 L = 1 by omega, List.drop_eq_getElem_cons (by omega), List.take_one]
+    show min 1 L = 1 by omega, auto List.drop_eq_getElem_cons, List.take_one]
   have hM0 : (m.rotate i).head? = some d.1 := by
-    rw [List.head?_eq_getElem?, List.getElem?_rotate (by omega), Nat.zero_add,
+    rw [List.head?_eq_getElem?, auto List.getElem?_rotate, Nat.zero_add,
       Nat.mod_eq_of_lt (List.idxOf_lt_length_of_mem h1), List.getElem?_eq_getElem
       (List.idxOf_lt_length_of_mem h1), List.getElem_idxOf]
   have hML : (m.rotate i)[L]'(by omega) = d.2 := by
     rw [List.getElem_rotate]
-    have : (L + i) % m.length = m.idxOf d.2 := by rw [Nat.add_comm]; exact hsL
-    simp only [this, List.getElem_idxOf]
-  rw [hM0, hML]
-  rfl
+    grind
+  grind
 
 variable {σ : ℝ} {S : LState} {c : List ℕ} {rest : List (List ℕ)}
+
+section
+variable (hR : Repr S (c :: rest))
+include hR
 
 /-- **The wedge test finds the right copy.**  Let `c :: rest` be the cycles of a represented
 structure whose vertex lists satisfy the invariant, `e` an interior diagonal of the head piece
 `c.map vtx`, and `c[t₀]` the node of `e.1` in `c`.  Then the first copy of `e.1` passing the wedge
 test towards `e.2` is `c[t₀]`: it passes (`wedge_of_isDiag`), and a copy in another cycle fails
 (its piece has an interior disjoint from the head piece, `not_wedge_of_disjoint`). -/
-theorem findCopy_eq {E : List (ℕ × ℕ)} (hR : Repr S (c :: rest))
-    (hG : Good P σ ((c :: rest).map (List.map S.vtx)) E) {e : ℕ × ℕ}
-    (he : IsDiag P (c.map S.vtx) e) {t₀ : ℕ} (ht₀ : t₀ < c.length)
+theorem findCopy_eq
+    (hG : Good P σ ((c :: rest).map (List.map S.vtx)) E)
+    (he : IsDiag P (c.map S.vtx) e) (ht₀ : t₀ < c.length)
     (hv : S.vtx (c.getD t₀ 0) = e.1) : findCopy P σ S e.1 e.2 = c.getD t₀ 0 := by
   classical
   set m := c.map S.vtx with hm
-  have hmem : m ∈ (c :: rest).map (List.map S.vtx) := List.mem_map_of_mem List.mem_cons_self
-  have hs : (subPoly P m).Simple := hG.simple m hmem
-  have hor : orient (subPoly P m) = σ := hG.orient m hmem
-  have hmnd : m.Nodup := nodup_of_simple P hs
+  have hs := hG.simple m (List.mem_map_of_mem List.mem_cons_self)
+  have hmnd := nodup_of_simple P hs
   have hdisj := hG.disj
   rw [List.map_cons, List.pairwise_cons] at hdisj
-  have hcyc := hR.cyc c List.mem_cons_self
   have hlt : ∀ z, z ∈ c ++ rest.flatten ↔ z < S.cnt := by
-    intro z; rw [← List.flatten_cons]; exact hR.mem z
-  unfold findCopy
+    intro z; exact hR.mem z
   refine selectLast_eq_of_unique ?_ ?_ ?_ 0
-  · exact (hR.cop _ _).2 ⟨(hlt _).1 (List.mem_append_left _ (getD_mem_of_lt ht₀)), hv⟩
-  · rw [decide_eq_true_iff, nodeWedge_iff hcyc ht₀, ← hor]
-    exact wedge_of_isDiag hs he (by rw [List.length_map]; exact ht₀)
-      (by rw [getD_map_of_lt _ ht₀, hv])
+  · grind [Repr.cop]
+  · rw [decide_eq_true_iff, nodeWedge_iff (hR.cyc c List.mem_cons_self) ht₀, ← hG.orient m (List.mem_map_of_mem List.mem_cons_self)]
+    exact auto wedge_of_isDiag
   · intro z hz hpz
     rw [decide_eq_true_iff] at hpz
     obtain ⟨hzlt, hzv⟩ := (hR.cop _ _).1 hz
     rcases List.mem_append.1 ((hlt z).2 hzlt) with hzc | hzr
     · obtain ⟨t, ht, rfl⟩ := exists_getD_of_mem hzc
       have hmt : m.getD t 0 = m.getD t₀ 0 := by
-        rw [getD_map_of_lt _ ht, getD_map_of_lt _ ht₀, hzv, hv]
-      rw [getD_inj_of_nodup hmnd (by rw [List.length_map]; exact ht)
-        (by rw [List.length_map]; exact ht₀) hmt]
+        grind
+      grind
     · exfalso
       obtain ⟨c'', hc'', hzc''⟩ := List.mem_flatten.1 hzr
       obtain ⟨t, ht, rfl⟩ := exists_getD_of_mem hzc''
-      have hcyc'' := hR.cyc c'' (List.mem_cons_of_mem _ hc'')
       have hmem'' : c''.map S.vtx ∈ (c :: rest).map (List.map S.vtx) :=
-        List.mem_map_of_mem (List.mem_cons_of_mem _ hc'')
+        by grind
       have hs'' := hG.simple _ hmem''
-      rw [nodeWedge_iff hcyc'' ht, ← hG.orient _ hmem''] at hpz
-      have hvt : (subPoly P (c''.map S.vtx)).vtx t = P.vtx e.1 := by
-        rw [Chazelle.EarClip.vtx_subPoly_getD P _ (by rw [List.length_map]; exact ht),
-          getD_map_of_lt _ ht, hzv]
-      refine not_wedge_of_disjoint hs'' (by rw [n_subPoly, List.length_map]; exact ht)
-        (U := (subPoly P m).filled \ (subPoly P m).boundary) ?_ ?_ hpz
+      rw [nodeWedge_iff (hR.cyc c'' (List.mem_cons_of_mem _ hc'')) ht, ← hG.orient _ hmem''] at hpz
+      refine not_wedge_of_disjoint hs'' (by grind [Polygon.n, Polygon.subPoly])
+        (U := (P.subPoly m).filled \ (P.subPoly m).boundary) ?_ ?_ hpz
       · intro ε hε
-        rw [hvt]
-        exact isDiag_lerp_mem_interior hs he hε
+        rw [show (P.subPoly (c''.map S.vtx)).vtx t = P.vtx e.1 by
+            grind [Polygon.subPoly, Polygon.vtx]]
+        exact auto isDiag_lerp_mem_interior
       · rw [← Chazelle.Jordan.interior_filled hs, ← Chazelle.Jordan.interior_filled hs'']
-        exact hdisj.1 _ (List.mem_map_of_mem hc'')
+        grind
 
 /-- **One step on the head cycle.**  If the head piece `c.map vtx` has `d` as an interior
 diagonal, processing `d` gives a represented structure whose vertex lists are exactly the cut
 of the vertex lists. -/
-theorem step_spec_head {d : ℕ × ℕ} {E : List (ℕ × ℕ)} (hR : Repr S (c :: rest))
+theorem step_spec_head
     (hG : Good P σ ((c :: rest).map (List.map S.vtx)) (d :: E)) (hd : IsDiag P (c.map S.vtx) d) :
     ∃ cs', Repr (step P σ S d) cs' ∧
       cs'.map (List.map (step P σ S d).vtx) = cut P ((c :: rest).map (List.map S.vtx)) d := by
   set m := c.map S.vtx with hm
   have hmem : m ∈ (c :: rest).map (List.map S.vtx) := List.mem_map_of_mem List.mem_cons_self
-  have hs : (subPoly P m).Simple := hG.simple m hmem
+  have hs : (P.subPoly m).Simple := hG.simple m hmem
   have hmnd : m.Nodup := nodup_of_simple P hs
   have hlenm : m.length = c.length := List.length_map _
   have hdisj := hG.disj
@@ -968,21 +843,21 @@ theorem step_spec_head {d : ℕ × ℕ} {E : List (ℕ × ℕ)} (hR : Repr S (c 
       rw [List.flatten_cons]
       exact List.mem_append_right _ (List.mem_flatten.2 ⟨c'', hc'', hz⟩))
 
+end
+
 /-- **One step.**  If the cycles `cs` of a represented structure read, up to order, as a list of
 pieces `pcs` satisfying the invariant for `d :: E`, then after processing `d` the new cycles read,
 up to order, as `cut P pcs d`. -/
-theorem step_spec {cs pcs : List (List ℕ)} {d : ℕ × ℕ} {E : List (ℕ × ℕ)} (hR : Repr S cs)
+theorem step_spec (hR : Repr S cs)
     (hp : List.Perm (cs.map (List.map S.vtx)) pcs) (hG : Good P σ pcs (d :: E)) :
     ∃ cs', Repr (step P σ S d) cs' ∧
       List.Perm (cs'.map (List.map (step P σ S d).vtx)) (cut P pcs d) := by
   classical
   obtain ⟨m, hm, hd⟩ := hG.diag d List.mem_cons_self
   obtain ⟨c, hc, rfl⟩ := List.mem_map.1 (hp.mem_iff.2 hm)
-  have hcs : List.Perm cs (c :: cs.erase c) := List.perm_cons_erase hc
-  have hp' : List.Perm ((c :: cs.erase c).map (List.map S.vtx)) pcs :=
-    (hcs.map _).symm.trans hp
-  obtain ⟨cs', h1, h2⟩ := step_spec_head (hR.perm hcs) (hG.perm hp'.symm) hd
-  exact ⟨cs', h1, by rw [h2]; exact cut_perm hp' d⟩
+  have hcs := List.perm_cons_erase hc
+  obtain ⟨cs'⟩ := step_spec_head (hR.perm hcs) (hG.perm (show List.Perm ((c :: cs.erase c).map (List.map S.vtx)) pcs by grind).symm) hd
+  grind [cut]
 
 end Step
 
@@ -999,25 +874,23 @@ theorem runState_cons (S : LState) (d : ℕ × ℕ) (D : List (ℕ × ℕ)) :
 
 /-- **The run simulates sequential cutting** (general form). -/
 theorem runState_spec_gen (E : List (ℕ × ℕ)) :
-    ∀ (S : LState) (cs pcs : List (List ℕ)), Repr S cs →
+    ∀ S cs pcs, Repr S cs →
       List.Perm (cs.map (List.map S.vtx)) pcs → Good P σ pcs E →
       ∃ cs', Repr (runState P σ S E) cs' ∧
         List.Perm (cs'.map (List.map (runState P σ S E).vtx)) (seqSplit P pcs E) := by
   induction E with
-  | nil => intro S cs pcs hR hp _; exact ⟨cs, hR, hp⟩
+  | nil => grind [seqSplit, runState]
   | cons d E ih =>
-    intro S cs pcs hR hp hG
-    obtain ⟨cs', hR', hp'⟩ := step_spec hR hp hG
-    exact ih _ cs' _ hR' hp' hG.cut
+    grind [seqSplit, Good.cut, step_spec, runState]
 
 /-- The initial structure represents the single cycle `0 → 1 → ⋯ → n - 1`. -/
-theorem repr_init {n : ℕ} (hn : 0 < n) : Repr (initState n) [List.range n] where
-  nodup := by rw [List.flatten_singleton]; exact List.nodup_range
-  mem z := by rw [List.flatten_singleton, List.mem_range]; rfl
+theorem repr_init (hn : 0 < n) : Repr (initState n) [List.range n] where
+  nodup := by grind
+  mem z := by grind [initState]
   cyc c hc := by
     rw [List.mem_singleton] at hc
     subst hc
-    refine ⟨by rw [← List.length_pos_iff, List.length_range]; exact hn, fun i hi => ?_⟩
+    refine ⟨by grind, fun i hi => ?_⟩
     rw [List.length_range] at hi ⊢
     rw [Chazelle.EarClip.getD_range hi, Chazelle.EarClip.getD_range (Nat.mod_lt _ hn)]
     refine ⟨rfl, ?_⟩
@@ -1025,38 +898,28 @@ theorem repr_init {n : ℕ} (hn : 0 < n) : Repr (initState n) [List.range n] whe
     by_cases h : i + 1 < n
     · rw [Nat.mod_eq_of_lt h, show i + 1 + n - 1 = i + n by omega, Nat.add_mod_right,
         Nat.mod_eq_of_lt hi]
-    · rw [show i + 1 = n by omega, Nat.mod_self, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]
+    · rw [show i + 1 = n by omega, Nat.mod_self, Nat.zero_add, auto Nat.mod_eq_of_lt]
       omega
   cop v z := by
-    show z ∈ (if v < n then [v] else []) ↔ z < n ∧ z = v
-    split_ifs with h
-    · rw [List.mem_singleton]; constructor
-      · rintro rfl; exact ⟨h, rfl⟩
-      · rintro ⟨-, rfl⟩; rfl
-    · simp only [List.not_mem_nil, false_iff, not_and]
-      rintro hz rfl; exact h hz
+    grind [initState]
   copNodup v := by
-    show (if v < n then [v] else []).Nodup
-    split_ifs
-    · exact List.nodup_singleton _
-    · exact List.nodup_nil
+    grind [initState]
 
 /-- **Main theorem of the linked splitting.**  For a simple polygon `P` and an enumeration `D`
 of its inserted diagonals, the structure obtained by processing `D` from `initState P.n` with
 `σ = orient P` represents cycles `cs` whose vertex lists are, up to order, exactly the pieces
 `splitAll (List.range P.n) D`. -/
-theorem runState_spec (hP : P.Simple) {D : List (ℕ × ℕ)} (hD : EnumDiags P D) :
+theorem runState_spec (hP : P.Simple) (hD : EnumDiags P D) :
     ∃ cs, Repr (runState P (orient P) (initState P.n) D) cs ∧
       List.Perm (cs.map (List.map (runState P (orient P) (initState P.n) D).vtx))
         (splitAll (List.range P.n) D) := by
-  have hn : 0 < P.n := by have := Chazelle.Jordan.simple_three_le hP; omega
   have hmap : [List.range P.n].map (List.map (initState P.n).vtx) = [List.range P.n] := by
     simp only [List.map_cons, List.map_nil]
     congr 1
     exact List.map_id' _
-  obtain ⟨cs, hR, hp⟩ := runState_spec_gen (σ := orient P) D (initState P.n) _ _ (repr_init hn)
-    (by rw [hmap]) (good_init hP hD)
-  exact ⟨cs, hR, by rw [← seqSplit_eq_splitAll (hD.diagSystem hP)]; exact hp⟩
+  obtain ⟨cs, hR, hp⟩ := auto runState_spec_gen D (initState P.n) _ _ (repr_init (by have := Chazelle.Jordan.simple_three_le hP; omega))
+    _ (good_init hP hD)
+  exact ⟨cs, hR, by rw [← seqSplit_eq_splitAll (hD.diagSystem hP)]; omega⟩
 
 end Run
 
@@ -1072,29 +935,26 @@ def walk (S : LState) (z : ℕ) : ℕ → List ℕ
 theorem walk_eq_map {S : LState} {c : List ℕ} (hc : IsCyc S c) (k : ℕ) :
     ∀ i < c.length, walk S (c.getD i 0) k =
       (List.range k).map fun t => c.getD ((i + t) % c.length) 0 := by
-  have hl : 0 < c.length := List.length_pos_iff.2 hc.1
   induction k with
   | zero => intro i _; rfl
   | succ k ih =>
     intro i hi
-    rw [walk, (hc.2 i hi).1, ih _ (Nat.mod_lt _ hl), List.range_succ_eq_map, List.map_cons,
+    rw [walk, (hc.2 i hi).1, ih _ (Nat.mod_lt _ (List.length_pos_iff.2 hc.1)), List.range_succ_eq_map, List.map_cons,
       List.map_map]
     congr 1
     · simp only [Nat.add_zero, Nat.mod_eq_of_lt hi]
     apply List.map_congr_left
-    intro t _
-    simp only [Function.comp]
-    rw [Nat.mod_add_mod, show i + 1 + t = i + (t + 1) by omega]
+    grind
 
 /-- **Walking a cycle from any of its nodes reads a rotation of it.** -/
-theorem walk_eq_rotate {S : LState} {c : List ℕ} (hc : IsCyc S c) {i : ℕ} (hi : i < c.length) :
+theorem walk_eq_rotate {S : LState} {c : List ℕ} (hc : IsCyc S c) (hi : i < c.length) :
     walk S (c.getD i 0) c.length = c.rotate i := by
   rw [walk_eq_map hc _ i hi]
   apply List.ext_getElem
   · simp
   · intro t h1 h2
     simp only [List.getElem_map, List.getElem_range]
-    rw [List.getElem_rotate, ← Chazelle.EarClip.getD_eq_getElem_of_lt _ 0 (Nat.mod_lt _ (by omega)),
+    rw [List.getElem_rotate, ← Chazelle.EarClip.getD_eq_getElem_of_lt _ 0 (auto Nat.mod_lt),
       Nat.add_comm]
 
 end Read
@@ -1108,18 +968,16 @@ open Chazelle.EarClip (relabelList subPoly_rotate weakTriangulates_rotate)
 open Chazelle.Mountain (IsPieceEdge)
 
 /-- **Pieces are closed under rotation.** -/
-theorem isPiece_rotate {l : List ℕ} (h : IsPiece P l) (r : ℕ) : IsPiece P (l.rotate r) where
+theorem isPiece_rotate (h : IsPiece P l) (r : ℕ) : IsPiece P (l.rotate r) where
   nodup := List.nodup_rotate.2 h.nodup
   lt x hx := h.lt x (List.mem_rotate.1 hx)
   three_le := by rw [List.length_rotate]; exact h.three_le
   edges k hk := by
     rw [List.length_rotate] at hk ⊢
-    have hl : 0 < l.length := by omega
-    rw [getD_rotate_of_lt r hk, getD_rotate_of_lt r (Nat.mod_lt _ hl)]
-    have e : ((k + 1) % l.length + r) % l.length = ((k + r) % l.length + 1) % l.length := by
-      rw [Nat.mod_add_mod, Nat.mod_add_mod, show k + 1 + r = k + r + 1 by omega]
-    rw [e]
-    exact h.edges _ (Nat.mod_lt _ hl)
+    rw [getD_rotate_of_lt r hk, getD_rotate_of_lt r (auto Nat.mod_lt)]
+    rw [show ((k + 1) % l.length + r) % l.length = ((k + r) % l.length + 1) % l.length by
+        grind]
+    exact h.edges _ (auto Nat.mod_lt)
   simple := by rw [subPoly_rotate]; exact simple_rotate _ _ h.simple
   not_boundary p hp := by
     rw [subPoly_rotate, filled_rotate] at hp; exact h.not_boundary p hp
@@ -1128,28 +986,23 @@ theorem isPiece_rotate {l : List ℕ} (h : IsPiece P l) (r : ℕ) : IsPiece P (l
   filled_subset := by rw [subPoly_rotate, filled_rotate]; exact h.filled_subset
 
 /-- **Triangulations are insensitive to the order of the triangles.** -/
-theorem triangulates_perm {Q : Polygon} {T T' : List Polygon.Triangle} (h : Q.Triangulates T)
+theorem triangulates_perm {T T' : List Polygon.Triangle} (h : Q.Triangulates T)
     (hp : List.Perm T T') : Q.Triangulates T' := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := h
-  refine ⟨fun t ht => h1 t (hp.mem_iff.2 ht), by rw [← hp.length_eq]; exact h2, ?_,
-    hp.pairwise h4 fun hd => hd.symm, hp.pairwise h5 fun he => by rw [inter_comm, he, inter_comm]⟩
-  rw [← h3]
-  ext p
-  simp only [Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨t, ht, hp'⟩; exact ⟨t, hp.mem_iff.2 ht, hp'⟩
-  · rintro ⟨t, ht, hp'⟩; exact ⟨t, hp.mem_iff.1 ht, hp'⟩
+  refine ⟨by grind, by rw [← hp.length_eq]; omega, ?_,
+    hp.pairwise h4 fun hd => hd.symm, auto hp.pairwise⟩
+  grind
 
 /-- A list with pairwise disjoint nonempty "interiors" has no two rotation-equivalent members. -/
-theorem pairwise_not_rotate_of_disj {pcs : List (List ℕ)}
-    (hs : ∀ m ∈ pcs, (subPoly P m).Simple)
+theorem pairwise_not_rotate_of_disj
+    (hs : ∀ m ∈ pcs, (P.subPoly m).Simple)
     (hd : pcs.Pairwise fun m m' =>
-      Disjoint (interior (subPoly P m).filled) (interior (subPoly P m').filled)) :
+      Disjoint (interior (P.subPoly m).filled) (interior (P.subPoly m').filled)) :
     pcs.Pairwise fun m m' => ∀ r, m' ≠ m.rotate r := by
   refine hd.imp_of_mem fun {m m'} hm _ hdisj r he => ?_
-  obtain ⟨p, hp⟩ := interior_filled_nonempty (hs m hm)
+  obtain ⟨p⟩ := interior_filled_nonempty (hs m hm)
   rw [he, subPoly_rotate, filled_rotate] at hdisj
-  exact Set.disjoint_left.1 hdisj hp hp
+  grind
 
 end Assemble
 
@@ -1166,20 +1019,15 @@ noncomputable def runCost (P : Polygon) (σ : ℝ) : LState → List (ℕ × ℕ
   | S, d :: D => (S.cop d.1).length + (S.cop d.2).length + runCost P σ (step P σ S d) D
 
 /-- One step adds one copy of each endpoint. -/
-theorem length_cop_step (S : LState) {d : ℕ × ℕ} (_hd : d.1 ≠ d.2) (v : ℕ) :
+theorem length_cop_step (S : LState) (_hd : d.1 ≠ d.2) (v : ℕ) :
     ((step P σ S d).cop v).length =
       (S.cop v).length + (if d.1 = v ∨ d.2 = v then 1 else 0) := by
   show (upd (upd S.cop d.1 (S.cnt :: S.cop d.1)) d.2 ((S.cnt + 1) :: S.cop d.2) v).length = _
-  simp only [upd]
-  by_cases h2 : v = d.2
-  · subst h2; simp
-  · by_cases h1 : v = d.1
-    · subst h1; simp [h2]
-    · rw [ite_eq_right h2, ite_eq_right h1, ite_eq_right (by tauto)]; rfl
+  grind
 
 /-- **Cost bound.**  If every vertex has, together with its future incident diagonals, at most
 `B` copies, then the run performs at most `2 B` wedge tests per diagonal. -/
-theorem runCost_le {B : ℕ} : ∀ (D : List (ℕ × ℕ)) (S : LState), (∀ d ∈ D, d.1 ≠ d.2) →
+theorem runCost_le {B : ℕ} : ∀ D S, (∀ d ∈ D, d.1 ≠ d.2) →
     (∀ v, (S.cop v).length + D.countP (fun e => decide (e.1 = v ∨ e.2 = v)) ≤ B) →
     runCost P σ S D ≤ 2 * B * D.length := by
   intro D
@@ -1187,25 +1035,21 @@ theorem runCost_le {B : ℕ} : ∀ (D : List (ℕ × ℕ)) (S : LState), (∀ d 
   | nil => intro S _ _; simp [runCost]
   | cons d D ih =>
     intro S hne hB
-    have hd := hne d List.mem_cons_self
     have h1 := hB d.1
     have h2 := hB d.2
-    rw [List.countP_cons] at h1 h2
     have hrest := ih (step P σ S d) (fun e he => hne e (List.mem_cons_of_mem _ he)) (by
       intro v
-      rw [length_cop_step S hd v]
+      rw [length_cop_step S (hne d List.mem_cons_self) v]
       have := hB v
       rw [List.countP_cons] at this
       split_ifs at this ⊢ with h h' h' <;> simp_all; omega)
     show (S.cop d.1).length + (S.cop d.2).length + runCost P σ (step P σ S d) D ≤ _
-    simp only [true_or, or_true, decide_true, ite_true] at h1 h2
     rw [List.length_cons, show 2 * B * (D.length + 1) = 2 * B * D.length + 2 * B by ring]
     omega
 
 /-- The copies in the initial structure: one per vertex `< n`. -/
 theorem length_cop_init (n v : ℕ) : ((initState n).cop v).length ≤ 1 := by
-  show (if v < n then [v] else []).length ≤ 1
-  split_ifs <;> simp
+  grind [initState]
 
 /-- **The final-stage input enumerates the inserted diagonals.** -/
 theorem enumDiags_diagList {T : TrapTable} {C : List ChordRec} (hP : P.Simple)
@@ -1214,16 +1058,13 @@ theorem enumDiags_diagList {T : TrapTable} {C : List ChordRec} (hP : P.Simple)
   complete d hd := by
     obtain ⟨h1, h2, hne⟩ := Chazelle.Mountain.allDiagonals_lt hP hd
     rcases Nat.lt_or_gt_of_ne hne with h | h
-    · exact Or.inl ((diagList_mem_iff hP hT hC d).2 ⟨h, Or.inl hd⟩)
-    · exact Or.inr ((diagList_mem_iff hP hT hC d.swap).2
-        ⟨h, Or.inr (by rw [Prod.swap_swap]; exact hd)⟩)
+    · exact Or.inl (auto (diagList_mem_iff hP hT hC d).2)
+    · exact Or.inr (auto (diagList_mem_iff hP hT hC d.swap).2)
   distinct := (diagList_nodup P T C).imp_of_mem fun {d d'} hd hd' hne => by
     refine ⟨hne, fun e => ?_⟩
     have h1 := (diagList_lt hP hT hC hd).1
-    have h2 := (diagList_lt hP hT hC hd').1
-    rw [e] at h1
-    simp only [Prod.fst_swap, Prod.snd_swap] at h1
-    omega
+    have h2 := (auto diagList_lt).1
+    grind
 
 end Cost
 
@@ -1235,13 +1076,13 @@ open Chazelle.Existence (WeakTriangulates)
 open Chazelle.EarClip (relabelList)
 
 /-- **Every cycle, walked from any of its nodes, is a piece.** -/
-theorem isPiece_walk (hP : P.Simple) {D : List (ℕ × ℕ)} (hD : EnumDiags P D) {S : LState}
-    {cs : List (List ℕ)} (hR : Repr S cs)
+theorem isPiece_walk (hP : P.Simple) (hD : EnumDiags P D) {S : LState}
+ (hR : Repr S cs)
     (hp : List.Perm (cs.map (List.map S.vtx)) (splitAll (List.range P.n) D)) {c : List ℕ}
-    (hc : c ∈ cs) {i : ℕ} (hi : i < c.length) :
+    (hc : c ∈ cs) (hi : i < c.length) :
     IsPiece P ((walk S (c.getD i 0) c.length).map S.vtx) := by
   rw [walk_eq_rotate (hR.cyc c hc) hi, List.map_rotate]
-  exact isPiece_rotate (hD.isPiece hP (hp.mem_iff.1 (List.mem_map_of_mem hc))) i
+  exact isPiece_rotate (auto hD.isPiece) i
 
 end Output
 
@@ -1263,7 +1104,7 @@ theorem cnt_runState (S : LState) (D : List (ℕ × ℕ)) :
     (runState P σ S D).cnt = S.cnt + 2 * D.length := by
   induction D generalizing S with
   | nil => simp
-  | cons d D ih => rw [runState_cons, ih, cnt_step, List.length_cons]; ring
+  | cons d D ih => grind [cnt_step, runState]
 
 theorem runCost_cons (S : LState) (d : ℕ × ℕ) (D : List (ℕ × ℕ)) :
     runCost P σ S (d :: D) = (S.cop d.1).length + (S.cop d.2).length +
@@ -1278,65 +1119,58 @@ structure Closed (S : LState) (n : ℕ) : Prop where
   vtx : ∀ z < S.cnt, S.vtx z < n
   cop : ∀ v, ∀ z ∈ S.cop v, z < S.cnt
 
-theorem closed_init {n : ℕ} (hn : 0 < n) : Closed (initState n) n where
+theorem closed_init (hn : 0 < n) : Closed (initState n) n where
   pos := hn
   nxt z _ := Nat.mod_lt _ hn
   prv z _ := Nat.mod_lt _ hn
   vtx z hz := hz
   cop v z hz := by
-    show z < n
-    have : z ∈ (if v < n then [v] else []) := hz
-    split_ifs at this with h
-    · rw [List.mem_singleton] at this; omega
-    · exact absurd this List.not_mem_nil
+    grind [initState]
 
-theorem selectLast_lt {p : ℕ → Bool} {l : List ℕ} {r N : ℕ} (hr : r < N) (hl : ∀ z ∈ l, z < N) :
+theorem selectLast_lt (hr : r < N) (hl : ∀ z ∈ l, z < N) :
     selectLast p l r < N := by
   induction l generalizing r with
   | nil => exact hr
   | cons a l ih =>
-    rw [selectLast_cons]
-    exact ih (by split_ifs; exacts [hl a List.mem_cons_self, hr])
-      fun z hz => hl z (List.mem_cons_of_mem _ hz)
+    grind [selectLast_cons]
 
-theorem findCopy_lt {S : LState} {n : ℕ} (hS : Closed S n) (v w : ℕ) :
+theorem findCopy_lt {S : LState} (hS : Closed S n) (v w : ℕ) :
     findCopy P σ S v w < S.cnt :=
   selectLast_lt hS.pos (hS.cop v)
 
 /-- Closure passes through a step along a pair of vertices `< n`. -/
 theorem Closed.step {S : LState} {n : ℕ} (hS : Closed S n) {d : ℕ × ℕ} (h1 : d.1 < n)
     (h2 : d.2 < n) : Closed (step P σ S d) n := by
-  have hx := findCopy_lt (P := P) (σ := σ) hS d.1 d.2
-  have hy := findCopy_lt (P := P) (σ := σ) hS d.2 d.1
+  have_hx
   have hpx := hS.prv _ hx
   have hny := hS.nxt _ hy
   refine ⟨by show 0 < S.cnt + 2; omega, fun z hz => ?_, fun z hz => ?_, fun z hz => ?_,
     fun v z hz => ?_⟩
   · show upd (upd (upd (upd S.nxt _ _) _ _) _ _) _ _ z < S.cnt + 2
     simp only [upd]
-    have hz' : z < S.cnt + 2 := hz
+    have_hz
     split_ifs
     · omega
     · omega
     · omega
     · omega
-    · have := hS.nxt z (by omega); omega
+    · have := auto hS.nxt z; omega
   · show upd (upd (upd (upd S.prv _ _) _ _) _ _) _ _ z < S.cnt + 2
     simp only [upd]
-    have hz' : z < S.cnt + 2 := hz
+    have_hz
     split_ifs
     · omega
     · omega
     · omega
     · omega
-    · have := hS.prv z (by omega); omega
+    · have := auto hS.prv z; omega
   · show upd (upd S.vtx _ _) _ _ z < n
     simp only [upd]
-    have hz' : z < S.cnt + 2 := hz
+    have_hz
     split_ifs
-    · exact h2
-    · exact h1
-    · exact hS.vtx z (by omega)
+    · omega
+    · omega
+    · exact auto hS.vtx z
   · show z < S.cnt + 2
     have hz' : z ∈ upd (upd S.cop d.1 (S.cnt :: S.cop d.1)) d.2 ((S.cnt + 1) :: S.cop d.2) v := hz
     simp only [upd] at hz'
@@ -1348,9 +1182,3 @@ theorem Closed.step {S : LState} {n : ℕ} (hS : Closed S n) {d : ℕ × ℕ} (h
       · omega
       · have := hS.cop _ z h; omega
     · have := hS.cop _ z hz'; omega
-
-end Prefix
-
-end
-
-end Chazelle.Final

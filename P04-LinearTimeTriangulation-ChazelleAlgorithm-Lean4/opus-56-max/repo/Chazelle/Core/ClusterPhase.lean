@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.ClusterBfsRam
 
 /-!
@@ -20,14 +21,14 @@ open Machine Machine.Stmt Programs
 
 /-- **Phase frame**: only registers accepted by `Rg` and memory accepted by `Am` change. -/
 def PFr (Rg Am : ℕ → Prop) (c0 c : Config) : Prop :=
-  (∀ r, ¬ Rg r → c.nreg r = c0.nreg r) ∧ c.rreg = c0.rreg ∧ c.rmem = c0.rmem ∧
+  (agreesOn r c c0, ¬ Rg r) ∧ c.rreg = c0.rreg ∧ c.rmem = c0.rmem ∧
     c.output = c0.output ∧ ∀ a, ¬ Am a → c.nmem a = c0.nmem a
 
 namespace PFr
 
 variable {Rg Am : ℕ → Prop}
 
-theorem refl (c : Config) : PFr Rg Am c c := ⟨fun _ _ => rfl, rfl, rfl, rfl, fun _ _ => rfl⟩
+theorem refl (c : Config) : PFr Rg Am c c := ⟨by omega, rfl, rfl, rfl, by omega⟩
 
 theorem trans {c0 c1 c2 : Config} (h1 : PFr Rg Am c0 c1) (h2 : PFr Rg Am c1 c2) :
     PFr Rg Am c0 c2 :=
@@ -36,8 +37,8 @@ theorem trans {c0 c1 c2 : Config} (h1 : PFr Rg Am c0 c1) (h2 : PFr Rg Am c1 c2) 
 
 theorem mono {Rg' Am' : ℕ → Prop} {c0 c : Config} (h : PFr Rg Am c0 c)
     (hR : ∀ r, Rg r → Rg' r) (hA : ∀ a, Am a → Am' a) : PFr Rg' Am' c0 c :=
-  ⟨fun r hr => h.1 r (fun h' => hr (hR r h')), h.2.1, h.2.2.1, h.2.2.2.1,
-    fun a ha => h.2.2.2.2 a (fun h' => ha (hA a h'))⟩
+  ⟨fun r hr => auto h.1 r, h.2.1, h.2.2.1, h.2.2.2.1,
+    fun a ha => auto h.2.2.2.2 a⟩
 
 theorem nreg {c0 c : Config} (h : PFr Rg Am c0 c) {f : ℕ → ℕ}
     (hf : ∀ r, ¬ Rg r → f r = c.nreg r) : PFr Rg Am c0 { c with nreg := f } :=
@@ -47,14 +48,14 @@ theorem nmem {c0 c : Config} (h : PFr Rg Am c0 c) {a x : ℕ} (ha : Am a) :
     PFr Rg Am c0 { c with nmem := upd c.nmem a x } :=
   ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, fun b hb => by
     show upd c.nmem a x b = c0.nmem b
-    rw [Machine.upd_other _ _ _ (fun e => hb (by rw [e]; exact ha))]; exact h.2.2.2.2 b hb⟩
+    rw [auto Machine.upd_other]; exact h.2.2.2.2 b hb⟩
 
 theorem nreg_nmem {c0 c : Config} (h : PFr Rg Am c0 c) {f : ℕ → ℕ}
     (hf : ∀ r, ¬ Rg r → f r = c.nreg r) {a x : ℕ} (ha : Am a) :
     PFr Rg Am c0 { c with nreg := f, nmem := upd c.nmem a x } :=
   ⟨fun r hr => (hf r hr).trans (h.1 r hr), h.2.1, h.2.2.1, h.2.2.2.1, fun b hb => by
     show upd c.nmem a x b = c0.nmem b
-    rw [Machine.upd_other _ _ _ (fun e => hb (by rw [e]; exact ha))]; exact h.2.2.2.2 b hb⟩
+    rw [auto Machine.upd_other]; exact h.2.2.2.2 b hb⟩
 
 theorem of_eq {c0 c : Config} (h : PFr Rg Am c0 c) {f g : ℕ → ℕ}
     (hf : ∀ r, ¬ Rg r → f r = c.nreg r) (hg : ∀ a, ¬ Am a → g a = c.nmem a) :
@@ -71,10 +72,12 @@ def fillCell : Stmt := block [.addN 130154 130150 130153, .storeN 130154 130152,
   .addN 130153 130153 130001]
 
 /-- **Fill** `[b, b + n)` with `x`. -/
-def fillStmt : Stmt := .seq (.instr (.constN 130153 0)) (.whileLtN 130153 130151 fillCell)
+def fillStmt : Stmt := .instr (.constN 130153 0) ;; .whileLtN 130153 130151 fillCell
 
 /-- The registers of the fill. -/
 def FillScr (r : ℕ) : Prop := r = 130153 ∨ r = 130154
+
+attribute [grind =] FillScr
 
 section fill
 
@@ -84,43 +87,23 @@ variable {P : Polygon} {W : ℕ}
 registers `130153`, `130154`; cost `≤ 5 n + 3`. -/
 theorem fillStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 = 1)
     (hb : c.nreg 130150 + c.nreg 130151 ≤ W) (hn : c.nreg 130151 + 1 ≤ W) :
-    ∃ c' k, Exec P W fillStmt c c' k ∧ k ≤ 5 * c.nreg 130151 + 3 ∧
+    runs P W fillStmt c (5 * c.nreg 130151 + 3) c',
       PFr FillScr (fun a => c.nreg 130150 ≤ a ∧ a < c.nreg 130150 + c.nreg 130151) c c' ∧
       ∀ i, i < c.nreg 130151 → c'.nmem (c.nreg 130150 + i) = c.nreg 130152 := by
-  have e0 := Exec.constN (P := P) hw 130153 0 (by omega)
+  have e0 := auto Exec.constN (P := P) hw 130153 0
   set c1 := { c with nreg := upd c.nreg 130153 0 }
-  obtain ⟨c', k, e, hk, hI⟩ := forN (P := P) (W := W) (ri := 130153) (rn := 130151)
+  obtain ⟨c', k, e, hk, hI⟩ := auto forN (P := P) (W := W) (ri := 130153) (rn := 130151)
     (body := fillCell)
     (fun j c' => WordsBounded W c' ∧ c'.nreg 130153 = j ∧ c'.nreg 130151 = c.nreg 130151 ∧
       PFr FillScr (fun a => c.nreg 130150 ≤ a ∧ a < c.nreg 130150 + c.nreg 130151) c c' ∧
       ∀ i, i < j → c'.nmem (c.nreg 130150 + i) = c.nreg 130152)
-    (c.nreg 130151) 3 (fun j c' h => ⟨h.1, h.2.1, h.2.2.1⟩)
+    (c.nreg 130151) 3 _
     (fun j c2 hj ⟨hw2, hi2, hn2, hf2, hm2⟩ => by
-      have r1 : c2.nreg 130150 = c.nreg 130150 := hf2.1 _ (by unfold FillScr; omega)
-      have r2 : c2.nreg 130152 = c.nreg 130152 := hf2.1 _ (by unfold FillScr; omega)
-      have r3 : c2.nreg 130001 = 1 := (hf2.1 _ (by unfold FillScr; omega)).trans hone
-      unfold fillCell
+      have r1 : c2.nreg 130150 = c.nreg 130150 := auto hf2.1
+      have r2 : c2.nreg 130152 = c.nreg 130152 := auto hf2.1
+      have r3 := (hf2.1 _ (by grind)).trans hone
       exec_block
-      · rw [r1, hi2]; omega
-      · config_simp; rw [hi2, r3]; omega
-      · refine ⟨le_refl _, ‹_›, by config_simp; rw [hi2, r3], by config_simp; exact hn2, ?_,
-          fun i hi => ?_⟩
-        · refine PFr.nreg_nmem hf2 (fun r hr => ?_) ?_
-          · simp only [Machine.upd_apply]; unfold FillScr at hr; split_ifs <;> omega
-          · rw [r1, hi2]; omega
-        · config_simp
-          rw [r1, hi2, r2]
-          rw [Machine.upd_apply]
-          split_ifs with h
-          · rfl
-          · exact hm2 i (by omega))
-    (j₀ := 0) ⟨e0.wb_right, by simp [c1], by simp [c1], PFr.nreg (PFr.refl c) (fun r hr => by
-      simp only [Machine.upd_apply]; unfold FillScr at hr; split_ifs <;> omega),
+      all_goals grind [PFr.nreg_nmem]) ⟨e0.wb_right, by simp [c1], by simp [c1], PFr.nreg (PFr.refl c) fun r hr => by
+      simp only [Machine.upd_apply]; unfold FillScr at hr; split_ifs <;> omega,
       fun i hi => by omega⟩ (Nat.zero_le _)
-  exact ⟨c', 1 + k, .seq e0 e, by omega, hI.2.2.2.1, hI.2.2.2.2⟩
-
-end fill
-
-end
-
-end Chazelle.Core.Cluster
+  exact ⟨c', 1 + k, e0 ;; e, by omega, hI.2.2.2.1, hI.2.2.2.2⟩

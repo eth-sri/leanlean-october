@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.ShootCutCore2
 
 /-!
@@ -15,20 +17,15 @@ from the list base `A₀ + 1` on.  A guard `ptr < LIM` keeps the pointer below t
 * `CutI`: the invariant of `cutEmit`; `cutEmit_ok`: its contract (`EmitOK`).
 -/
 
-set_option linter.unusedSimpArgs false
-set_option linter.unusedTactic false
-set_option linter.unreachableTactic false
-set_option linter.unnecessarySeqFocus false
+namespace Chazelle.Core.ShootCut
 
-namespace Chazelle.Core
-
-namespace ShootCut
-
-open Machine Machine.Stmt Programs SignK NFLoc
+open Machine Machine.Stmt Programs
 
 @[expose] public section
 
 /-! ## The programs -/
+
+variable {p en L : ℕ} {pc : Pc}
 
 /-- The five words of the ends and the kind. -/
 def cutStore : Stmt := block [.storeN 140000 150050, .addN 140000 140000 140003,
@@ -48,14 +45,14 @@ def cutK1 : Stmt := block [.loadN 140004 150055, .storeN 140000 140004,
 /-- **The arc-cutter's `emit`**: the record of the piece, if there is room. -/
 def cutEmit : Stmt :=
   .ifLtN 140000 140007
-    (.seq cutStore (.seq (.ifLtN 150054 140003 cutK0 cutK1) (.instr (.addN 140002 140002 140003))))
+    (cutStore ;; .ifLtN 150054 140003 cutK0 cutK1 ;; .instr (.addN 140002 140002 140003))
     .skip
 
 /-! ## The records -/
 
 /-- The records of the pieces `ps` from the list base `L + 1` on. -/
 def RecOK (m₀ mem : ℕ → ℕ) (L : ℕ) (ps : List Pc) : Prop :=
-  ∀ i (hi : i < ps.length),
+  ∀ i hi,
     mem (L + 1 + 7 * i) = (ps[i]'hi).s.edge ∧ mem (L + 1 + 7 * i + 1) = (ps[i]'hi).s.hgt ∧
     mem (L + 1 + 7 * i + 2) = (ps[i]'hi).e.edge ∧ mem (L + 1 + 7 * i + 3) = (ps[i]'hi).e.hgt ∧
     mem (L + 1 + 7 * i + 4) = (ps[i]'hi).kind ∧
@@ -77,47 +74,39 @@ structure CutI (W A₀ Nmax : ℕ) (m₀ : ℕ → ℕ) (ps : List Pc) (c : Conf
 
 /-! ## The pieces of `cutEmit` -/
 
-theorem cutStore_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {p : ℕ}
+section
+variable (c : Config)
+
+theorem cutStore_exec {P : Polygon} {W : ℕ} (hw : WordsBounded W c)
     (h00 : c.nreg 140000 = p) (h03 : c.nreg 140003 = 1) (hp : p + 5 ≤ W) :
-    ∃ c' k, Exec P W cutStore c c' k ∧ k = 10 ∧ c'.nreg 140000 = p + 5 ∧
+    runsEq P W cutStore c 10 c', c'.nreg 140000 = p + 5 ∧
       c'.nmem p = c.nreg 150050 ∧ c'.nmem (p + 1) = c.nreg 150051 ∧
       c'.nmem (p + 2) = c.nreg 150052 ∧ c'.nmem (p + 3) = c.nreg 150053 ∧
-      c'.nmem (p + 4) = c.nreg 150054 ∧ (∀ a, a < p → c'.nmem a = c.nmem a) ∧
-      (∀ x, x ≠ 140000 → c'.nreg x = c.nreg x) := by
-  unfold cutStore
+      c'.nmem (p + 4) = c.nreg 150054 ∧ sameBelow p c'.nmem c.nmem ∧
+      keeps c' c [140000] := by
   exec_block
-  all_goals first | (config_simp; rw [h00, h03]; omega) | skip
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, fun a ha => ?_, fun x hx => ?_⟩
-  all_goals simp only [upd, Config.nreg_mk, Config.nmem_mk, h00, h03]
-  all_goals first | (split_ifs <;> first | rfl | omega) | skip
+  all_goals_h00
 
-theorem cutK0_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {p : ℕ}
+theorem cutK0_exec {P : Polygon} {W : ℕ} (hw : WordsBounded W c)
     (h00 : c.nreg 140000 = p) (h03 : c.nreg 140003 = 1) (h06 : c.nreg 140006 = 0)
     (hp : p + 2 ≤ W) :
-    ∃ c' k, Exec P W cutK0 c c' k ∧ k = 4 ∧ c'.nreg 140000 = p + 2 ∧ c'.nmem p = 0 ∧
-      c'.nmem (p + 1) = 0 ∧ (∀ a, a < p → c'.nmem a = c.nmem a) ∧
-      (∀ x, x ≠ 140000 → c'.nreg x = c.nreg x) := by
-  unfold cutK0
+    runsEq P W cutK0 c 4 c', c'.nreg 140000 = p + 2 ∧ c'.nmem p = 0 ∧
+      c'.nmem (p + 1) = 0 ∧ sameBelow p c'.nmem c.nmem ∧
+      keeps c' c [140000] := by
   exec_block
-  all_goals first | (config_simp; rw [h00, h03]; omega) | skip
-  refine ⟨rfl, ?_, ?_, ?_, fun a ha => ?_, fun x hx => ?_⟩
-  all_goals simp only [upd, Config.nreg_mk, Config.nmem_mk, h00, h03, h06]
-  all_goals first | (split_ifs <;> first | rfl | omega) | skip
+  all_goals grind
 
-theorem cutK1_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {p en : ℕ}
+theorem cutK1_exec {P : Polygon} {W : ℕ} (hw : WordsBounded W c)
     (h00 : c.nreg 140000 = p) (h03 : c.nreg 140003 = 1) (h55 : c.nreg 150055 = en)
     (hen : en + 1 < p) (hp : p + 2 ≤ W) :
-    ∃ c' k, Exec P W cutK1 c c' k ∧ k = 7 ∧ c'.nreg 140000 = p + 2 ∧
+    runsEq P W cutK1 c 7 c', c'.nreg 140000 = p + 2 ∧
       c'.nmem p = c.nmem en ∧ c'.nmem (p + 1) = c.nmem (en + 1) ∧
-      (∀ a, a < p → c'.nmem a = c.nmem a) ∧
-      (∀ x, x ≠ 140000 → x ≠ 140004 → x ≠ 140005 → c'.nreg x = c.nreg x) := by
-  unfold cutK1
+      sameBelow p c'.nmem c.nmem ∧
+      keeps c' c [140000, 140004, 140005] := by
   exec_block
-  all_goals first | (config_simp; rw [h00, h03]; omega) | (config_simp; rw [h55, h03]; omega) |
-    skip
-  refine ⟨rfl, ?_, ?_, ?_, fun a ha => ?_, fun x h1 h2 h3 => ?_⟩
-  all_goals simp only [upd, Config.nreg_mk, Config.nmem_mk, h00, h03, h55]
-  all_goals first | (split_ifs <;> first | rfl | omega) | skip
+  all_goals grind
+
+end
 
 /-! ## The contract of `cutEmit` -/
 
@@ -125,14 +114,14 @@ variable {O : OracleIface} {P : Polygon} {C : Chain} {H : Host} {Hh h γ : ℕ} 
   {A₀ W : ℕ}
 
 /-- The grade-table entry of a kind-`1` piece lies below `A₀`. -/
-theorem entry_lt (S : SEnv O P C H Hh h γ m₀ A₀ W) {pc : Pc} (hp : PcOK P C m₀ h γ pc)
+theorem entry_lt (S : SEnv O P C H Hh h γ m₀ A₀ W) (hp : PcOK P C m₀ h γ pc)
     (hk : pc.kind = 1) : pc.entry + 2 < A₀ := by
   obtain ⟨g, b, -, hg, hb, hE, -⟩ := hp.2.2.2.2.2.2 hk
   rw [hE]
   exact (grade_entry S.hR hg hb).2.2
 
-theorem recOK_append {m₀ mem mem' : ℕ → ℕ} {L : ℕ} {ps : List Pc} {pc : Pc}
-    (hold : RecOK m₀ mem L ps) (hsame : ∀ a, a < L + 1 + 7 * ps.length → mem' a = mem a)
+theorem recOK_append {m₀ mem mem' : ℕ → ℕ} {ps : List Pc}
+    (hold : RecOK m₀ mem L ps) (hsame : sameBelow (L + 1 + 7 * ps.length) mem' mem)
     (h0 : mem' (L + 1 + 7 * ps.length) = pc.s.edge)
     (h1 : mem' (L + 1 + 7 * ps.length + 1) = pc.s.hgt)
     (h2 : mem' (L + 1 + 7 * ps.length + 2) = pc.e.edge)
@@ -141,115 +130,62 @@ theorem recOK_append {m₀ mem mem' : ℕ → ℕ} {L : ℕ} {ps : List Pc} {pc 
     (h56 : pc.kind = 1 → mem' (L + 1 + 7 * ps.length + 5) = m₀ pc.entry ∧
       mem' (L + 1 + 7 * ps.length + 6) = m₀ (pc.entry + 1)) :
     RecOK m₀ mem' L (ps ++ [pc]) := by
-  intro i hi
-  simp only [List.length_append, List.length_singleton] at hi
-  rcases (show i < ps.length ∨ i = ps.length by omega) with hlt | rfl
-  · rw [List.getElem_append_left hlt]
-    obtain ⟨a0, a1, a2, a3, a4, a56⟩ := hold i hlt
-    refine ⟨by rw [hsame _ (by omega)]; exact a0, by rw [hsame _ (by omega)]; exact a1,
-      by rw [hsame _ (by omega)]; exact a2, by rw [hsame _ (by omega)]; exact a3,
-      by rw [hsame _ (by omega)]; exact a4, fun hk => ?_⟩
-    obtain ⟨b5, b6⟩ := a56 hk
-    exact ⟨by rw [hsame _ (by omega)]; exact b5, by rw [hsame _ (by omega)]; exact b6⟩
-  · rw [List.getElem_append_right (le_refl _)]
-    simp only [Nat.sub_self, List.getElem_cons_zero]
-    exact ⟨h0, h1, h2, h3, h4, h56⟩
+  intro_i
 
 /-- **The contract of the arc-cutter's `emit`.** -/
 theorem cutEmit_ok (S : SEnv O P C H Hh h γ m₀ A₀ W) (Nmax : ℕ) :
     EmitOK P W cutEmit A₀ (PcOK P C m₀ h γ) (CutI W A₀ Nmax m₀) 30 := by
   refine ⟨fun ps c c' hI fr => ?_, fun ps pc c hw hI hR hv => ?_⟩
-  · have k : ∀ r, Scr r = false → c'.nreg r = c.nreg r := fr.1
-    have hmm : c'.nmem = c.nmem := fr.2.2.1
-    exact ⟨by rw [k ALLOC (by decide)]; exact hI.alloc, by rw [k _ (by decide)]; exact hI.base,
-      by rw [k _ (by decide)]; exact hI.one, by rw [k _ (by decide)]; exact hI.zero,
-      by rw [k _ (by decide)]; exact hI.lim, hI.limW, fun a ha => by rw [hmm]; exact hI.mem a ha,
-      by rw [k _ (by decide)]; exact hI.ptr, by rw [k _ (by decide)]; exact hI.cnt,
-      by rw [hmm]; exact hI.recs⟩
+  · exact ⟨by grind [CutI.alloc], by grind [CutI.base],
+      by grind [CutI.one], by grind [CutI.zero],
+      by grind [CutI.lim], hI.limW, fun a ha => by rw [fr.2.2.1]; exact hI.mem a ha,
+      by grind [CutI.ptr], by grind [CutI.cnt],
+      by grind [CutI.recs]⟩
   · obtain ⟨hA, hB, h1, h0, hL, hLW, hm, hp, hc, hrec⟩ := hI
-    obtain ⟨r50, r51, r52, r53, r54, r55⟩ := hR
+    obtain ⟨r50⟩ := hR
     have hkind := hv.2.2.2.2.1
     by_cases hlt : ps.length < Nmax
-    · have hmin : min ps.length Nmax = ps.length := min_eq_left hlt.le
-      rw [hmin] at hp hc
-      have htake : ps.take Nmax = ps := List.take_of_length_le hlt.le
-      rw [htake] at hrec
+    · rw [min_eq_left hlt.le] at hp hc
+      rw [List.take_of_length_le hlt.le] at hrec
       set p := A₀ + 1 + 7 * ps.length with hpdef
-      have t₀ : c.nreg 140000 < c.nreg 140007 := by rw [hp, hL]; omega
-      obtain ⟨c₁, k₁, e₁, hk₁, q00, q0, q1, q2, q3, q4, qm, qr⟩ := cutStore_exec (P := P) c hw hp h1
-        (by omega)
-      have w₁ := e₁.wb_right
-      have b03 : c₁.nreg 140003 = 1 := by rw [qr _ (by omega), h1]
-      -- the handles
-      obtain ⟨c₂, k₂, e₂, hk₂, q20, q5, q6, qm₂, qr₂⟩ : ∃ c₂ k₂, Exec P W
-          (.ifLtN 150054 140003 cutK0 cutK1) c₁ c₂ k₂ ∧ k₂ ≤ 9 ∧ c₂.nreg 140000 = p + 7 ∧
+      obtain ⟨c₁, k₁, e₁, hk₁, q00, q0⟩ := auto cutStore_exec (P := P) c
+      obtain ⟨c₂, k₂, e₂, hk₂⟩ : runs P W (.ifLtN 150054 140003 cutK0 cutK1) c₁ 9 c₂,
+        c₂.nreg 140000 = p + 7 ∧
           (pc.kind = 1 → c₂.nmem (p + 5) = m₀ pc.entry ∧ c₂.nmem (p + 6) = m₀ (pc.entry + 1)) ∧
-          True ∧ (∀ a, a < p + 5 → c₂.nmem a = c₁.nmem a) ∧
-          (∀ x, x ≠ 140000 → x ≠ 140004 → x ≠ 140005 → c₂.nreg x = c₁.nreg x) := by
+          True ∧ sameBelow (p + 5) c₂.nmem c₁.nmem ∧
+          keeps c₂ c₁ [140000, 140004, 140005] := by
         rcases hkind with hk0 | hk1
-        · have t : c₁.nreg 150054 < c₁.nreg 140003 := by
-            rw [qr _ (by omega), r54, hk0, b03]; omega
-          obtain ⟨c₂, k₂, e₂, hk₂, a0, -, -, am, ar⟩ := cutK0_exec (P := P) c₁ w₁ q00 b03
-            (by rw [qr _ (by omega), h0]) (by omega)
-          exact ⟨c₂, _, .ifLtN_true t e₂, by omega, by rw [a0],
-            fun h => absurd (hk0.symm.trans h) (by decide), trivial, am, fun x h1 _ _ => ar x h1⟩
-        · have t : ¬ c₁.nreg 150054 < c₁.nreg 140003 := by
-            rw [qr _ (by omega), r54, hk1, b03]; omega
-          have he := entry_lt S hv hk1
-          obtain ⟨c₂, k₂, e₂, hk₂, a0, a5, a6, am, ar⟩ := cutK1_exec (P := P)
-            (en := pc.entry) c₁ w₁ q00 b03
-            (by rw [qr _ (by omega)]; exact (r55 hk1).1) (by omega) (by omega)
-          refine ⟨c₂, _, .ifLtN_false t e₂, by omega, by rw [a0], fun _ => ⟨?_, ?_⟩, trivial,
+        · obtain ⟨c₂, k₂, e₂, hk₂, a0, -, -, am, ar⟩ := cutK0_exec c₁ e₁.wb_right q00 (by grind)
+            (by grind) (by omega)
+          exact ⟨c₂, _, auto .ifLtN_true, by omega, by omega,
+            by omega, trivial, am, by grind⟩
+        · have he := auto entry_lt
+          obtain ⟨c₂, k₂, e₂, hk₂, a0, a5, a6, am, ar⟩ := cutK1_exec
+            (en := pc.entry) c₁ e₁.wb_right q00 (by grind)
+            (by grind) (by omega) (by omega)
+          refine ⟨c₂, _, auto .ifLtN_false, by omega, by omega, by grind, trivial,
             am, ar⟩
-          · rw [a5, qm _ (by omega), hm _ (by omega)]
-          · rw [a6, qm _ (by omega), hm _ (by omega)]
-      have w₂ := e₂.wb_right
+          all_goals grind
       have b02 : c₂.nreg 140002 = ps.length := by
-        rw [qr₂ _ (by omega) (by omega) (by omega), qr _ (by omega), hc]
-      have b03' : c₂.nreg 140003 = 1 := by rw [qr₂ _ (by omega) (by omega) (by omega), b03]
-      have e₃ := Exec.addN (P := P) w₂ 140002 140002 140003 (by rw [b02, b03']; omega)
+        grind
+      have b03' : c₂.nreg 140003 = 1 := by grind
+      have e₃ := auto Exec.addN (P := P) e₂.wb_right 140002 140002 140003
       set c₃ := ({ c₂ with nreg := upd c₂.nreg 140002 (c₂.nreg 140002 + c₂.nreg 140003) } :
         Config) with hc₃
-      have g₃ : ∀ x, x ≠ 140000 → x ≠ 140002 → x ≠ 140004 → x ≠ 140005 →
-          c₃.nreg x = c.nreg x := fun x h1 h2 h3 h4 => by
-        simp only [hc₃, upd]; rw [ite_eq_right h2, qr₂ x h1 h3 h4, qr x h1]
-      have mem3 : ∀ a, a < p → c₃.nmem a = c.nmem a := fun a ha => by
-        show c₂.nmem a = c.nmem a; rw [qm₂ a (by omega), qm a ha]
-      refine ⟨c₃, _, .ifLtN_true t₀ (.seq e₁ (.seq e₂ e₃)), by omega, ⟨?_, ?_, ?_, ?_, ?_, hLW,
-        fun a ha => by rw [mem3 a (by omega)]; exact hm a ha, ?_, ?_, ?_⟩, fun r hr => ?_,
-        fun a ha => mem3 a (by omega)⟩
-      · rw [g₃ _ (by decide) (by decide) (by decide) (by decide)]; exact hA
-      · rw [g₃ _ (by omega) (by omega) (by omega) (by omega)]; exact hB
-      · rw [g₃ _ (by omega) (by omega) (by omega) (by omega)]; exact h1
-      · rw [g₃ _ (by omega) (by omega) (by omega) (by omega)]; exact h0
-      · rw [g₃ _ (by omega) (by omega) (by omega) (by omega)]; exact hL
-      · simp only [hc₃, upd]
-        rw [ite_eq_right (by omega), q20, List.length_append, List.length_singleton,
-          min_eq_left (by omega)]
-        omega
-      · simp only [hc₃, upd, ↓reduceIte]
-        rw [b02, b03', List.length_append, List.length_singleton, min_eq_left (by omega)]
-      · rw [List.take_of_length_le (by simp; omega)]
-        refine recOK_append hrec (fun a ha => mem3 a ha) ?_ ?_ ?_ ?_ ?_ ?_
-        · show c₂.nmem p = _; rw [qm₂ _ (by omega), q0, r50]
-        · show c₂.nmem (p + 1) = _; rw [qm₂ _ (by omega), q1, r51]
-        · show c₂.nmem (p + 2) = _; rw [qm₂ _ (by omega), q2, r52]
-        · show c₂.nmem (p + 3) = _; rw [qm₂ _ (by omega), q3, r53]
-        · show c₂.nmem (p + 4) = _; rw [qm₂ _ (by omega), q4, r54]
-        · intro hk; exact q5 hk
-      · unfold Keep at hr
-        exact g₃ r (by omega) (by omega) (by omega) (by omega)
-    · have hmin : min ps.length Nmax = Nmax := min_eq_right (by omega)
-      rw [hmin] at hp hc
-      have t₀ : ¬ c.nreg 140000 < c.nreg 140007 := by rw [hp, hL]; omega
-      refine ⟨c, _, .ifLtN_false t₀ (.skip hw), by omega, ⟨hA, hB, h1, h0, hL, hLW, hm, ?_, ?_, ?_⟩,
-        fun _ _ => rfl, fun _ _ => rfl⟩
-      · rw [hp, List.length_append, List.length_singleton, min_eq_right (by omega)]
-      · rw [hc, List.length_append, List.length_singleton, min_eq_right (by omega)]
-      · rw [List.take_append_of_le_length (by omega)]; exact hrec
-
-end
-
-end ShootCut
-
-end Chazelle.Core
+      have mem3 : sameBelow p c₃.nmem c.nmem := by grind
+      refine ⟨c₃, _, auto .ifLtN_true _ (e₁ ;; e₂ ;; e₃), by omega, ⟨?_, ?_, ?_, ?_, ?_, hLW,
+        by grind, ?_, ?_, ?_⟩, fun r hr => ?_,
+        by grind⟩
+      · grind
+      · grind
+      · grind
+      · grind
+      · grind
+      · grind
+      · grind
+      · rw [auto List.take_of_length_le]
+        grind [recOK_append]
+      grind
+    · refine ⟨c, _, auto .ifLtN_false _ (.skip hw), by omega, ⟨hA, hB, h1, h0, hL, hLW, hm, ?_, ?_, ?_⟩,
+        by grind⟩
+      all_goals grind

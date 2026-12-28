@@ -56,9 +56,11 @@ namespace Chazelle.Core
 @[expose] public section
 
 open Set Filter Topology
-open Chazelle.Chain (IsHChordIn regionsIn TouchesIn SideAttach sideInArc)
+open Chazelle.Chain (IsHChordIn regionsIn TouchesIn sideInArc)
 
 /-! ## The shear -/
+
+variable {P Q : Polygon} {F : Set (Set Point)} {γ d d' : ℕ}
 
 /-- The shear `(x, y) ↦ (x, y + ε x)`. -/
 def shearPt (ε : ℝ) (p : Point) : Point := (p.1, p.2 + ε * p.1)
@@ -66,32 +68,28 @@ def shearPt (ε : ℝ) (p : Point) : Point := (p.1, p.2 + ε * p.1)
 /-- The sheared polygon: every vertex sheared, same indices. -/
 def shear (ε : ℝ) (P : Polygon) : Polygon := ⟨P.vertices.map (shearPt ε)⟩
 
-/-- The shear does not change the number of vertices. -/
-theorem shear_n (ε : ℝ) (P : Polygon) : (shear ε P).n = P.n := by
-  simp [shear, Polygon.n]
+section
+variable (ε : ℝ)
 
-theorem getD_map_point (f : Point → Point) (l : List Point) (i : ℕ) (d : Point) :
-    (l.map f).getD i (f d) = f (l.getD i d) := by
-  induction l generalizing i with
-  | nil => simp
-  | cons x xs ih => cases i <;> simp
+/-- The shear does not change the number of vertices. -/
+theorem shear_n (P : Polygon) : (shear ε P).n = P.n := by
+  simp [shear, Polygon.n]
 
 /-- Vertex `i` of the sheared polygon is the sheared vertex `i` (for every `i`: the default
 vertex `(0, 0)` is fixed by the shear). -/
-theorem shear_vtx (ε : ℝ) (P : Polygon) (i : ℕ) : (shear ε P).vtx i = shearPt ε (P.vtx i) := by
-  have h0 : shearPt ε ((0 : ℝ), (0 : ℝ)) = ((0 : ℝ), (0 : ℝ)) := by simp [shearPt]
-  unfold Polygon.vtx shear
-  rw [← getD_map_point (shearPt ε) P.vertices i, h0]
+theorem shear_vtx (P : Polygon) (i : ℕ) : (shear ε P).vtx i = shearPt ε (P.vtx i) := by
+  grind [shear, shearPt, Polygon.vtx]
 
 /-- **Orientation tests are exact under the shear**: the shear has determinant `1`. -/
-theorem det_shearPt (ε : ℝ) (a b c : Point) :
+theorem det_shearPt (a b c : Point) :
     det (shearPt ε a) (shearPt ε b) (shearPt ε c) = det a b c := by
-  simp only [det, shearPt]
-  ring
+  grind [shearPt]
+
+end
 
 /-- The `x`-coordinate of the point of edge `e` of `Q` at the height of vertex `h` of `Q`
 (Chazelle's chord endpoints; the vertex itself when `h` is an endpoint of `e`). -/
-noncomputable def edgeXAt (Q : Polygon) (e h : ℕ) : ℝ := Chazelle.Visibility.edgeX Q e (Q.vtx h).2
+noncomputable def edgeXAt (Q : Polygon) (e h : ℕ) : ℝ := Q.edgeX e (Q.vtx h).2
 
 /-- A **symbolic point** of the geometry polygon: a vertex, or the point of an edge at the height
 of a vertex.  Every point the visibility-map stage stores or compares is of this form (design doc
@@ -114,7 +112,7 @@ def SymPt.Lt (n : ℕ) : SymPt → Prop
   | .onEdge e h => e < n ∧ h < n
 
 /-- Pairwise distinct vertex heights (the paper's assumption, p. 488). -/
-def DistinctHeights (Q : Polygon) : Prop :=
+def _root_.Chazelle.Polygon.DistinctHeights (Q : Polygon) : Prop :=
   ∀ i j, i < Q.n → j < Q.n → i ≠ j → (Q.vtx i).2 ≠ (Q.vtx j).2
 
 /-- The `(y, x)`-lexicographic order of `P` is the `(y, x)`-lexicographic order of `Q` (for the
@@ -139,39 +137,40 @@ def StableAt (P : Polygon) (ε : ℝ) : Prop :=
 
 /-- A good shear parameter for `P`. -/
 def GoodShear (P : Polygon) (ε : ℝ) : Prop :=
-  0 < ε ∧ DistinctHeights (shear ε P) ∧ YlexAgree P (shear ε P) ∧ StableAt P ε
+  0 < ε ∧ (shear ε P).DistinctHeights ∧ YlexAgree P (shear ε P) ∧ StableAt P ε
 
 /-- The shear parameter used for `P` (a good one whenever one exists, which WP-A proves for
 simple polygons: `GoodShearExistsSpec`). -/
-noncomputable def epsOf (P : Polygon) : ℝ := by
+noncomputable def _root_.Chazelle.Polygon.epsOf (P : Polygon) : ℝ := by
   classical
   exact if h : ∃ ε, GoodShear P ε then h.choose else 1
 
 /-- **The geometry polygon** of the visibility-map stage. -/
-noncomputable def Qof (P : Polygon) : Polygon := shear (epsOf P) P
+noncomputable def _root_.Chazelle.Polygon.sheared (P : Polygon) : Polygon := shear P.epsOf P
+
+section
+variable (h : ∃ ε, GoodShear P ε)
+include h
 
 /-- The chosen parameter is good as soon as some parameter is. -/
-theorem goodShear_epsOf {P : Polygon} (h : ∃ ε, GoodShear P ε) : GoodShear P (epsOf P) := by
-  classical
-  unfold epsOf
-  rw [dite_eq_left_of_eq_true (eq_true h)]
-  exact h.choose_spec
+theorem goodShear_epsOf : GoodShear P P.epsOf := by
+  grind [Polygon.epsOf]
 
 /-- `Q` is a shear of `P` by a nonnegative parameter whose height order is `P`'s lexicographic
 order.  The final stage accepts tables for any such `Q` (with `Q = P`, `ε = 0`, as a special
 case: `shearRel_refl`). -/
 def ShearRel (P Q : Polygon) : Prop :=
-  ∃ ε : ℝ, 0 ≤ ε ∧ Q = shear ε P ∧ YlexAgree P Q
+  ∃ ε, 0 ≤ ε ∧ Q = shear ε P ∧ YlexAgree P Q
 
 /-- The geometry polygon is related to the input. -/
-theorem shearRel_Qof {P : Polygon} (h : ∃ ε, GoodShear P ε) : ShearRel P (Qof P) := by
-  have hg := goodShear_epsOf h
-  exact ⟨epsOf P, hg.1.le, rfl, hg.2.2.1⟩
+theorem shearRel_Qof : ShearRel P P.sheared := by
+  grind [ShearRel, goodShear_epsOf, GoodShear, Polygon.sheared]
+
+end
 
 /-- A related polygon has the same number of vertices. -/
-theorem ShearRel.n_eq {P Q : Polygon} (h : ShearRel P Q) : Q.n = P.n := by
-  obtain ⟨ε, -, rfl, -⟩ := h
-  exact shear_n ε P
+theorem ShearRel.n_eq (h : ShearRel P Q) : Q.n = P.n := by
+  grind [ShearRel, shear_n]
 
 /-- **WP-A obligation**: every simple polygon has a good shear parameter. -/
 def GoodShearExistsSpec : Prop := ∀ P : Polygon, P.Simple → ∃ ε, GoodShear P ε
@@ -181,6 +180,8 @@ bijection of the plane with determinant `1`, fixing vertical lines). -/
 def ShearInvarianceSpec : Prop :=
   ∀ (ε : ℝ) (P : Polygon), (P.Simple → (shear ε P).Simple) ∧
     ∀ T : List Polygon.Triangle, ((shear ε P).Triangulates T ↔ P.Triangulates T)
+
+attribute [grind =] GoodShearExistsSpec ShearInvarianceSpec
 
 /-! ## Disk models -/
 
@@ -201,26 +202,26 @@ structure Model where
 /-- **The chain model** of a chain `C` of any host polygon: domain `C.dom`, walk
 `C.sideWalk C.sideBeta` (walk edges `0 … 4` box, `5` down the slit, `6 … 2m + 5` the double
 boundary, `2m + 6` up the slit), admissible chords `Merge.augChords C`, full map `C.chords`. -/
-noncomputable def chainModel (C : Chain) : Model where
+noncomputable def _root_.Chazelle.Chain.model (C : Chain) : Model where
   D := C.dom
   W := C.sideWalk C.sideBeta
   counted p := 6 ≤ p ∧ p < 2 * C.m + 6
-  Adm := Merge.augChords C
+  Adm := C.augChords
   Full := C.chords
 
 /-- The boundary walk of the interior of `Q`, oriented with the interior on its left. -/
-noncomputable def interiorWalk (Q : Polygon) : Polygon := by
+noncomputable def _root_.Chazelle.Polygon.interiorWalk (Q : Polygon) : Polygon := by
   classical
-  exact if Mountain.LeftInside Q then Q else ⟨Q.vertices.reverse⟩
+  exact if Q.LeftInside then Q else ⟨Q.vertices.reverse⟩
 
 /-- **The interior model** of a closed polygon `Q`: the interior of `Q`, its boundary walk, all
 edges counted, admissible chords the horizontal chords of the interior (vertex chords and
 augmented chords alike), full map `Visibility.chords Q` (the interior visibility map). -/
-noncomputable def interiorModel (Q : Polygon) : Model where
+noncomputable def _root_.Chazelle.Polygon.interiorModel (Q : Polygon) : Model where
   D := Q.filled \ Q.boundary
-  W := interiorWalk Q
+  W := Q.interiorWalk
   counted _ := True
-  Adm := {c | ∃ y a b : ℝ, IsHChordIn (Q.filled \ Q.boundary) y a b ∧ c = Visibility.hseg y a b}
+  Adm := {c | ∃ y a b, IsHChordIn (Q.filled \ Q.boundary) y a b ∧ c = Visibility.hseg y a b}
   Full := Visibility.chords Q
 
 namespace Model
@@ -277,17 +278,17 @@ noncomputable def deg (F : Set (Set Point)) (U : Set Point) : ℕ :=
 /-- An admissible chord family with all heights at vertex heights of `Q`. -/
 def ChordFamily (Q : Polygon) (F : Set (Set Point)) : Prop :=
   F.Finite ∧ F ⊆ M.Adm ∧
-    ∀ c ∈ F, ∃ h, h < Q.n ∧ ∃ a b : ℝ, c = Visibility.hseg (Q.vtx h).2 a b
+    ∀ c ∈ F, ∃ h, h < Q.n ∧ ∃ a b, c = Visibility.hseg (Q.vtx h).2 a b
 
 /-- `x` is the key of a position where some chord of `F` is attached to the walk (side-aware,
 `Chazelle.Chain.SideAttach`: the chord leaves the position into its left sector). -/
 def IsCut (F : Set (Set Point)) (x : ℝ) : Prop :=
-  ∃ c ∈ F, ∃ p : ℕ, ∃ t : ℝ, SideAttach M.W c p t ∧ x = p + t
+  ∃ c ∈ F, ∃ p, ∃ t, M.W.SideAttach c p t ∧ x = p + t
 
 /-- The walk faces the set `U` at walk edge `p`, parameter `t`: the points pushed slightly to the
 left of the walk are in `U`. -/
 def Faces (p : ℕ) (t : ℝ) (U : Set Point) : Prop :=
-  ∀ᶠ δ in 𝓝[>] (0 : ℝ), Jordan.offset (M.wa p) (M.wb p) t δ ∈ U
+  ∀ᶠ δ in 𝓝[>] 0, Jordan.offset (M.wa p) (M.wb p) t δ ∈ U
 
 /-- **An arc** of the region `U` of `F`: the open key interval from `a` to `b` (cyclic,
 `sideInArc`) contains no cut and faces `U` at every non-vertex key; its ends are cuts (or, for
@@ -299,11 +300,11 @@ def IsArc (F : Set (Set Point)) (U : Set Point) (a b : ℝ) : Prop :=
   0 ≤ a ∧ a < M.W.n ∧ 0 ≤ b ∧ b < M.W.n ∧
     ((M.IsCut F a ∧ M.IsCut F b ∧ a ≠ b) ∨ (F = ∅ ∧ a = 0 ∧ b = 0)) ∧
     (∀ x, sideInArc a b x → ¬ M.IsCut F x) ∧
-    (∀ p : ℕ, ∀ t : ℝ, p < M.W.n → 0 < t → t < 1 → sideInArc a b (p + t) → M.Faces p t U)
+    (∀ p, ∀ t, p < M.W.n → 0 < t → t < 1 → sideInArc a b (p + t) → M.Faces p t U)
 
 /-- The number of counted walk edges met by the open key interval `(a, b)`. -/
 noncomputable def arcWt (a b : ℝ) : ℕ :=
-  {p : ℕ | p < M.W.n ∧ M.counted p ∧ ∃ t : ℝ, 0 < t ∧ t < 1 ∧ sideInArc a b (p + t)}.ncard
+  {p : ℕ | p < M.W.n ∧ M.counted p ∧ ∃ t, 0 < t ∧ t < 1 ∧ sideInArc a b (p + t)}.ncard
 
 /-- **The weight** of a region (p. 494): the maximum number of counted edges on one of its arcs. -/
 noncomputable def weight (F : Set (Set Point)) (U : Set Point) : ℕ :=
@@ -329,10 +330,10 @@ def ContractionCond (F : Set (Set Point)) (γ : ℕ) : Prop :=
 /-- **γ-granular** (p. 496). -/
 def Granular (F : Set (Set Point)) (γ : ℕ) : Prop := M.Semigranular F γ ∧ M.ContractionCond F γ
 
-theorem Granular.semigranular {F : Set (Set Point)} {γ : ℕ} (h : M.Granular F γ) :
+theorem Granular.semigranular (h : M.Granular F γ) :
     M.Semigranular F γ := h.1
 
-theorem Conformal.degLe {F : Set (Set Point)} (h : M.Conformal F) : M.DegLe F 4 := h
+theorem Conformal.degLe (h : M.Conformal F) : M.DegLe F 4 := h
 
 /-- The number of counted walk edges (the size of the curve: `2 m` for a chain, `n` for the
 interior of a polygon). -/
@@ -343,11 +344,5 @@ admissible family (the augmented map of p. 493); Lemma 3.3 needs this bound. -/
 def FullDegLe (Q : Polygon) (D : ℕ) : Prop :=
   ∀ F, M.ChordFamily Q F → M.DegLe (M.Full ∪ F) D
 
-theorem DegLe.mono {F : Set (Set Point)} {d d' : ℕ} (h : M.DegLe F d) (hd : d ≤ d') :
+theorem DegLe.mono (h : M.DegLe F d) (hd : d ≤ d') :
     M.DegLe F d' := fun U hU => (h U hU).trans hd
-
-end Model
-
-end
-
-end Chazelle.Core

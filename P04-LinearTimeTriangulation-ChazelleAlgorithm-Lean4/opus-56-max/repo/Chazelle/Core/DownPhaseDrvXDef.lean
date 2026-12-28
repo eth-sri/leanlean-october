@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.DownPhaseDrvRExtSpec
 public import Chazelle.Core.DownPhaseMathHR1
 
@@ -26,14 +27,14 @@ walk edges `0 … 5` box and slit, `6 … 2m + 5` the tour of the double boundar
 The comparison of interior keys (`posLt`) and the bucket formula (`bktF`) are also here.
 -/
 
-namespace Chazelle.Core
-
-namespace DrvX
+namespace Chazelle.Core.DrvX
 
 @[expose] public section
 
 open Chazelle.Chain (sideE)
 open DrvR (ivB qE)
+
+variable {m T n p e : ℕ}
 
 /-- The symbolic host point number `k`. -/
 def hpt (n : ℕ) (H : Host) (k : ℕ) : SymPt := (H.pts n).getD k (.vtx 0)
@@ -111,28 +112,26 @@ def bktF (A j : ℕ) (eqS eqE gtS : Prop) [Decidable eqS] [Decidable eqE] [Decid
 
 /-! ## Basic arithmetic -/
 
-theorem tU_lt {m T : ℕ} (β : Bool) (hm : 1 ≤ m) (p : ℕ) : tU m T β p < 2 * m :=
-  Nat.mod_lt _ (by omega)
+section
+variable (β : Bool) (hm : 1 ≤ m)
+include hm
 
-theorem tK_le {m T : ℕ} (β : Bool) (hm : 1 ≤ m) (p : ℕ) : tK m T β p ≤ m :=
+theorem tU_lt (p : ℕ) : tU m T β p < 2 * m :=
+  auto Nat.mod_lt
+
+theorem tK_le (p : ℕ) : tK m T β p ≤ m :=
   Chazelle.Chain.sideE_le (tU_lt β hm p).le
 
-theorem tK_eq_of_lt {m T : ℕ} {β : Bool} {p : ℕ} (h : tU m T β p < m) : tK m T β p = tU m T β p := by
-  unfold tK sideE; rw [ite_eq_left h.le]
-
-theorem tK_eq_of_ge {m T : ℕ} {β : Bool} {p : ℕ} (h : m ≤ tU m T β p) :
-    tK m T β p = 2 * m - tU m T β p := by
-  unfold tK sideE; split_ifs with h' <;> omega
-
-theorem tK_eq_zero_iff {m T : ℕ} (β : Bool) (hm : 1 ≤ m) (p : ℕ) :
+theorem tK_eq_zero_iff (p : ℕ) :
     tK m T β p = 0 ↔ tU m T β p = 0 := by
   have := tU_lt (T := T) β hm p
-  unfold tK sideE; split_ifs <;> omega
+  grind [tK]
 
-theorem tK_eq_m_iff {m T : ℕ} (β : Bool) (hm : 1 ≤ m) (p : ℕ) :
+theorem tK_eq_m_iff (p : ℕ) :
     tK m T β p = m ↔ tU m T β p = m := by
-  have := tU_lt (T := T) β hm p
-  unfold tK sideE; split_ifs <;> omega
+  grind [tK]
+
+end
 
 /-- The last walk edge (up the slit) has the tour position of the first one. -/
 theorem tU_last (m T : ℕ) (β : Bool) : tU m T β (2 * m + 6) = tU m T β 6 := by
@@ -140,24 +139,12 @@ theorem tU_last (m T : ℕ) (β : Bool) : tU m T β (2 * m + 6) = tU m T β 6 :=
   rw [show 2 * m + 6 - 6 = 2 * m by omega, show 6 - 6 = 0 by rfl, add_zero, Nat.add_mod_right]
 
 theorem tK_last (m T : ℕ) (β : Bool) : tK m T β (2 * m + 6) = tK m T β 6 := by
-  unfold tK; rw [tU_last]
+  grind [tU_last, tK]
 
 /-- `ivB` is an involution. -/
-theorem ivB_ivB (li : Bool) {n p : ℕ} (hp : p < n) : ivB li n (ivB li n p) = p := by
-  unfold ivB; cases li <;> simp; omega
+theorem ivB_ivB (li : Bool) (hp : p < n) : ivB li n (ivB li n p) = p := by
+  grind [ivB]
 
 /-- `qE` is an involution. -/
-theorem qE_qE (li : Bool) {n e : ℕ} (he : e < n) : qE li n (qE li n e) = e := by
-  unfold qE
-  cases li
-  · simp only [Bool.false_eq_true, ite_false]
-    by_cases h : e + 1 < n
-    · rw [ite_eq_left h, ite_eq_left (by omega)]; omega
-    · rw [ite_eq_right h, ite_eq_right (by omega)]; omega
-  · simp
-
-end
-
-end DrvX
-
-end Chazelle.Core
+theorem qE_qE (li : Bool) (he : e < n) : qE li n (qE li n e) = e := by
+  grind [qE]

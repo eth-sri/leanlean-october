@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.DownPhaseRegionBox
 
 /-!
@@ -15,65 +17,50 @@ host keys, the host chain `C = hostChain Q S R g` has `R ⊆ C.dom` (`region_sub
   that height is the top vertex.
 -/
 
-namespace Chazelle.Core
-
-namespace DownHost
+namespace Chazelle.Core.DownHost
 
 @[expose] public section
 
 open Set
-open Chazelle.Chain (SideAttach sideInArc sidePt freeIn regionsIn)
+open Chazelle.Chain (sideInArc freeIn regionsIn)
 open Chazelle.Geometry (lerp)
-open Chazelle.Jordan (coordBound)
+
+variable {i : ℕ}
 
 variable {Q : Polygon} {S : Set (Set Point)} {R : Set Point}
 
 /-- **The host edges avoid the region**: the segment between consecutive host points is a piece
 of the walk or a chord of `S`. -/
-theorem hostEdge_not_mem (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
-    (hne : S.Nonempty) (hR : R ∈ (interiorModel Q).regions S)
-    {i : ℕ} (hi : i < nk (interiorModel Q) S R) {z : Point}
-    (hz : z ∈ Chazelle.segment (hostPt (interiorModel Q).W (hk (interiorModel Q) S R i))
-      (hostPt (interiorModel Q).W
-        (hk (interiorModel Q) S R ((i + 1) % nk (interiorModel Q) S R)))) :
+theorem hostEdge_not_mem (hQ : Q.Simple) (hFam : Q.interiorModel.ChordFamily Q S)
+    (hne : S.Nonempty) (hR : R ∈ Q.interiorModel.regions S)
+ (hi : i < nk Q.interiorModel S R) {z : Point}
+    (hz : z ∈ Chazelle.segment (hostPt Q.interiorModel.W (hk Q.interiorModel S R i))
+      (hostPt Q.interiorModel.W
+        (hk Q.interiorModel S R ((i + 1) % nk Q.interiorModel S R)))) :
     z ∉ R := by
-  set M := interiorModel Q
-  have hM : WalkAx M := walkAx_interiorModel hQ
-  have hF := hFam.2.1
-  have hfin := hFam.1
-  have h3 : 3 ≤ nk M S R := three_le_nk hQ hFam hne hR
-  have hN2 : 2 ≤ nk M S R := le_trans (by norm_num) h3
+  set M := Q.interiorModel
+  have_hM
+  have_hF
+  have_h3_4
   intro hzR
   have hzfree := Chazelle.Chain.regionsIn_subset hR hzR
-  rcases gap_cases hM hF hfin hne hR hN2 hi with ⟨a', b', harc, hsub⟩ | ⟨c, hc, p, p', t, t', hA, hB,
+  rcases gap_cases hM hF hfin hne hR (by omega) hi with ⟨a', b', harc, hsub⟩ | ⟨c, hc, p, p', t, t', hA, hB,
     ha, hb, hAB⟩
-  · have hsi : (i + 1) % nk M S R < nk M S R := Nat.mod_lt _ (by omega)
-    have hb1 := hostKeys_bounds (hk_mem hM hF hfin hi)
-    have hb2 := hostKeys_bounds (hk_mem hM hF hfin hsi)
-    have hnv : ∀ k : ℕ, k < M.W.n →
-        ¬ sideInArc (hk M S R i) (hk M S R ((i + 1) % nk M S R)) k := by
-      intro k hk hkin
-      exact hk_gap hM hF hfin hN2 hi
-        (Or.inr ⟨k, hk, rfl, a', b', harc, hsub k (Nat.cast_nonneg k) (by exact_mod_cast hk) hkin⟩)
-        hkin
-    obtain ⟨q, hq, s, hs0, hs1, hzq, -⟩ := arcEdge_of_noVertex M.W hb1.1 hb1.2 hb2.1 hb2.2
-      (hk_succ_ne hM hF hfin hN2 hi) hnv z hz
+  · have_hsi
     exact hM.trace q hq s hs0 hs1.le (hzq ▸ hzfree.1)
-  · have hPa : hostPt M.W (hk M S R i) = sidePt M.W p t := by
-      rw [ha, hostPt_eq M.W hA.2.1 hA.2.2.1]
-    have hPb : hostPt M.W (hk M S R ((i + 1) % nk M S R)) = sidePt M.W p' t' := by
-      rw [hb, hostPt_eq M.W hB.2.1 hB.2.2.1]
+  · have_hPb
     obtain ⟨hcab, -⟩ := hM.attach_seg (hF hc) hA hB hAB
-    rw [hPa, hPb, ← hcab] at hz
-    exact hzfree.2 ⟨c, hc, hz⟩
+    rw [show hostPt M.W (hk M S R i) = M.W.sidePt p t by
+        rw [ha, hostPt_eq M.W hA.2.1 hA.2.2.1], hPb, ← hcab] at hz
+    exact auto hzfree.2
 
-variable {g : ℕ} {h3 : 3 ≤ nk (interiorModel Q) S R}
+variable {g : ℕ} {h3 : 3 ≤ nk Q.interiorModel S R}
 
 /-- **The region lies in the domain of the host chain.** -/
-theorem region_sub_dom (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
-    (hne : S.Nonempty) (hR : R ∈ (interiorModel Q).regions S) :
+theorem region_sub_dom (hQ : Q.Simple) (hFam : Q.interiorModel.ChordFamily Q S)
+    (hne : S.Nonempty) (hR : R ∈ Q.interiorModel.regions S) :
     R ⊆ (hostChain Q S R g h3).dom := by
-  set M := interiorModel Q
+  set M := Q.interiorModel
   set C := hostChain Q S R g h3
   set N := nk M S R
   have hN : 0 < N := by omega
@@ -85,59 +72,43 @@ theorem region_sub_dom (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S
       have := Nat.mod_lt (i + N - (g + 1) % N) hN; show _ ≤ N - 1; omega, ?_⟩
     rw [hostChain_vertex, add_steps_mod (Nat.mod_lt _ hN) hi]
   -- the box
-  have hbox : ∀ z ∈ R, z ∈ Chazelle.Chain.box C.radius := by
-    intro z hz
-    have hB : ∀ i, i < N → |(hostPt M.W (hk M S R i)).1| ≤ coordBound C.P ∧
-        |(hostPt M.W (hk M S R i)).2| ≤ coordBound C.P := by
-      intro i hi
-      obtain ⟨k, hk, e⟩ := hvert i hi
-      rw [← e]
-      exact C.abs_le_coordBound_of_mem_set (C.vertex_mem_set hk)
-    have := region_abs_le hQ hFam hne hR hB z hz
-    exact this
-  -- the chain
   have hset : ∀ z ∈ R, z ∉ C.set := by
     intro z hz ⟨k, hk, hzk⟩
     rw [C.chainEdge_eq, hostChain_vertex, hostChain_vertex] at hzk
     set i := ((g + 1) % N + k) % N
     have hi : i < N := Nat.mod_lt _ hN
-    have e : ((g + 1) % N + (k + 1)) % N = (i + 1) % N := by
-      rw [show (g + 1) % N + (k + 1) = (g + 1) % N + k + 1 by ring, ← Nat.mod_add_mod]
-    rw [e] at hzk
-    exact hostEdge_not_mem hQ hFam hne hR hi hzk hz
+    grind [hostEdge_not_mem]
   -- the slit
   have htop : ∀ z ∈ R, z.2 ≤ C.top.2 := by
-    refine region_below hQ hFam hne hR (fun i hi => ?_)
+    refine region_below hQ hFam hne hR fun i hi => ?_
     obtain ⟨k, hk, e⟩ := hvert i hi
     rw [← e]; exact C.vertex_snd_le_top hk
   intro z hz
-  refine (C.mem_dom_iff).2 ⟨hbox z hz, hset z hz, fun hs => ?_⟩
+  refine (C.mem_dom_iff).2 ⟨(show ∀ z ∈ R, z ∈ Chazelle.Chain.box C.radius by
+      intro z hz
+      exact region_abs_le hQ hFam hne hR (by
+            intro i hi
+            obtain ⟨k, hk, e⟩ := hvert i hi
+            rw [← e]
+            exact C.abs_le_coordBound_of_mem_set (C.vertex_mem_set hk)) z hz) z hz, hset z hz, fun hs => ?_⟩
   obtain ⟨h1, h2, -⟩ := C.mem_slit_iff.1 hs
-  have h3' := htop z hz
-  have hzt : z = C.top := Prod.ext h1 (le_antisymm h3' h2)
-  exact hset z hz (hzt ▸ C.top_mem_set)
+  exact hset z hz ((show z = C.top by grind) ▸ C.top_mem_set)
 
 /-- **Every host point is a chain vertex.** -/
-theorem host_vertex (_h3' : 3 ≤ nk (interiorModel Q) S R) {i : ℕ}
-    (hi : i < nk (interiorModel Q) S R) :
+theorem host_vertex
+    (hi : i < nk Q.interiorModel S R) :
     ∃ k, k ≤ (hostChain Q S R g h3).m ∧
-      (hostChain Q S R g h3).vertex k = hostPt (interiorModel Q).W (hk (interiorModel Q) S R i) := by
-  set N := nk (interiorModel Q) S R
+      (hostChain Q S R g h3).vertex k = hostPt Q.interiorModel.W (hk Q.interiorModel S R i) := by
+  set N := nk Q.interiorModel S R
   have hN : 0 < N := by omega
   refine ⟨(i + N - (g + 1) % N) % N, by
-    have := Nat.mod_lt (i + N - (g + 1) % N) hN; show _ ≤ N - 1; omega, ?_⟩
+    have := Nat.mod_lt (i + N - (g + 1) % N) hN; grind [hostChain], ?_⟩
   rw [hostChain_vertex, add_steps_mod (Nat.mod_lt _ hN) hi]
 
 /-- **The region lies below the top of its host chain.** -/
-theorem region_below_top (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
-    (hne : S.Nonempty) (hR : R ∈ (interiorModel Q).regions S) :
+theorem region_below_top (hQ : Q.Simple) (hFam : Q.interiorModel.ChordFamily Q S)
+    (hne : S.Nonempty) (hR : R ∈ Q.interiorModel.regions S) :
     ∀ z ∈ R, z.2 ≤ (hostChain Q S R g h3).top.2 := by
-  refine region_below hQ hFam hne hR (fun i hi => ?_)
-  obtain ⟨k, hk, e⟩ := host_vertex (g := g) (h3 := h3) h3 hi
+  refine region_below hQ hFam hne hR fun i hi => ?_
+  obtain ⟨k, hk, e⟩ := host_vertex (g := g) (h3 := h3) hi
   rw [← e]; exact (hostChain Q S R g h3).vertex_snd_le_top hk
-
-end
-
-end DownHost
-
-end Chazelle.Core

@@ -31,8 +31,12 @@ namespace Chazelle.Core
 
 public section
 
+section
+variable (hStop : SweepEv.StopTask)
+include hStop
+
 /-- **Reduction of the main theorem** to the open pieces of the sweep. -/
-theorem linear_of_open (hStop : SweepEv.StopTask) (hWin : SweepEv.WinTask)
+theorem linear_of_open (hWin : SweepEv.WinTask)
     (hKey : SweepEv.KeyTask) (hL0 : SweepEv.LoopStartTask) (hL1 : SweepEv.StepTask)
     (h0 : SweepIo.Cand0Spec) : LinearTimeTriangulation :=
   linear_of_sweep (SweepIo.sweepSpecH_of (SweepEv.sweepEvSpec_of_rest hStop hWin hKey hL0 hL1) h0
@@ -40,26 +44,28 @@ theorem linear_of_open (hStop : SweepEv.StopTask) (hWin : SweepEv.WinTask)
 
 /-- **Reduction of the main theorem** after the window (`SweepEv.winTask`) and the next key
 (`SweepEv.keyTask`): the stops, the start of the loop, one iteration and the side-0 candidates. -/
-theorem linear_of_rest (hStop : SweepEv.StopTask) (hL0 : SweepEv.LoopStartTask)
+theorem linear_of_rest (hL0 : SweepEv.LoopStartTask)
     (hL1 : SweepEv.StepTask) (h0 : SweepIo.Cand0Spec) : LinearTimeTriangulation :=
   linear_of_open hStop SweepEv.winTask SweepEv.keyTask hL0 hL1 h0
 
 /-- **Reduction of the main theorem** after one iteration (`SweepEv.stepTask`): the stops, the
 start of the loop and the side-0 candidates. -/
-theorem linear_of_three (hStop : SweepEv.StopTask) (hL0 : SweepEv.LoopStartTask)
+theorem linear_of_three (hL0 : SweepEv.LoopStartTask)
     (h0 : SweepIo.Cand0Spec) : LinearTimeTriangulation :=
   linear_of_rest hStop hL0 SweepEv.stepTask h0
 
 /-- **Reduction of the main theorem** after the side-0 candidates (`SweepIo.cand0Spec_of` with
 `SweepIo.s0CandSpec` and `SweepIo.lab0`): the stops and the start of the loop. -/
-theorem linear_of_two (hStop : SweepEv.StopTask) (hL0 : SweepEv.LoopStartTask) :
+theorem linear_of_two (hL0 : SweepEv.LoopStartTask) :
     LinearTimeTriangulation :=
   linear_of_three hStop hL0 (SweepIo.cand0Spec_of SweepIo.s0CandSpec SweepIo.lab0)
 
 /-- **Reduction of the main theorem to the stops** (`SweepEv.StopTask`), the last open piece
 of the sweep. -/
-theorem linear_of_stops (hStop : SweepEv.StopTask) : LinearTimeTriangulation :=
+theorem linear_of_stops : LinearTimeTriangulation :=
   linear_of_two hStop SweepEv.loopStartTask
+
+end
 
 /-- **Reduction of the main theorem** to the per-origin step of the stops and their sort. -/
 theorem linear_of_org_sort (hO : SweepEv.OrgTask) (hS : SweepEv.SortTask) :
@@ -76,7 +82,3 @@ the per-origin step is `SweepEv.orgTask_of'` with the two candidates `SweepEv.m2
 `SweepEv.m1Task`. -/
 theorem linear_of_fin (hF : SweepEv.FinTask) : LinearTimeTriangulation :=
   linear_of_org (SweepEv.orgTask_of' SweepEv.m2Task SweepEv.m1Task hF)
-
-end
-
-end Chazelle.Core

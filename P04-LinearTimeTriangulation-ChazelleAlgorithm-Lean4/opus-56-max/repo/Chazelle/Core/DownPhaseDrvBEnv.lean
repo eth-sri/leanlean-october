@@ -22,16 +22,14 @@ Facts of a region `r < K + 1`:
 * `BGood.ld_ok`: the range loader reads the ranges.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.DrvB
 
-namespace DrvB
-
-open Machine Machine.Stmt
-open BuildNF (codeLe)
 open Chazelle.Visibility (DirInterior chordEnd OpenEdgePt)
 open DrvR (qE ivB)
 
 @[expose] public section
+
+variable {r : ℕ}
 
 /-- **The fixed data of the region loop.** -/
 structure BEnv where
@@ -52,10 +50,10 @@ namespace BEnv
 variable (E : BEnv)
 
 /-- The geometry polygon. -/
-noncomputable abbrev Q : Polygon := Qof E.P
+noncomputable abbrev Q : Polygon := E.P.sheared
 
 /-- The interior model. -/
-noncomputable abbrev I : Model := interiorModel E.Q
+noncomputable abbrev I : Model := E.Q.interiorModel
 
 /-- The current normal form. -/
 noncomputable abbrev N : NF := BuildNF.buildNF E.I E.Q E.L E.E
@@ -65,6 +63,8 @@ abbrev K : ℕ := E.L.length
 
 /-- The `LeftInside` bit. -/
 def li : Bool := liBit E.m₀ E.MD
+
+attribute [grind =] li
 
 /-- The bucket base. -/
 def BK : ℕ := E.B₂ + 6 * E.P.n
@@ -106,13 +106,13 @@ end BEnv
 
 /-- **The facts about the data of the region loop.** -/
 structure BGood (E : BEnv) : Prop where
-  hG : GoodEnv E.P
+  hG : E.P.GoodEnv
   hWh : hostWords E.P.n ≤ E.W
-  hok : ChordTriplesOK E.I E.Q E.L
+  hok : E.I.ChordTriplesOK E.Q E.L
   hperm : E.E.Perm (List.range (2 * E.L.length))
-  hsort : E.E.Pairwise (codeLe E.I E.Q E.L)
+  hsort : E.E.Pairwise (E.I.codeLe E.Q E.L)
   hdeg : E.I.DegLe (E.N.F E.I E.Q) 4
-  hregs : Restore.NFRegs E.I E.Q E.N E.reg
+  hregs : E.I.NFRegs E.Q E.N E.reg
   hNF : NFWithin E.m₀ E.H E.B₂ E.N
   hMD : ModelDescAt E.m₀ E.MD E.Q E.I
   hMDW : E.MD + 6 ≤ E.B₂
@@ -124,34 +124,32 @@ namespace BGood
 
 variable {E : BEnv}
 
-theorem pts_pos {r : ℕ} (hK : 0 < E.K) : E.pts r = regPts E.li E.Q.n E.N r := by
-  have : E.L.length ≠ 0 := Nat.pos_iff_ne_zero.1 hK
-  simp only [BEnv.pts, ptsB, this, ↓reduceIte]
+theorem pts_pos (hK : 0 < E.K) : E.pts r = regPts E.li E.Q.n E.N r := by
+  simp only [BEnv.pts, ptsB, Nat.pos_iff_ne_zero.1 hK, ↓reduceIte]
 
-theorem pts_zero {r : ℕ} (hK : E.K = 0) :
+theorem pts_zero (hK : E.K = 0) :
     E.pts r = wlist E.li (Host.pts E.Q.n [HostItem.run 0 (E.Q.n - 1)]) := by
-  have : E.L.length = 0 := hK
-  simp only [BEnv.pts, ptsB, this, ↓reduceIte]
+  simp only [BEnv.pts, ptsB, hK, ↓reduceIte]
 
 variable (hE : BGood E)
 include hE
 
-theorem hQ : E.Q.Simple := (shearInvariance (epsOf E.P) E.P).1 hE.hG.1
+theorem hQ : E.Q.Simple := (shearInvariance E.P.epsOf E.P).1 hE.hG.1
 
-theorem hDH : DistinctHeights E.Q := (goodShear_epsOf hE.hG.2).2.1
+theorem hDH : E.Q.DistinctHeights := (goodShear_epsOf hE.hG.2).2.1
 
 omit hE in
 theorem hQn (_hE : BGood E) : E.Q.n = E.P.n := shear_n _ _
 
 theorem hn3 : 3 ≤ E.P.n := hE.hG.1.1
 
-theorem hli : E.li = true ↔ Mountain.LeftInside E.Q := by
+theorem hli : E.li = true ↔ E.Q.LeftInside := by
   unfold BEnv.li liBit
   rcases hE.hMD with ⟨h0, -⟩ | ⟨-, h1, -⟩
   · exfalso
     have := DrvD.desc_one hE.hMD
     omega
-  · simp only [decide_eq_true_eq]; exact h1
+  grind
 
 omit hE in
 theorem nRegions (_hE : BGood E) : E.N.nRegions = E.K + 1 := by
@@ -162,24 +160,29 @@ theorem ctx (hK : 0 < E.K) : BaseCtx E.Q E.L E.E E.reg E.li :=
   ⟨hE.hQ, hE.hDH, hE.hok, hE.hperm, hE.hsort, hK, hE.hregs, hE.hli⟩
 
 
+section
+variable (hr : r < E.K + 1)
+include hr
+
 /-- **The points of a region are symbolic points of `Q`.** -/
-theorem pts_lt {r : ℕ} (hr : r < E.K + 1) : ∀ s ∈ E.pts r, s.Lt E.Q.n := by
+theorem pts_lt : ∀ s ∈ E.pts r, s.Lt E.Q.n := by
   rcases Nat.eq_zero_or_pos E.K with hK | hK
   · rw [pts_zero hK]; exact run_pts_lt hE.hQ
   · rw [pts_pos hK]
-    exact (region_facts ((hE.ctx hK).rc (by rw [hE.nRegions]; exact hr)) hE.hli).2
+    exact (region_facts ((hE.ctx hK).rc (by grind [NF.nRegions, BuildNF.buildNF])) hE.hli).2
 
 /-- **The shooting polygon of a region.** -/
-theorem regOK {r : ℕ} (hr : r < E.K + 1) :
-    ∃ (S : Set (Set Point)) (R : Set Point), E.I.ChordFamily E.Q S ∧
+theorem regOK :
+    ∃ S R, E.I.ChordFamily E.Q S ∧
       RegOK E.Q S R (polyOf E.Q (E.pts r)) := by
   rcases Nat.eq_zero_or_pos E.K with hK | hK
-  · refine ⟨∅, E.I.D, ⟨Set.finite_empty, Set.empty_subset _, fun c hc => absurd hc
-      (Set.notMem_empty c)⟩, ?_⟩
+  · refine ⟨∅, E.I.D, ⟨Set.finite_empty, Set.empty_subset _, by grind⟩, ?_⟩
     rw [pts_zero hK]; exact regOK0 hE.hQ hE.hli
   · refine ⟨_, E.reg r, (hE.ctx hK).fam, ?_⟩
     rw [pts_pos hK]
-    exact (region_facts ((hE.ctx hK).rc (by rw [hE.nRegions]; exact hr)) hE.hli).1
+    exact (region_facts ((hE.ctx hK).rc (by grind [NF.nRegions, BuildNF.buildNF])) hE.hli).1
+
+end
 
 end BGood
 
@@ -188,6 +191,8 @@ end BGood
 /-- The registers fixed during the region loop. -/
 def FixB (q : ℕ) : Prop :=
   (210000 ≤ q ∧ q < 210030) ∨ (212000 ≤ q ∧ q < 212013) ∨ q = 212019 ∨ (216000 ≤ q ∧ q < 216020)
+
+attribute [grind =] FixB
 
 /-- **The registers fixed during the region loop.** -/
 structure BRegs (E : BEnv) (c : Config) : Prop where
@@ -207,7 +212,7 @@ structure BRegs (E : BEnv) (c : Config) : Prop where
   h5 : c.nreg 210005 = E.H
 
 theorem BRegs.congr {E : BEnv} {c c' : Config} (h : BRegs E c)
-    (hc : ∀ q, FixB q → c'.nreg q = c.nreg q) : BRegs E c' := by
+    (hc : agreesOn q c' c, FixB q) : BRegs E c' := by
   obtain ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13⟩ := h
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     (rw [hc _ (by unfold FixB; omega)]; assumption)
@@ -222,9 +227,3 @@ structure OutSt (E : BEnv) (c : Config) (T : List (ℕ × (ℕ × ℕ × ℕ))) 
   bk : 0 < E.K → DrvD.BktOK E.I E.Q E.N T (fun q => c.nmem (E.BK + q))
   bk0 : E.K = 0 → ∀ q, q < 2 * T.length → c.nmem (E.BK + q) = 0
   low : ∀ a, a < E.B₂ → c.nmem a = E.m₀ a
-
-end
-
-end DrvB
-
-end Chazelle.Core

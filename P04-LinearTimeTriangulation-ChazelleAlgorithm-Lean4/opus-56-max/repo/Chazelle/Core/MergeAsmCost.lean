@@ -16,14 +16,14 @@ With `S = K₁ + K₂ + 1`, `Y = F · G · (H + ⌈log₂ (m + 1)⌉ + 1)` (`F, 
   `K' ≤ 8 c S` (`gran_le`).
 -/
 
-namespace Chazelle.Core
-
-namespace MergeAsm
+namespace Chazelle.Core.MergeAsm
 
 @[expose] public section
 
+variable {S β m κ F₀ F G H K γ G₀ H₀ c K₁ K₂ a m₁ m₂ : ℕ}
+
 /-- `⌈log₂ S⌉ ≤ β + ⌈log₂ (m + 1)⌉` for `S ≤ β (m + 1)`. -/
-theorem clog_S {S β m : ℕ} (h : S ≤ β * (m + 1)) : Nat.clog 2 S ≤ β + Nat.clog 2 (m + 1) :=
+theorem clog_S (h : S ≤ β * (m + 1)) : Nat.clog 2 S ≤ β + Nat.clog 2 (m + 1) :=
   (clog_mono h).trans (clog_mul_le' β (m + 1))
 
 theorem clog_8 (x : ℕ) : Nat.clog 2 (8 * x) ≤ 3 + Nat.clog 2 x := by
@@ -31,8 +31,18 @@ theorem clog_8 (x : ℕ) : Nat.clog 2 (8 * x) ≤ 3 + Nat.clog 2 x := by
   have : Nat.clog 2 8 = 3 := by decide
   omega
 
+set_option hygiene false
+
+local macro "calc_L" : tactic => `(tactic| (
+    calc L + 1 = 1 * 1 * (L + 1) := by ring
+      _ ≤ F * G * (H + L + 1) := by gcongr; omega))
+
+section
+variable (hS : S ≤ β * (m + 1))
+include hS
+
 /-- The fusion stage. -/
-theorem fuse_le {κ S β m F₀ F G H : ℕ} (hS : S ≤ β * (m + 1)) (hF : F₀ ≤ F) (hF1 : 1 ≤ F)
+theorem fuse_le (hF : F₀ ≤ F) (hF1 : 1 ≤ F)
     (hG1 : 1 ≤ G) :
     κ * S * (F₀ + Nat.clog 2 S + 1) ≤
       κ * (β + 2) * S * (F * G * (H + Nat.clog 2 (m + 1) + 1)) := by
@@ -42,16 +52,14 @@ theorem fuse_le {κ S β m F₀ F G H : ℕ} (hS : S ≤ β * (m + 1)) (hF : F�
     calc F = F * 1 * 1 := by ring
       _ ≤ F * G * (H + L + 1) := by gcongr; omega
   have hY2 : L + 1 ≤ F * G * (H + L + 1) := by
-    calc L + 1 = 1 * 1 * (L + 1) := by ring
-      _ ≤ F * G * (H + L + 1) := by gcongr; omega
+    calc_L
   have hY3 : 1 ≤ F * G * (H + L + 1) := by omega
   set Y := F * G * (H + L + 1)
-  have : F₀ + Nat.clog 2 S + 1 ≤ (β + 2) * Y := by nlinarith
-  calc κ * S * (F₀ + Nat.clog 2 S + 1) ≤ κ * S * ((β + 2) * Y) := Nat.mul_le_mul_left _ this
+  calc κ * S * (F₀ + Nat.clog 2 S + 1) ≤ κ * S * ((β + 2) * Y) := Nat.mul_le_mul_left _ (by nlinarith)
     _ = κ * (β + 2) * S * Y := by ring
 
 /-- The restoration stage. -/
-theorem restore_le {κ K S β m γ F₀ G₀ H₀ F G H : ℕ} (hS : S ≤ β * (m + 1)) (hK : K + 1 ≤ 8 * S)
+theorem restore_le (hK : K + 1 ≤ 8 * S)
     (hγ : γ ≤ 8 * (m + 1)) (hF : F₀ ≤ F) (hG : G₀ ≤ G) (hH : H₀ ≤ H) :
     κ * (K + 1) * F₀ * G₀ * (H₀ + Nat.clog 2 γ + Nat.clog 2 (K + 1) + 1) ≤
       8 * (β + 7) * κ * S * (F * G * (H + Nat.clog 2 (m + 1) + 1)) := by
@@ -65,42 +73,32 @@ theorem restore_le {κ K S β m γ F₀ G₀ H₀ F G H : ℕ} (hS : S ≤ β * 
     _ = 8 * (β + 7) * κ * S * (F * G * (H + L + 1)) := by ring
 
 /-- The granularity stage. -/
-theorem gran_le {κ K c S β m F G H : ℕ} (hS : S ≤ β * (m + 1)) (hK : K ≤ 8 * c * S)
+theorem gran_le (hK : K ≤ 8 * c * S)
     (hF1 : 1 ≤ F) (hG1 : 1 ≤ G) (hS1 : 1 ≤ S) :
     κ * (K * (Nat.clog 2 K + 1) + 1) ≤
       κ * (8 * c * (8 * c * β + 1) + 1) * S * (F * G * (H + Nat.clog 2 (m + 1) + 1)) := by
   set L := Nat.clog 2 (m + 1)
-  have hl : Nat.clog 2 K ≤ 8 * c * β + L := by
-    have : K ≤ (8 * c * β) * (m + 1) := by
-      calc K ≤ 8 * c * S := hK
-        _ ≤ 8 * c * (β * (m + 1)) := Nat.mul_le_mul_left _ hS
-        _ = (8 * c * β) * (m + 1) := by ring
-    exact (clog_mono this).trans (clog_mul_le' _ _)
+  have hl : Nat.clog 2 K ≤ 8 * c * β + L := (clog_mono (by
+        calc K ≤ 8 * c * S := hK
+          _ ≤ 8 * c * (β * (m + 1)) := Nat.mul_le_mul_left _ hS
+          _ = (8 * c * β) * (m + 1) := by ring)).trans (clog_mul_le' _ _)
   have hY : L + 1 ≤ F * G * (H + L + 1) := by
-    calc L + 1 = 1 * 1 * (L + 1) := by ring
-      _ ≤ F * G * (H + L + 1) := by gcongr; omega
+    calc_L
   set Y := F * G * (H + L + 1)
   have e1 : K * (Nat.clog 2 K + 1) ≤ 8 * c * S * ((8 * c * β + 1) * (L + 1)) := by
     calc K * (Nat.clog 2 K + 1) ≤ 8 * c * S * (8 * c * β + L + 1) := by gcongr
       _ ≤ 8 * c * S * ((8 * c * β + 1) * (L + 1)) := by
-        gcongr
-        rw [show (8 * c * β + 1) * (L + 1) = 8 * c * β * L + (8 * c * β + L + 1) by ring]
-        exact Nat.le_add_left _ _
-  have e2 : K * (Nat.clog 2 K + 1) + 1 ≤ (8 * c * (8 * c * β + 1) + 1) * S * Y := by
-    have : (8 * c * (8 * c * β + 1) + 1) * S * (L + 1) ≤ (8 * c * (8 * c * β + 1) + 1) * S * Y :=
-      Nat.mul_le_mul_left _ hY
-    nlinarith
+        grind
   calc κ * (K * (Nat.clog 2 K + 1) + 1) ≤ κ * ((8 * c * (8 * c * β + 1) + 1) * S * Y) :=
-        Nat.mul_le_mul_left _ e2
+        Nat.mul_le_mul_left _ (by
+      have : (8 * c * (8 * c * β + 1) + 1) * S * (L + 1) ≤ (8 * c * (8 * c * β + 1) + 1) * S * Y :=
+        Nat.mul_le_mul_left _ hY
+      nlinarith)
     _ = κ * (8 * c * (8 * c * β + 1) + 1) * S * Y := by ring
-
-/-- `S ≤ β (m + 1)` from Lemma 2.3's bounds on `K₁`, `K₂`. -/
-theorem S_le {K₁ K₂ a m₁ m₂ : ℕ} (h₁ : K₁ ≤ a * (2 * m₁ + 8)) (h₂ : K₂ ≤ a * (2 * m₂ + 8)) :
-    K₁ + K₂ + 1 ≤ (16 * a + 1) * (m₁ + m₂ + 1) := by
-  nlinarith
 
 end
 
-end MergeAsm
-
-end Chazelle.Core
+/-- `S ≤ β (m + 1)` from Lemma 2.3's bounds on `K₁`, `K₂`. -/
+theorem S_le (h₁ : K₁ ≤ a * (2 * m₁ + 8)) (h₂ : K₂ ≤ a * (2 * m₂ + 8)) :
+    K₁ + K₂ + 1 ≤ (16 * a + 1) * (m₁ + m₂ + 1) := by
+  nlinarith

@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.NFDecompRamOut
 
 /-!
@@ -13,11 +15,13 @@ public import Chazelle.Core.NFDecompRamOut
 
 namespace Chazelle.Core.DecR
 
-open Machine Machine.Stmt Programs Chazelle.Core.Dec Relation
+open Machine Programs Chazelle.Core.Dec Relation
 
 @[expose] public section
 
 section helpers
+
+variable {N N' : NF}
 
 variable {P : Polygon} {W : ℕ}
 
@@ -26,54 +30,45 @@ theorem allocS_exec' {c : Config} (hw : WordsBounded W c) (h1 : c.nreg 60011 = 1
     (hle : c.nreg ALLOC ≤ c.nreg 60086) :
     ∃ c' k, Exec P W allocS c c' k ∧ k ≤ 3 * (c.nreg 60086 - c.nreg ALLOC) + 2 ∧
       c'.nreg ALLOC = c.nreg 60086 ∧ c'.nreg ALLOC ≤ c.nreg ALLOC + k ∧
-      (∀ r, r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
-      c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
+      keeps c' c [ALLOC] ∧
+      c'.nmem = c.nmem ∧ sameRest c' c := by
   have hT := WordsBounded.nreg hw 60086
-  obtain ⟨c', k, e, ⟨hw', hle', hr, hm, hrr, hrm, ho⟩, htest, hk, hlb⟩ :=
-    SortR.whileLtN_potential_lb (P := P) (W := W) (a := 9999) (b := 60086)
+  obtain ⟨c', k, e, ⟨hw'⟩, htest⟩ :=
+    auto SortR.whileLtN_potential_lb (P := P) (W := W) (a := 9999)
     (body := .instr (.addN 9999 9999 60011))
     (fun d => WordsBounded W d ∧ d.nreg 9999 ≤ c.nreg 60086 ∧
-      (∀ r, r ≠ 9999 → d.nreg r = c.nreg r) ∧ d.nmem = c.nmem ∧ d.rreg = c.rreg ∧
-      d.rmem = c.rmem ∧ d.output = c.output)
-    (fun d => 3 * (c.nreg 60086 - d.nreg 9999)) (fun d => d.nreg 9999) (fun d h => h.1)
+      keeps d c [9999] ∧ d.nmem = c.nmem ∧ sameRest d c)
+    (fun d => 3 * (c.nreg 60086 - d.nreg 9999)) (fun d => d.nreg 9999) _
     (fun d ⟨hwd, hled, hrd, hmd, hrrd, hrmd, hod⟩ ht => by
-      have h1d : d.nreg 60011 = 1 := by rw [hrd _ (by decide)]; exact h1
-      have h86 : d.nreg 60086 = c.nreg 60086 := hrd _ (by decide)
-      rw [h86] at ht
-      refine spec_instr (Exec.addN hwd _ _ _ (by rw [h1d]; omega)) fun hw2 => ?_
-      refine ⟨⟨hw2, by config_simp; omega, fun r hr => ?_, hmd, hrrd, hrmd, hod⟩, ?_, ?_⟩
-      · config_simp; rw [Machine.upd_other _ _ _ hr]; exact hrd r hr
-      · config_simp; rw [h1d]; omega
-      · config_simp; omega)
+      have h1d : d.nreg 60011 = 1 := by grind
+      rw [show d.nreg 60086 = c.nreg 60086 by grind] at ht
+      refine spec_instr (auto Exec.addN) fun hw2 => ?_
+      grind)
     ⟨hw, hle, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
-  have h86 : c'.nreg 60086 = c.nreg 60086 := hr _ (by decide)
-  rw [h86] at htest
-  exact ⟨c', k, e, by unfold ALLOC at hle ⊢; omega, by unfold ALLOC; omega, hlb,
-    fun r hra => hr r hra, hm, hrr, hrm, ho⟩
+  have h86 : c'.nreg 60086 = c.nreg 60086 := by grind
+  exact by grind [allocS]
 
 /-- The stages after the allocation do not write the allocator. -/
 theorem noWr_stmts : NoWr 9999 initS = true ∧ NoWr 9999 bfsS = true ∧ NoWr 9999 roundsS = true ∧
     NoWr 9999 fcS = true ∧ NoWr 9999 hdrS = true ∧ NoWr 60024 fcS = true := by decide
 
 /-- The sequence table has one entry per arc. -/
-theorem seq_length' {M : Model} {Q : Polygon} {N : NF} (h : IsNF M Q N) :
+theorem seq_length' {M : Model} {Q : Polygon} (h : M.IsNF Q N) :
     N.seq.length = N.arcs.length := by
   obtain ⟨_, _, _, _, _, _, _, _, hS, _⟩ := h
   rw [hS.1.length_eq, List.length_range]
 
 /-- The layout (with the length) determines the sequence table. -/
-theorem nfAt_seq_eq' {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h' : NFAt m B N')
+theorem nfAt_seq_eq' {m : ℕ → ℕ} {B : ℕ} (h : NFAt m B N) (h' : NFAt m B N')
     (hl : N'.seq.length = N.seq.length) : N'.seq = N.seq :=
   list_ext_getD hl fun t ht => by
-    rw [← h.2.2.2.2.2.2.2.2.1 t ht, ← h'.2.2.2.2.2.2.2.2.1 t (by omega)]
+    rwd [← h.2.2.2.2.2.2.2.2.1 t ht, ← h'.2.2.2.2.2.2.2.2.1]
 
 /-- `clog` grows by at most one from `K` to `K + 1`. -/
 theorem clog_succ_le (K : ℕ) : Nat.clog 2 (K + 1) ≤ Nat.clog 2 K + 1 := by
   apply Nat.clog_le_of_le_pow
   have h1 := Nat.le_pow_clog (by norm_num : 1 < 2) K
-  have h2 : 1 ≤ 2 ^ Nat.clog 2 K := Nat.one_le_two_pow
-  rw [pow_succ]
-  omega
+  grind
 
 /-- **The cost of the procedure.** -/
 theorem decomp_cost (D K : ℕ) (hD : K = 0 ∨ 1 ≤ D) :
@@ -84,36 +79,25 @@ theorem decomp_cost (D K : ℕ) (hD : K = 0 ∨ 1 ≤ D) :
   set L := Nat.clog 2 K with hL
   have hr : rounds D K ≤ D * (L + 1) := by
     rcases hD with h0 | h1
-    · subst h0; rw [rounds_zero]; exact Nat.zero_le _
+    · subst h0; rw [rounds_zero]; omega
     · exact (rounds_le h1 K).trans (Nat.mul_le_mul_left _ (clog_succ_le K))
   set X := K * (L + 1) + 1 with hX
   have hX1 : K + 1 ≤ X := by
-    have : K ≤ K * (L + 1) := Nat.le_mul_of_pos_right _ (by omega)
-    omega
-  have hX2 : (K + 1) * (L + 1) ≤ 2 * X := by
-    rcases Nat.eq_zero_or_pos K with h0 | hpos
-    · subst h0
-      have : L = 0 := by rw [hL]; simp
-      rw [this, hX]; simp
-    · have : L + 1 ≤ K * (L + 1) := Nat.le_mul_of_pos_left _ hpos
-      rw [Nat.add_mul, Nat.one_mul, hX]; omega
-  have hR1 : rounds D K + 1 ≤ (D + 1) * (L + 1) := by
-    have : D * (L + 1) + 1 ≤ (D + 1) * (L + 1) := by rw [Nat.add_mul]; omega
-    omega
+    grind
   set Y := (D + 1) * X with hY
-  have hXY : X ≤ Y := Nat.le_mul_of_pos_left _ (by omega)
   have e1 : (175 * (K + 1) + 45) * (rounds D K + 1) ≤ 440 * Y := by
     calc (175 * (K + 1) + 45) * (rounds D K + 1) ≤ (220 * (K + 1)) * ((D + 1) * (L + 1)) :=
-          Nat.mul_le_mul (by omega) hR1
+          auto Nat.mul_le_mul
       _ = 220 * (D + 1) * ((K + 1) * (L + 1)) := by ring
-      _ ≤ 220 * (D + 1) * (2 * X) := Nat.mul_le_mul_left _ hX2
-      _ = 440 * Y := by rw [hY]; ring
-  have e2 : (42 * D + 16) * (K + 1) ≤ 58 * Y := by
-    calc (42 * D + 16) * (K + 1) ≤ (58 * (D + 1)) * X := Nat.mul_le_mul (by omega) hX1
-      _ = 58 * Y := by rw [hY]; ring
-  have e4 : 1000 * (D + 1) * X = 1000 * Y := by rw [hY]; ring
-  rw [e4]
-  constructor <;> omega
+      _ ≤ 220 * (D + 1) * (2 * X) := Nat.mul_le_mul_left _ (by
+        rcases Nat.eq_zero_or_pos K with h0 | hpos
+        · subst h0
+          have : L = 0 := by rw [hL]; simp
+          omega
+        · have : L + 1 ≤ K * (L + 1) := Nat.le_mul_of_pos_left _ hpos
+          grind)
+      _ = 440 * Y := by grind
+  grind
 
 end helpers
 
@@ -127,7 +111,7 @@ with a decomposition of depth `decDepth D K`. -/
 theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
     (hB : c.nreg 60001 = B) (hNW : NFWithin c.nmem B (c.nreg ALLOC) N₀) (hRT : RecTree N₀ D)
     (hroom : c.nreg ALLOC + 12 + 20 * N₀.nRegions + 3 * N₀.nChords ≤ W) :
-    ∃ c' k, ∃ σ : RS, Exec P W decompStmt c c' k ∧
+    ∃ c' k, ∃ σ, Exec P W decompStmt c c' k ∧
       k ≤ 38 + (3 * (12 + 19 * N₀.nRegions + 3 * N₀.nChords) + 2) + (11 * N₀.nRegions + 11) +
         ((42 * D + 16) * N₀.nRegions + 6) +
         ((175 * N₀.nRegions + 45) * (rounds D N₀.nChords + 1) + 5) + (17 * N₀.nChords + 3) + 40 ∧
@@ -141,7 +125,7 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
   have hN0 := hNW.nfAt
   have hcount : R = K + 1 := hRT.count
   have hKR : K < R := by omega
-  have hB9 : B + 9 < A := rb_addr (fun m' hm' => (hNW m' hm').2.2.2.1)
+  have hB9 : B + 9 < A := rb_addr fun m' hm' => (hNW m' hm').2.2.2.1
   have hroom' : c.nreg ALLOC + 12 + 20 * N₀.regions.length + 3 * N₀.chords.length ≤ W := hroom
   -- setup
   obtain ⟨c1, k1, e1, hk1, hR1, hA1, h86, hm1, hrr1, hrm1, ho1, hregs1⟩ :=
@@ -156,7 +140,7 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
   obtain ⟨c3, k3, e3, hk3, hw3, hf3, hv3, hord3, h13, h15⟩ :=
     initS_exec (P := P) e2.wb_right hR2 (by omega) (by omega)
   have hR3 := hR2.frame hf3
-  have hm3 : ∀ a, a < A → c3.nmem a = c.nmem a := fun a ha => by
+  have hm3 : sameBelow A c3.nmem c.nmem := fun a ha => by
     rw [hf3.2.2.2.2 a (Or.inl (by omega)), hm2, hm1]
   -- the search
   have hends : ∀ i, i < K → (N₀.chord i).up < R ∧ (N₀.chord i).dn < R ∧
@@ -219,10 +203,10 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
       nreg_of_noWr e3 w1]
     exact hAl2
   have h24 : c6.nreg 60024 = c5.nreg 60024 := nreg_of_noWr e6 w6
-  have M1' : ∀ a, a < A → c6.nmem a = c.nmem a := fun a ha => by
+  have M1' : sameBelow A c6.nmem c.nmem := fun a ha => by
     rw [hv6 a, ite_eq_right (by omega), hf5.2.2.2.2 a (Or.inl (by omega)),
       hf4.2.2.2.2 a (Or.inl (by omega)), hm3 a ha]
-  have M1 : ∀ a, a < A → c7.nmem a = c.nmem a := fun a ha => by
+  have M1 : sameBelow A c7.nmem c.nmem := fun a ha => by
     rw [xo a (Or.inl ha), M1' a ha]
   have M3 : ∀ a, A + 12 ≤ a → a < A + 12 + 19 * R → c7.nmem a = c5.nmem a := fun a h1 h2 => by
     rw [xo a (Or.inr h1), hv6 a, ite_eq_right (by omega)]
@@ -244,7 +228,7 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
       have := List.length_pos_of_mem hmem
       omega
   refine ⟨c7, k1 + (k2 + (k3 + (k4 + (k5 + (k6 + k7))))), σ,
-    .seq e1 (.seq e2 (.seq e3 (.seq e4 (.seq e5 (.seq e6 e7))))), ?_, ?_, h03, ?_, ?_⟩
+    e1 ;; e2 ;; e3 ;; e4 ;; e5 ;; e6 ;; e7, ?_, ?_, h03, ?_, ?_⟩
   · rw [h86', hA1] at hk2
     omega
   · refine ⟨fun r hr hra => ?_, fun r hr => ?_, fun a ha => M1 a ha, ?_, ?_, ?_, ?_⟩
@@ -266,7 +250,7 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
       omega
   · intro m' hm'
     rw [hAl7] at hm'
-    have hmB : NFAt m' B N₀ := hNW m' (fun a ha => (hm' a (by omega)).trans (M1 a ha))
+    have hmB : NFAt m' B N₀ := hNW m' fun a ha => (hm' a (by omega)).trans (M1 a ha)
     have eqB : ∀ t, 1 ≤ t → t ≤ 7 → m' (A + t) = c.nmem (B + t) → m' (A + t) = m' (B + t) :=
       fun t _ _ h => by rw [h, hm' (B + t) (by omega), M1 _ (by omega)]
     have e3 := eqB 3 (by norm_num) (by norm_num) (by rw [hm' _ (by omega), x3, M1' _ (by omega)])
@@ -274,7 +258,7 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
     have e5 := eqB 5 (by norm_num) (by norm_num) (by rw [hm' _ (by omega), x5, M1' _ (by omega)])
     have e6 := eqB 6 (by norm_num) (by norm_num) (by rw [hm' _ (by omega), x6, M1' _ (by omega)])
     have e7 := eqB 7 (by norm_num) (by norm_num) (by rw [hm' _ (by omega), x7, M1' _ (by omega)])
-    have hR0 : 0 < R := by omega
+    have_hR0
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [hm' _ (by omega), x0]; rfl
     · rw [hm' _ (by omega), x1, M1' _ (by omega)]; exact hN0.2.1
@@ -292,7 +276,7 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
       have hdn : (withDec N₀ K R σ).dnode k = ⟨σ.dpar k, σ.dlo k, σ.dhi k⟩ := by
         simp [withDec, NF.dnode, List.getD_eq_getElem?_getD, hk']
       rw [hdn, hx8]
-      refine ⟨?_, ?_, ?_⟩
+      refine_script
       · rw [hm' _ (by omega), show A + 12 + 19 * R + 3 * k = A + 12 + 19 * R + 3 * k + 0 by rfl,
           M4 k 0 hk' (by norm_num)]
         show _ = tv c5.nmem A R 16 k
@@ -322,13 +306,12 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
 /-- A record tree with a chord has a positive degree cap. -/
 theorem recTree_hD {N : NF} {D : ℕ} (hRT : RecTree N D) : N.nChords = 0 ∨ 1 ≤ D := by
   rcases Nat.eq_zero_or_pos N.nChords with h0 | hpos
-  · exact Or.inl h0
+  · omega
   · right
     have hu := (hRT.ends_lt 0 hpos).1
-    have hmem : 0 ∈ (N.region (N.chord 0).up).chords := (hRT.lists _ hu 0).2 ⟨hpos, Or.inl rfl⟩
+    have hmem := auto (hRT.lists _ hu 0).2
     have := hRT.deg _ hu
-    have := List.length_pos_of_mem hmem
-    omega
+    grind
 
 /-- **WP-C: the tree decomposition meets `DecompSpec`** (constant `κ = 1000`). -/
 theorem decomp : DecompSpec := by
@@ -351,15 +334,8 @@ theorem decomp : DecompSpec := by
     have hch : N₀.chords = N.chords := nfAt_chords_eq' hN hN0
     have har : N₀.arcs = N.arcs := nfAt_arcs_eq' hN hN0
     have hrg : N₀.regions = N.regions := nfAt_regions_eq' hN hN0
-    have hsq : N₀.seq = N.seq := nfAt_seq_eq' hN hN0 (by
-      rw [seq_length' hNF, seq_length' hNF', har])
+    have hsq : N₀.seq = N.seq := nfAt_seq_eq' hN hN0 (by rw [seq_length' hNF, seq_length' hNF', har])
     have h3 : rd c' bDecomp 3 = c.nreg ALLOC := h03
     have hnc : N.nChords = N₀.nChords := by unfold NF.nChords; rw [hch]
     refine ⟨withDec N₀ N₀.nChords N₀.nRegions σ, by rw [h3], by rw [h3]; exact hNW', hch, har,
       hrg, hsq, by rw [hnc]; exact hdec⟩
-
-end run
-
-end
-
-end Chazelle.Core.DecR

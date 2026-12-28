@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.SweepIoS0CandBsSpec
 
 /-!
@@ -20,16 +21,15 @@ bound `A₀` below the allocator: it is robust along `IInv` (`aux_iinv`) and und
 `InitPartSpec`: the contract of the initialisation (`InitSpec` with this `Aux`).
 -/
 
-namespace Chazelle.Core
-
-namespace SweepIo
+namespace Chazelle.Core.SweepIo
 
 namespace S0C
 
-open Machine Machine.Stmt Programs SweepRam SweepPrim WalkEmbed Sweep
-open Chazelle.Chain (sidePt)
+open Machine Programs SweepRam
 
 @[expose] public section
+
+variable {P : Polygon} {W v : ℕ} {J : Merge.Junction} {N₂ : NF} {c₀ c c' : Config}
 
 /-- The base of the slot table. -/
 def sB : ℕ := sw 620
@@ -43,29 +43,31 @@ noncomputable def dS (s : ℕ) : ℝ := if s = 0 then 1 else -1
 /-- The address of slot `(i, s)`. -/
 def slotA (B i s : ℕ) : ℕ := B + 6 * i + 3 * s
 
+attribute [grind =] sB sOf slotA
+
 /-- The walk position of log record `i` (memory `m`, base `AL`). -/
 def logPos (m : ℕ → ℕ) (AL i : ℕ) : WPos := ⟨m (AL + 7 * i), m (AL + 7 * i + 1)⟩
 
 /-- The point of the walk of `C` at log record `i`. -/
 noncomputable def logPt (P : Polygon) (J : Merge.Junction) (m : ℕ → ℕ) (AL i : ℕ) : Point :=
-  sidePt (chainModel J.whole).W (logPos m AL i).edge
-    ((chainModel J.whole).param (Qof P) (logPos m AL i))
+  J.whole.model.W.sidePt (logPos m AL i).edge
+    (J.whole.model.param P.sheared (logPos m AL i))
 
 /-- **A good slot**: flag `≤ 1`; flag `1`: a proper position of the model of `C₂` whose point is a
 candidate origin for the point of log record `i` in the direction of the slot. -/
 def SlotOK (P : Polygon) (J : Merge.Junction) (m : ℕ → ℕ) (B AL i s : ℕ) : Prop :=
   m (slotA B i s) ≤ 1 ∧
     (m (slotA B i s) = 1 →
-      m (slotA B i s + 1) < (chainModel J.right).W.n ∧
-      ProperPos (chainModel J.right) (Qof P) P.n ⟨m (slotA B i s + 1), m (slotA B i s + 2)⟩ ∧
-      S0C.CandAt J ((chainModel J.right).pos (Qof P) ⟨m (slotA B i s + 1), m (slotA B i s + 2)⟩)
+      m (slotA B i s + 1) < J.right.model.W.n ∧
+      J.right.model.ProperPos P.sheared P.n ⟨m (slotA B i s + 1), m (slotA B i s + 2)⟩ ∧
+      S0C.CandAt J (J.right.model.pos P.sheared ⟨m (slotA B i s + 1), m (slotA B i s + 2)⟩)
         (dS s) (logPt P J m AL i))
 
 /-- A regular endpoint query: its origin is a point of `C₂`, neither the shared vertex nor the
 top. -/
 def ValidO (J : Merge.Junction) (Q : Polygon) (N : NF) (j : ℕ) : Prop :=
-  endOrigin J Q N j ∈ J.right.set ∧ endOrigin J Q N j ≠ J.shared ∧
-    endOrigin J Q N j ≠ J.right.top
+  J.endOrigin Q N j ∈ J.right.set ∧ J.endOrigin Q N j ≠ J.shared ∧
+    J.endOrigin Q N j ≠ J.right.top
 
 /-- **The slot table** in the configuration `c`. -/
 def AuxCore (P : Polygon) (J : Merge.Junction) (N₂ : NF) (c : Config) : Prop :=
@@ -77,125 +79,92 @@ def AuxCore (P : Polygon) (J : Merge.Junction) (N₂ : NF) (c : Config) : Prop :
     SlotOK P J c.nmem (c.nreg sB) (rd c bSweep 300) i s) ∧
   (∀ x, x < rd c bSweep 201 → ∃ i, i < rd c bSweep 301 ∧
     c.nmem (rd c bSweep 300 + 7 * i) = c.nmem (rd c bSweep 200 + 5 * x) ∧
-    (chainModel J.whole).param (Qof P) (logPos c.nmem (rd c bSweep 300) i) =
-      (chainModel J.whole).param (Qof P)
+    J.whole.model.param P.sheared (logPos c.nmem (rd c bSweep 300) i) =
+      J.whole.model.param P.sheared
         ⟨c.nmem (rd c bSweep 200 + 5 * x), c.nmem (rd c bSweep 200 + 5 * x + 1)⟩ ∧
     c.nmem (slotA (c.nreg sB) i (sOf (c.nmem (rd c bSweep 200 + 5 * x + 4)))) = 1) ∧
-  (∀ j, j < 2 * N₂.nChords → ValidO J (Qof P) N₂ j → c.nmem (rd c bSweep 302 + 3 * j) = 1 →
+  (∀ j, j < 2 * N₂.nChords → ValidO J P.sheared N₂ j → c.nmem (rd c bSweep 302 + 3 * j) = 1 →
     ∃ i, i < rd c bSweep 301 ∧
     c.nmem (rd c bSweep 300 + 7 * i) = c.nmem (rd c bSweep 302 + 3 * j + 1) ∧
-    (chainModel J.whole).param (Qof P) (logPos c.nmem (rd c bSweep 300) i) =
-      (chainModel J.whole).param (Qof P)
+    J.whole.model.param P.sheared (logPos c.nmem (rd c bSweep 300) i) =
+      J.whole.model.param P.sheared
         ⟨c.nmem (rd c bSweep 302 + 3 * j + 1), c.nmem (rd c bSweep 302 + 3 * j + 2)⟩ ∧
     c.nmem (slotA (c.nreg sB) i (j % 2)) = 1)
 
 /-- **The auxiliary fact of the side-0 initialisation**: the slot table, for every configuration
 agreeing on the fixed registers (except `sw 11`) and on the memory below a bound `A₀`. -/
 def Aux (P : Polygon) (J : Merge.Junction) (N₂ : NF) (c : Config) : Prop :=
-  ∃ A₀, A₀ ≤ c.nreg ALLOC ∧ ∀ c' : Config, (∀ q, IFix q → q ≠ sw 11 → c'.nreg q = c.nreg q) →
-    (∀ a, a < A₀ → c'.nmem a = c.nmem a) → A₀ ≤ c'.nreg ALLOC → AuxCore P J N₂ c'
+  ∃ A₀, A₀ ≤ c.nreg ALLOC ∧ ∀ c' : Config, (agreesOn q c' c, IFix q → q ≠ sw 11) →
+    (sameBelow A₀ c'.nmem c.nmem) → A₀ ≤ c'.nreg ALLOC → AuxCore P J N₂ c'
 
 /-- `Aux` is robust along `IInv`. -/
-theorem aux_iinv {P : Polygon} {W : ℕ} {J : Merge.Junction} {N₂ : NF} {c₀ c : Config}
+theorem aux_iinv
     (h : Aux P J N₂ c₀) (hI : IInv W c₀ c) : Aux P J N₂ c := by
   obtain ⟨A₀, hA₀, h⟩ := h
   refine ⟨A₀, le_trans hA₀ hI.hA, fun c' hr hm hA => h c' (fun q hq hq11 => ?_)
     (fun a ha => ?_) hA⟩
   · rw [hr q hq hq11, hI.hin q hq]
-  · rw [hm a ha, hI.hm a (by omega)]
+  · rwd [hm a ha, hI.hm]
 
 /-- `Aux` survives a write of `sw 11`. -/
-theorem aux_sw11 {P : Polygon} {J : Merge.Junction} {N₂ : NF} {c : Config} {v : ℕ}
+theorem aux_sw11
     (h : Aux P J N₂ c) : Aux P J N₂ { c with nreg := upd c.nreg (sw 11) v } := by
   obtain ⟨A₀, hA₀, h⟩ := h
-  have hAl : upd c.nreg (sw 11) v ALLOC = c.nreg ALLOC := upd_other _ _ _ (by unfold ALLOC sw; omega)
-  refine ⟨A₀, by simp only; rw [hAl]; exact hA₀,
+  have hAl : upd c.nreg (sw 11) v ALLOC = c.nreg ALLOC := by grind
+  refine ⟨A₀, by grind,
     fun c' hr hm hA => h c' (fun q hq hq11 => ?_) hm hA⟩
   rw [hr q hq hq11]
-  exact upd_other _ _ _ hq11
+  exact auto upd_other
 
 theorem rd_sw (c : Config) (k : ℕ) : rd c bSweep k = c.nreg (sw k) := rfl
 
+section
+variable (h : AuxCore P J N₂ c)
+include h
+
 /-- **`AuxCore` is local**: it depends only on the fixed registers other than `sw 11` and on the
 memory below the allocator. -/
-theorem auxCore_transport {P : Polygon} {J : Merge.Junction} {N₂ : NF} {c c' : Config}
-    (h : AuxCore P J N₂ c) (hr : ∀ q, IFix q → q ≠ sw 11 → c'.nreg q = c.nreg q)
-    (hm : ∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) (hA : c.nreg ALLOC ≤ c'.nreg ALLOC) :
+theorem auxCore_transport
+    (hr : agreesOn q c' c, IFix q → q ≠ sw 11)
+    (hm : sameBelow (c.nreg ALLOC) c'.nmem c.nmem) (hA : c.nreg ALLOC ≤ c'.nreg ALLOC) :
     AuxCore P J N₂ c' := by
-  have fx : ∀ k, k < 700 → k ≠ 11 → c'.nreg (sw k) = c.nreg (sw k) := fun k hk h11 =>
-    hr _ (by unfold IFix sw; omega) (by unfold sw; omega)
-  obtain ⟨b1, b2, b3, b4, hsl, hst, htb⟩ := h
+  have fx : ∀ k, k < 700 → k ≠ 11 → c'.nreg (sw k) = c.nreg (sw k) := by grind
+  obtain ⟨b1, b2, b3, b4, hsl, hst⟩ := h
   simp only [AuxCore, rd_sw] at *
-  have eB : c'.nreg sB = c.nreg sB := fx 620 (by norm_num) (by norm_num)
-  have e200 := fx 200 (by norm_num) (by norm_num)
-  have e201 := fx 201 (by norm_num) (by norm_num)
-  have e300 := fx 300 (by norm_num) (by norm_num)
-  have e301 := fx 301 (by norm_num) (by norm_num)
-  have e302 := fx 302 (by norm_num) (by norm_num)
-  rw [eB, e200, e201, e300, e301, e302]
+  rwd [show c'.nreg sB = c.nreg sB by grind, fx, fx, fx, fx, fx]
   set B := c.nreg sB
   set AL := c.nreg (sw 300)
   set E := c.nreg (sw 301)
   set AS := c.nreg (sw 200)
   set S := c.nreg (sw 201)
   set AT := c.nreg (sw 302)
-  have mL : ∀ i, i < E → ∀ d, d < 7 → c'.nmem (AL + 7 * i + d) = c.nmem (AL + 7 * i + d) :=
-    fun i hi d hd => hm _ (by nlinarith)
-  have mL0 : ∀ i, i < E → c'.nmem (AL + 7 * i) = c.nmem (AL + 7 * i) := fun i hi => by
-    simpa using mL i hi 0 (by norm_num)
-  have mS : ∀ x, x < S → ∀ d, d < 5 → c'.nmem (AS + 5 * x + d) = c.nmem (AS + 5 * x + d) :=
-    fun x hx d hd => hm _ (by nlinarith)
-  have mS0 : ∀ x, x < S → c'.nmem (AS + 5 * x) = c.nmem (AS + 5 * x) := fun x hx => by
-    simpa using mS x hx 0 (by norm_num)
-  have mT : ∀ j, j < 2 * N₂.nChords → ∀ d, d < 3 → c'.nmem (AT + 3 * j + d) = c.nmem (AT + 3 * j + d) :=
-    fun j hj d hd => hm _ (by nlinarith)
-  have mT0 : ∀ j, j < 2 * N₂.nChords → c'.nmem (AT + 3 * j) = c.nmem (AT + 3 * j) := fun j hj => by
-    simpa using mT j hj 0 (by norm_num)
+  have mL0 : ∀ i, i < E → c'.nmem (AL + 7 * i) = c.nmem (AL + 7 * i) := by grind
   have mB : ∀ i, i < E → ∀ s, s ≤ 1 → ∀ d, d < 3 →
       c'.nmem (slotA B i s + d) = c.nmem (slotA B i s + d) :=
-    fun i hi s hs d hd => hm _ (by unfold slotA; nlinarith)
-  have mB0 : ∀ i, i < E → ∀ s, s ≤ 1 → c'.nmem (slotA B i s) = c.nmem (slotA B i s) :=
-    fun i hi s hs => by simpa using mB i hi s hs 0 (by norm_num)
+    by grind
   have hlogPos : ∀ i, i < E → logPos c'.nmem AL i = logPos c.nmem AL i := fun i hi => by
-    unfold logPos; rw [mL0 i hi, mL i hi 1 (by norm_num)]
+    grind [logPos]
   have hlogPt : ∀ i, i < E → logPt P J c'.nmem AL i = logPt P J c.nmem AL i := fun i hi => by
-    unfold logPt; rw [hlogPos i hi]
+    grind [logPt]
   refine ⟨by omega, by omega, by omega, by omega, fun i hi s hs => ?_, fun x hx => ?_,
     fun j hj hv hf => ?_⟩
-  · obtain ⟨f1, f2⟩ := hsl i hi s hs
+  · obtain ⟨f1⟩ := hsl i hi s hs
     unfold SlotOK
-    rw [mB0 i hi s hs, mB i hi s hs 1 (by norm_num), mB i hi s hs 2 (by norm_num),
-      hlogPt i hi]
-    exact ⟨f1, f2⟩
-  · obtain ⟨i, hi, e1, e2, e3⟩ := hst x hx
-    refine ⟨i, hi, ?_, ?_, ?_⟩
-    · rw [mL0 i hi, mS0 x hx, e1]
-    · rw [hlogPos i hi, mS0 x hx, mS x hx 1 (by norm_num), e2]
-    · rw [mS x hx 4 (by norm_num), mB0 i hi _ (by unfold sOf; split_ifs <;> omega), e3]
-  · obtain ⟨i, hi, e1, e2, e3⟩ := htb j hj hv (by rw [← mT0 j hj]; exact hf)
-    refine ⟨i, hi, ?_, ?_, ?_⟩
-    · rw [mL0 i hi, mT j hj 1 (by norm_num), e1]
-    · rw [hlogPos i hi, mT j hj 1 (by norm_num), mT j hj 2 (by norm_num), e2]
-    · rw [mB0 i hi _ (by omega), e3]
+    grind
+  all_goals grind
 
 /-- **`AuxCore` gives `Aux`.** -/
-theorem aux_of_core {P : Polygon} {J : Merge.Junction} {N₂ : NF} {c : Config}
-    (h : AuxCore P J N₂ c) : Aux P J N₂ c :=
+theorem aux_of_core : Aux P J N₂ c :=
   ⟨c.nreg ALLOC, le_rfl, fun _c' hr hm hA => auxCore_transport h hr hm hA⟩
-
-/-- **`Aux` at a configuration gives `AuxCore` there.** -/
-theorem core_of_aux {P : Polygon} {J : Merge.Junction} {N₂ : NF} {c : Config}
-    (h : Aux P J N₂ c) : AuxCore P J N₂ c := by
-  obtain ⟨A₀, hA₀, h⟩ := h
-  exact h c (fun _ _ _ => rfl) (fun _ _ => rfl) hA₀
-
-/-- **The contract of the initialisation** of the side-0 stop and table candidates. -/
-def InitPartSpec : Prop := ∃ (initC : Stmt) (κ : ℕ → ℕ), InitSpec initC Aux κ
 
 end
 
-end S0C
+/-- **`Aux` at a configuration gives `AuxCore` there.** -/
+theorem core_of_aux
+    (h : Aux P J N₂ c) : AuxCore P J N₂ c := by
+  grind [Aux]
 
-end SweepIo
+/-- **The contract of the initialisation** of the side-0 stop and table candidates. -/
+def InitPartSpec : Prop := ∃ initC κ, InitSpec initC Aux κ
 
-end Chazelle.Core
+attribute [grind =] InitPartSpec

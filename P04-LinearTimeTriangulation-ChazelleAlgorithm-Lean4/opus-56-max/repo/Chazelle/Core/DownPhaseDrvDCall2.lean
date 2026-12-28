@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.DownPhaseDrvDCall
 public import Chazelle.Core.ShearInv
 public import Chazelle.Core.FactsFullDegInt
@@ -13,70 +14,55 @@ step (`FindOK`, complete since the full interior maps have degree `≤ 4`), appe
 relative frame `Restore.RF drvBands B₀`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.DrvD
 
-namespace DrvD
-
-open Machine Machine.Stmt Programs SignK BuildRam
+open Programs SignK BuildRam
 
 @[expose] public section
 
 /-! ## Frames -/
 
+variable {r A₀ k q : ℕ} {B : ℕ → Bool} {c c' c₀ : Config} {m bk bk' : ℕ → ℕ} {Q : Polygon}
+
 /-- A register is written by the rounds: a band of `drvBands`, not the allocator. -/
 def InDrv (B : ℕ → Bool) : Prop := ∀ r, B r = true → bandOf r ∈ DrvR.drvBands ∧ r ≠ ALLOC
 
-theorem mem_drvBands {r : ℕ} (h1 : 10000 ≤ r) (h2 : r < 230000) : bandOf r ∈ DrvR.drvBands := by
-  simp only [DrvR.drvBands, phaseBands, bCore, Finset.mem_erase, Finset.mem_Icc, bandOf]
-  omega
+theorem mem_drvBands (h1 : 10000 ≤ r) (h2 : r < 230000) : bandOf r ∈ DrvR.drvBands := by
+  grind
 
-theorem rf_of_frameM {B : ℕ → Bool} (hB : InDrv B) {A₀ : ℕ} {c c' : Config} {k : ℕ}
-    (h : FrameM B c c') (hm : ∀ a, a < A₀ → c'.nmem a = c.nmem a) :
+section
+variable (hB : InDrv B)
+include hB
+
+theorem rf_of_frameM
+    (h : FrameM B c c') (hm : sameBelow A₀ c'.nmem c.nmem) :
     Restore.RF DrvR.drvBands A₀ c c' k := by
   have hnot : ∀ r, bandOf r ∉ DrvR.drvBands → B r = false := fun r hr => by
     cases h' : B r
     · rfl
     · exact absurd (hB r h').1 hr
-  have hA : c'.nreg ALLOC = c.nreg ALLOC := h.1 _ (by
-    cases h' : B ALLOC
-    · rfl
-    · exact absurd rfl (hB _ h').2)
-  exact ⟨fun r hr _ => h.1 r (hnot r hr), fun r hr => h.2.1 r (hnot r hr), hm,
-    fun a _ => by rw [h.2.2.1], h.2.2.2, by omega, by omega⟩
+  grind [Restore.RF]
 
-theorem rf_of_frameB {B : ℕ → Bool} (hB : InDrv B) {A₀ : ℕ} {c c' : Config} {k : ℕ}
+theorem rf_of_frameB
     (h : FrameB B c c') : Restore.RF DrvR.drvBands A₀ c c' k :=
-  rf_of_frameM hB (BuildRam.FrameB.toM h) (fun a _ => by rw [h.2.2.1])
+  auto rf_of_frameM hB (BuildRam.FrameB.toM h)
 
-theorem inDrv_scan : InDrv Bscan := by
-  intro r hr
-  simp only [Bscan, BuildRam.Bhalf, Bool.or_eq_true, decide_eq_true_eq] at hr
-  exact ⟨mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
+end
 
-theorem inDrv_appT : InDrv BappT := by
-  intro r hr
-  simp only [BappT, Bool.or_eq_true, decide_eq_true_eq] at hr
-  exact ⟨mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
-
-theorem inDrv_eq {q : ℕ} (h1 : 10000 ≤ q) (h2 : q < 230000) (hq : q ≠ ALLOC) :
+theorem inDrv_eq (h1 : 10000 ≤ q) (h2 : q < 230000) (hq : q ≠ ALLOC) :
     InDrv (fun r => decide (r = q)) := by
-  intro r hr
-  simp only [decide_eq_true_eq] at hr
-  subst hr
-  exact ⟨mem_drvBands h1 h2, hq⟩
+  grind [InDrv]
 
 theorem inDrv_arg : InDrv (fun r => decide (81000 ≤ r ∧ r ≤ 81006)) := by
-  intro r hr
-  simp only [decide_eq_true_eq] at hr
-  exact ⟨mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
+  grind [InDrv]
 
 theorem find_bands : restoreBands ∪ DrvR.ioBandsD ⊆ DrvR.drvBands := by decide
 
 /-- The splitting step keeps the registers of `bDownDrv` and `coreReg 1`. -/
-theorem find_keeps {c c' : Config} {k : ℕ} (h : Frame (restoreBands ∪ DrvR.ioBandsD) c c' k)
-    {q : ℕ} (hq : (210000 ≤ q ∧ q < 220000) ∨ q = 230001) : c'.nreg q = c.nreg q := by
-  refine h.1 q ?_ (by unfold ALLOC; omega)
-  have : bandOf q = 21 ∨ bandOf q = 23 := by unfold bandOf; omega
+theorem find_keeps (h : Frame (restoreBands ∪ DrvR.ioBandsD) c c' k)
+ (hq : (210000 ≤ q ∧ q < 220000) ∨ q = 230001) : c'.nreg q = c.nreg q := by
+  refine h.1 q ?_ (by grind)
+  have : bandOf q = 21 ∨ bandOf q = 23 := by grind
   rcases this with h' | h' <;> rw [h'] <;> decide
 
 /-! ## The facts of the environment -/
@@ -85,28 +71,28 @@ namespace REnv
 
 variable (E : REnv)
 
-theorem hQ (hG : GoodEnv E.P) : E.Q.Simple := (shearInvariance (epsOf E.P) E.P).1 hG.1
+theorem hQ (hG : E.P.GoodEnv) : E.Q.Simple := (shearInvariance E.P.epsOf E.P).1 hG.1
 
-theorem hGM (hG : GoodEnv E.P) : GoodModel E.M := Or.inr ⟨E.Q, E.hQ hG, rfl⟩
+theorem hGM (hG : E.P.GoodEnv) : E.M.GoodModel := Or.inr ⟨E.Q, E.hQ hG, rfl⟩
 
 theorem nRegions_N : E.N.nRegions = E.R := by
   simp [NF.nRegions, BuildNF.buildNF, REnv.R]
 
 end REnv
 
-theorem RGood.hNF {E : REnv} {c₀ : Config} (hE : RGood E c₀) : IsNF E.M E.Q E.N :=
+theorem RGood.hNF {E : REnv} (hE : RGood E c₀) : E.M.IsNF E.Q E.N :=
   (BuildNF.isNF_goodModel (E.hGM hE.hG) hE.hok hE.hperm hE.hsort).1
 
-theorem desc_one {m : ℕ → ℕ} {B : ℕ} {Q : Polygon} (h : ModelDescAt m B Q (interiorModel Q)) :
+theorem desc_one {B : ℕ} (h : ModelDescAt m B Q Q.interiorModel) :
     m B = 1 := by
-  rcases h with ⟨-, H, C, -, hC⟩ | ⟨h1, -, -⟩
+  rcases h with ⟨-, H, C, -, hC⟩ | ⟨h1, -⟩
   · exact absurd hC.symm (Restore.chainModel_ne_interior C Q)
-  · exact h1
+  omega
 
 /-- **The buckets after appending a chord.** -/
-theorem BktOK.snoc {M : Model} {Q : Polygon} {N : NF} {newL : List (ℕ × (ℕ × ℕ × ℕ))}
-    {bk bk' : ℕ → ℕ} {r : ℕ} {t : ℕ × ℕ × ℕ} (h : BktOK M Q N newL bk)
-    (hold : ∀ q, q < 2 * newL.length → bk' q = bk q)
+theorem BktOK.snoc {M : Model} {N : NF} {newL : List (ℕ × (ℕ × ℕ × ℕ))}
+ {t : ℕ × ℕ × ℕ} (h : BktOK M Q N newL bk)
+    (hold : sameBelow (2 * newL.length) bk' bk)
     (h0 : ScanFound M Q N r (endPos t 0) (bk' (2 * newL.length)))
     (h1 : ScanFound M Q N r (endPos t 1) (bk' (2 * newL.length + 1))) :
     BktOK M Q N (newL ++ [(r, t)]) bk' := by
@@ -114,16 +100,7 @@ theorem BktOK.snoc {M : Model} {Q : Polygon} {N : NF} {newL : List (ℕ × (ℕ 
       (q < 2 * newL.length ∧ (newL ++ [(r, t)]).getD (q / 2) dflt = newL.getD (q / 2) dflt) ∨
       ((newL ++ [(r, t)]).getD (q / 2) dflt = (r, t) ∧
         (q = 2 * newL.length ∨ q = 2 * newL.length + 1)) := by
-    intro q hq
-    rw [List.length_append, List.length_singleton] at hq
-    rcases Nat.lt_or_ge q (2 * newL.length) with hl | hl
-    · left
-      refine ⟨hl, ?_⟩
-      rw [List.getD_append _ _ _ _ (by omega)]
-    · right
-      refine ⟨?_, by omega⟩
-      rw [List.getD_append_right _ _ _ _ (by omega), show q / 2 - newL.length = 0 by omega]
-      rfl
+    grind
   constructor
   · intro q hq
     rcases hg q hq with ⟨hl, he⟩ | ⟨he, hq'⟩
@@ -139,9 +116,3 @@ theorem BktOK.snoc {M : Model} {Q : Polygon} {N : NF} {newL : List (ℕ × (ℕ 
       rcases hq' with rfl | rfl
       · exact h0.2
       · exact h1.2
-
-end
-
-end DrvD
-
-end Chazelle.Core

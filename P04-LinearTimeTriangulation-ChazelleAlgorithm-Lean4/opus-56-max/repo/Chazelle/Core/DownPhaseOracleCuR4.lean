@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.DownPhaseOracleCuR3
 
 /-!
@@ -14,19 +15,15 @@ the answer register `150010 := O`, and the allocator past the list (`finC`).
   the memory below `O` is unchanged, and the frame is that of the interior oracles.
 -/
 
-set_option linter.unusedSimpArgs false
-set_option linter.unusedTactic false
-set_option linter.unreachableTactic false
+namespace Chazelle.Core.IOrc
 
-namespace Chazelle.Core
-
-namespace IOrc
-
-open Machine Machine.Stmt Programs SignK WalkKey SweepPrim
+open Machine Machine.Stmt Programs
 
 @[expose] public section
 
 /-! ## The programs -/
+
+variable {m₀ m : ℕ → ℕ} {n O k K Hγ e₁ : ℕ} {c c' c₀ : Config}
 
 /-- The start of the assembly: the output list at the allocator. -/
 def asmInit : Stmt := block [.copyN 170221 9999, .addN 170222 170221 170011, .constN 170223 0]
@@ -38,17 +35,19 @@ def asmSet (k : ℕ) : Stmt :=
     .constN 170235 0]
 
 /-- Copy the pieces of slot `k` if it is recorded. -/
-def asmK (k : ℕ) : Stmt := .ifLtN (170200 + 5 * k) 170011 .skip (.seq (asmSet k) cpLoop)
+def asmK (k : ℕ) : Stmt := .ifLtN (170200 + 5 * k) 170011 .skip (asmSet k ;; cpLoop)
 
 /-- The end: the number of pieces, the answer register, the allocator. -/
 def finC : Stmt := block [.storeN 170221 170223, .copyN 150010 170221, .copyN 9999 170222]
 
 /-- **The assembly of the answer.** -/
 def asmC : Stmt :=
-  .seq asmInit (.seq (asmK 0) (.seq (asmK 1) (.seq (asmK 2) (.seq (asmK 3) finC))))
+  asmInit ;; asmK 0 ;; asmK 1 ;; asmK 2 ;; asmK 3 ;; finC
 
 /-- The registers the copies of the assembly write. -/
 def Basm (r : ℕ) : Bool := decide (r = 170222 ∨ r = 170223 ∨ (170230 ≤ r ∧ r < 170238))
+
+attribute [grind =] Basm
 
 theorem wrM_asmSet (k : ℕ) : BuildRam.wrM Basm (asmSet k) = true := rfl
 
@@ -68,74 +67,53 @@ theorem slotPcs_length (m : ℕ → ℕ) (n : ℕ) (sl : Slot) : (slotPcs m n sl
   simp [slotPcs]
 
 /-- **One more slot copied.** -/
-theorem AsmSt.step {m₀ : ℕ → ℕ} {n O : ℕ} {sls : List Slot} {sl : Slot} {c c' : Config}
+theorem AsmSt.step {sls : List Slot} {sl : Slot}
     (h : AsmSt m₀ n O sls c) (r21 : c'.nreg 170221 = O)
     (r22 : c'.nreg 170222 = c.nreg 170222 + 7 * sl.q)
     (r23 : c'.nreg 170223 = c.nreg 170223 + sl.q)
-    (hlo : ∀ a, a < c.nreg 170222 → c'.nmem a = c.nmem a)
+    (hlo : sameBelow (c.nreg 170222) c'.nmem c.nmem)
     (hout : ∀ j, j < sl.q → ∀ f, f < 7 →
       c'.nmem (c.nreg 170222 + 7 * j + f) = pcW (trPcR n sl.u₀ sl.g₀ (rdPc m₀ sl.L j)) f) :
     AsmSt m₀ n O (sls ++ [sl]) c' := by
-  have e : (sls ++ [sl]).flatMap (slotPcs m₀ n) = sls.flatMap (slotPcs m₀ n) ++ slotPcs m₀ n sl := by
-    simp
   have hl : ((sls ++ [sl]).flatMap (slotPcs m₀ n)).length =
       (sls.flatMap (slotPcs m₀ n)).length + sl.q := by
-    rw [e, List.length_append, slotPcs_length]
+    grind [slotPcs]
   have h22 := h.r22
-  refine ⟨r21, by rw [hl, r22, h.r22]; ring, by rw [hl, r23, h.r23], fun a ha => ?_,
+  refine ⟨r21, by omega, by grind [r23], fun a ha => ?_,
     fun j hj f hf => ?_⟩
-  · rw [hlo a (by omega)]; exact h.lo a ha
-  · have hj' := hj
-    rw [hl] at hj'
-    have hget : ((sls ++ [sl]).flatMap (slotPcs m₀ n))[j]'hj =
-        (sls.flatMap (slotPcs m₀ n) ++ slotPcs m₀ n sl)[j]'(by rw [← e]; exact hj) := by
-      simp only [e]
-    rw [hget]
-    by_cases hjl : j < (sls.flatMap (slotPcs m₀ n)).length
-    · rw [List.getElem_append_left hjl, hlo _ (by omega)]
-      exact h.out j hjl f hf
-    · push Not at hjl
-      rw [List.getElem_append_right hjl]
-      have hi : j - (sls.flatMap (slotPcs m₀ n)).length < sl.q := by omega
-      have := hout _ hi f hf
-      rw [show c.nreg 170222 + 7 * (j - (sls.flatMap (slotPcs m₀ n)).length) + f =
-        O + 1 + 7 * j + f by rw [h22]; omega] at this
-      rw [this]
-      simp [slotPcs]
+  all_goals grind [out, lo, slotPcs]
 
 /-- The slots recorded among the first `k` are among the first `K ≥ k`. -/
 theorem slotsOf_prefix {c : Config} {k : ℕ} : ∀ {K : ℕ}, k ≤ K →
     ∃ l, slotsOf c K = slotsOf c k ++ l
-  | 0, hk => ⟨[], by rw [show k = 0 by omega]; simp⟩
+  | 0, hk => ⟨[], by grind⟩
   | K + 1, hk => by
     rcases hk.lt_or_eq with hk | hk
-    · obtain ⟨l, hl⟩ := slotsOf_prefix (c := c) (k := k) (K := K) (by omega)
-      exact ⟨l ++ (if c.nreg (170200 + 5 * K) = 1 then [slotAt c K] else []),
-        by simp only [slotsOf, hl, List.append_assoc]⟩
-    · exact ⟨[], by rw [hk]; simp⟩
+    · obtain ⟨l⟩ := auto slotsOf_prefix (c := c) (k := k) (K := K)
+      grind [slotsOf]
+    · exact ⟨[], by grind⟩
 
-theorem flat_le {c : Config} {m : ℕ → ℕ} {n k K : ℕ} (hk : k ≤ K) :
+theorem flat_le (hk : k ≤ K) :
     ((slotsOf c k).flatMap (slotPcs m n)).length ≤ ((slotsOf c K).flatMap (slotPcs m n)).length := by
-  obtain ⟨l, hl⟩ := slotsOf_prefix (c := c) hk
-  rw [hl, List.flatMap_append, List.length_append]
-  omega
+  obtain ⟨l⟩ := slotsOf_prefix (c := c) hk
+  grind
 
 theorem mem_slotsOf_of {c : Config} {k : ℕ} (hf : c.nreg (170200 + 5 * k) = 1) :
     ∀ {K : ℕ}, k < K → slotAt c k ∈ slotsOf c K
-  | 0, hk => absurd hk (by omega)
+  | 0, hk => by omega
   | K + 1, hk => by
     simp only [slotsOf, List.mem_append]
     rcases (show k < K ∨ k = K by omega) with h | rfl
     · exact Or.inl (mem_slotsOf_of hf h)
-    · right; simp [hf]
+    grind
 
 theorem SlotsOK.mem {P : Polygon} {m : ℕ → ℕ} {E Hγ e₁ : ℕ} :
     ∀ {V : ℝ} {sls : List Slot} {V' : ℝ}, SlotsOK P m E Hγ e₁ V sls V' →
       ∀ sl ∈ sls, ∃ Va Vb, SlotOK P m E Hγ e₁ Va Vb sl
-  | _, [], _, _, _, h => by simp at h
+  | _, [], _, _, _, h => by grind
   | V, s :: sls, _, ⟨V₁, h1, h2⟩, sl, hsl => by
     rcases List.mem_cons.1 hsl with rfl | hsl
-    · exact ⟨V, V₁, h1⟩
+    · grind
     · exact SlotsOK.mem h2 sl hsl
 
 /-! ## Execution -/
@@ -145,13 +123,13 @@ section exec
 variable {P : Polygon} {W : ℕ}
 
 /-- **The copy of slot `k`.** -/
-theorem asmK_exec (k : ℕ) (hk : k < 4) (c : Config) (hw : WordsBounded W c) {c₀ : Config}
-    {n O Hγ e₁ : ℕ} (hA : AsmSt c₀.nmem n O (slotsOf c₀ k) c)
-    (hsl : ∀ r, 170200 ≤ r → r < 170220 → c.nreg r = c₀.nreg r)
+theorem asmK_exec (k : ℕ) (hk : k < 4) (c : Config) (hw : WordsBounded W c)
+ (hA : AsmSt c₀.nmem n O (slotsOf c₀ k) c)
+    (hsl : agreesOn r c c₀, 170200 ≤ r → r < 170220)
     (h10 : c.nreg 170010 = n) (h11 : c.nreg 170011 = 1)
     (hbit : c₀.nreg (170200 + 5 * k) ≤ 1)
     (hok : c₀.nreg (170200 + 5 * k) = 1 → ∃ Va Vb, SlotOK P c₀.nmem O Hγ e₁ Va Vb (slotAt c₀ k))
-    (hn : n = (Qof P).n) (hnW : 2 * n ≤ W)
+    (hn : n = P.sheared.n) (hnW : 2 * n ≤ W)
     (hroom : O + 1 + 7 * ((slotsOf c₀ (k + 1)).flatMap (slotPcs c₀.nmem n)).length ≤ W) :
     ∃ c' k', Exec P W (asmK k) c c' k' ∧
       k' + 42 * ((slotsOf c₀ k).flatMap (slotPcs c₀.nmem n)).length ≤
@@ -161,77 +139,56 @@ theorem asmK_exec (k : ℕ) (hk : k < 4) (c : Config) (hw : WordsBounded W c) {c
       AsmSt c₀.nmem n O (slotsOf c₀ (k + 1)) c' ∧ BuildRam.FrameM Basm c c' := by
   have hsucc : slotsOf c₀ (k + 1) = slotsOf c₀ k ++
       (if c₀.nreg (170200 + 5 * k) = 1 then [slotAt c₀ k] else []) := rfl
-  have h0 : c.nreg (170200 + 5 * k) = c₀.nreg (170200 + 5 * k) := hsl _ (by omega) (by omega)
   by_cases hf : c₀.nreg (170200 + 5 * k) = 1
   · -- the slot is recorded: copy it
-    have hlt : ¬ c.nreg (170200 + 5 * k) < c.nreg 170011 := by rw [h0, hf, h11]; omega
     obtain ⟨Va, Vb, hs⟩ := hok hf
     obtain ⟨hu, hLE, hq, hq1, hed⟩ := slotOK_edges hs
     set sl := slotAt c₀ k with hsld
-    have e : slotsOf c₀ (k + 1) = slotsOf c₀ k ++ [sl] := by rw [hsucc, ite_eq_left hf]
+    have e : slotsOf c₀ (k + 1) = slotsOf c₀ k ++ [sl] := by grind
     have hlen : ((slotsOf c₀ (k + 1)).flatMap (slotPcs c₀.nmem n)).length =
         ((slotsOf c₀ k).flatMap (slotPcs c₀.nmem n)).length + sl.q := by
-      rw [e, List.flatMap_append, List.length_append, List.flatMap_singleton, slotPcs_length]
-    have f1 : c.nreg (170201 + 5 * k) = sl.L := hsl _ (by omega) (by omega)
-    have f2 : c.nreg (170202 + 5 * k) = sl.q := hsl _ (by omega) (by omega)
-    have f3 : c.nreg (170203 + 5 * k) = sl.g₀ := hsl _ (by omega) (by omega)
-    have f4 : c.nreg (170204 + 5 * k) = sl.u₀ := hsl _ (by omega) (by omega)
+      grind [slotPcs]
+    have f1 : c.nreg (170201 + 5 * k) = sl.L := auto hsl
+    have f2 : c.nreg (170202 + 5 * k) = sl.q := auto hsl
+    have f3 : c.nreg (170203 + 5 * k) = sl.g₀ := auto hsl
+    have f4 : c.nreg (170204 + 5 * k) = sl.u₀ := auto hsl
     have h22 := hA.r22
     have h23 := hA.r23
     -- the fields
-    obtain ⟨c₁, k₁, e₁, hk₁, a30, a31, a32, a33, a34, a35, ar, am⟩ : ∃ c₁ k₁,
-        Exec P W (asmSet k) c c₁ k₁ ∧ k₁ = 6 ∧ c₁.nreg 170230 = sl.L ∧ c₁.nreg 170231 = sl.q ∧
+    obtain ⟨c₁, k₁, e₁, hk₁, a30, a31, a32, a33, a34, a35, ar, am⟩ : runsEq P W (asmSet k) c 6 c₁,
+      c₁.nreg 170230 = sl.L ∧ c₁.nreg 170231 = sl.q ∧
         c₁.nreg 170232 = sl.g₀ ∧ c₁.nreg 170233 = sl.u₀ ∧ c₁.nreg 170234 = sl.L + 1 ∧
-        c₁.nreg 170235 = 0 ∧ (∀ r, (r < 170230 ∨ 170236 ≤ r) → c₁.nreg r = c.nreg r) ∧
+        c₁.nreg 170235 = 0 ∧ (agreesOn r c₁ c, (r < 170230 ∨ 170236 ≤ r)) ∧
         c₁.nmem = c.nmem := by
-      unfold asmSet
       exec_block
-      · config_simp; rw [f1, h11]; omega
+      · grind
       · omega
       refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, rfl⟩
-      · config_simp; exact f1
-      · config_simp; simp only [upd]; split_ifs <;> first | omega | exact f2
-      · config_simp; simp only [upd]; split_ifs <;> first | omega | exact f3
-      · config_simp; simp only [upd]; split_ifs <;> first | omega | exact f4
-      · config_simp; rw [f1, h11]
+      · grind
+      · grind
+      · grind
+      · grind
+      · grind
       · config_simp
-      · config_simp; simp only [upd]; split_ifs <;> first | rfl | omega
-    have F₁ := BuildRam.exec_frameM e₁ (wrM_asmSet k)
-    have w₁ := e₁.wb_right
-    -- the copy
-    obtain ⟨c₂, k₂, e₂, hk₂, hk₂', d22, d23, dlo, dout, F₂⟩ := cpLoop_exec (P := P) c₁ w₁
-      (n := n) (L := sl.L) (q := sl.q) (g₀ := sl.g₀) (u₀ := sl.u₀) (O := O)
-      ((ar _ (by omega)).trans h10) ((ar _ (by omega)).trans h11) a31 a32 a33 a34 a35 hLE
-      (by rw [ar _ (by omega), h22]; omega) (by rw [ar _ (by omega), h22]; omega)
-      (by rw [ar _ (by omega), h23]; omega) (by rw [hn]; exact hu) hnW
-      (fun i hi => by
+      · simp only [upd]; grind
+    obtain ⟨c₂, k₂, e₂, hk₂, hk₂', d22, d23, dlo, dout, F₂⟩ := auto cpLoop_exec (P := P) c₁ e₁.wb_right
+      _ _ a31 a32 a33 a34 a35 hLE
+      _ _
+      _ _ hnW
+      fun i hi => by
         obtain ⟨b1, b2⟩ := hed i hi
-        rw [am, hA.lo _ (by omega), hA.lo _ (by omega), hn]
-        exact ⟨b1, b2⟩)
-    have F₂' : BuildRam.FrameM Basm c₁ c₂ := frameM_mono F₂ (fun r hr => by
-      simp only [Bcp, Basm, decide_eq_true_eq] at hr ⊢; omega)
-    have q21 : c₂.nreg 170221 = O := by rw [F₂.1 _ (by decide), ar _ (by omega)]; exact hA.r21
-    have q22 : c₁.nreg 170222 = c.nreg 170222 := ar _ (by omega)
-    have q23 : c₁.nreg 170223 = c.nreg 170223 := ar _ (by omega)
-    have hA' : AsmSt c₀.nmem n O (slotsOf c₀ k ++ [sl]) c₂ := hA.step q21
-      (by rw [d22, q22]) (by rw [d23, q23])
-      (fun a ha => by rw [dlo a (by rw [q22]; exact ha), am])
-      (fun j hj f hf => by
-        rw [← q22, dout j hj f hf, rdPc_congr (m := c₀.nmem) (m' := c₁.nmem) (E := O + 1)
-          (fun a ha => by rw [am]; exact hA.lo a ha) (by omega)])
-    refine ⟨c₂, _, .ifLtN_false hlt (.seq e₁ e₂), by rw [hlen]; omega, by rw [hlen]; omega,
-      by rw [e]; exact hA', (frameM_mono F₁ (fun r hr => hr)).trans F₂'⟩
+        rwd [am, hA.lo, hA.lo, hn]
+        exact ⟨b1, b2⟩
+    have q22 : c₁.nreg 170222 = c.nreg 170222 := by grind
+    have q23 : c₁.nreg 170223 = c.nreg 170223 := by grind
+    have hA' : AsmSt c₀.nmem n O (slotsOf c₀ k ++ [sl]) c₂ := auto hA.step (by grind [AsmSt.r21])
+      _ _
+      _
+      fun j hj f hf => by
+        rw [← q22, dout j hj f hf, auto rdPc_congr (m := c₀.nmem)
+          fun a ha => by rw [am]; exact hA.lo a ha]
+    refine ⟨c₂, _, auto .ifLtN_false _ (e₁ ;; e₂), by omega, by omega,
+      by grind, (frameM_mono (BuildRam.exec_frameM e₁ (wrM_asmSet k)) ((by grind))).trans (frameM_mono F₂ ((by grind)))⟩
   · -- the slot is free
-    have hf0 : c₀.nreg (170200 + 5 * k) = 0 := by omega
-    have hlt : c.nreg (170200 + 5 * k) < c.nreg 170011 := by rw [h0, hf0, h11]; omega
-    have e : slotsOf c₀ (k + 1) = slotsOf c₀ k := by rw [hsucc, ite_eq_right hf, List.append_nil]
-    refine ⟨c, _, .ifLtN_true hlt (.skip hw), by rw [e]; omega, by rw [e]; omega,
-      by rw [e]; exact hA, BuildRam.FrameM.refl _ _⟩
-
-end exec
-
-end
-
-end IOrc
-
-end Chazelle.Core
+    refine ⟨c, _, auto .ifLtN_true _ (.skip hw), by grind, by grind,
+      by grind, BuildRam.FrameM.refl _ _⟩

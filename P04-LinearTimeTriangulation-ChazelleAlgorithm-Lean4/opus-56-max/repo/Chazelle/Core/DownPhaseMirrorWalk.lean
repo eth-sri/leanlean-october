@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.DownPhaseMirrorBase
 public import Chazelle.Core.DownPhaseMirrorKey
 
@@ -15,25 +16,46 @@ reflection reverses orientation and the traversal reverses it back), hence the s
 attachments (`sideAttach_mir`).
 -/
 
-namespace Chazelle.Core
-
-namespace Mir
+namespace Chazelle.Core.Mir
 
 @[expose] public section
 
 open Set Filter Topology Metric
 open Chazelle.Geometry (lerp)
 open Chazelle.Jordan (offset nrm)
-open Chazelle.Chain (sideCcw sideCross sideDot sideLeft sideLeftOf sidePt sidePrev sideNext
-  SideAttach)
+open Chazelle.Chain (sideCcw sideCross sideDot sideLeft sideLeftOf)
 
 /-! ## Local geometry -/
 
+variable {n p p' : ℕ} {t' : ℝ}
+
 theorem sideCross_mir (u v : Point) : sideCross (mir u) (mir v) = sideCross v u := by
-  unfold sideCross mir; simp; ring
+  grind [mir, sideCross]
 
 theorem sideDot_mir (u v : Point) : sideDot (mir u) (mir v) = sideDot u v := by
   unfold sideDot mir; simp
+
+set_option hygiene false
+
+local macro "refine_inr_2" : tactic => `(tactic| (
+    refine Or.inr (Or.inr (Or.inr ⟨h1, h2, ?_⟩))
+    rw [h1, mul_zero, add_zero] at e1
+    rw [h1, zero_mul, add_zero] at e2
+    rcases hBB.lt_or_eq with hB | hB
+    · rcases h3 with h3 | h3
+      · grind
+      · right; nlinarith
+    grind))
+
+local macro "refine_inr_3" : tactic => `(tactic| (
+    refine Or.inr (Or.inr (Or.inl ⟨h1, h2, ?_⟩))
+    rw [h1, mul_zero, add_zero] at e1
+    rcases hBB.lt_or_eq with hB | hB
+    · nlinarith
+    grind))
+
+local macro "rintro_h1_3" : tactic => `(tactic| (
+    rintro (⟨h1, h2, h3⟩ | ⟨h1, h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)))
 
 /-- **The mirror reverses the arc of directions.** -/
 theorem sideCcw_mir (B X A : Point) : sideCcw (mir A) (mir X) (mir B) ↔ sideCcw B X A := by
@@ -45,53 +67,20 @@ theorem sideCcw_mir (B X A : Point) : sideCcw (mir A) (mir X) (mir B) ↔ sideCc
   have hB0 : sideDot B B = 0 → sideDot B A = 0 := by
     intro h; unfold sideDot at h ⊢
     have h1 : B.1 = 0 := by nlinarith [sq_nonneg B.1, sq_nonneg B.2]
-    have h2 : B.2 = 0 := by nlinarith [sq_nonneg B.1, sq_nonneg B.2]
-    rw [h1, h2]; ring
-  have hdAB : sideDot A B = sideDot B A := by unfold sideDot; ring
+    grind
   unfold sideCcw
-  simp only [sideCross_mir, sideDot_mir, hdAB]
+  simp only [sideCross_mir, sideDot_mir, show sideDot A B = sideDot B A by unfold sideDot; ring]
   constructor
-  · rintro (⟨h1, h2, h3⟩ | ⟨h1, h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)
-    · exact Or.inl ⟨h1, h3, h2⟩
-    · exact Or.inr (Or.inl ⟨h1, h2.symm⟩)
-    · refine Or.inr (Or.inr (Or.inl ⟨h1, h2, ?_⟩))
-      rw [h1, mul_zero, add_zero] at e1
-      rcases hBB.lt_or_eq with hB | hB
-      · nlinarith
-      · exact absurd (hB0 hB.symm) (ne_of_lt h2)
-    · refine Or.inr (Or.inr (Or.inr ⟨h1, h2, ?_⟩))
-      rw [h1, mul_zero, add_zero] at e1
-      rw [h1, zero_mul, add_zero] at e2
-      rcases hBB.lt_or_eq with hB | hB
-      · rcases h3 with h3 | h3
-        · left; intro h0
-          rw [h0, zero_mul, neg_zero] at e1
-          rcases mul_eq_zero.1 e1 with h | h
-          · exact h3 h
-          · linarith
-        · right; nlinarith
-      · exact absurd (hB0 hB.symm) (ne_of_gt h2)
-  · rintro (⟨h1, h2, h3⟩ | ⟨h1, h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)
-    · exact Or.inl ⟨h1, h3, h2⟩
-    · exact Or.inr (Or.inl ⟨h1, h2.symm⟩)
-    · refine Or.inr (Or.inr (Or.inl ⟨h1, h2, ?_⟩))
-      rw [h1, mul_zero, add_zero] at e1
-      rcases hBB.lt_or_eq with hB | hB
-      · nlinarith
-      · exact absurd (hB0 hB.symm) (ne_of_lt h2)
-    · refine Or.inr (Or.inr (Or.inr ⟨h1, h2, ?_⟩))
-      rw [h1, mul_zero, add_zero] at e1
-      rw [h1, zero_mul, add_zero] at e2
-      rcases hBB.lt_or_eq with hB | hB
-      · rcases h3 with h3 | h3
-        · left; intro h0
-          rw [h0, zero_mul] at e1
-          have : sideCross B X * sideDot B A = 0 := by linarith
-          rcases mul_eq_zero.1 this with h | h
-          · exact h3 h
-          · linarith
-        · right; nlinarith
-      · exact absurd (hB0 hB.symm) (ne_of_gt h2)
+  · rintro_h1_3
+    · grind
+    · grind
+    · refine_inr_3
+    · refine_inr_2
+  · rintro_h1_3
+    · grind
+    · grind
+    · refine_inr_3
+    · refine_inr_2
 
 theorem sideLeftOf_mir (a v b x : Point) :
     sideLeftOf (mir b) (mir v) (mir a) (mir x) ↔ sideLeftOf a v b x := by
@@ -118,12 +107,16 @@ noncomputable def posMir (n c p' : ℕ) (t' : ℝ) : ℕ × ℝ :=
 
 variable {W W' : Polygon} {c : ℕ}
 
-theorem idx_succ {n c p : ℕ} (hn : 0 < n) (hp : p < n) :
+section
+variable (hn : 0 < n) (hp : p < n)
+include hn hp
+
+theorem idx_succ {c : ℕ} :
     ((c + 2 * n - 1 - p) % n + 1) % n = (c + n - p) % n := by
   rw [Nat.mod_add_mod, show c + 2 * n - 1 - p + 1 = (c + n - p) + n * 1 by omega,
     Nat.add_mul_mod_self_left]
 
-theorem idx_next {n c p : ℕ} (hn : 0 < n) (hp : p < n) :
+theorem idx_next {c : ℕ} :
     (c + n - (p + 1) % n) % n = (c + 2 * n - 1 - p) % n := by
   by_cases h : p + 1 < n
   · rw [Nat.mod_eq_of_lt h, show c + 2 * n - 1 - p = (c + n - (p + 1)) + n * 1 by omega,
@@ -132,7 +125,7 @@ theorem idx_next {n c p : ℕ} (hn : 0 < n) (hp : p < n) :
     rw [show n - 1 + 1 = n by omega, Nat.mod_self, Nat.sub_zero,
       show c + 2 * n - 1 - (n - 1) = c + n by omega]
 
-theorem idx_prev {n c p : ℕ} (hn : 0 < n) (hp : p < n) :
+theorem idx_prev {c : ℕ} :
     (c + n - (p + n - 1) % n) % n = ((c + n - p) % n + 1) % n := by
   rw [Nat.mod_add_mod]
   by_cases h : 0 < p
@@ -143,28 +136,30 @@ theorem idx_prev {n c p : ℕ} (hn : 0 < n) (hp : p < n) :
       show c + n - (n - 1) = c + 1 by omega, show c + n - 0 + 1 = (c + 1) + n * 1 by omega,
       Nat.add_mul_mod_self_left]
 
-theorem idx_prev2 {n c p : ℕ} (hn : 0 < n) (hp : p < n) :
+theorem idx_prev2 {c : ℕ} :
     (c + n - (p + 1) % n) % n = ((c + n - p) % n + n - 1) % n := by
   rw [idx_next hn hp, show (c + n - p) % n + n - 1 = (c + n - p) % n + (n - 1) by omega,
     Nat.mod_add_mod, show c + n - p + (n - 1) = c + 2 * n - 1 - p by omega]
 
-theorem idx_v {n c p : ℕ} (hc : c < n) (hp : p < n) :
+end
+
+theorem idx_v {c : ℕ} (hc : c < n) (hp : p < n) :
     (c + n - p) % n = if p ≤ c then c - p else c + n - p := by
   split_ifs with h
-  · rw [show c + n - p = (c - p) + n * 1 by omega, Nat.add_mul_mod_self_left,
-      Nat.mod_eq_of_lt (by omega)]
-  · exact Nat.mod_eq_of_lt (by omega)
+  · rwd [show c + n - p = (c - p) + n * 1 by omega, Nat.add_mul_mod_self_left,
+      Nat.mod_eq_of_lt]
+  · exact auto Nat.mod_eq_of_lt
 
-theorem idx_q {n c p : ℕ} (hc : c < n) (hp : p < n) :
+theorem idx_q {c : ℕ} (hc : c < n) (hp : p < n) :
     (c + 2 * n - 1 - p) % n = if p < c then c - 1 - p else c + n - 1 - p := by
   split_ifs with h
-  · rw [show c + 2 * n - 1 - p = (c - 1 - p) + n * 2 by omega, Nat.add_mul_mod_self_left,
-      Nat.mod_eq_of_lt (by omega)]
-  · rw [show c + 2 * n - 1 - p = (c + n - 1 - p) + n * 1 by omega, Nat.add_mul_mod_self_left,
-      Nat.mod_eq_of_lt (by omega)]
+  · rwd [show c + 2 * n - 1 - p = (c - 1 - p) + n * 2 by omega, Nat.add_mul_mod_self_left,
+      Nat.mod_eq_of_lt]
+  · rwd [show c + 2 * n - 1 - p = (c + n - 1 - p) + n * 1 by omega, Nat.add_mul_mod_self_left,
+      Nat.mod_eq_of_lt]
 
 /-- The vertex index map is an involution. -/
-theorem idx_invol {n c p : ℕ} (hc : c < n) (hp : p < n) : (c + n - (c + n - p) % n) % n = p := by
+theorem idx_invol {c : ℕ} (hc : c < n) (hp : p < n) : (c + n - (c + n - p) % n) % n = p := by
   rw [idx_v hc hp]
   split_ifs with h
   · rw [show c + n - (c - p) = p + n * 1 by omega, Nat.add_mul_mod_self_left,
@@ -172,7 +167,7 @@ theorem idx_invol {n c p : ℕ} (hc : c < n) (hp : p < n) : (c + n - (c + n - p)
   · rw [show c + n - (c + n - p) = p by omega, Nat.mod_eq_of_lt hp]
 
 /-- The edge index map is an involution. -/
-theorem idx_q_invol {n c p : ℕ} (hc : c < n) (hp : p < n) :
+theorem idx_q_invol {c : ℕ} (hc : c < n) (hp : p < n) :
     (c + 2 * n - 1 - (c + 2 * n - 1 - p) % n) % n = p := by
   rw [idx_q hc hp]
   split_ifs with h
@@ -181,35 +176,28 @@ theorem idx_q_invol {n c p : ℕ} (hc : c < n) (hp : p < n) :
   · rw [show c + 2 * n - 1 - (c + n - 1 - p) = p + n * 1 by omega, Nat.add_mul_mod_self_left,
       Nat.mod_eq_of_lt hp]
 
-theorem posMir_bounds {n c p' : ℕ} (hn : 0 < n) {t' : ℝ} (ht0 : 0 ≤ t') (ht1 : t' < 1) :
+theorem posMir_bounds {c : ℕ} (hn : 0 < n) (ht0 : 0 ≤ t') (ht1 : t' < 1) :
     (posMir n c p' t').1 < n ∧ 0 ≤ (posMir n c p' t').2 ∧ (posMir n c p' t').2 < 1 := by
   unfold posMir
   split_ifs with h
   · exact ⟨Nat.mod_lt _ hn, le_refl _, one_pos⟩
-  · have : 0 < t' := lt_of_le_of_ne ht0 (Ne.symm h)
-    exact ⟨Nat.mod_lt _ hn, by simp only; linarith, by simp only; linarith⟩
+  · exact ⟨Nat.mod_lt _ hn, by grind⟩
 
 /-- **`posMir` is an involution.** -/
-theorem posMir_posMir {n c p' : ℕ} (hc : c < n) (hp : p' < n) {t' : ℝ} (ht1 : t' < 1) :
+theorem posMir_posMir {c : ℕ} (hc : c < n) (hp : p' < n) (ht1 : t' < 1) :
     posMir n c (posMir n c p' t').1 (posMir n c p' t').2 = (p', t') := by
-  unfold posMir
-  by_cases ht : t' = 0
-  · simp only [ht, ↓reduceIte]
-    rw [idx_invol hc hp]
-  · have h1 : (1 : ℝ) - t' ≠ 0 := by intro h; apply ht; linarith
-    simp only [ht, ↓reduceIte, h1]
-    rw [idx_q_invol hc hp, sub_sub_cancel]
+  grind [idx_q_invol, idx_invol, posMir]
 
 /-- **The key of the corresponding position is the reflected key.** -/
-theorem posMir_key {n c p' : ℕ} (hc : c < n) (hp : p' < n) {t' : ℝ} (ht0 : 0 ≤ t')
+theorem posMir_key {c : ℕ} (hc : c < n) (hp : p' < n) (ht0 : 0 ≤ t')
     (ht1 : t' < 1) :
-    ((posMir n c p' t').1 : ℝ) + (posMir n c p' t').2 = rk n c (p' + t') := by
+    ((posMir n c p' t').1) + (posMir n c p' t').2 = rk n c (p' + t') := by
   unfold posMir
   by_cases ht : t' = 0
   · simp only [ht, ↓reduceIte, add_zero]
     exact (rk_nat hc hp).symm
   · simp only [ht, ↓reduceIte]
-    exact (rk_edge hc hp (lt_of_le_of_ne ht0 (Ne.symm ht)) ht1).symm
+    exact (auto rk_edge hc hp _ ht1).symm
 
 namespace WalkMir
 
@@ -224,53 +212,45 @@ theorem symm : WalkMir W' W c := by
   rw [h.n_eq] at hj ⊢
   rw [h.vtx _ (Nat.mod_lt _ h.n_pos), idx_invol h.c_lt hj, mir_mir]
 
+section
+variable (hp : p' < W.n)
+include hp
+
 /-- **Points correspond.** -/
-theorem sidePt_mir {p' : ℕ} (hp : p' < W.n) (t' : ℝ) :
-    sidePt W' p' t' = mir (sidePt W (posMir W.n c p' t').1 (posMir W.n c p' t').2) := by
+theorem sidePt_mir (t' : ℝ) :
+    W'.sidePt p' t' = mir (W.sidePt (posMir W.n c p' t').1 (posMir W.n c p' t').2) := by
   unfold posMir
   by_cases ht : t' = 0
+  · grind [vtx, Polygon.sidePt]
   · simp only [ht, ↓reduceIte]
-    rw [Chazelle.Chain.sidePt_zero, Chazelle.Chain.sidePt_zero, h.vtx p' hp]
-  · simp only [ht, ↓reduceIte]
-    unfold sidePt
+    unfold Polygon.sidePt
     rw [h.n_eq, h.vtx p' hp, h.vtx ((p' + 1) % W.n) (Nat.mod_lt _ h.n_pos),
       idx_next h.n_pos hp, idx_succ h.n_pos hp, ← Chazelle.Geometry.lerp_symm, mir_lerp]
 
 /-- **Left sectors correspond.** -/
-theorem sideLeft_mir {p' : ℕ} (hp : p' < W.n) {t' : ℝ} (ht1 : t' < 1) (x : Point) :
+theorem sideLeft_mir (ht1 : t' < 1) (x : Point) :
     sideLeft W' p' t' (mir x) ↔
       sideLeft W (posMir W.n c p' t').1 (posMir W.n c p' t').2 x := by
   unfold sideLeft
   rw [h.sidePt_mir hp]
-  unfold posMir sidePrev sideNext
+  unfold posMir Polygon.sidePrev Polygon.sideNext
   by_cases ht : t' = 0
   · simp only [ht, ↓reduceIte]
     rw [h.n_eq, h.vtx _ (Nat.mod_lt _ h.n_pos), h.vtx _ (Nat.mod_lt _ h.n_pos),
       idx_prev h.n_pos hp, idx_prev2 h.n_pos hp]
     exact sideLeftOf_mir _ _ _ _
-  · have h1 : (1 : ℝ) - t' ≠ 0 := by intro h; apply ht; linarith
-    simp only [ht, ↓reduceIte, h1]
+  · simp only [ht, ↓reduceIte, show 1 - t' ≠ 0 by grind]
     rw [h.n_eq, h.vtx p' hp, h.vtx _ (Nat.mod_lt _ h.n_pos), idx_next h.n_pos hp,
       idx_succ h.n_pos hp]
     exact sideLeftOf_mir _ _ _ _
 
 /-- **Attachments correspond.** -/
-theorem sideAttach_mir {p' : ℕ} (hp : p' < W.n) {t' : ℝ} (ht0 : 0 ≤ t') (ht1 : t' < 1)
+theorem sideAttach_mir (ht0 : 0 ≤ t') (ht1 : t' < 1)
     (d : Set Point) :
-    SideAttach W' (mir '' d) p' t' ↔
-      SideAttach W d (posMir W.n c p' t').1 (posMir W.n c p' t').2 := by
-  obtain ⟨b1, b2, b3⟩ := posMir_bounds (c := c) (p' := p') h.n_pos ht0 ht1
-  unfold SideAttach
+    W'.SideAttach (mir '' d) p' t' ↔
+      W.SideAttach d (posMir W.n c p' t').1 (posMir W.n c p' t').2 := by
+  obtain ⟨b1⟩ := posMir_bounds (c := c) (p' := p') h.n_pos ht0 ht1
+  unfold Polygon.SideAttach
   rw [h.sidePt_mir hp, mem_image_mir, mir_mir, h.n_eq]
   simp only [Set.forall_mem_image, mir_injective.ne_iff, dist_mir, h.sideLeft_mir hp ht1]
-  constructor
-  · rintro ⟨-, -, -, h4, h5⟩; exact ⟨b1, b2, b3, h4, h5⟩
-  · rintro ⟨-, -, -, h4, h5⟩; exact ⟨hp, ht0, ht1, h4, h5⟩
-
-end WalkMir
-
-end
-
-end Mir
-
-end Chazelle.Core
+  grind

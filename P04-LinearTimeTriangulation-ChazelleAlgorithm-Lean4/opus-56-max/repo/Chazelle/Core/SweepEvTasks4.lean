@@ -18,13 +18,9 @@ The run steps of `RunTask` are `prep ; mk2 sh ; start ; while (dF = 0) iter`, wi
   start key, its label set, the gap regions, the stop pointer and the first log record.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
-open Chazelle.Chain (SideAttach sidePt)
+open Set Machine Programs SweepIo SweepRam Sweep
 open Chazelle.Visibility (rayPt)
 
 @[expose] public section
@@ -33,33 +29,33 @@ open Chazelle.Visibility (rayPt)
 def logCap (N₁ N₂ : NF) : ℕ := 16 * (N₁.nChords + N₂.nChords + 1)
 
 /-- The offset of the current key. -/
-noncomputable def keyOff (P : Polygon) (J : Merge.Junction) (c : Config) : ℝ :=
-  offK P J (c.nreg kE) (c.nreg kH)
+noncomputable def _root_.Chazelle.Polygon.keyOff (P : Polygon) (J : Merge.Junction) (c : Config) : ℝ :=
+  P.offK J (c.nreg kE) (c.nreg kH)
 
 /-- The label set of the current key. -/
 noncomputable def curLab (P : Polygon) (J : Merge.Junction) (N₂ : NF) (c : Config) :
     Set (Set Point) :=
-  labSet J (Qof P) N₂ (c.nreg kN) (c.nreg kL) (c.nreg (kL + 1)) (c.nreg (kL + 2))
+  labSet J P.sheared N₂ (c.nreg kN) (c.nreg kL) (c.nreg (kL + 1)) (c.nreg (kL + 2))
     (c.nreg (kL + 3))
 
 /-- The offsets of all possible keys (`CountTask`). -/
 def keyS (P : Polygon) (J : Merge.Junction) (N₁ N₂ : NF) : Set ℝ :=
-  cutOffs J (N₂.F (chainModel J.right) (Qof P)) ∪ winOffs P J N₁
+  cutOffs J (N₂.F J.right.model P.sheared) ∪ winOffs P J N₁
 
 /-- The offset of stop `i`. -/
 noncomputable def stopOff (P : Polygon) (J : Merge.Junction) (c : Config) (i : ℕ) : ℝ :=
-  offK P J (stopE c i) (stopH c i)
+  P.offK J (stopE c i) (stopH c i)
 
 /-- **The stops of stage 2** in the configuration `c` (the body of `StopOut`). -/
 def StopData (P : Polygon) (J : Merge.Junction) (N₂ : NF) (c : Config)
     (rs ax : List (ℕ × ℕ × ℕ × ℕ × ℕ)) : Prop :=
   rs.length = c.nreg sC ∧ ax.length = rs.length ∧
     StopRecsAt c.nmem (c.nreg sB) rs ∧ AuxRecsAt c.nmem (c.nreg aB) ax ∧
-    StopsOK J (N₂.F (chainModel J.right) (Qof P)) (stopsOf J (Qof P) N₂ rs) ∧
-    (∀ r ∈ rs, PosW P J r.1 r.2.1 ∧ r.2.2.1 ≤ 2 ∧ r.2.2.2.2 ≤ 1 ∧
+    StopsOK J (N₂.F J.right.model P.sheared) (stopsOf J P.sheared N₂ rs) ∧
+    (∀ r ∈ rs, P.PosW J r.1 r.2.1 ∧ r.2.2.1 ≤ 2 ∧ r.2.2.2.2 ≤ 1 ∧
       (r.2.2.1 = 1 → r.2.2.2.1 < N₂.nChords)) ∧
     (∀ i, i < rs.length → AuxOK P J N₂
-      (stopSet J (Qof P) N₂ (rs.getD i (0, 0, 0, 0, 0)).2.2.1 (rs.getD i (0, 0, 0, 0, 0)).2.2.2.1
+      (J.stopSet P.sheared N₂ (rs.getD i (0, 0, 0, 0, 0)).2.2.1 (rs.getD i (0, 0, 0, 0, 0)).2.2.2.1
         (rs.getD i (0, 0, 0, 0, 0)).2.2.2.2) (ax.getD i (0, 0, 0, 0, 0))) ∧
     rs.length ≤ 4 * N₂.nChords + 8
 
@@ -67,19 +63,19 @@ def StopData (P : Polygon) (J : Merge.Junction) (N₂ : NF) (c : Config)
 def LogPre (J : Merge.Junction) (S₂ : Set (Set Point)) (es : List (ℕ × ℝ × Set (Set Point))) :
     Prop :=
   es ≠ [] ∧
-  (∀ x ∈ es, x.1 < (chainModel J.whole).W.n ∧ 0 ≤ x.2.1 ∧ x.2.1 < 1 ∧
-    (Lst J : ℝ) ≤ oW J (x.1 + x.2.1)) ∧
-  (∀ x ∈ es.head?, oW J (x.1 + x.2.1) = Lst J) ∧
-  es.Pairwise (fun x y => oW J (x.1 + x.2.1) < oW J (y.1 + y.2.1)) ∧
+  (∀ x ∈ es, x.1 < J.whole.model.W.n ∧ 0 ≤ x.2.1 ∧ x.2.1 < 1 ∧
+    (Lst J) ≤ J.oW (x.1 + x.2.1)) ∧
+  (∀ x ∈ es.head?, J.oW (x.1 + x.2.1) = Lst J) ∧
+  es.Pairwise (fun x y => J.oW (x.1 + x.2.1) < J.oW (y.1 + y.2.1)) ∧
   (∀ i, i + 1 < es.length →
-    NoCutIn J S₂ (oW J ((es.getD i (0, 0, ∅)).1 + (es.getD i (0, 0, ∅)).2.1))
-      (oW J ((es.getD (i + 1) (0, 0, ∅)).1 + (es.getD (i + 1) (0, 0, ∅)).2.1))) ∧
+    NoCutIn J S₂ (J.oW ((es.getD i (0, 0, ∅)).1 + (es.getD i (0, 0, ∅)).2.1))
+      (J.oW ((es.getD (i + 1) (0, 0, ∅)).1 + (es.getD (i + 1) (0, 0, ∅)).2.1))) ∧
   ∀ x ∈ es, LabIn J S₂ x.1 x.2.1 x.2.2
 
 /-- The word facts of the log records (as in `Out`). -/
 def LogWords (P : Polygon) (J : Merge.Junction) (N₂ : NF)
     (ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ)) : Prop :=
-  ∀ r ∈ ls, PosW P J r.1 r.2.1 ∧ r.2.2.1 ≤ 4 ∧
+  ∀ r ∈ ls, P.PosW J r.1 r.2.1 ∧ r.2.2.1 ≤ 4 ∧
     (0 < r.2.2.1 → r.2.2.2.1 < N₂.nRegions) ∧ (1 < r.2.2.1 → r.2.2.2.2.1 < N₂.nRegions) ∧
     (2 < r.2.2.1 → r.2.2.2.2.2.1 < N₂.nRegions) ∧ (3 < r.2.2.1 → r.2.2.2.2.2.2 < N₂.nRegions)
 
@@ -90,16 +86,16 @@ def TabInv (P : Polygon) (J : Merge.Junction) (N₂ : NF) (c : Config) (o : ℝ)
   ∀ j, j < 2 * N₂.nChords →
     c.nmem (c.nreg cTB + 3 * j) ≤ 1 ∧
     (c.nmem (c.nreg cTB + 3 * j) = 1 →
-      CandOK P J (N₂.F (chainModel J.right) (Qof P)) (endOrigin J (Qof P) N₂ j) (endDir j)
+      CandOK P J (N₂.F J.right.model P.sheared) (J.endOrigin P.sheared N₂ j) (endDir j)
         (c.nmem (c.nreg cTB + 3 * j + 1)) (c.nmem (c.nreg cTB + 3 * j + 2))) ∧
-    (ValidJ J (Qof P) N₂ j →
-      J.whole.hitParam (endOrigin J (Qof P) N₂ j) (endDir j) <
-        J.right.hitParam (endOrigin J (Qof P) N₂ j) (endDir j) →
-      ∀ (p : ℕ) (t : ℝ), SideAttach (chainModel J.whole).W
-          (Merge.shoot J.whole (endOrigin J (Qof P) N₂ j) (endDir j)) p t →
-        sidePt (chainModel J.whole).W p t = rayPt (endOrigin J (Qof P) N₂ j) (endDir j)
-          (J.whole.hitParam (endOrigin J (Qof P) N₂ j) (endDir j)) →
-        (Lst J : ℝ) < oW J (p + t) → oW J (p + t) ≤ o → c.nmem (c.nreg cTB + 3 * j) = 1)
+    (ValidJ J P.sheared N₂ j →
+      J.whole.hitParam (J.endOrigin P.sheared N₂ j) (endDir j) <
+        J.right.hitParam (J.endOrigin P.sheared N₂ j) (endDir j) →
+      ∀ p t, J.whole.model.W.SideAttach
+          (J.whole.shoot (J.endOrigin P.sheared N₂ j) (endDir j)) p t →
+        J.whole.model.W.sidePt p t = rayPt (J.endOrigin P.sheared N₂ j) (endDir j)
+          (J.whole.hitParam (J.endOrigin P.sheared N₂ j) (endDir j)) →
+        (Lst J) < J.oW (p + t) → J.oW (p + t) ≤ o → c.nmem (c.nreg cTB + 3 * j) = 1)
 
 /-- **The invariant of the event loop** at the start of an iteration (configuration `c`, start of
 the run steps `c₀`). -/
@@ -117,29 +113,29 @@ structure LoopInv (P : Polygon) (J : Merge.Junction) (N₁ N₂ : NF) (c₀ c : 
   lay4 : c.nreg sB + 5 * c.nreg sC ≤ c.nreg ALLOC
   lay5 : c.nreg aB + 5 * c.nreg sC ≤ c.nreg ALLOC
   /-- the key and its label set -/
-  key : PosW P J (c.nreg kE) (c.nreg kH)
-  keyL : (Lst J : ℝ) ≤ keyOff P J c
+  key : P.PosW J (c.nreg kE) (c.nreg kH)
+  keyL : (Lst J : ℝ) ≤ P.keyOff J c
   labN : c.nreg kN ≤ 4
   labR : ∀ i, i < c.nreg kN → c.nreg (kL + i) < N₂.nRegions
-  inv : EvInv J (N₂.F (chainModel J.right) (Qof P)) (keyOff P J c) (curLab P J N₂ c)
+  inv : EvInv J (N₂.F J.right.model P.sheared) (P.keyOff J c) (curLab P J N₂ c)
   /-- the gap regions -/
   gapN : c.nreg gN ≤ 2
   gapR : ∀ i, i < c.nreg gN → c.nreg (gR + i) < N₂.nRegions
-  gap : ∀ V, GapLab J (N₂.F (chainModel J.right) (Qof P)) V →
-    ∃ i, i < c.nreg gN ∧ regOf (chainModel J.right) (Qof P) N₂ (c.nreg (gR + i)) = V
+  gap : ∀ V, J.GapLab (N₂.F J.right.model P.sheared) V →
+    ∃ i, i < c.nreg gN ∧ regOf J.right.model P.sheared N₂ (c.nreg (gR + i)) = V
   /-- the stop pointer: the stops at or before the key -/
   ptr : c.nreg sP ≤ c.nreg sC
-  ptrL : ∀ i, i < c.nreg sC → (i < c.nreg sP ↔ stopOff P J c i ≤ keyOff P J c)
+  ptrL : ∀ i, i < c.nreg sC → (i < c.nreg sP ↔ stopOff P J c i ≤ P.keyOff J c)
   /-- the log so far, ending with the current key -/
   log : ∃ ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ), ls.length = c.nreg lC ∧
     LogRecsAt c.nmem (c.nreg lB) ls ∧ LogWords P J N₂ ls ∧
-    LogPre J (N₂.F (chainModel J.right) (Qof P)) (logOf J (Qof P) N₂ ls) ∧
+    LogPre J (N₂.F J.right.model P.sheared) (logOf J P.sheared N₂ ls) ∧
     ls.getLast? = some (c.nreg kE, c.nreg kH, c.nreg kN, c.nreg kL, c.nreg (kL + 1),
       c.nreg (kL + 2), c.nreg (kL + 3))
   /-- the measure: the log records and the keys left -/
-  meas : c.nreg lC + (keyS P J N₁ N₂ ∩ Ioi (keyOff P J c)).ncard ≤ (keyS P J N₁ N₂).ncard + 1
+  meas : c.nreg lC + (keyS P J N₁ N₂ ∩ Ioi (P.keyOff J c)).ncard ≤ (keyS P J N₁ N₂).ncard + 1
   /-- the table up to the key -/
-  tab : TabInv P J N₂ c (keyOff P J c)
+  tab : TabInv P J N₂ c (P.keyOff J c)
   /-- the run state -/
   done0 : c.nreg dF = 0
 
@@ -155,7 +151,7 @@ the reset), `co` (after the origins) to `c'` (after the next key). -/
 def IterRel (P : Polygon) (J : Merge.Junction) (N₁ N₂ : NF) (c cw cs co c' : Config) : Prop :=
   WinOut P J N₁ c cw ∧ c.nreg ALLOC ≤ cw.nreg ALLOC ∧ ResetRel cw cs ∧
     BatchInv P J N₂ cs
-      (ShotList.loSet (chainModel J.left) (Qof P) cs.nmem (cs.nreg wGB) (cs.nreg wGK) [])
+      (ShotList.loSet J.left.model P.sheared cs.nmem (cs.nreg wGB) (cs.nreg wGK) [])
       (iterO N₂ cs) co ∧
     KeyOut P J co c'
 
@@ -167,7 +163,7 @@ def StepTask : Prop :=
     (c cw cs co c' : Config), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ →
     LoopInv P J N₁ N₂ c₀ c → IterRel P J N₁ N₂ c cw cs co c' → c'.nreg dF = 0 →
     LoopInv P J N₁ N₂ c₀ c' ∧
-      (keyS P J N₁ N₂ ∩ Ioi (keyOff P J c')).ncard < (keyS P J N₁ N₂ ∩ Ioi (keyOff P J c)).ncard
+      (keyS P J N₁ N₂ ∩ Ioi (P.keyOff J c')).ncard < (keyS P J N₁ N₂ ∩ Ioi (P.keyOff J c)).ncard
 
 /-- **Task L2 (mathematics): the last iteration** gives the outputs (read through `fin`) and the
 size of the log. -/
@@ -176,7 +172,7 @@ def DoneTask : Prop :=
     (P : Polygon) (W : ℕ) (c₀ : Config) (J : Merge.Junction) (N₁ N₂ : NF)
     (c cw cs co c' : Config), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ →
     LoopInv P J N₁ N₂ c₀ c → IterRel P J N₁ N₂ c cw cs co c' → c'.nreg dF = 1 →
-    Out P J N₂ (finCfg c') ∧ c'.nreg lC ≤ logCap N₁ N₂
+    Out P J N₂ c'.finCfg ∧ c'.nreg lC ≤ logCap N₁ N₂
 
 /-! ## The start of the loop -/
 
@@ -199,10 +195,10 @@ def LoopStartTask : Prop :=
     (N₁ N₂ : NF), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ → PrepOut N₁ N₂ c₀ c₁ →
       StopOut P J N₁ N₂ c₁ c → IInv W c₀ c →
       c.nreg ALLOC + κS0 (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) ≤ W →
-      IRS P W c₀ start c (κS0 (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1)) (fun c' =>
+      IRS P W c₀ start c (κS0 (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1)) fun c' =>
         LoopInv P J N₁ N₂ c₀ c' ∧
-        (∀ r, bandOf r ∉ oracleBands → ¬ StR r → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
-        (∀ x, x < c.nreg ALLOC → (x < c.nreg lB ∨ c.nreg lB + 7 ≤ x) → c'.nmem x = c.nmem x))
+        (agreesOn r c' c, bandOf r ∉ oracleBands → ¬ StR r → r ≠ ALLOC) ∧
+        (∀ x, x < c.nreg ALLOC → (x < c.nreg lB ∨ c.nreg lB + 7 ≤ x) → c'.nmem x = c.nmem x)
 
 /-! ## The arcs of a region (mathematics) -/
 
@@ -210,12 +206,8 @@ def LoopStartTask : Prop :=
 chain model with degree cap `D` lists at most `D + 1` arcs (`arcsPerRegion`, distinct start keys
 of the arcs of one region, `ArcsOK`). -/
 def RegArcsTask : Prop :=
-  ∀ (C : Chain) (Q : Polygon) (N : NF) (D : ℕ), C.P.Simple → IsNF (chainModel C) Q N →
-    (chainModel C).DegLe (N.F (chainModel C) Q) D →
+  ∀ (C : Chain) (Q : Polygon) (N : NF) (D : ℕ), C.P.Simple → C.model.IsNF Q N →
+    C.model.DegLe (N.F C.model Q) D →
     ∀ r, r < N.nRegions → (N.region r).arcs.length ≤ D + 1
 
-end
-
-end SweepEv
-
-end Chazelle.Core
+attribute [grind =] StepTask DoneTask StR LoopStartTask RegArcsTask

@@ -30,20 +30,19 @@ The cost is `κ (K + 1) (S₀ + 1) (Cm + 1)` for bounds `S₀` on the number of 
 and `Cm` on the number of walk edges of an arc (or `n` when `K = 0`).
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.DrvB
 
-namespace DrvB
-
-open Machine Machine.Stmt
-open BuildNF (codeLe)
+open Machine
 
 @[expose] public section
+
+variable {L : List (ℕ × ℕ × ℕ)}
 
 /-- **The walk-order points of region `r`** (the whole walk when `K = 0`). -/
 noncomputable def ptsB (li : Bool) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ) (r : ℕ) :
     List SymPt :=
   if L.length = 0 then wlist li (Host.pts Q.n [HostItem.run 0 (Q.n - 1)])
-  else regPts li Q.n (BuildNF.buildNF (interiorModel Q) Q L E) r
+  else regPts li Q.n (BuildNF.buildNF Q.interiorModel Q L E) r
 
 /-- **The new chords, tagged by their region.** -/
 noncomputable def tagLB (li : Bool) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ) :
@@ -55,7 +54,10 @@ noncomputable def newLB (li : Bool) (Q : Polygon) (L : List (ℕ × ℕ × ℕ))
     List (ℕ × ℕ × ℕ) :=
   (tagLB li Q L E).map Prod.snd
 
-theorem newLB_eq_flatMap (li : Bool) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ) :
+section
+variable (li : Bool) (Q : Polygon)
+
+theorem newLB_eq_flatMap (L : List (ℕ × ℕ × ℕ)) (E : List ℕ) :
     newLB li Q L E = (List.range (L.length + 1)).flatMap fun r => regList li Q (ptsB li Q L E r) := by
   unfold newLB tagLB
   rw [List.map_flatMap]
@@ -65,48 +67,42 @@ theorem newLB_eq_flatMap (li : Bool) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)
   exact List.map_id' _
 
 /-- **`newLB` is `newL`** for `K > 0`. -/
-theorem newLB_pos (li : Bool) (Q : Polygon) {L : List (ℕ × ℕ × ℕ)} (E : List ℕ)
+theorem newLB_pos (E : List ℕ)
     (hK : 0 < L.length) :
-    newLB li Q L E = newL li Q (BuildNF.buildNF (interiorModel Q) Q L E) := by
-  rw [newLB_eq_flatMap]
-  unfold newL
-  have hR : (BuildNF.buildNF (interiorModel Q) Q L E).nRegions = L.length + 1 := by
-    simp [NF.nRegions, BuildNF.buildNF]
-  rw [hR]
-  congr 1
-  funext r
-  unfold ptsB
-  rw [ite_eq_right (by omega)]
+    newLB li Q L E = newL li Q (BuildNF.buildNF Q.interiorModel Q L E) := by
+  grind [newL, NF.nRegions, BuildNF.buildNF, newLB_eq_flatMap, ptsB]
 
 /-- **`newLB` is `newL0`** for `K = 0`. -/
-theorem newLB_zero (li : Bool) (Q : Polygon) {L : List (ℕ × ℕ × ℕ)} (E : List ℕ)
+theorem newLB_zero (E : List ℕ)
     (hK : L.length = 0) : newLB li Q L E = newL0 li Q := by
   rw [newLB_eq_flatMap, hK]
   unfold ptsB newL0
-  simp [hK]
+  grind
+
+end
 
 /-- **The precondition of the region loop**, with bounds `S₀` (points of a region) and `Cm`
 (walk edges of an arc of a region, or `n` when `K = 0`). -/
 structure RegPre (P : Polygon) (W : ℕ) (c : Config) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ)
     (S₀ Cm : ℕ) : Prop where
-  hG : GoodEnv P
+  hG : P.GoodEnv
   hWh : hostWords P.n ≤ W
   hK : c.nreg 210003 = L.length
-  hok : ChordTriplesOK (interiorModel (Qof P)) (Qof P) L
+  hok : P.sheared.interiorModel.ChordTriplesOK P.sheared L
   hperm : E.Perm (List.range (2 * L.length))
-  hsort : E.Pairwise (codeLe (interiorModel (Qof P)) (Qof P) L)
-  hdeg : (interiorModel (Qof P)).DegLe
-    ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).F (interiorModel (Qof P)) (Qof P)) 4
+  hsort : E.Pairwise (P.sheared.interiorModel.codeLe P.sheared L)
+  hdeg : P.sheared.interiorModel.DegLe
+    ((BuildNF.buildNF P.sheared.interiorModel P.sheared L E).F P.sheared.interiorModel P.sheared) 4
   hNF : NFWithin c.nmem (c.nreg 210005) (c.nreg 212019)
-    (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E)
-  hMD : ModelDescAt c.nmem (c.nreg 210001) (Qof P) (interiorModel (Qof P))
+    (BuildNF.buildNF P.sheared.interiorModel P.sheared L E)
+  hMD : ModelDescAt c.nmem (c.nreg 210001) P.sheared P.sheared.interiorModel
   hMDW : c.nreg 210001 + 6 ≤ c.nreg 212019
   hroom : c.nreg 212019 + 10 * P.n ≤ c.nreg ALLOC
   hS₀ : ∀ r, r < L.length + 1 →
-    (ptsB (liBit c.nmem (c.nreg 210001)) (Qof P) L E r).length ≤ S₀
+    (ptsB (liBit c.nmem (c.nreg 210001)) P.sheared L E r).length ≤ S₀
   hCm0 : L.length = 0 → P.n ≤ Cm
-  hCm : ∀ r, r < L.length + 1 → ∀ j ∈ ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).region r).arcs,
-    arcCnt P.n ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).arc j) ≤ Cm
+  hCm : ∀ r, r < L.length + 1 → ∀ j ∈ ((BuildNF.buildNF P.sheared.interiorModel P.sheared L E).region r).arcs,
+    arcCnt P.n ((BuildNF.buildNF P.sheared.interiorModel P.sheared L E).arc j) ≤ Cm
 
 /-- **The postcondition of the region loop**: the new chords `newLB` at `B₂ = r212019` (their
 number in `216020`), the buckets `bk q = mem[B₂ + 6 n + q]` of their ends bounded by the number
@@ -116,19 +112,19 @@ structure RegPost (P : Polygon) (c c' : Config) (L : List (ℕ × ℕ × ℕ)) (
     Prop where
   keep : ∀ q, 210000 ≤ q → q < 210030 → c'.nreg q = c.nreg q
   keepB : c'.nreg 212019 = c.nreg 212019
-  cnt : c'.nreg 216020 = (newLB (liBit c.nmem (c.nreg 210001)) (Qof P) L E).length
-  len : (newLB (liBit c.nmem (c.nreg 210001)) (Qof P) L E).length ≤ 2 * P.n
-  list : ChordListAt c'.nmem (c.nreg 212019) (newLB (liBit c.nmem (c.nreg 210001)) (Qof P) L E)
-  bkle : ∀ q, q < 2 * (newLB (liBit c.nmem (c.nreg 210001)) (Qof P) L E).length →
+  cnt : c'.nreg 216020 = (newLB (liBit c.nmem (c.nreg 210001)) P.sheared L E).length
+  len : (newLB (liBit c.nmem (c.nreg 210001)) P.sheared L E).length ≤ 2 * P.n
+  list : ChordListAt c'.nmem (c.nreg 212019) (newLB (liBit c.nmem (c.nreg 210001)) P.sheared L E)
+  bkle : ∀ q, q < 2 * (newLB (liBit c.nmem (c.nreg 210001)) P.sheared L E).length →
     c'.nmem (c.nreg 212019 + 6 * P.n + q) ≤
-      (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).arcs.length
-  bkmono : ∀ q q', q < 2 * (newLB (liBit c.nmem (c.nreg 210001)) (Qof P) L E).length →
-    q' < 2 * (newLB (liBit c.nmem (c.nreg 210001)) (Qof P) L E).length →
+      (BuildNF.buildNF P.sheared.interiorModel P.sheared L E).arcs.length
+  bkmono : ∀ q q', q < 2 * (newLB (liBit c.nmem (c.nreg 210001)) P.sheared L E).length →
+    q' < 2 * (newLB (liBit c.nmem (c.nreg 210001)) P.sheared L E).length →
     c'.nmem (c.nreg 212019 + 6 * P.n + q) < c'.nmem (c.nreg 212019 + 6 * P.n + q') →
-    codeLe (interiorModel (Qof P)) (Qof P) (L ++ newLB (liBit c.nmem (c.nreg 210001)) (Qof P) L E)
+    P.sheared.interiorModel.codeLe P.sheared (L ++ newLB (liBit c.nmem (c.nreg 210001)) P.sheared L E)
       (2 * L.length + q) (2 * L.length + q')
   bcnt : ∀ b, DrvR.bcnt (fun q => c'.nmem (c.nreg 212019 + 6 * P.n + q))
-    (2 * (newLB (liBit c.nmem (c.nreg 210001)) (Qof P) L E).length) b ≤ 4 * c'.nreg 212018
+    (2 * (newLB (liBit c.nmem (c.nreg 210001)) P.sheared L E).length) b ≤ 4 * c'.nreg 212018
   mx : c'.nreg 212018 ≤ S₀
 
 /-- **The contract of the region loop of the base case.** -/
@@ -139,8 +135,4 @@ def RegLoopSpec : Prop :=
     ∃ c' k, Exec P W s c c' k ∧ k ≤ κ * (L.length + 1) * (S₀ + 1) * (Cm + 1) ∧
       RegPost P c c' L E S₀ ∧ Restore.RF DrvR.drvBands (c.nreg 212019) c c' k
 
-end
-
-end DrvB
-
-end Chazelle.Core
+attribute [grind =] RegLoopSpec

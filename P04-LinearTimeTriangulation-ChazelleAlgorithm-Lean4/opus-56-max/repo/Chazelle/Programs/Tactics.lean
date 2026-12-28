@@ -88,17 +88,18 @@ follows the same pattern.
 * `exec_block_example`: a worked example (also a regression test for the tactic).
 -/
 
-namespace Chazelle
-
-namespace Programs
+namespace Chazelle.Programs
 
 open Machine Machine.Stmt
+open Lean.Parser.Tactic (rwRuleSeq location)
 
 @[expose] public section
 
 /-! ### Spec goals and their decomposition -/
 
 section spec
+variable {i : Instr} {s t e : Stmt} {a b K : ℕ}
+
 variable {P : Polygon} {W : ℕ}
 
 /-- The empty block: the postcondition holds now, at cost `0`. -/
@@ -108,7 +109,7 @@ theorem spec_nil {c : Config} {Q : Config → ℕ → Prop} (hw : WordsBounded W
 
 /-- One instruction of a block: run it (rule `h₁`, giving the explicit next configuration
 `c₁`), then continue with the rest at cost `k + 1`. -/
-theorem spec_step {i : Instr} {l : List Instr} {c c₁ : Config} {Q : Config → ℕ → Prop}
+theorem spec_step {l : List Instr} {c c₁ : Config} {Q : Config → ℕ → Prop}
     (h₁ : Exec P W (.instr i) c c₁ 1)
     (h₂ : WordsBounded W c₁ → ∃ c' k, Exec P W (block l) c₁ c' k ∧ Q c' (k + 1)) :
     ∃ c' k, Exec P W (block (i :: l)) c c' k ∧ Q c' k := by
@@ -116,7 +117,7 @@ theorem spec_step {i : Instr} {l : List Instr} {c c₁ : Config} {Q : Config →
   exact ⟨c', k + 1, Exec.block_cons h₁ e, q⟩
 
 /-- A single instruction statement. -/
-theorem spec_instr {i : Instr} {c c₁ : Config} {Q : Config → ℕ → Prop}
+theorem spec_instr {c c₁ : Config} {Q : Config → ℕ → Prop}
     (h₁ : Exec P W (.instr i) c c₁ 1) (hQ : WordsBounded W c₁ → Q c₁ 1) :
     ∃ c' k, Exec P W (.instr i) c c' k ∧ Q c' k :=
   ⟨c₁, 1, h₁, hQ h₁.wb_right⟩
@@ -127,43 +128,48 @@ theorem spec_skip {c : Config} {Q : Config → ℕ → Prop} (hw : WordsBounded 
   ⟨c, 0, .skip hw, hQ⟩
 
 /-- Sequencing: run `s`, then `t` from where `s` stopped; costs add. -/
-theorem spec_seq {s t : Stmt} {c : Config} {Q : Config → ℕ → Prop}
+theorem spec_seq {c : Config} {Q : Config → ℕ → Prop}
     (h : ∃ c₁ k₁, Exec P W s c c₁ k₁ ∧ ∃ c' k₂, Exec P W t c₁ c' k₂ ∧ Q c' (k₁ + k₂)) :
     ∃ c' k, Exec P W (.seq s t) c c' k ∧ Q c' k := by
   obtain ⟨c₁, k₁, e₁, c', k₂, e₂, q⟩ := h
   exact ⟨c', k₁ + k₂, .seq e₁ e₂, q⟩
 
+set_option hygiene false
+
+local macro "obtain_c_11" : tactic => `(tactic| (
+    obtain ⟨c', k, ex, q⟩ := h))
+
 /-- `ifLtN`, test true: cost `k + 1`. -/
-theorem spec_ifLtN_true {a b : ℕ} {t e : Stmt} {c : Config} {Q : Config → ℕ → Prop}
+theorem spec_ifLtN_true {c : Config} {Q : Config → ℕ → Prop}
     (ht : c.nreg a < c.nreg b) (h : ∃ c' k, Exec P W t c c' k ∧ Q c' (k + 1)) :
     ∃ c' k, Exec P W (.ifLtN a b t e) c c' k ∧ Q c' k := by
-  obtain ⟨c', k, ex, q⟩ := h
+  obtain_c_11
   exact ⟨c', k + 1, .ifLtN_true ht ex, q⟩
 
 /-- `ifLtN`, test false: cost `k + 2`. -/
-theorem spec_ifLtN_false {a b : ℕ} {t e : Stmt} {c : Config} {Q : Config → ℕ → Prop}
+theorem spec_ifLtN_false {c : Config} {Q : Config → ℕ → Prop}
     (ht : ¬ c.nreg a < c.nreg b) (h : ∃ c' k, Exec P W e c c' k ∧ Q c' (k + 2)) :
     ∃ c' k, Exec P W (.ifLtN a b t e) c c' k ∧ Q c' k := by
-  obtain ⟨c', k, ex, q⟩ := h
+  obtain_c_11
   exact ⟨c', k + 2, .ifLtN_false ht ex, q⟩
 
 /-- `ifLtR`, test true: cost `k + 1`. -/
-theorem spec_ifLtR_true {a b : ℕ} {t e : Stmt} {c : Config} {Q : Config → ℕ → Prop}
+theorem spec_ifLtR_true {c : Config} {Q : Config → ℕ → Prop}
     (ht : c.rreg a < c.rreg b) (h : ∃ c' k, Exec P W t c c' k ∧ Q c' (k + 1)) :
     ∃ c' k, Exec P W (.ifLtR a b t e) c c' k ∧ Q c' k := by
-  obtain ⟨c', k, ex, q⟩ := h
+  obtain_c_11
   exact ⟨c', k + 1, .ifLtR_true ht ex, q⟩
 
 /-- `ifLtR`, test false: cost `k + 2`. -/
-theorem spec_ifLtR_false {a b : ℕ} {t e : Stmt} {c : Config} {Q : Config → ℕ → Prop}
+theorem spec_ifLtR_false {c : Config} {Q : Config → ℕ → Prop}
     (ht : ¬ c.rreg a < c.rreg b) (h : ∃ c' k, Exec P W e c c' k ∧ Q c' (k + 2)) :
     ∃ c' k, Exec P W (.ifLtR a b t e) c c' k ∧ Q c' k := by
-  obtain ⟨c', k, ex, q⟩ := h
+  obtain_c_11
   exact ⟨c', k + 2, .ifLtR_false ht ex, q⟩
 
 /-- Plug in a spec lemma for a sub-statement: its cost bound and postcondition are all
 that the continuation may use. -/
-theorem spec_use {s : Stmt} {c : Config} {K : ℕ} {post : Config → Prop}
+theorem spec_use {c : Config} {post : Config → Prop}
     {Q : Config → ℕ → Prop}
     (h : ∃ c' k, Exec P W s c c' k ∧ k ≤ K ∧ post c')
     (hQ : ∀ c' k, k ≤ K → WordsBounded W c' → post c' → Q c' k) :
@@ -172,13 +178,48 @@ theorem spec_use {s : Stmt} {c : Config} {K : ℕ} {post : Config → Prop}
   exact ⟨c', k, ex, hQ c' k hk ex.wb_right hp⟩
 
 /-- Weaken the postcondition. -/
-theorem spec_imp {s : Stmt} {c : Config} {Q Q' : Config → ℕ → Prop}
+theorem spec_imp {c : Config} {Q Q' : Config → ℕ → Prop}
     (h : ∃ c' k, Exec P W s c c' k ∧ Q c' k) (hQ : ∀ c' k, Q c' k → Q' c' k) :
     ∃ c' k, Exec P W s c c' k ∧ Q' c' k := by
-  obtain ⟨c', k, ex, q⟩ := h
-  exact ⟨c', k, ex, hQ c' k q⟩
+  grind
 
 end spec
+
+/-! ### Notation for specifications -/
+
+/-- `runs P W s c K c', Q`: started from `c`, the statement `s` ends within `K` steps in a
+configuration `c'` with `Q`. -/
+macro "runs " P:term:max W:term:max s:term:max c:term:max K:term:max c':ident ", " Q:term : term =>
+  `(∃ $c':ident k, Machine.Exec $P $W $s $c $c' k ∧ k ≤ $K ∧ $Q)
+
+/-- `runsEq P W s c K c', Q`: the same with exactly `K` steps. -/
+macro "runsEq " P:term:max W:term:max s:term:max c:term:max K:term:max c':ident ", " Q:term : term =>
+  `(∃ $c':ident k, Machine.Exec $P $W $s $c $c' k ∧ k = $K ∧ $Q)
+
+/-- `keeps c' c [a, b, …]`: the natural registers other than `a, b, …` have the same values in `c'`
+and `c`. -/
+syntax "keeps " term:max term:max " [" term,* "]" : term
+macro_rules
+  | `(keeps $a $b [$l,*]) => do
+    let e ← l.getElems.foldrM (fun x e => `(r ≠ $x → $e)) (← `($(a).nreg r = $(b).nreg r))
+    `(∀ r, $e)
+
+/-- `agreesOn r c' c, A → B`: the natural registers `r` with `A` and `B` have the same values in `c'` and
+`c`. -/
+syntax "agreesOn " ident term:max term:max ", " term : term
+/-- Auxiliary syntax of `agreesOn`. -/
+syntax "agreesOn% " ident term:max term:max ", " term : term
+macro_rules
+  | `(agreesOn $r $a $b, $p) => `(∀ $r:ident, agreesOn% $r $a $b, $p)
+  | `(agreesOn% $r $a $b, $x → $y) => `($x → agreesOn% $r $a $b, $y)
+  | `(agreesOn% $r $a $b, $x) => `($x → $(a).nreg $r = $(b).nreg $r)
+
+/-- `sameBelow A m' m`: the memories `m'` and `m` agree below the address `A`. -/
+macro "sameBelow " A:term:max f:term:max g:term:max : term => `(∀ a, a < $A → $f a = $g a)
+
+/-- `sameRest c' c`: real registers, real memory and output are unchanged. -/
+macro "sameRest " a:term:max b:term:max : term =>
+  `($(a).rreg = $(b).rreg ∧ $(a).rmem = $(b).rmem ∧ $(a).output = $(b).output)
 
 /-! ### Simp support -/
 
@@ -220,6 +261,11 @@ macro "config_simp" "at" h:ident : tactic =>
       Machine.upd_other, Machine.upd_upd_same, Machine.upd_eq_self, ne_eq, Nat.succ_ne_zero,
       Nat.zero_ne_one, not_false_eq_true, Nat.reduceEqDiff, Nat.zero_add, Nat.reduceAdd,
       and_true, true_and] at $h:ident)
+
+/-- `rwd [e₁, …]` rewrites like `rw` and discharges the side conditions of the rules by arithmetic
+or by evaluation. -/
+macro "rwd " s:rwRuleSeq l:(location)? : tactic =>
+  `(tactic| (rw $s:rwRuleSeq $[$l:location]? <;> try first | omega | decide))
 
 /-- Flatten a nested configuration in a hypothesis to a single
 `{ pc := …, nreg := upd (upd …) …, … }` (without this the term after `k` instructions would
@@ -300,9 +346,3 @@ macro "exec_block" : tactic =>
 
 The block `nreg 0 := n; nreg 1 := 1; rreg 0 := x_{nreg 0}; rreg 1 := rreg 0 * rreg 0;
 nreg 2 := nreg 0 + nreg 1`, executed from any word-bounded `c` with `P.n + 1 ≤ W`. -/
-
-end
-
-end Programs
-
-end Chazelle

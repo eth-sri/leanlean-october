@@ -9,17 +9,9 @@ public import Chazelle.Core.SweepEvSplitGap
 `LabTask` from `SweepEv.labTask_of` and the split-tie lemma `SweepEv.splitGapTask`.
 -/
 
-namespace Chazelle.Core
-
-namespace SweepEv
+namespace Chazelle.Core.SweepEv
 
 @[expose] public section
 
 /-- **`LabTask`**: the side labels of an anchored stop chord. -/
 theorem labTask : LabTask := labTask_of splitGapTask
-
-end
-
-end SweepEv
-
-end Chazelle.Core

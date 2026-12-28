@@ -44,11 +44,7 @@ output list) is unchanged.  Cost `≤ 12` machine instructions; word bound: `1 �
 * `hitsRight_iff`, `straddlesY_iff_not_iff`, `hitX_comm`: characterisations.
 -/
 
-namespace Chazelle
-
-namespace Programs
-
-open Machine Machine.Stmt
+namespace Chazelle.Programs
 
 @[expose] public section
 
@@ -74,11 +70,3 @@ def HitsRight (q u v : Point) : Prop := StraddlesY q u v ∧ q.1 < hitX q u v
 
 section verification
 variable {P : Polygon} {W : ℕ}
-
-end verification
-
-end
-
-end Programs
-
-end Chazelle

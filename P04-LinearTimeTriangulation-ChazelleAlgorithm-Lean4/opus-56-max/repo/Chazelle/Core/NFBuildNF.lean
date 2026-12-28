@@ -22,15 +22,13 @@ Main results: `BuildNF.Input.isNF` (`Chazelle.Core.NFBuildValid`) and
 `BuildNF.isNF_goodModel` (`Chazelle.Core.NFBuildCmp`).
 -/
 
-namespace Chazelle.Core
-
-namespace BuildNF
+namespace Chazelle.Core.BuildNF
 
 @[expose] public section
 
 open Set List
 open BuildSort (Ev EvLe kap cntBelow)
-open BuildRegions (eL eR crec famOf e1 e2 kl kr gapLabel reg LabelOK)
+open BuildRegions (eL eR crec e1 e2 kl kr gapLabel reg LabelOK)
 
 /-- The event of an event code. -/
 noncomputable def evOf (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (c : ℕ) : Ev :=
@@ -51,11 +49,6 @@ def lab (r : ℕ) : Option ℕ := if r = 0 then none else some (r - 1)
 theorem lab_ridx (ℓ : Option ℕ) : lab (ridx ℓ) = ℓ := by
   cases ℓ <;> simp [lab, ridx]
 
-theorem ridx_lab (r : ℕ) : ridx (lab r) = r := by
-  unfold lab; split_ifs with h
-  · rw [h]; rfl
-  · simp only [ridx]; omega
-
 variable (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ)
 
 /-- The sorted events. -/
@@ -75,7 +68,7 @@ noncomputable def chordRec (i : ℕ) : CRec :=
     dn := if kl M Q L i < kr M Q L i then i + 1 else ridx (outside M Q L E i) }
 
 /-- The gap starts: the indices `m` with `kap m < kap (m + 1)`, and the last index. -/
-noncomputable def gapStarts : List ℕ :=
+noncomputable def _root_.Chazelle.Core.Model.gapStarts : List ℕ :=
   (List.range E.length).filter fun m =>
     decide (m + 1 = E.length ∨ kap (evs M Q L E) m < kap (evs M Q L E) (m + 1))
 
@@ -86,7 +79,7 @@ noncomputable def arcRec (m : ℕ) : ARec :=
 
 /-- The arc records. -/
 noncomputable def arcList : List ARec :=
-  if L.length = 0 then [⟨0, ⟨0, 0⟩, ⟨0, 0⟩⟩] else (gapStarts M Q L E).map (arcRec M Q L E)
+  if L.length = 0 then [⟨0, ⟨0, 0⟩, ⟨0, 0⟩⟩] else (M.gapStarts Q L E).map (arcRec M Q L E)
 
 /-- The arcs of region `r`. -/
 noncomputable def regArcs (r : ℕ) : List ℕ :=
@@ -116,9 +109,3 @@ noncomputable def buildNF : NF where
   dec := []
   root := 0
   lpar := []
-
-end
-
-end BuildNF
-
-end Chazelle.Core

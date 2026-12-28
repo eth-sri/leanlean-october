@@ -54,29 +54,27 @@ variable [DecidableEq V]
 def parent (v : V) : V := if v = T.root then T.root else M.head (T.par v)
 
 /-- `IsAnc v u`: `v` lies on the tree path from `u` to the root (reflexive). -/
-def IsAnc (v u : V) : Prop := ∃ n : ℕ, T.parent^[n] u = v
+def IsAnc (v u : V) : Prop := ∃ n, T.parent^[n] u = v
 
 /-- The root is its own parent. -/
 theorem parent_root : T.parent T.root = T.root := by simp [parent]
 
 /-- The parent of a non-root vertex is the head of its parent dart. -/
 theorem parent_of_ne {v : V} (hv : v ≠ T.root) : T.parent v = M.head (T.par v) := by
-  simp [parent, hv]
+  grind [parent]
 
 omit [DecidableEq V] in
 /-- Non-root vertices have positive level. -/
 theorem level_pos {v : V} (hv : v ≠ T.root) : 0 < T.level v := by
-  have := T.level_head_par v hv; omega
+  grind [level_head_par]
 
 /-- The root is the only vertex of level `0`. -/
 theorem eq_root_of_level_eq_zero {v : V} (hv : T.level v = 0) : v = T.root := by
-  by_contra h; have := T.level_pos h; omega
+  grind [level_pos]
 
 /-- The parent is one level up. -/
 theorem level_parent (v : V) : T.level (T.parent v) = T.level v - 1 := by
-  by_cases hv : v = T.root
-  · subst hv; simp [parent_root, T.level_root]
-  · rw [T.parent_of_ne hv]; have := T.level_head_par v hv; omega
+  grind [level_root, parent, level_head_par]
 
 /-- The `n`-th ancestor is `n` levels up (truncated). -/
 theorem level_iterate_parent (n : ℕ) (u : V) :
@@ -88,7 +86,7 @@ theorem level_iterate_parent (n : ℕ) (u : V) :
 /-- Enough steps up reach the root. -/
 theorem iterate_parent_eq_root {n : ℕ} {u : V} (hn : T.level u ≤ n) :
     T.parent^[n] u = T.root :=
-  T.eq_root_of_level_eq_zero (by rw [T.level_iterate_parent]; omega)
+  T.eq_root_of_level_eq_zero (by grind [level_iterate_parent])
 
 /-- Every vertex is its own ancestor. -/
 theorem isAnc_refl (u : V) : T.IsAnc u u := ⟨0, rfl⟩
@@ -104,8 +102,7 @@ theorem IsAnc.trans {w v u : V} (h1 : T.IsAnc w v) (h2 : T.IsAnc v u) : T.IsAnc 
 
 /-- Ancestors have smaller levels. -/
 theorem IsAnc.level_le {v u : V} (h : T.IsAnc v u) : T.level v ≤ T.level u := by
-  obtain ⟨n, rfl⟩ := h
-  rw [T.level_iterate_parent]; omega
+  grind [level_iterate_parent, IsAnc]
 
 /-- An ancestor of the parent is an ancestor. -/
 theorem IsAnc.of_parent {v u : V} (h : T.IsAnc v (T.parent u)) : T.IsAnc v u :=
@@ -117,28 +114,18 @@ theorem eq_of_isAnc_of_not_parent {v u : V} (h : T.IsAnc v u) (hp : ¬ T.IsAnc v
   obtain ⟨n, hn⟩ := h
   rcases n with _ | n
   · exact hn
-  · exact absurd ⟨n, by rw [← Function.iterate_succ_apply]; exact hn⟩ hp
+  · exact absurd ⟨n, by rw [← Function.iterate_succ_apply]; omega⟩ hp
 
 /-- A non-root vertex is not an ancestor of its parent. -/
 theorem not_isAnc_parent {v : V} (hv : v ≠ T.root) : ¬ T.IsAnc v (T.parent v) := by
   intro h
   have h1 := h.level_le
-  rw [T.level_parent] at h1
-  have := T.level_pos hv
-  omega
+  grind [level_parent, level_pos]
 
 /-- A root path has at most one vertex on each level. -/
 theorem eq_of_isAnc_of_level_eq {v v' u : V} (h : T.IsAnc v u) (h' : T.IsAnc v' u)
     (hl : T.level v = T.level v') : v = v' := by
-  obtain ⟨n, rfl⟩ := h
-  obtain ⟨n', rfl⟩ := h'
-  rw [T.level_iterate_parent, T.level_iterate_parent] at hl
-  by_cases hn : T.level u ≤ n
-  · rw [T.iterate_parent_eq_root hn, T.iterate_parent_eq_root (by omega)]
-  · by_cases hn' : T.level u ≤ n'
-    · omega
-    · have : n = n' := by omega
-      rw [this]
+  grind [iterate_parent_eq_root, level_iterate_parent, IsAnc]
 
 end Basic
 
@@ -153,44 +140,33 @@ def IsTreeDart (d : D) : Prop := ∃ v, v ≠ T.root ∧ (d = T.par v ∨ d = M.
 theorem par_ne_opp_par {v w : V} (hv : v ≠ T.root) (hw : w ≠ T.root) :
     T.par v ≠ M.opp (T.par w) := by
   intro h
-  have h1 : T.level (M.head (T.par w)) + 1 = T.level w := T.level_head_par w hw
-  have h2 : T.level (M.head (T.par v)) + 1 = T.level v := T.level_head_par v hv
-  have e1 : M.head (T.par w) = v := by
-    rw [← T.vert_par v hv, h]; rfl
+  have h1 := T.level_head_par w hw
+  have h2 := T.level_head_par v hv
   have e2 : M.head (T.par v) = w := by
     rw [← T.vert_par w hw, h, head, M.opp_opp]
-  rw [e1] at h1; rw [e2] at h2
-  omega
+  grind [head, vert_par]
 
 /-- Parent darts of distinct vertices are distinct. -/
 theorem par_injective {v w : V} (hv : v ≠ T.root) (hw : w ≠ T.root) (h : T.par v = T.par w) :
     v = w := by
-  rw [← T.vert_par v hv, ← T.vert_par w hw, h]
+  grind [vert_par]
 
 variable [Fintype V] [DecidableEq V] [DecidableEq D]
 
 /-- The finite set of tree darts. -/
 def treeDarts : Finset D :=
   ((Finset.univ.filter (· ≠ T.root)).image T.par) ∪
-    ((Finset.univ.filter (· ≠ T.root)).image (fun v => M.opp (T.par v)))
+    ((Finset.univ.filter (· ≠ T.root)).image fun v => M.opp (T.par v))
 
 /-- Membership in the tree darts. -/
 theorem mem_treeDarts {d : D} : d ∈ T.treeDarts ↔ T.IsTreeDart d := by
-  simp only [treeDarts, Finset.mem_union, Finset.mem_image, Finset.mem_filter,
-    Finset.mem_univ, true_and, IsTreeDart]
-  constructor
-  · rintro (⟨v, hv, rfl⟩ | ⟨v, hv, rfl⟩)
-    · exact ⟨v, hv, Or.inl rfl⟩
-    · exact ⟨v, hv, Or.inr rfl⟩
-  · rintro ⟨v, hv, rfl | rfl⟩
-    · exact Or.inl ⟨v, hv, rfl⟩
-    · exact Or.inr ⟨v, hv, rfl⟩
+  grind [treeDarts, IsTreeDart]
 
 /-- The tree darts form an edge set. -/
 theorem opp_mem_treeDarts {d : D} (hd : d ∈ T.treeDarts) : M.opp d ∈ T.treeDarts := by
   rw [mem_treeDarts] at hd ⊢
   obtain ⟨v, hv, rfl | rfl⟩ := hd
-  · exact ⟨v, hv, Or.inr rfl⟩
+  · grind [IsTreeDart]
   · exact ⟨v, hv, Or.inl (M.opp_opp _)⟩
 
 /-- A spanning tree has `V - 1` edges: `|treeDarts| = 2 (V - 1)`. -/
@@ -206,14 +182,9 @@ theorem card_treeDarts : T.treeDarts.card = 2 * (Fintype.card V - 1) := by
       simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hv hw
       exact T.par_injective hv hw (M.opp_injective h)
     · intro v hv w hw h
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hv hw
-      exact T.par_injective hv hw h
+      grind [par_injective]
   · rw [Finset.disjoint_left]
-    intro d hd hd'
-    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and] at hd hd'
-    obtain ⟨v, hv, rfl⟩ := hd
-    obtain ⟨w, hw, h⟩ := hd'
-    exact T.par_ne_opp_par hv hw h.symm
+    grind [par_ne_opp_par]
 
 end TreeDarts
 
@@ -234,7 +205,7 @@ theorem reachable_of_connected (hM : M.Connected) (r u : V) : M.graph.Reachable 
   · intro x hx
     simp only [Set.mem_ofPred_eq] at hx ⊢
     by_cases h : M.vert x = M.vert (M.opp x)
-    · rwa [← h]
+    · grind
     · exact hx.trans (SimpleGraph.Adj.reachable ⟨h, x, rfl, rfl⟩)
 
 /-- Every non-root vertex has a neighbour one step closer to `r`. -/
@@ -242,7 +213,7 @@ theorem exists_dart_toward (hM : M.Connected) (r v : V) (hv : v ≠ r) :
     ∃ d, M.vert d = v ∧ M.graph.dist r (M.head d) + 1 = M.graph.dist r v := by
   obtain ⟨p, hp⟩ := (M.reachable_of_connected hM v r).exists_walk_length_eq_dist
   cases p with
-  | nil => exact absurd rfl hv
+  | nil => grind
   | cons hadj q =>
     rename_i w
     obtain ⟨_, d, hd, hdw⟩ := id hadj
@@ -253,7 +224,7 @@ theorem exists_dart_toward (hM : M.Connected) (r v : V) (hv : v ≠ r) :
     obtain ⟨q', hq'⟩ := (M.reachable_of_connected hM w r).exists_walk_length_eq_dist
     have h2 := SimpleGraph.dist_le (SimpleGraph.Walk.cons hadj q')
     rw [SimpleGraph.Walk.length_cons] at h2
-    rw [SimpleGraph.dist_comm (u := r), SimpleGraph.dist_comm (u := r)]
+    rw [SimpleGraph.dist_comm, SimpleGraph.dist_comm (u := r)]
     omega
 
 variable [DecidableEq V]
@@ -266,18 +237,5 @@ theorem exists_bfsTree (hM : M.Connected) (r : V) :
   obtain ⟨d0, -⟩ := M.vert_surj r
   let par : V → D := fun v =>
     if hv : v = r then d0 else Classical.choose (M.exists_dart_toward hM r v hv)
-  refine ⟨⟨r, fun v => M.graph.dist r v, par, by simp, ?_, ?_⟩, rfl, fun v => rfl⟩
-  · intro v hv
-    simp only [par, dite_eq_right hv]
-    exact (Classical.choose_spec (M.exists_dart_toward hM r v hv)).1
-  · intro v hv
-    simp only [par, dite_eq_right hv]
-    exact (Classical.choose_spec (M.exists_dart_toward hM r v hv)).2
-
-end BFS
-
-end CombMap
-
-end
-
-end Chazelle.Separator
+  refine ⟨⟨r, M.graph.dist r, par, by simp, ?_, ?_⟩, rfl, fun v => rfl⟩
+  all_goals grind

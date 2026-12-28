@@ -32,17 +32,17 @@ namespace Chazelle.Core
 
 @[expose] public section
 
-open Chazelle.Chain (SideAttach sideInArc)
+open Chazelle.Chain (sideInArc)
 open Filter Topology
 
 /-- A good model. -/
-def GoodModel (M : Model) : Prop :=
-  (∃ C : Chain, C.P.Simple ∧ M = chainModel C) ∨ (∃ Q : Polygon, Q.Simple ∧ M = interiorModel Q)
+def _root_.Chazelle.Core.Model.GoodModel (M : Model) : Prop :=
+  (∃ C : Chain, C.P.Simple ∧ M = C.model) ∨ (∃ Q : Polygon, Q.Simple ∧ M = Q.interiorModel)
 
 /-- The chord `c` separates the keys `x` and `x'`: it is attached at two distinct points whose
 keys cut the walk into two arcs, one containing `x` and the other `x'`. -/
 def Model.Separates (M : Model) (c : Set Point) (x x' : ℝ) : Prop :=
-  ∃ (pa pb : ℕ) (ta tb : ℝ), SideAttach M.W c pa ta ∧ SideAttach M.W c pb tb ∧
+  ∃ pa pb ta tb, M.W.SideAttach c pa ta ∧ M.W.SideAttach c pb tb ∧
     Geometry.lerp (M.wa pa) (M.wb pa) ta ≠ Geometry.lerp (M.wa pb) (M.wb pb) tb ∧
     (sideInArc (pa + ta) (pb + tb) x ↔ ¬ sideInArc (pa + ta) (pb + tb) x')
 
@@ -50,7 +50,7 @@ def Model.Separates (M : Model) (c : Set Point) (x x' : ℝ) : Prop :=
 non-cut positions only (review finding B1: a position at a cut key lies in neither arc of a
 separating chord, which made the unrestricted statement false). -/
 def CutStructureSpec : Prop :=
-  ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)), GoodModel M → M.ChordFamily Q F →
+  ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)), M.GoodModel → M.ChordFamily Q F →
     (∀ (p : ℕ) (t : ℝ), p < M.W.n → 0 < t → t < 1 → ¬ M.IsCut F (p + t) →
       ∃! U, U ∈ M.regions F ∧ M.Faces p t U) ∧
     (∀ U ∈ M.regions F, ∃ (p : ℕ) (t : ℝ), p < M.W.n ∧ 0 < t ∧ t < 1 ∧ M.Faces p t U) ∧
@@ -62,20 +62,20 @@ def CutStructureSpec : Prop :=
 
 /-- **WP-B: arcs and exit chords alternate** (at most `d + 1` arcs for `d` exit chords). -/
 def ArcsPerRegionSpec : Prop :=
-  ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)), GoodModel M → M.ChordFamily Q F →
+  ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)), M.GoodModel → M.ChordFamily Q F →
     ∀ U ∈ M.regions F, {ab : ℝ × ℝ | M.IsArc F U ab.1 ab.2}.Finite ∧
       {ab : ℝ × ℝ | M.IsArc F U ab.1 ab.2}.ncard ≤ M.deg F U + 1
 
 /-- **WP-B: Lemma 2.3** (region count) for good models, augmented families, degree cap `D`. -/
 def Lemma23Spec : Prop :=
-  ∃ c : ℕ → ℕ, ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)) (γ D : ℕ), GoodModel M →
+  ∃ c : ℕ → ℕ, ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)) (γ D : ℕ), M.GoodModel →
     M.ChordFamily Q F → M.DegLe F D → M.Granular F γ → F.ncard * (γ + 1) ≤ c D * (M.size + 1)
 
 /-- **WP-B: degree `≤ 4`** of the full augmented maps of the geometry polygon (distinct heights). -/
 def FullDegSpec : Prop :=
   ∀ P : Polygon, P.Simple → (∃ ε, GoodShear P ε) →
-    (∀ C : Chain, C.P = Qof P → (chainModel C).FullDegLe (Qof P) 4) ∧
-      (interiorModel (Qof P)).FullDegLe (Qof P) 4
+    (∀ C : Chain, C.P = P.sheared → C.model.FullDegLe P.sheared 4) ∧
+      P.sheared.interiorModel.FullDegLe P.sheared 4
 
 /-! ### Added in review (finding C5): the facts `BuildNFSpec` and `DecompSpec` rest on -/
 
@@ -83,7 +83,7 @@ def FullDegSpec : Prop :=
 side regions: the region just above its open part and the region just below; these are exactly
 the regions the chord touches. -/
 def ChordSidesSpec : Prop :=
-  ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)), GoodModel M → M.ChordFamily Q F →
+  ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)), M.GoodModel → M.ChordFamily Q F →
     ∀ c ∈ F, ∃ U V, U ∈ M.regions F ∧ V ∈ M.regions F ∧ U ≠ V ∧
       (∀ z ∈ c, z ∈ M.D → ∀ᶠ δ in 𝓝[>] (0 : ℝ), (z.1, z.2 + δ) ∈ U ∧ (z.1, z.2 - δ) ∈ V) ∧
       (∀ W ∈ M.regions F, Chazelle.Chain.TouchesIn M.D c W ↔ W = U ∨ W = V)
@@ -91,7 +91,7 @@ def ChordSidesSpec : Prop :=
 /-- **WP-B: the region–chord graph is a tree** (Lemma 2.2): finitely many regions, one more than
 chords, and any two regions are joined by a path of regions consecutive ones sharing a chord. -/
 def RegionTreeSpec : Prop :=
-  ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)), GoodModel M → M.ChordFamily Q F →
+  ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)), M.GoodModel → M.ChordFamily Q F →
     (M.regions F).Finite ∧ (M.regions F).ncard = F.ncard + 1 ∧
       ∀ U ∈ M.regions F, ∀ V ∈ M.regions F,
         Relation.ReflTransGen (fun A B => ∃ c ∈ F, Chazelle.Chain.TouchesIn M.D c A ∧
@@ -101,11 +101,11 @@ def RegionTreeSpec : Prop :=
 
 /-- `U` contains the points just **above** every point of the chord `c` in the domain. -/
 def Model.AboveOf (M : Model) (c U : Set Point) : Prop :=
-  ∀ z ∈ c, z ∈ M.D → ∀ᶠ δ in 𝓝[>] (0 : ℝ), ((z.1, z.2 + δ) : Point) ∈ U
+  ∀ z ∈ c, z ∈ M.D → ∀ᶠ δ in 𝓝[>] 0, ((z.1, z.2 + δ)) ∈ U
 
 /-- `U` contains the points just **below** every point of the chord `c` in the domain. -/
 def Model.BelowOf (M : Model) (c U : Set Point) : Prop :=
-  ∀ z ∈ c, z ∈ M.D → ∀ᶠ δ in 𝓝[>] (0 : ℝ), ((z.1, z.2 - δ) : Point) ∈ U
+  ∀ z ∈ c, z ∈ M.D → ∀ᶠ δ in 𝓝[>] 0, ((z.1, z.2 - δ)) ∈ U
 
 /-- **WP-B (finding C10): the side faced after an attachment.**  For a chord `c` of an admissible
 family `F` of a good model, attached at the walk position `(p, t)` at which no other chord of `F`
@@ -114,9 +114,9 @@ faced just before (cyclically, as in `AttachFaceSpec`).  If the point of the pos
 **left** (lower-`x`) endpoint of `c`, then `U` is the region **below** `c` and `V` the region
 **above**; if it is the **right** endpoint, `U` is above and `V` below. -/
 def UpSideSpec : Prop :=
-  ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)), GoodModel M → M.ChordFamily Q F →
-    ∀ c ∈ F, ∀ (p : ℕ) (t : ℝ), SideAttach M.W c p t →
-      (∀ c' ∈ F, SideAttach M.W c' p t → c' = c) →
+  ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)), M.GoodModel → M.ChordFamily Q F →
+    ∀ c ∈ F, ∀ (p : ℕ) (t : ℝ), M.W.SideAttach c p t →
+      (∀ c' ∈ F, M.W.SideAttach c' p t → c' = c) →
       ∃ U V, U ∈ M.regions F ∧ V ∈ M.regions F ∧ U ≠ V ∧
         (∃ δ > (0 : ℝ), ∀ (p' : ℕ) (t' : ℝ), p' < M.W.n → 0 < t' → t' < 1 →
           ((0 < (p' : ℝ) + t' - (p + t) ∧ (p' : ℝ) + t' - (p + t) < δ) ∨
@@ -132,10 +132,8 @@ def UpSideSpec : Prop :=
 and every cut key is the start of an arc** (of the region the walk faces just after it).  Used by
 double identification. -/
 def NFLoc.ArcCoverSpec : Prop :=
-  ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)), GoodModel M → M.ChordFamily Q F →
+  ∀ (M : Model) (Q : Polygon) (F : Set (Set Point)), M.GoodModel → M.ChordFamily Q F →
     (∃ U ∈ M.regions F, ∃ a b : ℝ, M.IsArc F U a b) ∧
       ∀ y : ℝ, M.IsCut F y → ∃ U ∈ M.regions F, ∃ b : ℝ, M.IsArc F U y b
 
-end
-
-end Chazelle.Core
+attribute [grind =] CutStructureSpec ArcsPerRegionSpec Lemma23Spec FullDegSpec ChordSidesSpec RegionTreeSpec UpSideSpec NFLoc.ArcCoverSpec

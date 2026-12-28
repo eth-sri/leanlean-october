@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Chain.Contraction
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
@@ -7,7 +8,6 @@ public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 # Granular submaps: the counting core of Chazelle's Lemma 2.3
 
 Chazelle (p. 496) calls a submap *γ-granular* if
-
  (i) every node of its tree has weight at most `γ`, and
  (ii) contracting any edge incident upon at least one node of degree less than `3` produces a
       new node whose weight exceeds `γ`;
@@ -89,33 +89,37 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableR
 the degree-weighted sum over `s`. -/
 theorem sum_dart_fst_filter (s : Finset V) (f : V → ℕ) :
     ∑ d ∈ (univ : Finset G.Dart) with d.fst ∈ s, f d.fst = ∑ v ∈ s, G.degree v * f v := by
-  rw [← sum_fiberwise_eq_sum_filter' (univ : Finset G.Dart) s (fun d : G.Dart => d.fst) f]
+  rw [← sum_fiberwise_eq_sum_filter' univ s (fun d : G.Dart => d.fst) f]
   apply sum_congr rfl
   intro v _
   rw [sum_const, smul_eq_mul, G.dart_fst_fiber_card_eq_degree v]
 
+section
+variable (f : V → ℕ)
+
 /-- Summing a function of the first vertex over all darts gives the degree-weighted sum. -/
-theorem sum_dart_fst (f : V → ℕ) :
+theorem sum_dart_fst :
     ∑ d : G.Dart, f d.fst = ∑ v, G.degree v * f v := by
   have h := sum_dart_fst_filter G univ f
   simp only [mem_univ, filter_true] at h
-  exact h
+  omega
 
 omit [DecidableEq V] in
 /-- Summing over the second vertex of all darts is the same as over the first vertex (the
 darts come in reversed pairs). -/
-theorem sum_dart_snd (f : V → ℕ) :
-    ∑ d : G.Dart, f d.snd = ∑ d : G.Dart, f d.fst := by
-  exact Fintype.sum_equiv
-    (Function.Involutive.toPerm _ (SimpleGraph.Dart.symm_involutive (G := G))) _ _
-    (fun d => rfl)
+theorem sum_dart_snd :
+    ∑ d : G.Dart, f d.snd = ∑ d : G.Dart, f d.fst := Fintype.sum_equiv
+    (Function.Involutive.toPerm _ (SimpleGraph.Dart.symm_involutive)) _ _
+    fun d => rfl
+
+end
 
 /-- The number of darts leaving `s` is the degree sum over `s`. -/
 theorem card_dart_fst_filter (s : Finset V) :
-    #((univ : Finset G.Dart).filter (fun d => d.fst ∈ s)) = ∑ v ∈ s, G.degree v := by
-  have h := sum_dart_fst_filter G s (fun _ => 1)
+    #((univ : Finset G.Dart).filter fun d => d.fst ∈ s) = ∑ v ∈ s, G.degree v := by
+  have h := sum_dart_fst_filter G s fun _ => 1
   simp only [mul_one, sum_const, smul_eq_mul] at h
-  simpa using h
+  omega
 
 omit [DecidableEq V] in
 /-- **Many low-degree incidences.**  In a finite tree with `N` vertices whose degrees are at
@@ -123,29 +127,27 @@ most `4` (in fact any degrees), `N - 1` is at most twice the sum of the degrees 
 of degree `≤ 2`.  (This is the paper's "the edges incident upon a node of degree `< 3` account
 for at least a fixed fraction of all the edges".) -/
 theorem card_sub_one_le_two_mul_sum_low (hG : G.IsTree) :
-    Fintype.card V - 1 ≤ 2 * ∑ v ∈ (univ : Finset V) with G.degree v ≤ 2, G.degree v := by
+    Fintype.card V - 1 ≤ 2 * ∑ v ∈ univ with G.degree v ≤ 2, G.degree v := by
   classical
   by_cases hN : Fintype.card V ≤ 1
   · omega
-  have hnt : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.1 (by omega)
+  have hnt : Nontrivial V := auto Fintype.one_lt_card_iff_nontrivial.1
   have hpos : ∀ v, 1 ≤ G.degree v := fun v =>
     le_trans (hG.connected.preconnected.minDegree_pos_of_nontrivial) (G.minDegree_le_degree v)
   have hsum : ∑ v, G.degree v + 2 = 2 * Fintype.card V := by
     rw [G.sum_degrees_eq_twice_card_edges, ← hG.card_edgeFinset]
     ring
-  set L := (univ : Finset V).filter (fun v => G.degree v ≤ 2) with hL
-  set H := (univ : Finset V).filter (fun v => ¬ G.degree v ≤ 2) with hH
+  set L := univ.filter (fun v => G.degree v ≤ 2) with hL
+  set H := univ.filter (fun v => ¬ G.degree v ≤ 2) with hH
   have hsplit : ∑ v ∈ L, G.degree v + ∑ v ∈ H, G.degree v = ∑ v, G.degree v :=
     sum_filter_add_sum_filter_not _ _ _
   have hcard : #L + #H = Fintype.card V := by
     rw [hL, hH, card_filter_add_card_filter_not, card_univ]
   have hLlow : #L ≤ ∑ v ∈ L, G.degree v := by
-    rw [card_eq_sum_ones]; exact sum_le_sum fun v _ => hpos v
+    rw [card_eq_sum_ones]; exact auto sum_le_sum
   have hHhigh : 3 * #H ≤ ∑ v ∈ H, G.degree v := by
     rw [card_eq_sum_ones, mul_sum, mul_one]
-    exact sum_le_sum fun v hv => by
-      have := (mem_filter.1 hv).2
-      omega
+    exact auto sum_le_sum
   omega
 
 end Abstract
@@ -155,9 +157,3 @@ end Abstract
 section ChainInstance
 
 variable (C : Chain)
-
-end ChainInstance
-
-end
-
-end Chazelle.Chain

@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.SweepEvTasks2
 
 /-!
@@ -19,16 +21,15 @@ without the scratch condition of `SweepIo.IRS.block` (the initialisation writes 
 Main lemma: `initRA_exec`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
+open Set Machine Machine.Stmt Programs SweepIo WalkEmbed SweepRam Sweep
 
 @[expose] public section
 
 /-! ## Straight-line register blocks -/
+
+variable {P : Polygon} {W r a b u v x n : ℕ} {c : Config} {i j : Instr}
 
 /-- The word-bound side condition of a register instruction. -/
 def okWI (W : ℕ) (f : ℕ → ℕ) : Instr → Prop
@@ -44,7 +45,7 @@ def okW (W : ℕ) (m : ℕ → ℕ) : List Instr → (ℕ → ℕ) → Prop
   | [], _ => True
   | i :: l, f => okWI W f i ∧ okW W m l (regI m i f)
 
-theorem exec_regI {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {i : Instr}
+theorem exec_regI (hw : WordsBounded W c)
     (hi : okWI W c.nreg i) : Exec P W (.instr i) c { c with nreg := regI c.nmem i c.nreg } 1 := by
   cases i with
   | constN r k => exact Exec.constN hw r k hi
@@ -70,6 +71,8 @@ def iG : ℕ := sw 702
 def iO : ℕ := sw 703
 def iB : ℕ := sw 704
 
+attribute [grind =] iL iT iG iO iB
+
 /-- The constants, the copies, `Lst`, `E₁`, `gW + Lst`, `sw 45 + n - gW`, and the words `m`,
 `topIdx`, `sideBeta` of the descriptor of `C₂`. -/
 def regA : List Instr :=
@@ -81,19 +84,21 @@ def regA : List Instr :=
     .addN iT (sw 21) K2, .loadN cm iT, .addN iT (sw 21) K3, .loadN cTop iT,
     .addN iT (sw 21) K4, .loadN iB iT]
 
+section
+variable (m f : ℕ → ℕ)
+
 set_option maxRecDepth 20000 in
-theorem regA_ok {W : ℕ} (m f : ℕ → ℕ) (hW : 6 ≤ W) (h1 : f (sw 47) + f (sw 49) ≤ W)
+theorem regA_ok (hW : 6 ≤ W) (h1 : f (sw 47) + f (sw 49) ≤ W)
     (h2 : f (sw 42) + f (sw 43) ≤ W) (h3 : f (sw 35) - (f (sw 42) + f (sw 43)) + f (sw 49) ≤ W)
     (h4 : f (sw 40) + (f (sw 42) + f (sw 43)) ≤ W) (h5 : f (sw 45) + f (sw 35) ≤ W)
     (h6 : f (sw 21) + 4 ≤ W) : okW W m regA f := by
-  simp only [sw, Nat.reduceAdd] at *
   simp only [regA, okW, okWI, regI, K0, K1, K2, K3, K4, K5, K6, cGW, cN1, cNW, cLL, cLD, cLE, c2m,
     c2m6, iL, iT, cE1, iG, iO, cm, cTop, iB, sw, Machine.upd_same, ne_eq, Machine.upd_other,
     Nat.reduceAdd, Nat.reduceEqDiff, not_false_eq_true, and_true, true_and]
-  omega
+  grind
 
 set_option maxRecDepth 20000 in
-theorem regA_val (m f : ℕ → ℕ) :
+theorem regA_val :
     regB m regA f K0 = 0 ∧ regB m regA f K1 = 1 ∧ regB m regA f K6 = 6 ∧
     regB m regA f K4 = 4 ∧ regB m regA f K5 = 5 ∧ regB m regA f K2 = 2 ∧
     regB m regA f K3 = 3 ∧ regB m regA f cGW = f (sw 40) ∧ regB m regA f cN1 = f (sw 33) ∧
@@ -110,7 +115,7 @@ theorem regA_val (m f : ℕ → ℕ) :
     c2m6, iL, iT, cE1, iG, iO, cm, cTop, iB, sw, Machine.upd_same, ne_eq, Machine.upd_other,
     Nat.reduceAdd, Nat.reduceEqDiff, not_false_eq_true, and_true]
 
-theorem regA_other (m f : ℕ → ℕ) {r : ℕ} (hr : r < sw 610 ∨ sw 705 ≤ r) :
+theorem regA_other (hr : r < sw 610 ∨ sw 705 ≤ r) :
     regB m regA f r = f r := by
   apply regB_other
   intro i hi
@@ -120,6 +125,8 @@ theorem regA_other (m f : ℕ → ℕ) {r : ℕ} (hr : r < sw 610 ∨ sw 705 ≤
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
   simp only [dstI, K0, K1, K2, K3, K4, K5, K6, cGW, cN1, cNW, cLL, cLD, cLE, c2m, c2m6, iL, iT,
     cE1, iG, iO, cm, cTop, iB, sw] <;> omega
+
+end
 
 /-! ## The tests -/
 
@@ -138,29 +145,32 @@ def sideSS : Stmt :=
     (.ifLtN K1 iB (.instr (.subN cS c2m cTop)) (.instr (.copyN cS cTop)))
 
 /-- The tests. -/
-def stmtB : Stmt := .seq glS (.seq offS (.seq b1S sideSS))
+def stmtB : Stmt := glS ;; offS ;; b1S ;; sideSS
 
 /-- **The first part of the initialisation.** -/
-def initRA : Stmt := .seq (block regA) stmtB
+def initRA : Stmt := block regA ;; stmtB
 
 /-- A conditional register update (two branches). -/
-theorem exec_ite_upd {P : Polygon} {W : ℕ} {c : Config} {a b r : ℕ}
-    {i j : Instr} {u v : ℕ}
+theorem exec_ite_upd
     (hi : Exec P W (.instr i) c { c with nreg := upd c.nreg r u } 1)
     (hj : Exec P W (.instr j) c { c with nreg := upd c.nreg r v } 1) :
     Exec P W (.ifLtN a b (.instr i) (.instr j)) c
       { c with nreg := upd c.nreg r (if c.nreg a < c.nreg b then u else v) }
       (if c.nreg a < c.nreg b then 2 else 3) := by
-  by_cases h : c.nreg a < c.nreg b
+  by_cases_h
   · simp only [h, ↓reduceIte]; exact .ifLtN_true h hi
   · simp only [h, ↓reduceIte]; exact .ifLtN_false h hj
 
-theorem glS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) :
+section
+variable (hw : WordsBounded W c)
+include hw
+
+theorem glS_exec :
     ∃ k, Exec P W glS c { c with nreg := upd c.nreg cGL (if c.nreg iG < c.nreg (sw 35) then c.nreg iG else c.nreg iG - c.nreg (sw 35)) } k ∧
       k ≤ 3 := by
-  refine ⟨_, exec_ite_upd (Exec.copyN hw _ _) (Exec.subN hw _ _ _), by split_ifs <;> omega⟩
+  refine ⟨_, exec_ite_upd (auto Exec.copyN) (auto Exec.subN), by grind⟩
 
-theorem offS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) :
+theorem offS_exec :
     ∃ k, Exec P W offS c { c with nreg := upd c.nreg iO (if c.nreg iO < c.nreg (sw 35) then c.nreg iO else c.nreg iO - c.nreg (sw 35)) } k ∧
       k ≤ 3 := by
   by_cases h : c.nreg iO < c.nreg (sw 35)
@@ -169,27 +179,27 @@ theorem offS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) :
     exact .ifLtN_true h (.skip hw)
   · refine ⟨3, ?_, le_rfl⟩
     rw [ite_eq_right h]
-    exact .ifLtN_false h (Exec.subN hw _ _ _)
+    exact .ifLtN_false h (auto Exec.subN)
 
-theorem b1S_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) :
+theorem b1S_exec :
     ∃ k, Exec P W b1S c { c with nreg := upd c.nreg cB1 (if c.nreg iL < c.nreg iO then c.nreg (sw 33) - c.nreg (sw 91) else c.nreg (sw 46)) } k ∧
       k ≤ 3 :=
-  ⟨_, exec_ite_upd (Exec.subN hw _ _ _) (Exec.copyN hw _ _), by split_ifs <;> omega⟩
+  ⟨_, exec_ite_upd (auto Exec.subN) (auto Exec.copyN), by grind⟩
 
-theorem sideSS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) :
+theorem sideSS_exec :
     ∃ k, Exec P W sideSS c { c with nreg := upd c.nreg cS (if c.nreg iB = c.nreg K1 then c.nreg cTop else c.nreg c2m - c.nreg cTop) } k ∧ k ≤ 5 := by
   unfold sideSS
   by_cases h1 : c.nreg iB < c.nreg K1
   · refine ⟨2, ?_, by omega⟩
-    rw [ite_eq_right (by omega)]
-    exact .ifLtN_true h1 (Exec.subN hw _ _ _)
+    rwd [ite_eq_right]
+    exact .ifLtN_true h1 (auto Exec.subN)
   · by_cases h2 : c.nreg K1 < c.nreg iB
     · refine ⟨4, ?_, by omega⟩
-      rw [ite_eq_right (by omega)]
-      exact .ifLtN_false h1 (.ifLtN_true h2 (Exec.subN hw _ _ _))
+      rwd [ite_eq_right]
+      exact .ifLtN_false h1 (.ifLtN_true h2 (auto Exec.subN))
     · refine ⟨5, ?_, le_rfl⟩
-      rw [ite_eq_left (by omega)]
-      exact .ifLtN_false h1 (.ifLtN_false h2 (Exec.copyN hw _ _))
+      rwd [ite_eq_left]
+      exact .ifLtN_false h1 (.ifLtN_false h2 (auto Exec.copyN))
 
 /-! ## The first part, at the register level -/
 
@@ -201,16 +211,18 @@ def fIA (m f : ℕ → ℕ) : ℕ → ℕ :=
   let R₃ := upd R₂ cB1 (if R₂ iL < R₂ iO then R₂ (sw 33) - R₂ (sw 91) else R₂ (sw 46))
   upd R₃ cS (if R₃ iB = R₃ K1 then R₃ cTop else R₃ c2m - R₃ cTop)
 
-theorem initRA_exec_regs {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
+theorem initRA_exec_regs
     (hok : okW W c.nmem regA c.nreg) :
     ∃ k, Exec P W initRA c { c with nreg := fIA c.nmem c.nreg } k ∧ k ≤ 41 := by
   have e₀ := exec_regB (P := P) regA hw hok
-  set c₁ : Config := { c with nreg := regB c.nmem regA c.nreg } with hc₁
+  set c₁ := { c with nreg := regB c.nmem regA c.nreg } with hc₁
   obtain ⟨k₁, e₁, hk₁⟩ := glS_exec (P := P) e₀.wb_right
   obtain ⟨k₂, e₂, hk₂⟩ := offS_exec (P := P) e₁.wb_right
   obtain ⟨k₃, e₃, hk₃⟩ := b1S_exec (P := P) e₂.wb_right
   obtain ⟨k₄, e₄, hk₄⟩ := sideSS_exec (P := P) e₃.wb_right
-  exact ⟨_, .seq e₀ (.seq e₁ (.seq e₂ (.seq e₃ e₄))), by simp only [regA] at *; simp; omega⟩
+  exact ⟨_, e₀ ;; e₁ ;; e₂ ;; e₃ ;; e₄, by simp only [regA] at *; simp; omega⟩
+
+end
 
 set_option maxRecDepth 20000 in
 /-- The values of `fIA`. -/
@@ -245,131 +257,101 @@ theorem fIA_val (m f : ℕ → ℕ) :
   simp only [Machine.upd_same, ne_eq, Machine.upd_other, Nat.reduceEqDiff, not_false_eq_true,
     o35, o33, o91, o46, v0, v1, v6, v4, v5, v2, v3, vgw, vn1, vnw, vll, vld, vle, v2m, v2m6, vL, vE,
     vG, vO', vm, vt, vB, true_and]
-  and_intros <;> rfl
+  grind
 
 /-! ## The first part, for the junction -/
 
 /-- One conditional subtraction is the remainder below `2 n`. -/
-theorem ite_sub_mod {x n : ℕ} (h : x < 2 * n) : (if x < n then x else x - n) = x % n := by
+theorem ite_sub_mod (h : x < 2 * n) : (if x < n then x else x - n) = x % n := by
   split_ifs with h'
   · exact (Nat.mod_eq_of_lt h').symm
-  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+  · rwd [Nat.mod_eq_sub_mod, Nat.mod_eq_of_lt]
 
-theorem rlen_le (J : Merge.Junction) : Lst J ≤ 2 * J.m₂ + 7 := by
-  rw [Lst_rlen]; unfold rlen; split_ifs <;> omega
+section
+variable (J : Merge.Junction)
 
-theorem lL1_le (J : Merge.Junction) : lL1 J ≤ 2 * J.m₁ + 7 := by
-  have := tpos_lt J.left J.m₁
-  have hm : J.left.m = J.m₁ := rfl
-  unfold lL1; split
-  · omega
-  · split <;> omega
+theorem rlen_le : Lst J ≤ 2 * J.m₂ + 7 := by
+  rw [Lst_rlen]; grind [rlen]
 
-theorem lδ_le (J : Merge.Junction) : lδ J ≤ 7 := by
-  unfold lδ; split
-  · omega
-  · split <;> omega
+theorem lL1_le : lL1 J ≤ 2 * J.m₁ + 7 := by
+  grind [lL1]
+
+theorem lδ_le : J.lδ ≤ 7 := by
+  grind [Merge.Junction.lδ]
+
+end
 
 set_option maxRecDepth 20000 in
 /-- **The first part of the initialisation**: the constants, `MapK`, `cGW` and the constants of
 the classification except the top of `C₁`, from the stage-0 state.  Only `sw 610 … 704` change. -/
-theorem initRA_exec {P : Polygon} {W : ℕ} {c : Config} {H : Host} {J : Merge.Junction}
-    (hw : WordsBounded W c) (h0 : St0S P c H J) (hWn : 2 * (chainModel J.whole).W.n ≤ W) :
-    ∃ c' k, Exec P W initRA c c' k ∧ k ≤ 41 ∧ c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧
+theorem initRA_exec {H : Host} {J : Merge.Junction}
+    (hw : WordsBounded W c) (h0 : St0S P c H J) (hWn : 2 * J.whole.model.W.n ≤ W) :
+    runs P W initRA c 41 c', c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧
       c'.rmem = c.rmem ∧ c'.output = c.output ∧
-      (∀ r, (r < sw 610 ∨ sw 705 ≤ r) → c'.nreg r = c.nreg r) ∧
+      (agreesOn r c' c, (r < sw 610 ∨ sw 705 ≤ r)) ∧
       Consts c' ∧ MapK J c' ∧ c'.nreg cGW = gW J ∧ c'.nreg c2m = 2 * J.right.m ∧
       c'.nreg cm = J.right.m ∧ c'.nreg cTop = J.right.topIdx ∧
       c'.nreg cS = J.right.sideS J.right.sideBeta ∧ c'.nreg c2m6 = 2 * J.right.m + 6 := by
   obtain ⟨h90, h91, h92, h93, -, -, -, -, d21, w21, -, -, hR, hL, h33, h34, h35, -⟩ := h0
-  have r0 : c.nreg (sw 40) = 6 + tpos J.whole J.m₁ := by simpa [cstR] using hR 0 (by norm_num)
-  have r2 : c.nreg (sw 42) = rL1 J := by simpa [cstR] using hR 2 (by norm_num)
-  have r3 : c.nreg (sw 43) = rL2 J := by simpa [cstR] using hR 3 (by norm_num)
-  have l0 : c.nreg (sw 45) = 6 + tpos J.whole (J.m₁ + 2 * J.m₂) := by
-    simpa [cstL] using hL 0 (by norm_num)
-  have l1 : c.nreg (sw 46) = 6 + tpos J.left J.m₁ := by simpa [cstL] using hL 1 (by norm_num)
-  have l2 : c.nreg (sw 47) = lL1 J := by simpa [cstL] using hL 2 (by norm_num)
-  have l4 : c.nreg (sw 49) = lδ J := by simpa [cstL] using hL 4 (by norm_num)
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n _
-  have hn₁ : (chainModel J.left).W.n = 2 * J.left.m + 7 := cm_n _
-  have hm : J.whole.m = J.m₁ + J.m₂ := rfl
-  have hm₁ : J.left.m = J.m₁ := rfl
-  have hm₂ : J.right.m = J.m₂ := rfl
+  have r0 : c.nreg (sw 40) = 6 + J.whole.tpos J.m₁ := by grind [cstR]
+  have r2 : c.nreg (sw 42) = J.rL1 := by grind [cstR]
+  have r3 : c.nreg (sw 43) = J.rL2 := by grind [cstR]
+  have l0 : c.nreg (sw 45) = 6 + J.whole.tpos (J.m₁ + 2 * J.m₂) := by
+    grind [cstL]
+  have l2 : c.nreg (sw 47) = lL1 J := by grind [cstL]
+  have l4 : c.nreg (sw 49) = J.lδ := by simpa [cstL] using auto hL 4
+  have hn : J.whole.model.W.n = 2 * J.whole.m + 7 := cm_n _
+  have hn₁ : J.left.model.W.n = 2 * J.left.m + 7 := cm_n _
+  have_hm
   have t0 := tpos_lt J.whole J.m₁
   have t1 := tpos_lt J.whole (J.m₁ + 2 * J.m₂)
-  have hLst : Lst J = rL1 J + rL2 J := rfl
+  have hLst : Lst J = J.rL1 + J.rL2 := rfl
   have hLs := rlen_le J
   have hll := lL1_le J
   have hld := lδ_le J
   have one₁ := J.one_le_m₁
-  have hd21 : c.nreg (sw 21) + 5 ≤ c.nreg ALLOC := w21.1
+  have hd21 := w21.1
   have hAW := hw.1 ALLOC
-  have hok : okW W c.nmem regA c.nreg := regA_ok _ _ (by omega)
-    (by rw [l2, l4]; omega) (by rw [r2, r3]; omega) (by rw [h35, r2, r3, l4]; omega)
-    (by rw [r0, r2, r3]; omega) (by rw [l0, h35]; omega) (by omega)
-  obtain ⟨k, ex, hk⟩ := initRA_exec_regs (P := P) hw hok
-  obtain ⟨v0, v1, v6, v4, v5, v2, v3, vgw, vn1, vnw, vll, vld, vle, v2m, v2m6, vE, vG, vB1, vm,
-    vt, vS⟩ := fIA_val c.nmem c.nreg
-  have hHm : c.nmem (c.nreg (sw 21) + 2) = J.right.m := d21.2.2.2.1
-  have hHt : c.nmem (c.nreg (sw 21) + 3) = J.right.topIdx := d21.2.2.2.2.1
-  have hHb : c.nmem (c.nreg (sw 21) + 4) = 1 ↔ J.right.sideBeta = true := d21.2.2.2.2.2
+  obtain ⟨k, ex, hk⟩ := initRA_exec_regs (P := P) hw (auto regA_ok)
+  obtain ⟨v0, v1, v6, v4, v5, v2, v3, vgw, vn1, vnw, vll, vld, vle, v2m, v2m6, vE, vG, vB1, vm⟩ := fIA_val c.nmem c.nreg
+  have hHm := d21.2.2.2.1
+  have hHt := d21.2.2.2.2.1
+  have hHb := d21.2.2.2.2.2
   refine ⟨_, k, ex, hk, rfl, rfl, rfl, rfl, fun r hr => ?_, ⟨v0, v1, v6, v4, v5, v2, v3⟩,
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [fIA]
     simp only [cGL, iO, cB1, cS, sw] at hr ⊢
-    rw [upd_other _ _ _ (by omega), upd_other _ _ _ (by omega), upd_other _ _ _ (by omega),
-      upd_other _ _ _ (by omega)]
-    exact regA_other _ _ (by simp only [sw]; omega)
+    rwd [upd_other, upd_other, upd_other,
+      upd_other]
+    grind [regA_other]
   · -- b₁
     show fIA c.nmem c.nreg cB1 = b₁ J
-    rw [vB1, r2, r3, l0, h35, r0, h33, h91, l1, ← hLst]
+    rw [vB1, r2, r3, l0, h35, r0, h33, h91, show c.nreg (sw 46) = 6 + J.left.tpos J.m₁ by grind [cstL], ← hLst]
     unfold b₁
-    have hO : (if 6 + tpos J.whole (J.m₁ + 2 * J.m₂) + (2 * J.whole.m + 7) -
-          (6 + tpos J.whole J.m₁) < 2 * J.whole.m + 7
-        then 6 + tpos J.whole (J.m₁ + 2 * J.m₂) + (2 * J.whole.m + 7) - (6 + tpos J.whole J.m₁)
-        else 6 + tpos J.whole (J.m₁ + 2 * J.m₂) + (2 * J.whole.m + 7) - (6 + tpos J.whole J.m₁) -
+    have hO : (if 6 + J.whole.tpos (J.m₁ + 2 * J.m₂) + (2 * J.whole.m + 7) -
+          (6 + J.whole.tpos J.m₁) < 2 * J.whole.m + 7
+        then 6 + J.whole.tpos (J.m₁ + 2 * J.m₂) + (2 * J.whole.m + 7) - (6 + J.whole.tpos J.m₁)
+        else 6 + J.whole.tpos (J.m₁ + 2 * J.m₂) + (2 * J.whole.m + 7) - (6 + J.whole.tpos J.m₁) -
           (2 * J.whole.m + 7)) = lOff J := by
-      rw [ite_sub_mod (by omega)]
+      rwd [ite_sub_mod]
       unfold lOff dOf
       rw [hn]
-    rw [hO]
-    split_ifs <;> omega
-  · show fIA c.nmem c.nreg cN1 = _
-    rw [vn1, h33, hn₁]
-  · show fIA c.nmem c.nreg cE1 = E₁ J
-    rw [vE, h35, r2, r3, l4]
-    unfold E₁
-    rw [hn, hLst]
-  · show fIA c.nmem c.nreg cLL = _
-    rw [vll, l2]
-  · show fIA c.nmem c.nreg cLD = _
-    rw [vld, l4]
+    grind
+  · grind
+  · grind [E₁]
+  · grind
+  · grind
   · show fIA c.nmem c.nreg cGL = _
-    rw [vG, r0, r2, r3, h35, ite_sub_mod (by omega), hn, hLst]
+    rwd [vG, r0, r2, r3, h35, ite_sub_mod, hn, hLst]
     rfl
-  · show fIA c.nmem c.nreg cNW = _
-    rw [vnw, h35, hn]
-  · show fIA c.nmem c.nreg cLE = _
-    rw [vle, l2, l4]
-  · show fIA c.nmem c.nreg cGW = _
-    rw [vgw, r0]; rfl
+  · grind
+  · grind
+  · grind [gW]
   · show fIA c.nmem c.nreg c2m = _
-    rw [v2m, h34, h92]; omega
-  · show fIA c.nmem c.nreg cm = _
-    rw [vm, hHm]
-  · show fIA c.nmem c.nreg cTop = _
-    rw [vt, hHt]
+    omega
+  · grind
+  · grind
   · show fIA c.nmem c.nreg cS = _
-    rw [vS, hHt, h34, h92]
-    unfold Chain.sideS
-    by_cases hb : J.right.sideBeta = true
-    · rw [ite_eq_left (hHb.2 hb), ite_eq_left hb]
-    · rw [ite_eq_right (fun h => hb (hHb.1 h)), ite_eq_right hb]; omega
+    grind [Chain.sideS]
   · show fIA c.nmem c.nreg c2m6 = _
-    rw [v2m6, h34, h91]; omega
-
-end
-
-end SweepEv
-
-end Chazelle.Core
+    omega

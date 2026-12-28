@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.SignKernelMath
 public import Chazelle.Programs.Tactics
 
@@ -21,15 +23,15 @@ load scratch `10040 … 10050`; point representations at `10100`, `10110`, `1012
 list `10400 … 10404`; sign bits `10410` (positive), `10411` (zero).
 -/
 
-namespace Chazelle.Core
-
-namespace SignK
+namespace Chazelle.Core.SignK
 
 open Machine Machine.Stmt Programs
 
 @[expose] public section
 
 /-! ## A generic frame for register-writing statements -/
+
+variable {B : ℕ → Bool} {c₁ c₂ c₃ c c' : Config} {P : Polygon} {W k op : ℕ} {ra rb rc : Rep}
 
 /-- The instruction writes only a register accepted by `B` (natural or real), and is not a
 store, an `emit` or a control instruction. -/
@@ -51,49 +53,45 @@ def wr (B : ℕ → Bool) : Stmt → Bool
 
 /-- Registers outside `B`, both memories and the output agree. -/
 def FrameB (B : ℕ → Bool) (c c' : Config) : Prop :=
-  (∀ r, B r = false → c'.nreg r = c.nreg r) ∧ (∀ r, B r = false → c'.rreg r = c.rreg r) ∧
+  (agreesOn r c' c, B r = false) ∧ (∀ r, B r = false → c'.rreg r = c.rreg r) ∧
     c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output
 
-theorem FrameB.refl (B : ℕ → Bool) (c : Config) : FrameB B c c :=
-  ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, rfl, rfl⟩
+attribute [grind =] FrameB
 
-theorem FrameB.trans {B : ℕ → Bool} {c₁ c₂ c₃ : Config} (h₁ : FrameB B c₁ c₂)
+theorem FrameB.refl (B : ℕ → Bool) (c : Config) : FrameB B c c :=
+  by grind
+
+theorem FrameB.trans (h₁ : FrameB B c₁ c₂)
     (h₂ : FrameB B c₂ c₃) : FrameB B c₁ c₃ :=
-  ⟨fun r hr => (h₂.1 r hr).trans (h₁.1 r hr), fun r hr => (h₂.2.1 r hr).trans (h₁.2.1 r hr),
-    h₂.2.2.1.trans h₁.2.2.1, h₂.2.2.2.1.trans h₁.2.2.2.1, h₂.2.2.2.2.trans h₁.2.2.2.2⟩
+  (by grind)
 
 /-- **Frame of a register-writing statement**: an execution of a statement all of whose
 instructions write registers accepted by `B` changes no other register, no memory cell and
 not the output. -/
-theorem exec_frameB {P : Polygon} {W : ℕ} {B : ℕ → Bool} {s : Stmt} {c c' : Config} {k : ℕ}
+theorem exec_frameB {s : Stmt}
     (h : Exec P W s c c' k) (hs : wr B s = true) : FrameB B c c' := by
   induction h with
-  | skip _ => exact FrameB.refl B _
+  | skip _ => grind
   | @instr ins c c' _ he _ _ =>
     simp only [wr] at hs
     cases ins <;> simp only [wrOK, Bool.false_eq_true] at hs <;>
       simp only [Instr.effect, Option.some.injEq] at he <;>
       (try split at he) <;> (try simp only [Option.some.injEq, reduceCtorEq] at he) <;> subst he <;>
-      refine ⟨fun j hj => ?_, fun j hj => ?_, rfl, rfl, rfl⟩ <;>
-      first
-      | rfl
-      | (simp only [upd]; split_ifs with hh
-         · subst hh; simp_all
-         · rfl)
+      refine (by grind) <;>
+      first_rfl
   | seq _ _ ih₁ ih₂ =>
-    simp only [wr, Bool.and_eq_true] at hs
-    exact (ih₁ hs.1).trans (ih₂ hs.2)
+    grind [wr]
   | ifLtN_true _ _ ih =>
-    simp only [wr, Bool.and_eq_true] at hs; exact ih hs.1
+    grind [wr]
   | ifLtN_false _ _ ih =>
-    simp only [wr, Bool.and_eq_true] at hs; exact ih hs.2
+    grind [wr]
   | ifLtR_true _ _ ih =>
-    simp only [wr, Bool.and_eq_true] at hs; exact ih hs.1
+    grind [wr]
   | ifLtR_false _ _ ih =>
-    simp only [wr, Bool.and_eq_true] at hs; exact ih hs.2
-  | whileLtN_false _ _ => exact FrameB.refl B _
+    grind [wr]
+  | whileLtN_false _ _ => grind
   | whileLtN_true _ _ _ ih₁ ih₂ => exact (ih₁ hs).trans (ih₂ hs)
-  | whileLtR_false _ _ => exact FrameB.refl B _
+  | whileLtR_false _ _ => grind
   | whileLtR_true _ _ _ ih₁ ih₂ => exact (ih₁ hs).trans (ih₂ hs)
 
 
@@ -108,75 +106,54 @@ def lexStmt (Z Pb Zb : ℕ) : List ℕ → Stmt
 
 /-- **Spec of `lexStmt`**: cost `≤ 4 · |rs| + 2`; the two bits are `≤ 1` and decide
 `lexPos` and `allZero` of the register values. -/
-theorem lexStmt_spec {P : Polygon} {W : ℕ} (Z Pb Zb : ℕ) (hne : Pb ≠ Zb) (hW : 1 ≤ W) :
+theorem lexStmt_spec (Z Pb Zb : ℕ) (hne : Pb ≠ Zb) (hW : 1 ≤ W) :
     ∀ (rs : List ℕ) (c : Config), WordsBounded W c → c.rreg Z = 0 →
-    ∃ c' k, Exec P W (lexStmt Z Pb Zb rs) c c' k ∧ k ≤ 4 * rs.length + 2 ∧
+    runs P W (lexStmt Z Pb Zb rs) c (4 * rs.length + 2) c',
       c'.nreg Pb ≤ 1 ∧ c'.nreg Zb ≤ 1 ∧ (c'.nreg Pb = 1 ↔ lexPos (rs.map c.rreg)) ∧
       (c'.nreg Zb = 1 ↔ allZero (rs.map c.rreg)) := by
   intro rs
   induction rs with
   | nil =>
     intro c hc hZ
-    simp only [lexStmt]
     exec_block
-    · omega
-    · omega
-    · simp [hne, lexPos, allZero]
+    all_goals grind [lexPos, allZero]
   | cons r rs ih =>
     intro c hc hZ
     simp only [lexStmt]
     by_cases h1 : c.rreg Z < c.rreg r
     · refine spec_ifLtR_true h1 ?_
-      have hp : 0 < c.rreg r := hZ ▸ h1
       exec_block
-      · omega
-      · omega
-      · refine ⟨by simp only [List.length_cons]; omega, ?_⟩
-        simp [hne, lexPos, allZero, hp, hp.ne']
+      all_goals grind [lexPos, allZero]
     · by_cases h2 : c.rreg r < c.rreg Z
       · refine spec_ifLtR_false h1 (spec_ifLtR_true h2 ?_)
-        have hn : c.rreg r < 0 := hZ ▸ h2
         exec_block
-        · omega
-        · omega
-        · refine ⟨by simp only [List.length_cons]; omega, ?_⟩
-          simp [hne, lexPos, allZero, hn.ne, not_lt.2 hn.le]
+        all_goals grind [lexPos, allZero]
       · refine spec_ifLtR_false h1 (spec_ifLtR_false h2 ?_)
-        have h0 : c.rreg r = 0 := by
-          rw [hZ] at h1 h2
-          exact le_antisymm (not_lt.1 h1) (not_lt.1 h2)
-        obtain ⟨c', k, ex, hk, a, b, e1, e2⟩ := ih c hc hZ
-        refine ⟨c', k, ex, by simp only [List.length_cons]; omega, a, b, ?_, ?_⟩
-        · simp [lexPos, h0, e1]
-        · simp [allZero, h0, e2]
+        grind [lexPos, allZero]
 
 /-! ## Loading a symbolic point -/
 
 /-- `nreg 10040 := (nreg a + 1) % n` (with `nreg 10020 = n`, `nreg 10021 = 1`). -/
 def succIdx (a : ℕ) : Stmt :=
-  .seq (block [.addN 10040 a 10021]) (.ifLtN 10040 10020 .skip (block [.constN 10040 0]))
+  block [.addN 10040 a 10021] ;; .ifLtN 10040 10020 .skip (block [.constN 10040 0])
 
 /-- **Spec of `succIdx`**: cost `≤ 4`, the successor index modulo `n`, only natural register
 `10040` written. -/
-theorem succIdx_spec {P : Polygon} {W : ℕ} (a : ℕ) (c : Config) (hc : WordsBounded W c)
+theorem succIdx_spec (a : ℕ) (c : Config) (hc : WordsBounded W c)
     (ha : c.nreg a < P.n) (h1 : c.nreg 10021 = 1) (hn : c.nreg 10020 = P.n) (hW : P.n ≤ W) :
-    ∃ c' k, Exec P W (succIdx a) c c' k ∧ k ≤ 4 ∧ c'.nreg 10040 = (c.nreg a + 1) % P.n ∧
-      c'.rreg = c.rreg ∧ (∀ r, r ≠ 10040 → c'.nreg r = c.nreg r) := by
-  unfold succIdx
+    runs P W (succIdx a) c 4 c', c'.nreg 10040 = (c.nreg a + 1) % P.n ∧
+      c'.rreg = c.rreg ∧ keeps c' c [10040] := by
   refine spec_seq ?_
   exec_block
-  · rw [h1]; omega
+  · omega
   · by_cases hlt : c.nreg a + 1 < P.n
-    · refine spec_ifLtN_true (by config_simp; rw [h1, hn]; exact hlt) ?_
-      refine spec_skip ‹_› ?_
+    · refine_spec_ifLtN_true_2
       refine ⟨by omega, by config_simp; rw [h1, Nat.mod_eq_of_lt hlt], rfl,
-        fun r hr => by config_simp; simp [hr]⟩
-    · refine spec_ifLtN_false (by config_simp; rw [h1, hn]; exact hlt) ?_
-      have he : c.nreg a + 1 = P.n := by omega
-      exec_block
+        by grind⟩
+    · refine_spec_ifLtN_false
       · omega
-      · exact ⟨by omega, by config_simp; rw [he, Nat.mod_self], rfl,
-          fun r hr => by config_simp; simp [hr]⟩
+      · exact ⟨by omega, by config_simp; rw [show c.nreg a + 1 = P.n by omega, Nat.mod_self], rfl,
+          by grind⟩
 
 /-- A representation held in the six real registers from `ob` on. -/
 def RepAt (c : Config) (ob : ℕ) (r : Rep) : Prop :=
@@ -210,57 +187,45 @@ def normR (ob : ℕ) : Stmt :=
   .ifLtR 10046 10020 (negR ob) (.ifLtR 10020 10046 .skip
     (.ifLtR 10045 10020 (negR ob) (.ifLtR 10020 10045 .skip (degR ob))))
 
+set_option hygiene false
+
+local macro "refine_spec_ifLtR_false" : tactic => `(tactic| (
+    refine spec_ifLtR_false (by grind) ?_
+    refine spec_ifLtR_false (by grind) ?_))
+
+local macro "refine_spec_ifLtR_false_2" : tactic => `(tactic| (
+    refine spec_ifLtR_false (by grind) ?_
+    refine spec_ifLtR_true (by grind) ?_
+    refine spec_skip hc ⟨by omega, ?_⟩
+    grind [normRep, RepAt]))
+
 /-- **Spec of `normR`**: cost `≤ 12`, the normalised representation. -/
-theorem normR_spec {P : Polygon} {W : ℕ} (ob : ℕ) (hob : ob = 10100 ∨ ob = 10110 ∨ ob = 10120)
+theorem normR_spec (ob : ℕ) (hob : ob = 10100 ∨ ob = 10110 ∨ ob = 10120)
     {u1 dx dy x0 x1 y0 y1 : ℝ} (c : Config) (hc : WordsBounded W c) (hZ : c.rreg 10020 = 0)
     (hdx : c.rreg 10045 = dx) (hdy : c.rreg 10046 = dy) (hu : c.rreg 10041 = u1)
     (hr : RepAt c ob ⟨x0, x1, dy, dx, y0, y1⟩) :
-    ∃ c' k, Exec P W (normR ob) c c' k ∧ k ≤ 12 ∧
-      RepAt c' ob (normRep u1 dx dy x0 x1 y0 y1) := by
+    runs P W (normR ob) c 12 c', RepAt c' ob (normRep u1 dx dy x0 x1 y0 y1) := by
   rcases hob with rfl | rfl | rfl <;>
   · obtain ⟨r0, r1, r2, r3, r4, r5⟩ := hr
     simp only [Nat.reduceAdd] at r0 r1 r2 r3 r4 r5
     simp only [normR, negR, degR, Nat.reduceAdd]
     by_cases h1 : dy < 0
-    · refine spec_ifLtR_true (by rw [hdy, hZ]; exact h1) ?_
-      exec_block
-      refine ⟨by omega, ?_⟩
-      simp only [normRep, h1, ↓reduceIte, RepAt, Rep.neg, Nat.reduceAdd]
-      config_simp
-      simp only [hZ, r0, r1, r2, r3, r4, r5, and_self]
+    · refine_spec_ifLtR_true
+      grind [normRep, Rep.neg, RepAt]
     by_cases h2 : 0 < dy
-    · refine spec_ifLtR_false (by rw [hdy, hZ]; exact h1) ?_
-      refine spec_ifLtR_true (by rw [hdy, hZ]; exact h2) ?_
-      refine spec_skip hc ⟨by omega, ?_⟩
-      simp only [normRep, h1, h2, ↓reduceIte, RepAt, Nat.reduceAdd]
-      exact ⟨r0, r1, r2, r3, r4, r5⟩
-    have h0 : dy = 0 := le_antisymm (not_lt.1 h2) (not_lt.1 h1)
+    · refine_spec_ifLtR_false_2
+    have h0 : dy = 0 := by grind
     by_cases h3 : dx < 0
-    · refine spec_ifLtR_false (by rw [hdy, hZ]; exact h1) ?_
-      refine spec_ifLtR_false (by rw [hdy, hZ]; exact h2) ?_
-      refine spec_ifLtR_true (by rw [hdx, hZ]; exact h3) ?_
-      exec_block
-      refine ⟨by omega, ?_⟩
-      simp only [normRep, h1, h2, h3, ↓reduceIte, RepAt, Rep.neg, Nat.reduceAdd]
-      config_simp
-      simp only [hZ, r0, r1, r2, r3, r4, r5, and_self]
+    · refine_spec_ifLtR_false
+      refine_spec_ifLtR_true
+      grind [normRep, Rep.neg, RepAt]
     by_cases h4 : 0 < dx
-    · refine spec_ifLtR_false (by rw [hdy, hZ]; exact h1) ?_
-      refine spec_ifLtR_false (by rw [hdy, hZ]; exact h2) ?_
-      refine spec_ifLtR_false (by rw [hdx, hZ]; exact h3) ?_
-      refine spec_ifLtR_true (by rw [hdx, hZ]; exact h4) ?_
-      refine spec_skip hc ⟨by omega, ?_⟩
-      simp only [normRep, h1, h2, h3, h4, ↓reduceIte, RepAt, Nat.reduceAdd]
-      exact ⟨r0, r1, r2, r3, r4, r5⟩
-    · refine spec_ifLtR_false (by rw [hdy, hZ]; exact h1) ?_
-      refine spec_ifLtR_false (by rw [hdy, hZ]; exact h2) ?_
-      refine spec_ifLtR_false (by rw [hdx, hZ]; exact h3) ?_
-      refine spec_ifLtR_false (by rw [hdx, hZ]; exact h4) ?_
+    · refine_spec_ifLtR_false
+      refine_spec_ifLtR_false_2
+    · refine_spec_ifLtR_false
+      refine_spec_ifLtR_false
       exec_block
-      refine ⟨by omega, ?_⟩
-      simp only [normRep, h1, h2, h3, h4, ↓reduceIte, RepAt, Nat.reduceAdd]
-      config_simp
-      simp only [hu, r4, r5, Int.cast_zero, Int.cast_one, and_self]
+      grind [normRep, RepAt]
 
 
 /-- Load a vertex: `x0 = x`, `x1 = 0`, `d = 1`, `y0 = y`, `y1 = x`. -/
@@ -281,41 +246,37 @@ def loadEdge (nb ob : ℕ) : Stmt :=
 
 /-- Load the symbolic point held in `nreg nb … nb + 2` as a representation at `rreg ob … ob + 5`. -/
 def loadPt (nb ob : ℕ) : Stmt :=
-  .ifLtN nb 10021 (loadVtx nb ob) (.seq (succIdx (nb + 1)) (.seq (loadEdge nb ob) (normR ob)))
+  .ifLtN nb 10021 (loadVtx nb ob) (succIdx (nb + 1) ;; loadEdge nb ob ;; normR ob)
 
 /-- **Spec of `loadPt`** (for the three slots used by the kernel): cost `≤ 40`, the registers
 from `ob` on hold `symRep P s`. -/
-theorem loadPt_spec {P : Polygon} {W : ℕ} (nb ob : ℕ)
+theorem loadPt_spec (nb ob : ℕ)
     (hj : (nb = 10000 ∧ ob = 10100) ∨ (nb = 10003 ∧ ob = 10110) ∨ (nb = 10006 ∧ ob = 10120))
     (c : Config) (hc : WordsBounded W c) (hn : c.nreg 10020 = P.n) (h1 : c.nreg 10021 = 1)
-    (hZ : c.rreg 10020 = 0) (hW : P.n ≤ W) (s : SymPt) (hs : s.Lt P.n) (hin : SymPtIn c nb s) :
-    ∃ c' k, Exec P W (loadPt nb ob) c c' k ∧ k ≤ 40 ∧ RepAt c' ob (symRep P s) := by
+    (hZ : c.rreg 10020 = 0) (hW : P.n ≤ W) (s : SymPt) (hs : s.Lt P.n) (hin : c.SymPtIn nb s) :
+    runs P W (loadPt nb ob) c 40 c', RepAt c' ob (symRep P s) := by
   rcases hj with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
   · cases s with
     | vtx i =>
       obtain ⟨hk, hi⟩ := hin
       simp only [Nat.reduceAdd] at hi
       simp only [loadPt, loadVtx, Nat.reduceAdd]
-      refine spec_ifLtN_true (by rw [hk, h1]; norm_num) ?_
-      exec_block
-      refine ⟨by omega, ?_⟩
-      simp only [RepAt, symRep, Nat.reduceAdd]
-      config_simp
-      simp only [hi, Int.cast_zero, Int.cast_one, and_self]
+      refine_spec_ifLtN_true
+      grind [RepAt, symRep]
     | onEdge e h =>
       obtain ⟨hk, he, hh⟩ := hin
       simp only [Nat.reduceAdd] at he hh
       simp only [loadPt, loadEdge, Nat.reduceAdd]
-      refine spec_ifLtN_false (by rw [hk, h1]; norm_num) ?_
+      refine spec_ifLtN_false (by omega) ?_
       refine spec_seq ?_
-      refine spec_use (succIdx_spec _ c hc (by rw [he]; exact hs.1) h1 hn hW) ?_
+      refine spec_use (auto succIdx_spec _ c hc (by rw [he]; exact hs.1)) ?_
       rintro c1 k1 hk1 hw1 ⟨hidx, hrr, hnr⟩
       have e1 : c1.nreg _ = e := (hnr _ (by norm_num)).trans he
       have e2 : c1.nreg _ = h := (hnr _ (by norm_num)).trans hh
       rw [he] at hidx
       refine spec_seq ?_
       exec_block
-      refine spec_use (normR_spec _ (by norm_num) _ ‹_›
+      refine spec_use (auto normR_spec _ _ _ ‹_›
         (u1 := (P.vtx e).1) (dx := (P.vtx ((e + 1) % P.n)).1 - (P.vtx e).1)
         (dy := (P.vtx ((e + 1) % P.n)).2 - (P.vtx e).2)
         (x0 := (P.vtx e).1 * ((P.vtx ((e + 1) % P.n)).2 - (P.vtx e).2) +
@@ -323,14 +284,11 @@ theorem loadPt_spec {P : Polygon} {W : ℕ} (nb ob : ℕ)
         (x1 := (P.vtx e).1 * ((P.vtx ((e + 1) % P.n)).1 - (P.vtx e).1) +
           ((P.vtx h).1 - (P.vtx e).1) * ((P.vtx ((e + 1) % P.n)).1 - (P.vtx e).1))
         (y0 := (P.vtx h).2) (y1 := (P.vtx h).1)
-        (by config_simp; rw [hrr, hZ]) (by config_simp; rw [hidx, e1])
-        (by config_simp; rw [hidx, e1]) (by config_simp; rw [e1])
-        (by simp only [RepAt, Nat.reduceAdd]; config_simp; simp only [hidx, e1, e2, and_self]))
+        (by config_simp; grind) (by config_simp; grind)
+        (by config_simp; grind) (by config_simp; grind)
+        (by simp only [RepAt, Nat.reduceAdd]; config_simp; grind))
         ?_
-      intro c' k2 hk2 _ hrep
-      refine ⟨by omega, ?_⟩
-      rw [symRep, edgeRep_eq]
-      exact hrep
+      grind [edgeRep_eq, symRep]
 
 
 /-! ## The prelude, the coefficient lists, the selection and the final bit -/
@@ -341,18 +299,11 @@ def prelude : Stmt :=
   block [.inputSize 10020, .constN 10021 1, .constN 10022 2, .constN 10023 3, .constR 10020 0]
 
 /-- **Spec of `prelude`**: cost `5`. -/
-theorem prelude_spec {P : Polygon} {W : ℕ} (c : Config) (hc : WordsBounded W c) (hW : P.n + 3 ≤ W) :
-    ∃ c' k, Exec P W prelude c c' k ∧ k ≤ 5 ∧ c'.nreg 10020 = P.n ∧ c'.nreg 10021 = 1 ∧
+theorem prelude_spec (c : Config) (hc : WordsBounded W c) (hW : P.n + 3 ≤ W) :
+    runs P W prelude c 5 c', c'.nreg 10020 = P.n ∧ c'.nreg 10021 = 1 ∧
       c'.nreg 10022 = 2 ∧ c'.nreg 10023 = 3 ∧ c'.rreg 10020 = 0 := by
-  unfold prelude
   exec_block
-  · omega
-  · omega
-  · omega
-  · omega
-  · refine ⟨by omega, ?_⟩
-    config_simp
-    simp
+  all_goals grind
 
 /-- The coefficient lists of all tests, from the representations at `10100`, `10110`, `10120`:
 `A = x_b d_a - x_a d_b` at `10200`, `C = x_c d_a - x_a d_c` at `10203`, `y_b - y_a` at `10206`,
@@ -386,22 +337,20 @@ def polyStmt : Stmt :=
 
 /-- **Spec of `polyStmt`**: cost `≤ 71`; the registers hold `xPoly`, `yPoly` and `dPoly` of the
 three representations. -/
-theorem polyStmt_spec {P : Polygon} {W : ℕ} (c : Config) (hc : WordsBounded W c) {ra rb rc : Rep}
+theorem polyStmt_spec (c : Config) (hc : WordsBounded W c)
     (ha : RepAt c 10100 ra) (hb : RepAt c 10110 rb) (hcc : RepAt c 10120 rc) :
-    ∃ c' k, Exec P W polyStmt c c' k ∧ k ≤ 71 ∧
-      [c'.rreg 10200, c'.rreg 10201, c'.rreg 10202, 0, 0] = xPoly ra rb ∧
+    runs P W polyStmt c 71 c', [c'.rreg 10200, c'.rreg 10201, c'.rreg 10202, 0, 0] = xPoly ra rb ∧
       [c'.rreg 10206, c'.rreg 10207, 0, 0, 0] = yPoly ra rb ∧
       [c'.rreg 10216, c'.rreg 10217, c'.rreg 10218, c'.rreg 10219, c'.rreg 10220] =
         dPoly ra rb rc := by
-  obtain ⟨a0, a1, a2, a3, a4, a5⟩ := ha
-  obtain ⟨b0, b1, b2, b3, b4, b5⟩ := hb
-  obtain ⟨c0, c1, c2, c3, c4, c5⟩ := hcc
-  simp only [Nat.reduceAdd] at a1 a2 a3 a4 a5 b1 b2 b3 b4 b5 c1 c2 c3 c4 c5
+  obtain ⟨a0⟩ := ha
+  obtain ⟨b0⟩ := hb
+  obtain ⟨c0⟩ := hcc
   unfold polyStmt
   exec_block
   refine ⟨by omega, ?_, ?_, ?_⟩ <;>
     simp only [xPoly, yPoly, dPoly, List.cons.injEq, and_true] <;> config_simp <;>
-    simp only [a0, a1, a2, a3, a4, a5, b0, b1, b2, b3, b4, b5, c0, c1, c2, c3, c4, c5, and_self]
+    grind
 
 /-- Select the coefficient list of test `nreg 10009` into `rreg 10400 … 10404`. -/
 def selStmt : Stmt :=
@@ -414,42 +363,34 @@ def selStmt : Stmt :=
       (block [.copyR 10400 10216, .copyR 10401 10217, .copyR 10402 10218, .copyR 10403 10219,
         .copyR 10404 10220]))
 
-theorem testPoly_of_two_le {op : ℕ} (h : 2 ≤ op) (a b c : Rep) : testPoly op a b c = dPoly a b c := by
+theorem testPoly_of_two_le (h : 2 ≤ op) (a b c : Rep) : testPoly op a b c = dPoly a b c := by
   match op, h with
   | n + 2, _ => rfl
 
 /-- **Spec of `selStmt`**: cost `≤ 9`; the selected registers hold `testPoly op`. -/
-theorem selStmt_spec {P : Polygon} {W : ℕ} (c : Config) (hc : WordsBounded W c) {ra rb rc : Rep}
+theorem selStmt_spec (c : Config) (hc : WordsBounded W c)
     (h1 : c.nreg 10021 = 1) (h2 : c.nreg 10022 = 2)
     (hx : [c.rreg 10200, c.rreg 10201, c.rreg 10202, 0, 0] = xPoly ra rb)
     (hy : [c.rreg 10206, c.rreg 10207, 0, 0, 0] = yPoly ra rb)
     (hd : [c.rreg 10216, c.rreg 10217, c.rreg 10218, c.rreg 10219, c.rreg 10220] =
       dPoly ra rb rc) :
-    ∃ c' k, Exec P W selStmt c c' k ∧ k ≤ 9 ∧
+    runs P W selStmt c 9 c',
       [10400, 10401, 10402, 10403, 10404].map c'.rreg = testPoly (c.nreg 10009) ra rb rc := by
   unfold selStmt
   by_cases hA : c.nreg 10009 < 1
-  · refine spec_ifLtN_true (by rw [h1]; exact hA) ?_
-    have hop : c.nreg 10009 = 0 := by omega
-    exec_block
+  · refine_spec_ifLtN_true
     refine ⟨by omega, ?_⟩
-    rw [hop, testPoly, ← hx]
-    config_simp
+    rw [show c.nreg 10009 = 0 by omega, testPoly, ← hx]
     simp
-  · refine spec_ifLtN_false (by rw [h1]; exact hA) ?_
+  · refine spec_ifLtN_false (by omega) ?_
     by_cases hB : c.nreg 10009 < 2
-    · refine spec_ifLtN_true (by rw [h2]; exact hB) ?_
-      have hop : c.nreg 10009 = 1 := by omega
-      exec_block
+    · refine_spec_ifLtN_true
       refine ⟨by omega, ?_⟩
-      rw [hop, testPoly, ← hy]
-      config_simp
+      rw [show c.nreg 10009 = 1 by omega, testPoly, ← hy]
       simp
-    · refine spec_ifLtN_false (by rw [h2]; exact hB) ?_
-      exec_block
+    · refine_spec_ifLtN_false_2
       refine ⟨by omega, ?_⟩
-      rw [testPoly_of_two_le (by omega), ← hd]
-      config_simp
+      rwd [testPoly_of_two_le, ← hd]
       simp
 
 /-- The output bit: the positivity bit for tests `0, 1, 2`, the zero bit for test `3`. -/
@@ -457,22 +398,13 @@ def finStmt : Stmt :=
   .ifLtN 10009 10023 (.instr (.copyN 10010 10410)) (.instr (.copyN 10010 10411))
 
 /-- **Spec of `finStmt`**: cost `≤ 3`. -/
-theorem finStmt_spec {P : Polygon} {W : ℕ} (c : Config) (hc : WordsBounded W c)
+theorem finStmt_spec (c : Config) (hc : WordsBounded W c)
     (h3 : c.nreg 10023 = 3) :
-    ∃ c' k, Exec P W finStmt c c' k ∧ k ≤ 3 ∧
-      (c.nreg 10009 < 3 → c'.nreg 10010 = c.nreg 10410) ∧
+    runs P W finStmt c 3 c', (c.nreg 10009 < 3 → c'.nreg 10010 = c.nreg 10410) ∧
       (¬ c.nreg 10009 < 3 → c'.nreg 10010 = c.nreg 10411) := by
   unfold finStmt
   by_cases h : c.nreg 10009 < 3
-  · refine spec_ifLtN_true (by rw [h3]; exact h) ?_
-    refine spec_instr (Exec.copyN hc _ _) fun _ => ⟨by omega, fun _ => by config_simp, fun h' =>
-      (h' h).elim⟩
-  · refine spec_ifLtN_false (by rw [h3]; exact h) ?_
-    refine spec_instr (Exec.copyN hc _ _) fun _ => ⟨by omega, fun h' => (h h').elim,
-      fun _ => by config_simp⟩
-
-end
-
-end SignK
-
-end Chazelle.Core
+  · refine spec_ifLtN_true (by omega) ?_
+    refine auto spec_instr (auto Exec.copyN)
+  · refine spec_ifLtN_false (by omega) ?_
+    refine auto spec_instr (auto Exec.copyN)

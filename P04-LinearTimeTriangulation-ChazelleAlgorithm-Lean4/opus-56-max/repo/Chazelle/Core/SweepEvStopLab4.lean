@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.SweepEvStopLab3
 public import Chazelle.Core.SweepEvStopLabSG
 
@@ -17,91 +19,71 @@ position `(gW + d, t)` of the open right stretch:
   of a tie is `TieOut` (`slb_tieOut`) or has a gap label (`SplitGapTask`).
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Sweep
-open Chazelle.Chain (SideAttach sidePt)
-open WalkEmbed
-
+open Set Sweep
 @[expose] public section
+
+variable {Q : Polygon} {S₂ Λ : Set (Set Point)} {e Va Vb G e' L : Set Point} {t ρ : ℝ}
 
 variable {J : Merge.Junction}
 
 /-- **The faced sides, and the middle sides through a handler.** -/
-theorem slb_part2_core (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
-    (hS₂ : (chainModel J.right).ChordFamily Q S₂)
-    (hF : (chainModel J.whole).ChordFamily Q (F₂plus J S₂)) {e : Set Point}
-    (he : e ∈ F₂plus J S₂) {d : ℕ} (hd : d < Lst J) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1)
+theorem slb_part2_core (hP : J.P.Simple)
+    (hS₂ : J.right.model.ChordFamily Q S₂)
+    (hF : J.whole.model.ChordFamily Q (J.F₂plus S₂))
+    (he : e ∈ J.F₂plus S₂) {d : ℕ} (hd : d < Lst J) (ht0 : 0 ≤ t) (ht1 : t < 1)
     (hd1 : t = 0 → 1 ≤ d)
-    (hA : SideAttach (chainModel J.whole).W e ((gW J + d) % (chainModel J.whole).W.n) t)
-    {Va Vb : Set Point} (hVa : Va ∈ (chainModel J.right).regions S₂)
-    (hVb : Vb ∈ (chainModel J.right).regions S₂)
-    (ha : AfterFaces (chainModel J.right) (cpA J d) t Va)
-    (hb0 : 0 < t → BeforeFaces (chainModel J.right) (cpA J d) t Vb)
-    (hb1 : t = 0 → BeforeFaces (chainModel J.right) (cpB J d) 0 Vb)
-    {ρ : ℝ} (hρ : ρ = 1 ∨ ρ = -1) {G : Set Point}
-    (hG : G ∈ (chainModel J.whole).regions (F₂plus J S₂))
-    (hS : SideOf (chainModel J.whole) ρ e G)
-    (hmid : ∀ e' ∈ F₂plus J S₂, e' ≠ e →
-      SideAttach (chainModel J.whole).W e' ((gW J + d) % (chainModel J.whole).W.n) 0 → t = 0 →
-      SideOf (chainModel J.whole) ρ e' G → EvVal J S₂ {Va, Vb} G) :
+    (hA : J.whole.model.W.SideAttach e ((gW J + d) % J.whole.model.W.n) t)
+ (hVa : Va ∈ J.right.model.regions S₂)
+    (hVb : Vb ∈ J.right.model.regions S₂)
+    (ha : AfterFaces J.right.model (cpA J d) t Va)
+    (hb0 : 0 < t → BeforeFaces J.right.model (cpA J d) t Vb)
+    (hb1 : t = 0 → BeforeFaces J.right.model (cpB J d) 0 Vb)
+ (hρ : ρ = 1 ∨ ρ = -1)
+    (hG : G ∈ J.whole.model.regions (J.F₂plus S₂))
+    (hS : J.whole.model.SideOf ρ e G)
+    (hmid : ∀ e' ∈ J.F₂plus S₂, e' ≠ e →
+      J.whole.model.W.SideAttach e' ((gW J + d) % J.whole.model.W.n) 0 → t = 0 →
+      J.whole.model.SideOf ρ e' G → EvVal J S₂ {Va, Vb} G) :
     EvVal J S₂ {Va, Vb} G := by
-  have hC := corr_right0 J hP hS₂.2.1 hS₂.1
-  have hGM : GoodModel (chainModel J.whole) := Or.inl ⟨J.whole, hP, rfl⟩
+  have_hC
   obtain ⟨dir, hdir1, hdir⟩ : ∃ dir : ℝ, (dir = 1 ∨ dir = -1) ∧
-      ((dir = 1 ∧ ∀ z ∈ e, (sidePt (chainModel J.whole).W
-          ((gW J + d) % (chainModel J.whole).W.n) t).1 ≤ z.1) ∨
-        (dir = -1 ∧ ∀ z ∈ e, z.1 ≤ (sidePt (chainModel J.whole).W
-          ((gW J + d) % (chainModel J.whole).W.n) t).1)) := by
+      ((dir = 1 ∧ ∀ z ∈ e, (J.whole.model.W.sidePt
+          ((gW J + d) % J.whole.model.W.n) t).1 ≤ z.1) ∨
+        (dir = -1 ∧ ∀ z ∈ e, z.1 ≤ (J.whole.model.W.sidePt
+          ((gW J + d) % J.whole.model.W.n) t).1)) := by
     rcases hC.hM.attach_dir (hC.hF he) hA with h | h
-    · exact ⟨1, Or.inl rfl, Or.inl ⟨rfl, h⟩⟩
-    · exact ⟨-1, Or.inr rfl, Or.inr ⟨rfl, h⟩⟩
-  have hρd : ρ * dir = 1 ∨ ρ * dir = -1 := by
-    rcases hρ with rfl | rfl <;> rcases hdir1 with rfl | rfl <;> norm_num
-  have hfo := faced_or_middle hGM hF he hA hρ hG hS hdir
-  have faced := fun (hfac : FacedSide (chainModel J.whole)
-      ((gW J + d) % (chainModel J.whole).W.n) t ρ dir G) =>
-    slb_faced hP hS₂ hd ht0 ht1 hd1 hG hfac hρd hVa hVb ha hb0 hb1
-  by_cases huniq : ∀ e' ∈ F₂plus J S₂, SideAttach (chainModel J.whole).W e'
-      ((gW J + d) % (chainModel J.whole).W.n) t → e' = e
-  · exact faced (hfo.1 huniq)
-  push Not at huniq
-  obtain ⟨e', he', hA', hne⟩ := huniq
-  obtain ⟨ht, hne', hdn, hup⟩ := hfo.2 e' he' hne hA'
-  subst ht
-  rcases lt_or_gt_of_ne hne' with h | h
-  · rcases hρ with rfl | rfl
-    · exact hmid e' he' hne hA' rfl ((hdn h).1 rfl)
-    · exact faced ((hdn h).2 rfl)
-  · rcases hρ with rfl | rfl
-    · exact faced ((hup h).2 rfl)
-    · exact hmid e' he' hne hA' rfl ((hup h).1 rfl)
+    · exact ⟨1, Or.inl rfl, by grind⟩
+    · exact ⟨-1, Or.inr rfl, by grind⟩
+  have hfo := faced_or_middle (Or.inl ⟨J.whole, hP, rfl⟩) hF he hA hρ hG hS hdir
+  have faced := fun (hfac : FacedSide J.whole.model
+      ((gW J + d) % J.whole.model.W.n) t ρ dir G) =>
+    slb_faced hP hS₂ hd ht0 ht1 hd1 hG hfac (by grind) hVa hVb ha hb0 hb1
+  grind
 
 /-- **The middle region of a tie at the split vertex.** -/
-theorem slb_split_middle (hSG : SplitGapTask) (hP : J.P.Simple) {Q : Polygon}
-    {S₂ : Set (Set Point)} (hS₂ : (chainModel J.right).ChordFamily Q S₂)
-    (hF : (chainModel J.whole).ChordFamily Q (F₂plus J S₂)) {e e' : Set Point}
-    (he : e ∈ F₂plus J S₂) (he' : e' ∈ F₂plus J S₂) (hne : e' ≠ e) (hlt : rL1 J < Lst J)
-    (hd0 : rL1 J ≠ 0)
-    (hA : SideAttach (chainModel J.whole).W e ((gW J + rL1 J) % (chainModel J.whole).W.n) 0)
-    (hA' : SideAttach (chainModel J.whole).W e' ((gW J + rL1 J) % (chainModel J.whole).W.n) 0)
-    (hK : ∃ (q : ℕ) (s : ℝ), SideAttach (chainModel J.whole).W e q s ∧ (Lst J : ℝ) ≤ oW J (q + s))
-    {ρ : ℝ} (hρ : ρ = 1 ∨ ρ = -1) {G : Set Point}
-    (hG : G ∈ (chainModel J.whole).regions (F₂plus J S₂))
-    (hS : SideOf (chainModel J.whole) ρ e G) (hS' : SideOf (chainModel J.whole) ρ e' G)
-    {Λ : Set (Set Point)} {L : Set Point} (hL : L ∈ Λ)
-    (hLr : L ∈ (chainModel J.right).regions S₂) : EvVal J S₂ Λ G := by
-  by_cases hOff : OffOut J e' ((gW J + rL1 J) % (chainModel J.whole).W.n) 0
-  · exact slb_evVal hL hLr (valid_of_tieOut J hP hS₂ hF hG
+theorem slb_split_middle (hSG : SplitGapTask) (hP : J.P.Simple)
+ (hS₂ : J.right.model.ChordFamily Q S₂)
+    (hF : J.whole.model.ChordFamily Q (J.F₂plus S₂))
+    (he : e ∈ J.F₂plus S₂) (he' : e' ∈ J.F₂plus S₂) (hne : e' ≠ e) (hlt : J.rL1 < Lst J)
+    (hd0 : J.rL1 ≠ 0)
+    (hA : J.whole.model.W.SideAttach e ((gW J + J.rL1) % J.whole.model.W.n) 0)
+    (hA' : J.whole.model.W.SideAttach e' ((gW J + J.rL1) % J.whole.model.W.n) 0)
+    (hK : ∃ q s, J.whole.model.W.SideAttach e q s ∧ (Lst J) ≤ J.oW (q + s))
+ (hρ : ρ = 1 ∨ ρ = -1)
+    (hG : G ∈ J.whole.model.regions (J.F₂plus S₂))
+    (hS : J.whole.model.SideOf ρ e G) (hS' : J.whole.model.SideOf ρ e' G)
+ (hL : L ∈ Λ)
+    (hLr : L ∈ J.right.model.regions S₂) : EvVal J S₂ Λ G := by
+  by_cases hOff : OffOut J e' ((gW J + J.rL1) % J.whole.model.W.n) 0
+  · exact slb_evVal hL hLr (valid_of_tieOut J hP hS₂ hG
       (slb_tieOut hP hS₂ hF he he' hne hlt hd0 hA hA' hK hOff hρ hS hS') L)
   · unfold OffOut at hOff
     push Not at hOff
     obtain ⟨p', t', h1, h2, h3, h4⟩ := hOff
-    obtain ⟨Vg, hgap, hRL⟩ := hSG J Q S₂ hP hS₂ hF (slb_rδ_pos hlt) e he e' he' hne hA hA' hK
-      ⟨p', t', h1, h2, h3, h4⟩ ρ hρ G hG hS hS'
+    obtain ⟨Vg, hgap, hRL⟩ := auto hSG J Q S₂ hP hS₂ hF (slb_rδ_pos hlt) e he e' he' hne hA hA' hK
+      ⟨p', t', h1, h2, h3, h4⟩ ρ hρ G
     rcases hRL with hRL | hVL
     · exact ⟨Vg, Or.inr hgap, hgap.2.1, valid_of_rlabel J hP hS₂.2.1 hS₂.1 hG hgap.2.1 hRL⟩
     · exact ⟨Vg, Or.inr hgap, hgap.2.1, valid_of_vlabel J hP hS₂ hF hG hgap.2.1 hVL⟩
@@ -109,33 +91,28 @@ theorem slb_split_middle (hSG : SplitGapTask) (hP : J.P.Simple) {Q : Polygon}
 /-- **`LabTask` from `SplitGapTask`.** -/
 theorem labTask_of (hSG : SplitGapTask) : LabTask := by
   intro J Q S₂ e hP hS₂ hF he _hstop _hnp hK d t hd ht0 ht1 hd0 hA
-  have hd1 : t = 0 → 1 ≤ d := fun h => Nat.one_le_iff_ne_zero.2 (hd0 h)
-  by_cases hsp : t = 0 ∧ d = rL1 J
+  have hd1 : t = 0 → 1 ≤ d := by grind
+  by_cases hsp : t = 0 ∧ d = J.rL1
   · -- the split vertex
     obtain ⟨rfl, rfl⟩ := hsp
-    have hd0' : rL1 J ≠ 0 := hd0 rfl
-    have hlt : rL1 J < Lst J := hd
-    have hδ := slb_rδ_pos hlt
     refine ⟨fun c hc hec Vu hVu Vd hVd hsu hsd => ?_, fun hnf Va hVa Vb hVb ha hb0 hb1 => ?_⟩
     · intro G hG ρ hρ hS
-      have key : ∀ V, V ∈ ({Vu, Vd} : Set (Set Point)) → V ∈ (chainModel J.right).regions S₂ →
-          SideOf (chainModel J.right) ρ c V → EvVal J S₂ {Vu, Vd} G := by
+      have key : ∀ V, V ∈ ({Vu, Vd} : Set (Set Point)) → V ∈ J.right.model.regions S₂ →
+          J.right.model.SideOf ρ c V → EvVal J S₂ {Vu, Vd} G := by
         intro V hVΛ hV hVs
-        rcases split_step J hP hS₂ hF hδ he (subset_S₂x J S₂ hc) hec hA hρ hG hV hS hVs with
+        rcases auto split_step J hP hS₂ hF (slb_rδ_pos hd) he (subset_S₂x J S₂ hc) with
           hRL | ⟨-, Vg, hgVg, hRLg⟩ | ⟨-, f', hf', hf'ne, hf'A, hf'S, -⟩
-        · exact slb_evVal hVΛ hV (valid_of_rlabel J hP hS₂.2.1 hS₂.1 hG hV hRL)
+        · exact slb_evVal hVΛ hV (auto valid_of_rlabel J hP hS₂.2.1 hS₂.1)
         · exact ⟨Vg, Or.inr hgVg, hgVg.2.1, valid_of_rlabel J hP hS₂.2.1 hS₂.1 hG hgVg.2.1 hRLg⟩
-        · exact slb_split_middle hSG hP hS₂ hF he hf' hf'ne hlt hd0' hA hf'A hK hρ hG hS hf'S
-            hVΛ hV
+        · exact auto slb_split_middle hSG hP hS₂ hF he hf' hf'ne hd (hd0 rfl)
       rcases hρ with rfl | rfl
-      · exact key Vu (Set.mem_insert _ _) hVu hsu
-      · exact key Vd (Set.mem_insert_of_mem _ rfl) hVd hsd
+      all_goals grind
     · intro G hG ρ hρ hS
       exact slb_part2_core hP hS₂ hF he hd le_rfl zero_lt_one hd1 hA hVa hVb ha hb0 hb1 hρ hG hS
-        (fun e' he' hne hA' _ hS' => slb_split_middle hSG hP hS₂ hF he he' hne hlt hd0' hA hA'
-          hK hρ hG hS hS' (Set.mem_insert _ _) hVa)
+        fun e' he' hne hA' _ hS' => slb_split_middle hSG hP hS₂ hF he he' hne hd (hd0 rfl) hA hA'
+          hK hρ hG hS hS' (Set.mem_insert _ _) hVa
   · -- away from the split vertex
-    have hsec : t = 0 → d ≠ 0 ∧ d ≠ rL1 J := fun ht => ⟨hd0 ht, fun h => hsp ⟨ht, h⟩⟩
+    have hsec : t = 0 → d ≠ 0 ∧ d ≠ J.rL1 := by grind
     refine ⟨fun c hc hec Vu hVu Vd hVd hsu hsd =>
       slb_part1 hP hS₂ hF he hc hec hd ht0 ht1 hsec hA hVu hVd hsu hsd,
       fun hnf Va hVa Vb hVb ha hb0 hb1 => ?_⟩
@@ -150,9 +127,3 @@ theorem labTask_of (hSG : SplitGapTask) : LabTask := by
         hVa hVb ha (hb1 rfl)
     · push Not at hfus
       exact (slb_nonfused_tie hP hS₂ he he' hne hnf hfus hd hd0' hdr hA hA').elim
-
-end
-
-end SweepEv
-
-end Chazelle.Core

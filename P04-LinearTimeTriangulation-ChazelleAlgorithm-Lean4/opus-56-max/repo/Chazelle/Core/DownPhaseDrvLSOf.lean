@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.DownPhaseDrvLSMain
 public import Chazelle.Core.DownPhaseDrvRLvE
 
@@ -12,9 +13,7 @@ public import Chazelle.Core.DownPhaseDrvRLvE
 `LevelSpec (gradeCtx O) lvCnt n₀` (`DrvLS.levelSpec_of_loop`).
 -/
 
-namespace Chazelle.Core
-
-namespace DrvLS
+namespace Chazelle.Core.DrvLS
 
 open DrvR
 
@@ -23,16 +22,10 @@ open DrvR
 /-- **One level of the down phase from its parts.** -/
 theorem levelSpec_of {O : OracleIface} (hH : HostRamSpec) (hReg : RegionSpec O)
     (hX : ExtractRamSpec) (hT : LvTailSpec O) (hR1 : HostR1Spec) (hLM : LevelMathSpec)
-    (hC : LvCostSpec) : ∃ n₀, LevelSpec (gradeCtx O) lvCnt n₀ := by
+    (hC : LvCostSpec) : ∃ n₀, LevelSpec O.gradeCtx lvCnt n₀ := by
   obtain ⟨sH, κH, hHm⟩ := hostMeets_of hH
   obtain ⟨sR, κR, hRm⟩ := regMeets_of hReg
   obtain ⟨sX, κX, hXm⟩ := extMeets_of hX
-  exact levelSpec_of_loop (sH := sH) (sR := sR) (sX := sX) (κH := κH) (κR := κR) (κX := κX)
+  exact levelSpec_of_loop
     (fun P W c₁ c L E reg lam Kb ctx hKb hroom hinv0 =>
-      lvLoop_exec hHm hRm hXm hR1 hLM ctx hKb hroom hinv0) hT hC
-
-end
-
-end DrvLS
-
-end Chazelle.Core
+      auto lvLoop_exec) hT hC

@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Chain.Chord
 public import Chazelle.Visibility.Submap
 
@@ -27,10 +28,11 @@ namespace Chazelle
 
 @[expose] public section
 
-open Set Filter Topology Metric
-open Chazelle.Jordan
+open Set Filter Topology Metric Chazelle.Jordan
 
 namespace Chain
+
+variable {N i L L' j M k : ℕ} {f g path : ℕ → Point} {q p a b z : Point}
 
 variable (C : Chain)
 
@@ -39,22 +41,27 @@ variable (C : Chain)
 /-- The polygon with vertices `W 0, …, W (N - 1)`. -/
 def funPoly (W : ℕ → Point) (N : ℕ) : Polygon := ⟨(List.range N).map W⟩
 
-@[simp] theorem funPoly_n (W : ℕ → Point) (N : ℕ) : (funPoly W N).n = N := by
+section
+variable (W : ℕ → Point)
+
+@[simp] theorem funPoly_n (N : ℕ) : (funPoly W N).n = N := by
   simp [funPoly, Polygon.n]
 
-theorem funPoly_vtx (W : ℕ → Point) {N i : ℕ} (hi : i < N) : (funPoly W N).vtx i = W i := by
-  simp [funPoly, Polygon.vtx, List.getD_eq_getElem?_getD, List.getElem?_range hi]
+theorem funPoly_vtx (hi : i < N) : (funPoly W N).vtx i = W i := by
+  grind [Polygon.vtx, funPoly]
 
-theorem funPoly_edge (W : ℕ → Point) {N i : ℕ} (hi : i + 1 < N) :
+theorem funPoly_edge (hi : i + 1 < N) :
     (funPoly W N).edge i = Chazelle.segment (W i) (W (i + 1)) := by
   unfold Polygon.edge
-  rw [funPoly_n, Nat.mod_eq_of_lt hi, funPoly_vtx W (by omega), funPoly_vtx W hi]
+  rwd [funPoly_n, Nat.mod_eq_of_lt hi, funPoly_vtx, funPoly_vtx W hi]
 
-theorem funPoly_edge_last (W : ℕ → Point) {N : ℕ} (hN : 0 < N) :
+theorem funPoly_edge_last (hN : 0 < N) :
     (funPoly W N).edge (N - 1) = Chazelle.segment (W (N - 1)) (W 0) := by
   unfold Polygon.edge
-  rw [funPoly_n, Nat.sub_add_cancel hN, Nat.mod_self, funPoly_vtx W (by omega),
+  rwd [funPoly_n, Nat.sub_add_cancel hN, Nat.mod_self, funPoly_vtx,
     funPoly_vtx W hN]
+
+end
 
 /-! ### Good paths in the obstacle -/
 
@@ -71,41 +78,37 @@ def concatPath (f g : ℕ → Point) (L : ℕ) (i : ℕ) : Point := if i ≤ L t
 theorem concatPath_zero (f g : ℕ → Point) (L : ℕ) : concatPath f g L 0 = f 0 := by
   simp [concatPath]
 
-theorem concatPath_last (f g : ℕ → Point) {L L' : ℕ} (hjoin : f L = g 0) :
-    concatPath f g L (L + L') = g L' := by
-  unfold concatPath
-  rcases Nat.eq_zero_or_pos L' with rfl | h
-  · rw [ite_eq_left (by omega), Nat.add_zero, hjoin]
-  · rw [ite_eq_right (by omega), Nat.add_sub_cancel_left]
+section
+variable (hf : C.GoodPath f L)
+include hf
 
 /-- The reverse of a good path is a good path. -/
-theorem goodPath_reverse {f : ℕ → Point} {L : ℕ} (hf : C.GoodPath f L) :
+theorem goodPath_reverse :
     C.GoodPath (revPath f L) L := by
   intro i hi
-  have : L - i = (L - (i + 1)) + 1 := by omega
   simp only [revPath]
-  rw [this, Geometry.segment_comm]
-  exact hf _ (by omega)
+  rw [show L - i = (L - (i + 1)) + 1 by omega, Geometry.segment_comm]
+  exact auto hf
 
 /-- Concatenation of good paths meeting at the junction point. -/
-theorem goodPath_concat {f g : ℕ → Point} {L L' : ℕ} (hf : C.GoodPath f L) (hg : C.GoodPath g L')
+theorem goodPath_concat (hg : C.GoodPath g L')
     (hjoin : f L = g 0) : C.GoodPath (concatPath f g L) (L + L') := by
   intro i hi
   simp only [concatPath]
   rcases Nat.lt_or_ge i L with h | h
-  · rw [ite_eq_left (show i ≤ L from h.le), ite_eq_left (show i + 1 ≤ L from h)]
+  · rwd [ite_eq_left, ite_eq_left]
     exact hf i h
   · rw [ite_eq_right (show ¬ (i + 1 ≤ L) by omega)]
     rcases h.lt_or_eq with h' | h'
-    · rw [ite_eq_right (show ¬ (i ≤ L) by omega)]
-      have : i + 1 - L = (i - L) + 1 := by omega
-      rw [this]
-      exact hg _ (by omega)
+    · rwd [ite_eq_right]
+      rw [show i + 1 - L = (i - L) + 1 by omega]
+      exact auto hg
     · subst h'
       rw [ite_eq_left (le_refl L), hjoin]
-      have : L + 1 - L = 0 + 1 := by omega
-      rw [this]
-      exact hg 0 (by omega)
+      rw [show L + 1 - L = 0 + 1 by omega]
+      exact auto hg 0
+
+end
 
 /-! ### Anchor paths -/
 
@@ -114,47 +117,29 @@ box. -/
 def Anchorable (q : Point) : Prop :=
   q ∈ C.set ∨ q ∈ C.slit ∨ |q.1| = C.radius ∨ |q.2| = C.radius
 
-theorem Anchorable.not_mem_dom {q : Point} (hq : C.Anchorable q) : q ∉ C.dom := by
-  intro hd
-  rcases hq with h | h | h | h
-  · exact C.not_mem_set_of_mem_dom hd h
-  · exact C.not_mem_slit_of_mem_dom hd h
-  · exact absurd hd.1.1 (by rw [h]; exact lt_irrefl _)
-  · exact absurd hd.1.2 (by rw [h]; exact lt_irrefl _)
+theorem Anchorable.not_mem_dom (hq : C.Anchorable q) : q ∉ C.dom := by
+  grind [dom, box, obstacle, Anchorable]
 
 theorem slitTop_mem_slit : C.slitTop ∈ C.slit := Geometry.right_mem_segment _ _
 
 theorem slitTop_snd : C.slitTop.2 = C.radius := rfl
 
 /-- A vertical segment on a side `|x| = R` of the box is outside the domain. -/
-theorem vertical_side_subset {p q : Point} (hpq : p.1 = q.1) (hp : |p.1| = C.radius) :
+theorem vertical_side_subset (hpq : p.1 = q.1) (hp : |p.1| = C.radius) :
     Chazelle.segment p q ⊆ C.domᶜ := by
-  intro x hx
-  have hx1 := fst_eq_of_mem_segment_vertical hpq hx
-  intro hd
-  have := hd.1.1
-  rw [hx1, hp] at this
-  exact lt_irrefl _ this
+  grind [dom, box, segment]
 
 /-- A horizontal segment on a side `|y| = R` of the box is outside the domain. -/
-theorem horizontal_side_subset {p q : Point} (hpq : p.2 = q.2) (hp : |p.2| = C.radius) :
+theorem horizontal_side_subset (hpq : p.2 = q.2) (hp : |p.2| = C.radius) :
     Chazelle.segment p q ⊆ C.domᶜ := by
-  intro x hx
-  obtain ⟨t, -, -, rfl⟩ := hx
-  intro hd
-  have := hd.1.2
-  simp only at this
-  rw [← hpq, sub_self, mul_zero, add_zero, hp] at this
-  exact lt_irrefl _ this
+  grind [dom, box, segment]
 
 /-- A segment inside a chain edge is outside the domain. -/
-theorem segment_subset_of_mem_chainEdge {j : ℕ} (hj : j < C.m) {p q : Point}
+theorem segment_subset_of_mem_chainEdge (hj : j < C.m)
     (hp : p ∈ C.chainEdge j) (hq : q ∈ C.chainEdge j) : Chazelle.segment p q ⊆ C.domᶜ := by
   intro x hx
-  have : x ∈ C.chainEdge j := by
-    unfold chainEdge Polygon.edge at hp hq ⊢
-    exact Geometry.segment_subset_of_convex (Geometry.segment_convex _ _) hp hq hx
-  exact C.set_subset_dom_compl ⟨j, hj, this⟩
+  exact C.set_subset_dom_compl ⟨j, hj, by
+      exact Geometry.segment_subset_of_convex (Geometry.segment_convex _ _) hp hq hx⟩
 
 theorem slit_subset_dom_compl' : Chazelle.segment C.top C.slitTop ⊆ C.domᶜ :=
   C.slit_subset_dom_compl
@@ -172,66 +157,53 @@ theorem chainAnchor_zero (q : Point) (j : ℕ) : C.chainAnchor q j 0 = q := by
 
 theorem chainAnchor_last (q : Point) (j : ℕ) :
     C.chainAnchor q j (j + 1 + C.topIdx + 1) = C.slitTop := by
-  simp only [chainAnchor]
-  rw [ite_eq_right (show ¬ (j + 1 + C.topIdx + 1 = 0) by omega),
-    ite_eq_right (show ¬ (j + 1 + C.topIdx + 1 ≤ j + 1) by omega),
-    ite_eq_right (show ¬ (j + 1 + C.topIdx + 1 ≤ j + 1 + C.topIdx) by omega)]
+  grind [chainAnchor]
 
 /-- The vertices of the chain, seen from the anchor path, step along chain edges. -/
-theorem vertex_segment_subset {i : ℕ} (hi : i < C.m) :
+theorem vertex_segment_subset (hi : i < C.m) :
     Chazelle.segment (C.vertex i) (C.vertex (i + 1)) ⊆ C.domᶜ := by
   rw [← C.chainEdge_eq i]
   exact fun x hx => C.set_subset_dom_compl ⟨i, hi, hx⟩
 
 /-- The anchor path of a chain point is a good path. -/
-theorem goodPath_chainAnchor {q : Point} {j : ℕ} (hj : j < C.m) (hq : q ∈ C.chainEdge j) :
+theorem goodPath_chainAnchor (hj : j < C.m) (hq : q ∈ C.chainEdge j) :
     C.GoodPath (C.chainAnchor q j) (j + 1 + C.topIdx + 1) := by
   have hT := C.topIdx_le
   intro i hi
   simp only [chainAnchor]
   by_cases hi0 : i = 0
   · subst hi0
-    rw [ite_eq_left (show 0 = 0 from rfl), ite_eq_right (show ¬ (0 + 1 = 0) by omega),
-      ite_eq_left (show 0 + 1 ≤ j + 1 by omega)]
-    simp only [zero_add, Nat.add_sub_cancel]
+    rwd [ite_eq_left, ite_eq_right,
+      ite_eq_left]
     exact C.segment_subset_of_mem_chainEdge hj hq (C.vertex_mem_chainEdge j)
   rw [ite_eq_right hi0, ite_eq_right (show ¬ (i + 1 = 0) by omega)]
   by_cases hi1 : i ≤ j + 1
   · rw [ite_eq_left hi1]
     rcases hi1.lt_or_eq with hlt | heq
     · -- going backwards along the chain
-      rw [ite_eq_left (show i + 1 ≤ j + 1 from hlt)]
-      have : j + 1 - i = (j + 1 - (i + 1)) + 1 := by omega
-      rw [this, Geometry.segment_comm]
-      exact C.vertex_segment_subset (by omega)
+      rwd [ite_eq_left]
+      rw [show j + 1 - i = (j + 1 - (i + 1)) + 1 by omega, Geometry.segment_comm]
+      grind [vertex_segment_subset]
     · -- at vertex `0`: go forward to vertex `1`, or to the slit top if the top is vertex `0`
       subst heq
-      rw [ite_eq_right (show ¬ (j + 1 + 1 ≤ j + 1) by omega), Nat.sub_self]
+      rwd [ite_eq_right, Nat.sub_self]
       by_cases hT0 : C.topIdx = 0
-      · rw [ite_eq_right (show ¬ (j + 1 + 1 ≤ j + 1 + C.topIdx) by omega)]
-        have htop : C.vertex 0 = C.top := by unfold top; rw [hT0]
-        rw [htop]
-        exact C.slit_subset_dom_compl'
-      · rw [ite_eq_left (show j + 1 + 1 ≤ j + 1 + C.topIdx by omega), Nat.add_sub_cancel_left]
-        exact C.vertex_segment_subset (by omega)
+      · grind [top, slit_subset_dom_compl', slitTop]
+      · grind [vertex_segment_subset]
   · rw [ite_eq_right hi1, ite_eq_right (show ¬ (i + 1 ≤ j + 1) by omega)]
     by_cases hi2 : i ≤ j + 1 + C.topIdx
     · rw [ite_eq_left hi2]
       rcases hi2.lt_or_eq with hlt | heq
-      · rw [ite_eq_left (show i + 1 ≤ j + 1 + C.topIdx from hlt)]
-        have : i + 1 - (j + 1) = (i - (j + 1)) + 1 := by omega
-        rw [this]
-        exact C.vertex_segment_subset (by omega)
-      · rw [ite_eq_right (show ¬ (i + 1 ≤ j + 1 + C.topIdx) by omega)]
-        have htop : C.vertex (i - (j + 1)) = C.top := by
-          unfold top; congr 1; omega
-        rw [htop]
+      · grind [vertex_segment_subset]
+      · rwd [ite_eq_right]
+        rw [show C.vertex (i - (j + 1)) = C.top by
+            grind [top]]
         exact C.slit_subset_dom_compl'
-    · exfalso; omega
+    omega
 
 /-- **Every anchorable point has an anchor path**: a good path from it to the slit top. -/
-theorem exists_anchor {q : Point} (hq : C.Anchorable q) :
-    ∃ (f : ℕ → Point) (L : ℕ), f 0 = q ∧ f L = C.slitTop ∧ C.GoodPath f L := by
+theorem exists_anchor (hq : C.Anchorable q) :
+    ∃ f L, f 0 = q ∧ f L = C.slitTop ∧ C.GoodPath f L := by
   rcases hq with hq | hq | hq | hq
   · obtain ⟨j, hj, hqj⟩ := hq
     exact ⟨C.chainAnchor q j, j + 1 + C.topIdx + 1, C.chainAnchor_zero q j,
@@ -248,37 +220,11 @@ theorem exists_anchor {q : Point} (hq : C.Anchorable q) :
   · -- on a vertical side: go up to the top side, then along it
     refine ⟨fun i => if i = 0 then q else if i = 1 then (q.1, C.radius) else C.slitTop, 2,
       by simp, by simp, ?_⟩
-    intro i hi
-    rcases Nat.lt_succ_iff.1 hi |>.lt_or_eq with h | h
-    · have : i = 0 := by omega
-      subst this
-      simp only [ite_true, zero_add, one_ne_zero, ite_false]
-      exact C.vertical_side_subset rfl hq
-    · subst h
-      simp only [one_ne_zero, ite_false, ite_true, show (1 + 1 : ℕ) = 2 from rfl,
-        OfNat.ofNat_ne_zero, OfNat.ofNat_ne_one]
-      apply C.horizontal_side_subset (p := (q.1, C.radius)) (q := C.slitTop) rfl
-      simp only
-      exact abs_of_pos C.radius_pos
+    grind [GoodPath, horizontal_side_subset, slitTop, vertical_side_subset]
   · -- on a horizontal side: go to the right side, up to the corner, then along the top
     refine ⟨fun i => if i = 0 then q else if i = 1 then (C.radius, q.2)
       else if i = 2 then (C.radius, C.radius) else C.slitTop, 3, by simp, by simp, ?_⟩
-    intro i hi
-    have hR : |C.radius| = C.radius := abs_of_pos C.radius_pos
-    rcases Nat.lt_succ_iff.1 hi |>.lt_or_eq with h | h
-    · rcases Nat.lt_succ_iff.1 h |>.lt_or_eq with h' | h'
-      · have : i = 0 := by omega
-        subst this
-        simp only [ite_true, zero_add, one_ne_zero, ite_false]
-        exact C.horizontal_side_subset rfl hq
-      · subst h'
-        simp only [one_ne_zero, ite_false, ite_true, show (1 + 1 : ℕ) = 2 from rfl,
-          OfNat.ofNat_ne_zero, OfNat.ofNat_ne_one]
-        exact C.vertical_side_subset (p := (C.radius, q.2)) rfl hR
-    · subst h
-      simp only [OfNat.ofNat_ne_zero, ite_false, OfNat.ofNat_ne_one, ite_true,
-        show (2 + 1 : ℕ) = 3 from rfl, show (3 : ℕ) ≠ 2 by norm_num]
-      exact C.horizontal_side_subset (p := (C.radius, C.radius)) rfl hR
+    grind [GoodPath, horizontal_side_subset, slitTop, vertical_side_subset]
 
 /-! ### The closed walk of a chord -/
 
@@ -297,46 +243,46 @@ theorem walkFun_succ (a : Point) (path : ℕ → Point) (i : ℕ) : walkFun a pa
     (walkPoly a path M).n = M + 1 := by simp [walkPoly]
 
 /-- The first edge of the walk is the segment `[a, path 0]`. -/
-theorem walkPoly_edge_zero (a : Point) (path : ℕ → Point) {M : ℕ} (hM : 0 < M) :
+theorem walkPoly_edge_zero (a : Point) (path : ℕ → Point) (hM : 0 < M) :
     (walkPoly a path M).edge 0 = Chazelle.segment a (path 0) := by
-  rw [walkPoly, funPoly_edge _ (by omega), walkFun_zero, walkFun_succ]
+  grind [walkFun, walkPoly, funPoly_edge]
+
+section
+variable (hpath : C.GoodPath path M) (hend : path M = a)
+include hpath hend
 
 /-- Every edge of the walk other than the first lies in the obstacle. -/
-theorem walkPoly_edge_subset {a : Point} {path : ℕ → Point} {M : ℕ} (hpath : C.GoodPath path M)
-    (hend : path M = a) {k : ℕ} (hk0 : 0 < k) (hk : k < M + 1) :
+theorem walkPoly_edge_subset
+    (hk0 : 0 < k) (hk : k < M + 1) :
     (walkPoly a path M).edge k ⊆ C.domᶜ := by
   obtain ⟨i, rfl⟩ : ∃ i, k = i + 1 := ⟨k - 1, by omega⟩
   rcases Nat.lt_or_ge (i + 1 + 1) (M + 1) with hlt | hge
   · rw [walkPoly, funPoly_edge _ hlt, walkFun_succ, walkFun_succ]
-    exact hpath i (by omega)
-  · have hi : i + 1 = M + 1 - 1 := by omega
-    have hiM : i = M - 1 := by omega
-    have hM1 : M + 1 - 1 = i + 1 := by omega
-    rw [walkPoly, hi, funPoly_edge_last _ (by omega), walkFun_zero, hM1, walkFun_succ, ← hend,
-      hiM]
-    have hM : M = (M - 1) + 1 := by omega
-    have := hpath (M - 1) (by omega)
-    rwa [← hM] at this
+    exact auto hpath i
+  · rwd [walkPoly, show i + 1 = M + 1 - 1 by omega, funPoly_edge_last, walkFun_zero, show M + 1 - 1 = i + 1 by omega, walkFun_succ, ← hend,
+      show i = M - 1 by omega]
+    have := auto hpath (M - 1)
+    grind
 
 /-- The boundary of the walk lies in the obstacle together with the segment `[a, path 0]`. -/
-theorem walkPoly_boundary_subset {a : Point} {path : ℕ → Point} {M : ℕ}
-    (hpath : C.GoodPath path M) (hend : path M = a) (hM : 0 < M) :
+theorem walkPoly_boundary_subset
+    (hM : 0 < M) :
     (walkPoly a path M).boundary ⊆ C.domᶜ ∪ Chazelle.segment a (path 0) := by
   rintro p ⟨k, hk, hp⟩
   rw [walkPoly_n] at hk
   rcases Nat.eq_zero_or_pos k with rfl | hk0
-  · right
-    rw [walkPoly_edge_zero a path hM] at hp
-    exact hp
+  · grind [walkPoly_edge_zero]
   · left
     exact C.walkPoly_edge_subset hpath hend hk0 hk hp
+
+end
 
 /-- **The parity flip across a segment with anchorable endpoints.**  For a non-vertical segment
 `[a, b]` with `a, b` anchorable and a point `z` of the segment in the domain, there is a closed
 walk `Γ` with boundary in `(dom C)ᶜ ∪ [a, b]` whose crossing parity flips across the segment at
 `z`. -/
-theorem exists_walk_parity_flip {a b : Point} (ha : C.Anchorable a) (hb : C.Anchorable b)
-    (hab : a.1 ≠ b.1) {z : Point} (hz : z ∈ Chazelle.segment a b) (hzd : z ∈ C.dom) :
+theorem exists_walk_parity_flip (ha : C.Anchorable a) (hb : C.Anchorable b)
+    (hab : a.1 ≠ b.1) (hz : z ∈ Chazelle.segment a b) (hzd : z ∈ C.dom) :
     ∃ Γ : Polygon, Γ.boundary ⊆ C.domᶜ ∪ Chazelle.segment a b ∧
       ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε < ε₀ →
         (z.1, z.2 + ε) ∉ Γ.boundary ∧ (z.1, z.2 - ε) ∉ Γ.boundary ∧
@@ -344,44 +290,20 @@ theorem exists_walk_parity_flip {a b : Point} (ha : C.Anchorable a) (hb : C.Anch
   obtain ⟨fa, La, ha0, haL, hfa⟩ := C.exists_anchor ha
   obtain ⟨fb, Lb, hb0, hbL, hfb⟩ := C.exists_anchor hb
   set path := concatPath fb (revPath fa La) Lb with hpath_def
-  have hjoin : fb Lb = revPath fa La 0 := by simp [revPath, hbL, haL]
-  have hpath : C.GoodPath path (Lb + La) := C.goodPath_concat hfb (C.goodPath_reverse hfa) hjoin
+  have hpath : C.GoodPath path (Lb + La) := C.goodPath_concat hfb (C.goodPath_reverse hfa) (by grind [revPath])
   have hend : path (Lb + La) = a := by
-    rw [hpath_def, concatPath_last _ _ hjoin]
-    simp [revPath, ha0]
-  have hp0 : path 0 = b := by rw [hpath_def, concatPath_zero, hb0]
-  have hM : 0 < Lb + La := by
-    by_contra h
-    push Not at h
-    have hLa : La = 0 := by omega
-    have hLb : Lb = 0 := by omega
-    subst hLa hLb
-    apply hab
-    rw [← ha0, ← hb0, haL, hbL]
+    grind [concatPath, revPath]
+  have hp0 : path 0 = b := by grind [concatPath_zero]
   refine ⟨walkPoly a path (Lb + La), ?_, ?_⟩
-  · rw [← hp0]
-    exact C.walkPoly_boundary_subset hpath hend hM
-  · have h0n : 0 < (walkPoly a path (Lb + La)).n := by rw [walkPoly_n]; omega
-    have hzΓ : z ∈ (walkPoly a path (Lb + La)).edge 0 := by
-      rw [walkPoly_edge_zero a path hM, hp0]; exact hz
-    have hv0 : (walkPoly a path (Lb + La)).vtx 0 = a := by
-      rw [walkPoly, funPoly_vtx _ (by omega), walkFun_zero]
+  · grind [walkPoly_boundary_subset]
+  · have h0n : 0 < (walkPoly a path (Lb + La)).n := by grind [walkPoly_n]
     have hv1 : (walkPoly a path (Lb + La)).vtx ((0 + 1) % (walkPoly a path (Lb + La)).n) = b := by
-      rw [walkPoly_n, Nat.mod_eq_of_lt (by omega), walkPoly, funPoly_vtx _ (by omega),
+      rw [walkPoly_n, auto Nat.mod_eq_of_lt, walkPoly, auto funPoly_vtx,
         walkFun_succ, hp0]
-    have hne : ((walkPoly a path (Lb + La)).vtx 0).1 ≠
-        ((walkPoly a path (Lb + La)).vtx ((0 + 1) % (walkPoly a path (Lb + La)).n)).1 := by
-      rw [hv0, hv1]; exact hab
-    have hzu : z ≠ (walkPoly a path (Lb + La)).vtx 0 := by
-      rw [hv0]; rintro rfl; exact Anchorable.not_mem_dom C ha hzd
-    have hzv : z ≠ (walkPoly a path (Lb + La)).vtx ((0 + 1) % (walkPoly a path (Lb + La)).n) := by
-      rw [hv1]; rintro rfl; exact Anchorable.not_mem_dom C hb hzd
-    have hother : ∀ k, k < (walkPoly a path (Lb + La)).n → k ≠ 0 →
-        z ∉ (walkPoly a path (Lb + La)).edge k := by
-      intro k hk hk0 hzk
-      rw [walkPoly_n] at hk
-      exact C.walkPoly_edge_subset hpath hend (Nat.pos_of_ne_zero hk0) hk hzk hzd
-    exact parity_flip (walkPoly a path (Lb + La)) h0n hzΓ hne hzu hzv hother
+    exact parity_flip (walkPoly a path (Lb + La)) h0n (by grind [walkPoly_edge_zero]) (by grind [funPoly_vtx, walkFun, walkPoly]) (by grind [Anchorable.not_mem_dom, funPoly_vtx, walkFun, walkPoly]) (by grind [Anchorable.not_mem_dom]) (by
+        intro k hk hk0 hzk
+        rw [walkPoly_n] at hk
+        exact C.walkPoly_edge_subset hpath hend (Nat.pos_of_ne_zero hk0) hk hzk hzd)
 
 /-! ### Submaps and chord separation -/
 
@@ -391,9 +313,3 @@ def freeOf (S : Set (Set Point)) : Set Point := C.dom \ ⋃₀ S
 /-- The regions of the submap `S`: the connected components of its free set. -/
 def regionsOf (S : Set (Set Point)) : Set (Set Point) :=
   {U | ∃ z ∈ C.freeOf S, U = connectedComponentIn (C.freeOf S) z}
-
-end Chain
-
-end
-
-end Chazelle

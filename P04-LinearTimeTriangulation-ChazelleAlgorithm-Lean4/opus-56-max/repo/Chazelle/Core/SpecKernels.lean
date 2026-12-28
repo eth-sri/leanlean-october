@@ -114,13 +114,13 @@ def rd (c : Config) (b i : ℕ) : ℕ := c.nreg (bandReg b i)
 
 /-- The geometric environment of every procedure: a simple input with a good shear, so that
 `Qof P` is the (simple, distinct-heights) geometry polygon. -/
-def GoodEnv (P : Polygon) : Prop := P.Simple ∧ ∃ ε, GoodShear P ε
+def _root_.Chazelle.Polygon.GoodEnv (P : Polygon) : Prop := P.Simple ∧ ∃ ε, GoodShear P ε
 
 /-! ## WP-A: the sign kernel -/
 
 /-- A symbolic point held in three registers from `r` on: kind (`0` vertex, `1` edge point) and
 its indices. -/
-def SymPtIn (c : Config) (r : ℕ) : SymPt → Prop
+def _root_.Chazelle.Config.SymPtIn (c : Config) (r : ℕ) : SymPt → Prop
   | .vtx i => c.nreg r = 0 ∧ c.nreg (r + 1) = i
   | .onEdge e h => c.nreg r = 1 ∧ c.nreg (r + 1) = e ∧ c.nreg (r + 2) = h
 
@@ -145,10 +145,24 @@ def ChordListAt (m : ℕ → ℕ) (A : ℕ) (L : List (ℕ × ℕ × ℕ)) : Pro
 def recOf (x : ℕ × ℕ × ℕ) : CRec := ⟨x.1, x.2.1, x.2.2, 0, 0⟩
 
 /-- The triples describe distinct, admissible, correctly attached chords of `M`. -/
-def ChordTriplesOK (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) : Prop :=
+def _root_.Chazelle.Core.Model.ChordTriplesOK (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) : Prop :=
   M.ChordFamily Q {c | ∃ x ∈ L, c = (recOf x).toSet M Q} ∧
     (L.map fun x => (recOf x).toSet M Q).Nodup ∧ (∀ x ∈ L, (recOf x).Attached M Q) ∧
     ∀ x ∈ L, x.1 < Q.n
+
+/-- The judgement of `BuildNFSpec`. -/
+def BuildNFOn (s : Stmt) (κ : ℕ) : Prop :=
+  Meets s {bBuild, bSort, bSign}
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧
+      ModelDescWF P (c.nreg ALLOC) c.nmem (rd c bBuild 0) ∧
+      ∃ M L, ModelDescAt c.nmem (rd c bBuild 0) P.sheared M ∧
+      M.GoodModel ∧ rd c bBuild 2 = L.length ∧ rd c bBuild 1 + 3 * L.length ≤ c.nreg ALLOC ∧
+      ChordListAt c.nmem (rd c bBuild 1) L ∧ M.ChordTriplesOK P.sheared L)
+    (fun P c c' => ∀ M L, ModelDescAt c.nmem (rd c bBuild 0) P.sheared M →
+      rd c bBuild 2 = L.length → ChordListAt c.nmem (rd c bBuild 1) L →
+        ∃ N, c.nreg ALLOC ≤ rd c' bBuild 3 ∧ NFWithin c'.nmem (rd c' bBuild 3) (c'.nreg ALLOC) N ∧
+          M.IsNF P.sheared N ∧ N.chords.map (fun r => (r.h, r.lp, r.rp)) = L ∧ N.dec = [])
+    fun _ c => κ * (rd c bBuild 2 * (Nat.clog 2 (rd c bBuild 2) + 1) + 1)
 
 /-- **WP-C: normal form from a chord list.**  Inputs: model descriptor (register `0`), chord
 list base (`1`) and length (`2`).  Output (`3`): a fresh normal-form handle whose chords are the
@@ -157,37 +171,33 @@ given ones in the given order (no decomposition).  Cost `κ (K (⌈log₂ K⌉ +
 below the allocator, findings C7/C8; the output's arc records are proper positions, part of
 `IsNF`, finding C6; the side regions of each chord are fixed by `UpSideSpec`, finding C10.) -/
 def BuildNFSpec : Prop :=
-  ∃ (s : Stmt) (κ : ℕ), Meets s {bBuild, bSort, bSign}
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧
-      ModelDescWF P (c.nreg ALLOC) c.nmem (rd c bBuild 0) ∧
-      ∃ M L, ModelDescAt c.nmem (rd c bBuild 0) (Qof P) M ∧
-      GoodModel M ∧ rd c bBuild 2 = L.length ∧ rd c bBuild 1 + 3 * L.length ≤ c.nreg ALLOC ∧
-      ChordListAt c.nmem (rd c bBuild 1) L ∧ ChordTriplesOK M (Qof P) L)
-    (fun P c c' => ∀ M L, ModelDescAt c.nmem (rd c bBuild 0) (Qof P) M →
-      rd c bBuild 2 = L.length → ChordListAt c.nmem (rd c bBuild 1) L →
-        ∃ N, c.nreg ALLOC ≤ rd c' bBuild 3 ∧ NFWithin c'.nmem (rd c' bBuild 3) (c'.nreg ALLOC) N ∧
-          IsNF M (Qof P) N ∧ N.chords.map (fun r => (r.h, r.lp, r.rp)) = L ∧ N.dec = [])
-    (fun _ c => κ * (rd c bBuild 2 * (Nat.clog 2 (rd c bBuild 2) + 1) + 1))
+  ∃ (s : Stmt) (κ : ℕ), BuildNFOn s κ
+
+/-- The judgement of `DecompSpec`. -/
+def DecompOn (s : Stmt) (κ : ℕ) : Prop :=
+  Meets s {bDecomp}
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧
+      ModelDescWF P (c.nreg ALLOC) c.nmem (rd c bDecomp 0) ∧
+      ∃ M N, ModelDescAt c.nmem (rd c bDecomp 0) P.sheared M ∧
+      M.GoodModel ∧ NFWithin c.nmem (rd c bDecomp 1) (c.nreg ALLOC) N ∧ M.IsNF P.sheared N ∧
+      M.DegLe (N.F M P.sheared) (rd c bDecomp 2))
+    (fun P c c' => ∀ M N, ModelDescAt c.nmem (rd c bDecomp 0) P.sheared M →
+      NFAt c.nmem (rd c bDecomp 1) N → M.IsNF P.sheared N →
+        ∃ N', c.nreg ALLOC ≤ rd c' bDecomp 3 ∧
+          NFWithin c'.nmem (rd c' bDecomp 3) (c'.nreg ALLOC) N' ∧
+          N'.chords = N.chords ∧ N'.arcs = N.arcs ∧ N'.regions = N.regions ∧ N'.seq = N.seq ∧
+          IsDecomp N' (decDepth (rd c bDecomp 2) N.nChords))
+    fun _ c => κ * (rd c bDecomp 2 + 1) *
+      (c.nmem (rd c bDecomp 1) * (Nat.clog 2 (c.nmem (rd c bDecomp 1)) + 1) + 1)
 
 /-- **WP-C: tree decomposition** (§2.3).  Inputs: model descriptor (`0`), normal form (`1`),
 degree cap `D` (`2`).  Output (`3`): a fresh copy with a decomposition of depth
 `decDepth D K`.  Cost `κ (D + 1) (K (⌈log₂ K⌉ + 1) + 1)`.  (Consolidated revision: well-formed
 descriptor and input below the allocator, findings C7/C8.) -/
 def DecompSpec : Prop :=
-  ∃ (s : Stmt) (κ : ℕ), Meets s {bDecomp}
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧
-      ModelDescWF P (c.nreg ALLOC) c.nmem (rd c bDecomp 0) ∧
-      ∃ M N, ModelDescAt c.nmem (rd c bDecomp 0) (Qof P) M ∧
-      GoodModel M ∧ NFWithin c.nmem (rd c bDecomp 1) (c.nreg ALLOC) N ∧ IsNF M (Qof P) N ∧
-      M.DegLe (N.F M (Qof P)) (rd c bDecomp 2))
-    (fun P c c' => ∀ M N, ModelDescAt c.nmem (rd c bDecomp 0) (Qof P) M →
-      NFAt c.nmem (rd c bDecomp 1) N → IsNF M (Qof P) N →
-        ∃ N', c.nreg ALLOC ≤ rd c' bDecomp 3 ∧
-          NFWithin c'.nmem (rd c' bDecomp 3) (c'.nreg ALLOC) N' ∧
-          N'.chords = N.chords ∧ N'.arcs = N.arcs ∧ N'.regions = N.regions ∧ N'.seq = N.seq ∧
-          IsDecomp N' (decDepth (rd c bDecomp 2) N.nChords))
-    (fun _ c => κ * (rd c bDecomp 2 + 1) *
-      (c.nmem (rd c bDecomp 1) * (Nat.clog 2 (c.nmem (rd c bDecomp 1)) + 1) + 1))
+  ∃ (s : Stmt) (κ : ℕ), DecompOn s κ
+
+attribute [grind =] bSign bSort bBuild bLocate bDecomp bFuse bRestore bGran bMerge bOPrep bOQuery bCluster bShoot bCut bL41 bUp bBrute bTrans bDown bDownDrv bCore bSweep kernelBands oracleBands granBands sweepBands fuseBands restoreBands mergeBands BuildNFSpec DecompSpec
 
 /-! ## Oracle interfaces for the merges -/
 
@@ -201,7 +211,7 @@ structure MemCtx where
   /-- The largest arc weight the oracles built on the context support. -/
   cap : Polygon → (ℕ → ℕ) → ℕ → ℕ
   /-- Locality. -/
-  local_ : ∀ P m m' g A, (∀ a, a < A → m a = m' a) → holds P m g A → holds P m' g A
+  local_ : ∀ P m m' g A, (sameBelow A m m') → holds P m g A → holds P m' g A
   /-- Monotonicity in the bound. -/
   mono : ∀ P m g A A', A ≤ A' → holds P m g A → holds P m g A'
 
@@ -210,7 +220,7 @@ the memory changes at or above a bound below which the context holds.  Procedure
 before calling an oracle (restore, fusion, sweep, merge) need it to re-establish the oracles'
 precondition `γ ≤ cap`; the contexts of the project (`gradeCtx`) have it (`gradeCtx_capLocal`). -/
 def MemCtx.CapLocal (X : MemCtx) : Prop :=
-  ∀ P m m' g A, (∀ a, a < A → m' a = m a) → X.holds P m g A → X.cap P m' g = X.cap P m g
+  ∀ P m m' g A, (sameBelow A m' m) → X.holds P m g A → X.cap P m' g = X.cap P m g
 
 /-- **A halving table** (review finding R-D3): the context stores `⌊x / 2⌋` for `x ≤ n` at the
 address read at `g + 3`.  The RAM has no division, and the search of Lemma 3.2 halves the codes of
@@ -222,8 +232,8 @@ def MemCtx.Halves (X : MemCtx) : Prop :=
 
 /-- The points of the walk with keys in the closed cyclic interval `[a, b]`. -/
 def Model.arcSet (M : Model) (a b : ℝ) : Set Point :=
-  {x | ∃ p : ℕ, ∃ t : ℝ, p < M.W.n ∧ 0 ≤ t ∧ t ≤ 1 ∧
-    (sideInArc a b (p + t) ∨ (p : ℝ) + t = a ∨ (p : ℝ) + t = b) ∧
+  {x | ∃ p, ∃ t, p < M.W.n ∧ 0 ≤ t ∧ t ≤ 1 ∧
+    (sideInArc a b (p + t) ∨ p + t = a ∨ p + t = b) ∧
       x = Geometry.lerp (M.wa p) (M.wb p) t}
 
 /-- The first hit of the horizontal ray from `p` in direction `σ` on the set `A` is at
@@ -249,8 +259,8 @@ inductive Origin where
 
 /-- An origin held in three registers from `r` on: kinds `0, 1` as `SymPtIn`, kind `2` a walk
 position (edge, height code). -/
-def OriginIn (c : Config) (r : ℕ) : Origin → Prop
-  | .sym p => SymPtIn c r p
+def _root_.Chazelle.Config.OriginIn (c : Config) (r : ℕ) : Origin → Prop
+  | .sym p => c.SymPtIn r p
   | .walk x => c.nreg r = 2 ∧ c.nreg (r + 1) = x.edge ∧ c.nreg (r + 2) = x.hgt
 
 /-- The indices of an origin are in range. -/
@@ -282,35 +292,35 @@ vertex or an inner point, and non-vertex subarc ends are inner points, finding G
 def ShooterOK (sh : Stmt) (B : Finset ℕ) (F : ℕ → ℕ) (X : MemCtx)
     (Ok : Polygon → Model → Prop) : Prop :=
   Meets sh B
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧
       X.holds P c.nmem (rd c bShoot 13) (c.nreg ALLOC) ∧
       rd c bShoot 9 ≤ X.cap P c.nmem (rd c bShoot 13) ∧
       ModelDescWF P (c.nreg ALLOC) c.nmem (rd c bShoot 0) ∧
-      (c.nmem (rd c bShoot 0) = 0 → ∀ H C, ChainDescAt c.nmem (rd c bShoot 0 + 1) (Qof P) H C →
-        HostRegular (Qof P).n H) ∧
-      ∃ M, ModelDescAt c.nmem (rd c bShoot 0) (Qof P) M ∧ Ok P M ∧
-        ProperPos M (Qof P) P.n ⟨rd c bShoot 1, rd c bShoot 2⟩ ∧
-        ProperPos M (Qof P) P.n ⟨rd c bShoot 3, rd c bShoot 4⟩ ∧
+      (c.nmem (rd c bShoot 0) = 0 → ∀ H C, ChainDescAt c.nmem (rd c bShoot 0 + 1) P.sheared H C →
+        HostRegular P.sheared.n H) ∧
+      ∃ M, ModelDescAt c.nmem (rd c bShoot 0) P.sheared M ∧ Ok P M ∧
+        M.ProperPos P.sheared P.n ⟨rd c bShoot 1, rd c bShoot 2⟩ ∧
+        M.ProperPos P.sheared P.n ⟨rd c bShoot 3, rd c bShoot 4⟩ ∧
         rd c bShoot 1 < M.W.n ∧ rd c bShoot 3 < M.W.n ∧
-        (rd c bShoot 2 = 0 ∨ M.InnerPt (M.pos (Qof P) ⟨rd c bShoot 1, rd c bShoot 2⟩)) ∧
-        (rd c bShoot 4 = 0 ∨ M.InnerPt (M.pos (Qof P) ⟨rd c bShoot 3, rd c bShoot 4⟩)) ∧
-        M.arcWt (M.key (Qof P) ⟨rd c bShoot 1, rd c bShoot 2⟩)
-          (M.key (Qof P) ⟨rd c bShoot 3, rd c bShoot 4⟩) ≤ rd c bShoot 9 ∧
-        ∃ o : Origin, o.Lt P.n M ∧ OriginIn c (bandReg bShoot 5) o ∧
-          ((∃ p, o = .walk ⟨p, 0⟩) ∨ (M.InnerPt (o.eval M (Qof P)) ∧
-            ∀ x, o = .walk x → ProperPos M (Qof P) P.n x)) ∧
-          o.eval M (Qof P) ∉ M.arcSet (M.key (Qof P) ⟨rd c bShoot 1, rd c bShoot 2⟩)
-            (M.key (Qof P) ⟨rd c bShoot 3, rd c bShoot 4⟩))
-    (fun P c c' => ∀ M (o : Origin), ModelDescAt c.nmem (rd c bShoot 0) (Qof P) M →
-      OriginIn c (bandReg bShoot 5) o →
-        let A := M.arcSet (M.key (Qof P) ⟨rd c bShoot 1, rd c bShoot 2⟩)
-          (M.key (Qof P) ⟨rd c bShoot 3, rd c bShoot 4⟩)
-        (rd c' bShoot 10 = 1 → ∃ t, FirstHit A (o.eval M (Qof P)) (dirOf (rd c bShoot 8)) t ∧
-          ProperPos M (Qof P) P.n ⟨rd c' bShoot 11, rd c' bShoot 12⟩ ∧ rd c' bShoot 11 < M.W.n ∧
-          M.pos (Qof P) ⟨rd c' bShoot 11, rd c' bShoot 12⟩ =
-            Visibility.rayPt (o.eval M (Qof P)) (dirOf (rd c bShoot 8)) t) ∧
-        (rd c' bShoot 10 ≠ 1 → NoHit A (o.eval M (Qof P)) (dirOf (rd c bShoot 8))))
-    (fun _ c => F (rd c bShoot 9))
+        (rd c bShoot 2 = 0 ∨ M.InnerPt (M.pos P.sheared ⟨rd c bShoot 1, rd c bShoot 2⟩)) ∧
+        (rd c bShoot 4 = 0 ∨ M.InnerPt (M.pos P.sheared ⟨rd c bShoot 3, rd c bShoot 4⟩)) ∧
+        M.arcWt (M.key P.sheared ⟨rd c bShoot 1, rd c bShoot 2⟩)
+          (M.key P.sheared ⟨rd c bShoot 3, rd c bShoot 4⟩) ≤ rd c bShoot 9 ∧
+        ∃ o, o.Lt P.n M ∧ c.OriginIn (bandReg bShoot 5) o ∧
+          ((∃ p, o = .walk ⟨p, 0⟩) ∨ (M.InnerPt (o.eval M P.sheared) ∧
+            ∀ x, o = .walk x → M.ProperPos P.sheared P.n x)) ∧
+          o.eval M P.sheared ∉ M.arcSet (M.key P.sheared ⟨rd c bShoot 1, rd c bShoot 2⟩)
+            (M.key P.sheared ⟨rd c bShoot 3, rd c bShoot 4⟩))
+    (fun P c c' => ∀ M o, ModelDescAt c.nmem (rd c bShoot 0) P.sheared M →
+      c.OriginIn (bandReg bShoot 5) o →
+        let A := M.arcSet (M.key P.sheared ⟨rd c bShoot 1, rd c bShoot 2⟩)
+          (M.key P.sheared ⟨rd c bShoot 3, rd c bShoot 4⟩)
+        (rd c' bShoot 10 = 1 → ∃ t, FirstHit A (o.eval M P.sheared) (dirOf (rd c bShoot 8)) t ∧
+          M.ProperPos P.sheared P.n ⟨rd c' bShoot 11, rd c' bShoot 12⟩ ∧ rd c' bShoot 11 < M.W.n ∧
+          M.pos P.sheared ⟨rd c' bShoot 11, rd c' bShoot 12⟩ =
+            Visibility.rayPt (o.eval M P.sheared) (dirOf (rd c bShoot 8)) t) ∧
+        (rd c' bShoot 10 ≠ 1 → NoHit A (o.eval M P.sheared) (dirOf (rd c bShoot 8))))
+    fun _ c => F (rd c bShoot 9)
 
 /-- The walks `W` and `W'` **agree** on the stretch of length `L` starting at their vertices `g`
 and `g'` (indices modulo the lengths); the same as `WalkEmbed.Agree`, stated here to keep the
@@ -325,11 +335,11 @@ along two stretches that meet at the top of `Cα`, where the walk of `chainModel
 the slit (walk vertex `2 m + 6`) and comes back down (walk vertex `6`). -/
 def PieceWalk (M : Model) (Cα : Chain) (s e : WPos) : Prop :=
   s.hgt = 0 ∧ e.hgt = 0 ∧ s.edge < M.W.n ∧ e.edge = (s.edge + Cα.m) % M.W.n ∧
-    ∃ g' : ℕ, g' < (chainModel Cα).W.n ∧
-      (WalkAgree M.W (chainModel Cα).W s.edge g' Cα.m ∨
+    ∃ g', g' < Cα.model.W.n ∧
+      (WalkAgree M.W Cα.model.W s.edge g' Cα.m ∨
         ∃ L₁, 0 < L₁ ∧ L₁ < Cα.m ∧ g' + L₁ = 2 * Cα.m + 6 ∧
-          WalkAgree M.W (chainModel Cα).W s.edge g' L₁ ∧
-          WalkAgree M.W (chainModel Cα).W ((s.edge + L₁) % M.W.n) 6 (Cα.m - L₁))
+          WalkAgree M.W Cα.model.W s.edge g' L₁ ∧
+          WalkAgree M.W Cα.model.W ((s.edge + L₁) % M.W.n) 6 (Cα.m - L₁))
 
 /-- **The arc-cutter interface** (p. 501 (ii)).  Inputs as for the shooter (registers `0 … 4`,
 bound `γ ≤ cap` in `9`, context handle in `13`).  Output (`10`): a fresh piece list — its length `q ≤ G γ`, then seven words
@@ -347,22 +357,22 @@ chain's model walk (`PieceWalk`, finding E5). -/
 def CutterOK (cu : Stmt) (B : Finset ℕ) (G H : ℕ → ℕ) (X : MemCtx)
     (Ok : Polygon → Model → Prop) : Prop :=
   Meets cu B
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧ X.holds P c.nmem (rd c bCut 13) (c.nreg ALLOC) ∧
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧ X.holds P c.nmem (rd c bCut 13) (c.nreg ALLOC) ∧
       rd c bCut 9 ≤ X.cap P c.nmem (rd c bCut 13) ∧
       ModelDescWF P (c.nreg ALLOC) c.nmem (rd c bCut 0) ∧
-      ∃ M, ModelDescAt c.nmem (rd c bCut 0) (Qof P) M ∧ Ok P M ∧
-        ProperPos M (Qof P) P.n ⟨rd c bCut 1, rd c bCut 2⟩ ∧
-        ProperPos M (Qof P) P.n ⟨rd c bCut 3, rd c bCut 4⟩ ∧
+      ∃ M, ModelDescAt c.nmem (rd c bCut 0) P.sheared M ∧ Ok P M ∧
+        M.ProperPos P.sheared P.n ⟨rd c bCut 1, rd c bCut 2⟩ ∧
+        M.ProperPos P.sheared P.n ⟨rd c bCut 3, rd c bCut 4⟩ ∧
         rd c bCut 1 < M.W.n ∧ rd c bCut 3 < M.W.n ∧
-        (rd c bCut 2 = 0 ∨ M.InnerPt (M.pos (Qof P) ⟨rd c bCut 1, rd c bCut 2⟩)) ∧
-        (rd c bCut 4 = 0 ∨ M.InnerPt (M.pos (Qof P) ⟨rd c bCut 3, rd c bCut 4⟩)) ∧
-        M.arcWt (M.key (Qof P) ⟨rd c bCut 1, rd c bCut 2⟩)
-          (M.key (Qof P) ⟨rd c bCut 3, rd c bCut 4⟩) ≤ rd c bCut 9)
-    (fun P c c' => ∀ M, ModelDescAt c.nmem (rd c bCut 0) (Qof P) M →
+        (rd c bCut 2 = 0 ∨ M.InnerPt (M.pos P.sheared ⟨rd c bCut 1, rd c bCut 2⟩)) ∧
+        (rd c bCut 4 = 0 ∨ M.InnerPt (M.pos P.sheared ⟨rd c bCut 3, rd c bCut 4⟩)) ∧
+        M.arcWt (M.key P.sheared ⟨rd c bCut 1, rd c bCut 2⟩)
+          (M.key P.sheared ⟨rd c bCut 3, rd c bCut 4⟩) ≤ rd c bCut 9)
+    (fun P c c' => ∀ M, ModelDescAt c.nmem (rd c bCut 0) P.sheared M →
       let L := rd c' bCut 10
       let q := c'.nmem L
-      let pc := fun (i j : ℕ) => c'.nmem (L + 1 + 7 * i + j)
-      let key := fun (e h : ℕ) => M.key (Qof P) ⟨e, h⟩
+      let pc := fun i j => c'.nmem (L + 1 + 7 * i + j)
+      let key := fun e h => M.key P.sheared ⟨e, h⟩
       c.nreg ALLOC ≤ L ∧ L + 1 + 7 * q ≤ c'.nreg ALLOC ∧ q ≤ G (rd c bCut 9) ∧ 1 ≤ q ∧
       key (pc 0 0) (pc 0 1) = key (rd c bCut 1) (rd c bCut 2) ∧
       key (pc (q - 1) 2) (pc (q - 1) 3) = key (rd c bCut 3) (rd c bCut 4) ∧
@@ -371,16 +381,16 @@ def CutterOK (cu : Stmt) (B : Finset ℕ) (G H : ℕ → ℕ) (X : MemCtx)
         (key (pc i 2) (pc i 3))) ∧
       (∀ i, i < q → pc i 4 = 0 → M.arcWt (key (pc i 0) (pc i 1)) (key (pc i 2) (pc i 3)) ≤ 1) ∧
       (∀ i, i < q → pc i 4 = 1 → ChainWF P (c'.nreg ALLOC) c'.nmem (pc i 5) ∧
-        ∃ Hs Cα N, ChainDescAt c'.nmem (pc i 5) (Qof P) Hs Cα ∧
+        ∃ Hs Cα N, ChainDescAt c'.nmem (pc i 5) P.sheared Hs Cα ∧
         NFWithin c'.nmem (pc i 6) (c'.nreg ALLOC) N ∧
-        (∃ γ', γ' ≤ H (rd c bCut 9) ∧ IsCanonicalNF (chainModel Cα) (Qof P) N γ' 4) ∧
+        (∃ γ', γ' ≤ H (rd c bCut 9) ∧ IsCanonicalNF Cα.model P.sheared N γ' 4) ∧
         M.arcSet (key (pc i 0) (pc i 1)) (key (pc i 2) (pc i 3)) = Cα.set ∧
         M.arcWt (key (pc i 0) (pc i 1)) (key (pc i 2) (pc i 3)) = Cα.m ∧
-        PieceWalk M Cα ⟨pc i 0, pc i 1⟩ ⟨pc i 2, pc i 3⟩ ∧ Cα.P = Qof P ∧
+        PieceWalk M Cα ⟨pc i 0, pc i 1⟩ ⟨pc i 2, pc i 3⟩ ∧ Cα.P = P.sheared ∧
         ((∀ d, d ≤ Cα.m → M.W.vtx ((pc i 0 + d) % M.W.n) = Cα.vertex d) ∨
           (∀ d, d ≤ Cα.m → M.W.vtx ((pc i 0 + d) % M.W.n) = Cα.vertex (Cα.m - d)))) ∧
-      (∀ i, i < q → ProperPos M (Qof P) P.n ⟨pc i 0, pc i 1⟩ ∧
-        ProperPos M (Qof P) P.n ⟨pc i 2, pc i 3⟩ ∧ pc i 0 < M.W.n ∧ pc i 2 < M.W.n) ∧
+      (∀ i, i < q → M.ProperPos P.sheared P.n ⟨pc i 0, pc i 1⟩ ∧
+        M.ProperPos P.sheared P.n ⟨pc i 2, pc i 3⟩ ∧ pc i 0 < M.W.n ∧ pc i 2 < M.W.n) ∧
       (∀ i, i < q → pc i 4 ≤ 1))
     (fun _ c => G (rd c bCut 9))
 
@@ -413,7 +423,7 @@ inductive QOrigin where
 
 /-- A query origin in registers from `r` on: kinds `0, 1` as `SymPtIn`, kind `2` a box point. -/
 def QOriginIn (c : Config) (r : ℕ) : QOrigin → Prop
-  | .sym p => SymPtIn c r p
+  | .sym p => c.SymPtIn r p
   | .box h => c.nreg r = 2 ∧ c.nreg (r + 1) = h
 
 /-- The indices of a query origin are in range. -/
@@ -440,29 +450,29 @@ noncomputable def QOrigin.eval (Q : Polygon) (C : Chain) (σ : ℝ) : QOrigin �
 def OracleIface.Valid (O : OracleIface) : Prop :=
   O.bands ⊆ oracleBands ∪ {bOPrep} ∧
   Meets O.prep O.bands
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧ ChainWF P (c.nreg ALLOC) c.nmem (rd c bOPrep 0) ∧
-      ∃ H C N, ChainDescAt c.nmem (rd c bOPrep 0) (Qof P) H C ∧
-      C.P = Qof P ∧ NFWithin c.nmem (rd c bOPrep 1) (c.nreg ALLOC) N ∧
-      IsCanonicalNF (chainModel C) (Qof P) N (rd c bOPrep 2) 4)
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧ ChainWF P (c.nreg ALLOC) c.nmem (rd c bOPrep 0) ∧
+      ∃ H C N, ChainDescAt c.nmem (rd c bOPrep 0) P.sheared H C ∧
+      C.P = P.sheared ∧ NFWithin c.nmem (rd c bOPrep 1) (c.nreg ALLOC) N ∧
+      IsCanonicalNF C.model P.sheared N (rd c bOPrep 2) 4)
     (fun P c c' => c.nreg ALLOC ≤ rd c' bOPrep 3 ∧ rd c' bOPrep 3 + 3 ≤ c'.nreg ALLOC ∧
       c'.nmem (rd c' bOPrep 3) = rd c bOPrep 0 ∧ c'.nmem (rd c' bOPrep 3 + 1) = rd c bOPrep 1 ∧
       c'.nmem (rd c' bOPrep 3 + 2) = rd c bOPrep 2 ∧
-      ∀ m', (∀ a, a < c'.nreg ALLOC → m' a = c'.nmem a) → O.At P m' (rd c' bOPrep 3))
+      ∀ m', (sameBelow (c'.nreg ALLOC) m' c'.nmem) → O.At P m' (rd c' bOPrep 3))
     (fun _ c => O.κ * (c.nmem (rd c bOPrep 1) *
       (Nat.clog 2 (c.nmem (rd c bOPrep 0 + 2)) + 1) + 1)) ∧
   Meets O.query (kernelBands ∪ {bOQuery})
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧ O.At P c.nmem (rd c bOQuery 0) ∧
-      ∃ o : QOrigin, o.Lt P.n ∧ QOriginIn c (bandReg bOQuery 1) o)
-    (fun P c c' => ∀ H C (o : QOrigin),
-      ChainDescAt c.nmem (c.nmem (rd c bOQuery 0)) (Qof P) H C →
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧ O.At P c.nmem (rd c bOQuery 0) ∧
+      ∃ o, o.Lt P.n ∧ QOriginIn c (bandReg bOQuery 1) o)
+    (fun P c c' => ∀ H C o,
+      ChainDescAt c.nmem (c.nmem (rd c bOQuery 0)) P.sheared H C →
       QOriginIn c (bandReg bOQuery 1) o →
-        let z := o.eval (Qof P) C (dirOf (rd c bOQuery 4))
+        let z := o.eval P.sheared C (dirOf (rd c bOQuery 4))
         (rd c' bOQuery 5 = 1 → ∃ t, FirstHit C.set z (dirOf (rd c bOQuery 4)) t ∧
           rd c' bOQuery 6 < P.n ∧
-          Visibility.rayPt z (dirOf (rd c bOQuery 4)) t ∈ (Qof P).edge (rd c' bOQuery 6)) ∧
+          Visibility.rayPt z (dirOf (rd c bOQuery 4)) t ∈ P.sheared.edge (rd c' bOQuery 6)) ∧
         (rd c' bOQuery 5 ≠ 1 → NoHit C.set z (dirOf (rd c bOQuery 4))))
-    (fun _ c => ⌈(O.κ : ℝ) * ((c.nmem (rd c bOQuery 0 + 2) : ℝ) ^ ((1 : ℝ) / 3) *
-      ((c.nmem (c.nmem (rd c bOQuery 0) + 2) : ℝ) + 1) ^ ((2 : ℝ) / 3) + 1)⌉₊)
+    fun _ c => ⌈O.κ * ((c.nmem (rd c bOQuery 0 + 2)) ^ ((1 : ℝ) / 3) *
+      ((c.nmem (c.nmem (rd c bOQuery 0) + 2) : ℝ) + 1) ^ ((2 : ℝ) / 3) + 1)⌉₊
 
 /-! ## WP-I: clusters of a planar map in memory -/
 
@@ -485,7 +495,3 @@ def memGraph (m : ℕ → ℕ) (B μ E : ℕ) : SimpleGraph (Fin μ) where
     rintro u v ⟨hne, h⟩
     exact ⟨hne.symm, h.symm⟩⟩
   loopless := ⟨fun u h => h.1 rfl⟩
-
-end
-
-end Chazelle.Core

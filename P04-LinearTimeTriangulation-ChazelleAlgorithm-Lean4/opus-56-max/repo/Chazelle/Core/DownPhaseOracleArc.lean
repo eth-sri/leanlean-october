@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.DownPhaseOracleSet
 
 /-!
@@ -21,15 +23,15 @@ For the subarc from `⟨u, h₁⟩` (parameter `x`) to `⟨(u + e) mod n, h₂�
   chain arcs are at most `L` (`wt_one`, `wt_two₁`, `wt_two₂`).
 -/
 
-namespace Chazelle.Core
-
-namespace IOrc
+namespace Chazelle.Core.IOrc
 
 @[expose] public section
 
 open Set
 open Chazelle.Chain (sideInArc sideE)
 open Chazelle.Geometry (lerp lerp_zero lerp_one)
+
+variable {p e h₂ h₁ : ℕ}
 
 variable {Q : Polygon}
 
@@ -38,18 +40,21 @@ variable {Q : Polygon}
 /-- The vertex of `Q` at vertex `p` of the interior walk. -/
 noncomputable def iv (Q : Polygon) (p : ℕ) : ℕ := by
   classical
-  exact if Mountain.LeftInside Q then p else Q.n - 1 - p
+  exact if Q.LeftInside then p else Q.n - 1 - p
 
-theorem iv_lt {p : ℕ} (hp : p < Q.n) : iv Q p < Q.n := by
-  unfold iv; split_ifs <;> omega
+section
+variable (hp : p < Q.n)
+include hp
 
-theorem iw_vtx {p : ℕ} (hp : p < Q.n) : (interiorWalk Q).vtx p = Q.vtx (iv Q p) := by
-  unfold iv
-  by_cases hL : Mountain.LeftInside Q
-  · simp only [hL, ↓reduceIte]; exact Trans.iw_vtx_left hL p
-  · simp only [hL, ↓reduceIte]; exact Trans.iw_vtx_right hL hp
+theorem iv_lt : iv Q p < Q.n := by
+  grind [iv]
 
-theorem mi_n : (interiorModel Q).W.n = Q.n := interiorModel_n Q
+theorem iw_vtx : Q.interiorWalk.vtx p = Q.vtx (iv Q p) := by
+  grind [Polygon.n, iv, Polygon.vtx, Polygon.interiorWalk]
+
+end
+
+theorem mi_n : Q.interiorModel.W.n = Q.n := interiorModel_n Q
 
 /-! ## The chain of a stretch of the interior walk -/
 
@@ -57,22 +62,22 @@ theorem mi_n : (interiorModel Q).W.n = Q.n := interiorModel_n Q
 steps. -/
 noncomputable def cStart (Q : Polygon) (u L : ℕ) : ℕ := by
   classical
-  exact if Mountain.LeftInside Q then u else (Q.n - 1 - u + (Q.n - L)) % Q.n
+  exact if Q.LeftInside then u else (Q.n - 1 - u + (Q.n - L)) % Q.n
 
 theorem cStart_lt {u L : ℕ} (hu : u < Q.n) : cStart Q u L < Q.n := by
   unfold cStart; split_ifs
-  · exact hu
-  · exact Nat.mod_lt _ (by omega)
+  · omega
+  · exact auto Nat.mod_lt
 
 theorem uStart_cStart {u L : ℕ} (hu : u < Q.n) (hL : L < Q.n) : uStart Q (cStart Q u L) L = u := by
   unfold uStart cStart
-  by_cases hl : Mountain.LeftInside Q
+  by_cases hl : Q.LeftInside
   · simp only [hl, ↓reduceIte]; exact Nat.mod_eq_of_lt hu
   · simp only [hl, ↓reduceIte]
     have e : ((Q.n - 1 - u + (Q.n - L)) % Q.n + L) % Q.n = Q.n - 1 - u := by
-      rw [Nat.mod_add_mod, show Q.n - 1 - u + (Q.n - L) + L = (Q.n - 1 - u) + Q.n by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-    rw [e]; omega
+      rwd [Nat.mod_add_mod, show Q.n - 1 - u + (Q.n - L) + L = (Q.n - 1 - u) + Q.n by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt]
+    omega
 
 /-- **The chain of the stretch** of `L` edges of the interior walk from `u`. -/
 noncomputable def ch (Q : Polygon) (u L : ℕ) (h1 : 1 ≤ L) (h2 : L + 1 ≤ Q.n) : Chain :=
@@ -84,53 +89,47 @@ theorem ch_P {u L : ℕ} {h1 : 1 ≤ L} {h2 : L + 1 ≤ Q.n} : (ch Q u L h1 h2).
 
 /-- The tour offset of the chain read along the interior walk. -/
 noncomputable def tau (Q : Polygon) (u L : ℕ) (h1 : 1 ≤ L) (h2 : L + 1 ≤ Q.n) : ℕ :=
-  WalkEmbed.tpos (ch Q u L h1 h2) (jStart Q L)
+  (ch Q u L h1 h2).tpos (jStart Q L)
 
 theorem tau_lt {u L : ℕ} {h1 : 1 ≤ L} {h2 : L + 1 ≤ Q.n} : tau Q u L h1 h2 < 2 * L :=
   WalkEmbed.tpos_lt _ _
 
 theorem cm_n' {u L : ℕ} {h1 : 1 ≤ L} {h2 : L + 1 ≤ Q.n} :
-    (chainModel (ch Q u L h1 h2)).W.n = 2 * L + 7 := WalkEmbed.cm_n _
+    (ch Q u L h1 h2).model.W.n = 2 * L + 7 := WalkEmbed.cm_n _
 
 /-- **The interior walk agrees with the chain model walk** from `u`, resp. `6 + τ`, up to the top
 of the chain or the end of the stretch. -/
 theorem agree_pre {u L : ℕ} (hu : u < Q.n) (h1 : 1 ≤ L) (h2 : L + 1 ≤ Q.n) :
-    WalkEmbed.Agree (interiorWalk Q) (chainModel (ch Q u L h1 h2)).W u
+    WalkEmbed.Agree Q.interiorWalk (ch Q u L h1 h2).model.W u
       (6 + tau Q u L h1 h2) (min L (2 * L - tau Q u L h1 h2)) := by
   intro d hd
-  have hQ1 : 1 ≤ Q.n := by omega
-  have e1 := iw_tour (a := cStart Q u L) (m := L) (hm1 := h1) (hm := h2) hQ1 (d := d)
-    (by omega)
-  rw [uStart_cStart hu (by omega)] at e1
+  have e1 := auto iw_tour (a := cStart Q u L) (hm1 := h1) (hm := h2) _ (d := d)
+  rwd [uStart_cStart] at e1
   rw [e1]
-  have ht : tau Q u L h1 h2 < 2 * L := tau_lt
-  exact (WalkEmbed.walk_tour (ch Q u L h1 h2) (jStart Q L) d (by
-    show tau Q u L h1 h2 + d ≤ 2 * L; omega)).symm
+  have_ht_2
+  exact (WalkEmbed.walk_tour (ch Q u L h1 h2) (jStart Q L) d (by show tau Q u L h1 h2 + d ≤ 2 * L; omega)).symm
 
 /-- **After the top** (when the tour passes the box inside the stretch): the interior walk from
 `u + L₁` agrees with the chain model walk from its vertex `6`. -/
 theorem agree_post {u L : ℕ} (hu : u < Q.n) (h1 : 1 ≤ L) (h2 : L + 1 ≤ Q.n)
     (hs : L < tau Q u L h1 h2) :
-    WalkEmbed.Agree (interiorWalk Q) (chainModel (ch Q u L h1 h2)).W
+    WalkEmbed.Agree Q.interiorWalk (ch Q u L h1 h2).model.W
       (u + (2 * L - tau Q u L h1 h2)) 6 (L - (2 * L - tau Q u L h1 h2)) := by
   intro d hd
-  have hQ1 : 1 ≤ Q.n := by omega
-  have ht : tau Q u L h1 h2 < 2 * L := tau_lt
-  have e1 := iw_tour (a := cStart Q u L) (m := L) (hm1 := h1) (hm := h2) hQ1
-    (d := 2 * L - tau Q u L h1 h2 + d) (by omega)
-  rw [uStart_cStart hu (by omega)] at e1
+  have_ht_2
+  have e1 := auto iw_tour (a := cStart Q u L) (hm1 := h1) (hm := h2) _
+    (d := 2 * L - tau Q u L h1 h2 + d)
+  rwd [uStart_cStart] at e1
   rw [show u + (2 * L - tau Q u L h1 h2) + d = u + (2 * L - tau Q u L h1 h2 + d) by ring, e1]
-  have e2 := WalkEmbed.walk_after (ch Q u L h1 h2) (jStart Q L) d (by
-    show d ≤ 2 * L; omega)
-  have e3 : (6 + WalkEmbed.tpos (ch Q u L h1 h2) (jStart Q L) +
-      (2 * (ch Q u L h1 h2).m - WalkEmbed.tpos (ch Q u L h1 h2) (jStart Q L)) + 7 + d) %
-      (chainModel (ch Q u L h1 h2)).W.n = (6 + d) % (chainModel (ch Q u L h1 h2)).W.n := by
-    rw [cm_n', ch_m]
-    have : WalkEmbed.tpos (ch Q u L h1 h2) (jStart Q L) < 2 * L := tau_lt
-    rw [show 6 + WalkEmbed.tpos (ch Q u L h1 h2) (jStart Q L) +
-      (2 * L - WalkEmbed.tpos (ch Q u L h1 h2) (jStart Q L)) + 7 + d = (6 + d) + (2 * L + 7) by
-      omega, Nat.add_mod_right]
-  rw [e3] at e2
+  have e2 := WalkEmbed.walk_after (ch Q u L h1 h2) (jStart Q L) d (by show d ≤ 2 * L; omega)
+  rw [show (6 + (ch Q u L h1 h2).tpos (jStart Q L) +
+      (2 * (ch Q u L h1 h2).m - (ch Q u L h1 h2).tpos (jStart Q L)) + 7 + d) %
+      (ch Q u L h1 h2).model.W.n = (6 + d) % (ch Q u L h1 h2).model.W.n by
+      rw [cm_n', ch_m]
+      have : (ch Q u L h1 h2).tpos (jStart Q L) < 2 * L := tau_lt
+      rw [show 6 + (ch Q u L h1 h2).tpos (jStart Q L) +
+        (2 * L - (ch Q u L h1 h2).tpos (jStart Q L)) + 7 + d = (6 + d) + (2 * L + 7) by
+        omega, Nat.add_mod_right]] at e2
   rw [e2]
   rfl
 
@@ -146,29 +145,27 @@ variable {u L : ℕ} (hu : u < Q.n) (h1 : 1 ≤ L) (h2 : L + 1 ≤ Q.n)
 
 /-- The chain model of the stretch. -/
 noncomputable abbrev MC (Q : Polygon) (u L : ℕ) (h1 : 1 ≤ L) (h2 : L + 1 ≤ Q.n) : Model :=
-  chainModel (ch Q u L h1 h2)
+  (ch Q u L h1 h2).model
 
 include hu in
 /-- The start parameter is the same in both models. -/
 theorem param_start (h₁ : ℕ) :
-    (MC Q u L h1 h2).param Q ⟨6 + tau Q u L h1 h2, h₁⟩ = (interiorModel Q).param Q ⟨u, h₁⟩ := by
-  have hA := agree_pre hu h1 h2
-  have ht : tau Q u L h1 h2 < 2 * L := tau_lt
+    (MC Q u L h1 h2).param Q ⟨6 + tau Q u L h1 h2, h₁⟩ = Q.interiorModel.param Q ⟨u, h₁⟩ := by
+  have_ht_2
   have h0 : 0 < min L (2 * L - tau Q u L h1 h2) := by omega
-  have := param_agree (M := interiorModel Q) (M' := MC Q u L h1 h2) hA Q h0 h₁
-  rw [Nat.add_zero, Nat.add_zero, mi_n, Nat.mod_eq_of_lt hu, cm_n',
-    Nat.mod_eq_of_lt (by omega)] at this
-  exact this.symm
+  have := param_agree (M := Q.interiorModel) (M' := MC Q u L h1 h2) (agree_pre hu h1 h2) Q h0 h₁
+  rwd [Nat.add_zero, Nat.add_zero, mi_n, Nat.mod_eq_of_lt hu, cm_n',
+    Nat.mod_eq_of_lt] at this
+  grind
 
 include hu in
 /-- The end parameter is the same in both models (no split). -/
-theorem param_end_one {e h₂ : ℕ} (hs : tau Q u L h1 h2 ≤ L) (he : e < L ∨ (e = L ∧ h₂ = 0)) :
+theorem param_end_one (hs : tau Q u L h1 h2 ≤ L) (he : e < L ∨ (e = L ∧ h₂ = 0)) :
     (MC Q u L h1 h2).param Q ⟨6 + tau Q u L h1 h2 + e, h₂⟩ =
-      (interiorModel Q).param Q ⟨(u + e) % Q.n, h₂⟩ := by
+      Q.interiorModel.param Q ⟨(u + e) % Q.n, h₂⟩ := by
   rcases he with he | ⟨-, rfl⟩
-  · have hA := agree_pre hu h1 h2
-    have := param_agree (M := interiorModel Q) (M' := MC Q u L h1 h2) hA Q
-      (d := e) (by omega) h₂
+  · have := auto param_agree (M := Q.interiorModel) (M' := MC Q u L h1 h2) (agree_pre hu h1 h2) Q
+      (d := e) _ h₂
     rw [mi_n, cm_n', Nat.mod_eq_of_lt (show 6 + tau Q u L h1 h2 + e < 2 * L + 7 by omega)]
       at this
     exact this.symm
@@ -176,153 +173,128 @@ theorem param_end_one {e h₂ : ℕ} (hs : tau Q u L h1 h2 ≤ L) (he : e < L �
 
 include hu in
 /-- The end parameter is the same in both models (after the top). -/
-theorem param_end_two {e h₂ : ℕ} (hs : L < tau Q u L h1 h2)
+theorem param_end_two (hs : L < tau Q u L h1 h2)
     (hle : 2 * L - tau Q u L h1 h2 ≤ e) (he : e < L ∨ (e = L ∧ h₂ = 0)) :
     (MC Q u L h1 h2).param Q ⟨6 + (e - (2 * L - tau Q u L h1 h2)), h₂⟩ =
-      (interiorModel Q).param Q ⟨(u + e) % Q.n, h₂⟩ := by
+      Q.interiorModel.param Q ⟨(u + e) % Q.n, h₂⟩ := by
   rcases he with he | ⟨-, rfl⟩
-  · have hA := agree_post hu h1 h2 hs
-    have := param_agree (M := interiorModel Q) (M' := MC Q u L h1 h2) hA Q
-      (d := e - (2 * L - tau Q u L h1 h2)) (by omega) h₂
-    have ht : tau Q u L h1 h2 < 2 * L := tau_lt
+  · have := auto param_agree (M := Q.interiorModel) (M' := MC Q u L h1 h2) (agree_post hu h1 h2 hs) Q
+      (d := e - (2 * L - tau Q u L h1 h2)) _ h₂
+    have_ht_2
     rw [mi_n, cm_n', Nat.mod_eq_of_lt (show 6 + (e - (2 * L - tau Q u L h1 h2)) < 2 * L + 7 by
       omega), show u + (2 * L - tau Q u L h1 h2) + (e - (2 * L - tau Q u L h1 h2)) = u + e by
       omega] at this
     exact this.symm
   · rfl
 
+set_option hygiene false
+
+local macro "set_x" : tactic => `(tactic| (
+    set x := Q.interiorModel.param Q ⟨u, h₁⟩ with hxd
+    set t₂ := Q.interiorModel.param Q ⟨(u + e) % Q.n, h₂⟩ with ht₂
+    set g := 6 + tau Q u L h1 h2 with hg))
+
+local macro "have_hn_8" : tactic => `(tactic| (
+    have hn : (MC Q u L h1 h2).W.n = 2 * L + 7 := cm_n'
+    have hge : e ≤ L := by omega))
+
 include hu in
 /-- **The chain arc, no split**: the same point set as the interior subarc. -/
-theorem chain_arcSet_one {e h₁ h₂ : ℕ} (hs : tau Q u L h1 h2 ≤ L)
-    (hx : 0 ≤ (interiorModel Q).param Q ⟨u, h₁⟩ ∧ (interiorModel Q).param Q ⟨u, h₁⟩ < 1)
-    (hy : 0 ≤ (interiorModel Q).param Q ⟨(u + e) % Q.n, h₂⟩ ∧
-      (interiorModel Q).param Q ⟨(u + e) % Q.n, h₂⟩ < 1)
+theorem chain_arcSet_one (hs : tau Q u L h1 h2 ≤ L)
+    (hx : 0 ≤ Q.interiorModel.param Q ⟨u, h₁⟩ ∧ Q.interiorModel.param Q ⟨u, h₁⟩ < 1)
+    (hy : 0 ≤ Q.interiorModel.param Q ⟨(u + e) % Q.n, h₂⟩ ∧
+      Q.interiorModel.param Q ⟨(u + e) % Q.n, h₂⟩ < 1)
     (he : e < L ∨ (e = L ∧ h₂ = 0))
-    (hxy : (interiorModel Q).param Q ⟨u, h₁⟩ < e + (interiorModel Q).param Q ⟨(u + e) % Q.n, h₂⟩) :
+    (hxy : Q.interiorModel.param Q ⟨u, h₁⟩ < e + Q.interiorModel.param Q ⟨(u + e) % Q.n, h₂⟩) :
     (MC Q u L h1 h2).arcSet ((MC Q u L h1 h2).key Q ⟨6 + tau Q u L h1 h2, h₁⟩)
       ((MC Q u L h1 h2).key Q ⟨6 + tau Q u L h1 h2 + e, h₂⟩) =
-      oset (interiorWalk Q) u ((interiorModel Q).param Q ⟨u, h₁⟩)
-        (e + (interiorModel Q).param Q ⟨(u + e) % Q.n, h₂⟩) := by
-  set x := (interiorModel Q).param Q ⟨u, h₁⟩ with hxd
-  set t₂ := (interiorModel Q).param Q ⟨(u + e) % Q.n, h₂⟩ with ht₂
-  set g := 6 + tau Q u L h1 h2 with hg
-  have ht : tau Q u L h1 h2 < 2 * L := tau_lt
-  have hn : (MC Q u L h1 h2).W.n = 2 * L + 7 := cm_n'
-  have hge : e ≤ L := by omega
-  rw [key_eq, key_eq, param_start hu h1 h2, param_end_one hu h1 h2 hs he]
-  have hg' : g < (MC Q u L h1 h2).W.n := by rw [hn]; omega
-  have hb0 : (0 : ℝ) ≤ ((g + e : ℕ) : ℝ) + t₂ := by have := hy.1; positivity
-  have hbn : ((g + e : ℕ) : ℝ) + t₂ < (MC Q u L h1 h2).W.n := by
+      oset Q.interiorWalk u (Q.interiorModel.param Q ⟨u, h₁⟩)
+        (e + Q.interiorModel.param Q ⟨(u + e) % Q.n, h₂⟩) := by
+  set_x
+  have_hn_8
+  rw [key_eq, key_eq, param_start hu h1 h2, auto param_end_one]
+  have hg' : g < (MC Q u L h1 h2).W.n := by omega
+  have hbn : ((g + e : ℕ)) + t₂ < (MC Q u L h1 h2).W.n := by
     have : ((g + e : ℕ) : ℝ) + 1 ≤ (MC Q u L h1 h2).W.n := by
-      rw [hn]; exact_mod_cast (show g + e + 1 ≤ 2 * L + 7 by omega)
-    linarith [hy.2]
-  show (MC Q u L h1 h2).arcSet ((g : ℝ) + x) (((g + e : ℕ) : ℝ) + t₂) = _
-  rw [arcSet_eq_oset _ hg' hx.1 hx.2 hb0 hbn]
-  have hmod : (g + e) % (MC Q u L h1 h2).W.n = g + e := Nat.mod_eq_of_lt (by rw [hn]; omega)
-  have hlap : (e : ℝ) + t₂ ≤ x + (MC Q u L h1 h2).W.n := by
-    rw [hn]
-    have : (e : ℝ) + 1 ≤ ((2 * L + 7 : ℕ) : ℝ) := by exact_mod_cast (show e + 1 ≤ 2 * L + 7 by omega)
-    linarith [hx.1, hy.2]
-  have hl := len_key (n := (MC Q u L h1 h2).W.n) hg' hx.2 hy.1 hxy hlap
-  rw [hmod] at hl
+      exact_mod_cast (by omega)
+    grind
+  rw [auto arcSet_eq_oset _ hg' hx.1 hx.2]
+  have hl := auto len_key hg' hx.2 hy.1
+  rw [auto Nat.mod_eq_of_lt] at hl
   rw [hl, show x + (e + t₂ - x) = e + t₂ by ring]
-  have hyL : (e : ℝ) + t₂ ≤ ((min L (2 * L - tau Q u L h1 h2) : ℕ) : ℝ) := by
-    rw [min_eq_left (by omega)]
-    rcases he with he | ⟨he, h0⟩
-    · have : (e : ℝ) + 1 ≤ L := by exact_mod_cast he
-      linarith [hy.2]
-    · have : t₂ = 0 := by rw [ht₂, h0]; rfl
-      rw [this, add_zero, he]
-  exact (oset_congr (agree_pre hu h1 h2) hyL).symm
+  exact (oset_congr (agree_pre hu h1 h2) (by
+      rwd [min_eq_left]
+      rcases he with he | ⟨he, h0⟩
+      · have : (e : ℝ) + 1 ≤ L := by exact_mod_cast he
+        grind
+      grind [Model.param])).symm
 
 include hu in
 /-- **The chain arcs, split at the top**: the union has the point set of the interior subarc. -/
-theorem chain_arcSet_two {e h₁ h₂ : ℕ} (hs : L < tau Q u L h1 h2)
+theorem chain_arcSet_two (hs : L < tau Q u L h1 h2)
     (hle : 2 * L - tau Q u L h1 h2 ≤ e)
-    (hx : 0 ≤ (interiorModel Q).param Q ⟨u, h₁⟩ ∧ (interiorModel Q).param Q ⟨u, h₁⟩ < 1)
-    (hy : 0 ≤ (interiorModel Q).param Q ⟨(u + e) % Q.n, h₂⟩ ∧
-      (interiorModel Q).param Q ⟨(u + e) % Q.n, h₂⟩ < 1)
+    (hx : 0 ≤ Q.interiorModel.param Q ⟨u, h₁⟩ ∧ Q.interiorModel.param Q ⟨u, h₁⟩ < 1)
+    (hy : 0 ≤ Q.interiorModel.param Q ⟨(u + e) % Q.n, h₂⟩ ∧
+      Q.interiorModel.param Q ⟨(u + e) % Q.n, h₂⟩ < 1)
     (he : e < L ∨ (e = L ∧ h₂ = 0))
     (hxy : (2 * L - tau Q u L h1 h2 : ℕ) <
-      e + (interiorModel Q).param Q ⟨(u + e) % Q.n, h₂⟩) :
+      e + Q.interiorModel.param Q ⟨(u + e) % Q.n, h₂⟩) :
     (MC Q u L h1 h2).arcSet ((MC Q u L h1 h2).key Q ⟨6 + tau Q u L h1 h2, h₁⟩)
       ((MC Q u L h1 h2).key Q ⟨2 * L + 6, 0⟩) =
-      oset (interiorWalk Q) u ((interiorModel Q).param Q ⟨u, h₁⟩)
-        ((2 * L - tau Q u L h1 h2 : ℕ) : ℝ) ∧
+      oset Q.interiorWalk u (Q.interiorModel.param Q ⟨u, h₁⟩)
+        ((2 * L - tau Q u L h1 h2 : ℕ)) ∧
     (MC Q u L h1 h2).arcSet ((MC Q u L h1 h2).key Q ⟨6, 0⟩)
       ((MC Q u L h1 h2).key Q ⟨6 + (e - (2 * L - tau Q u L h1 h2)), h₂⟩) =
-      oset (interiorWalk Q) u ((2 * L - tau Q u L h1 h2 : ℕ) : ℝ)
-        (e + (interiorModel Q).param Q ⟨(u + e) % Q.n, h₂⟩) := by
-  set x := (interiorModel Q).param Q ⟨u, h₁⟩ with hxd
-  set t₂ := (interiorModel Q).param Q ⟨(u + e) % Q.n, h₂⟩ with ht₂
-  set g := 6 + tau Q u L h1 h2 with hg
+      oset Q.interiorWalk u ((2 * L - tau Q u L h1 h2 : ℕ))
+        (e + Q.interiorModel.param Q ⟨(u + e) % Q.n, h₂⟩) := by
+  set_x
   set L₁ := 2 * L - tau Q u L h1 h2 with hL₁
-  have ht : tau Q u L h1 h2 < 2 * L := tau_lt
-  have hn : (MC Q u L h1 h2).W.n = 2 * L + 7 := cm_n'
-  have hge : e ≤ L := by omega
+  have_ht_2
+  have_hn_8
   have hL₁0 : 0 < L₁ := by omega
   have hL₁L : L₁ < L := by omega
   constructor
   · rw [key_eq, key_eq, param_start hu h1 h2, param_zero, add_zero]
-    have hg' : g < (MC Q u L h1 h2).W.n := by rw [hn]; omega
-    have hb0 : (0 : ℝ) ≤ ((2 * L + 6 : ℕ) : ℝ) := by positivity
-    have hbn : ((2 * L + 6 : ℕ) : ℝ) < (MC Q u L h1 h2).W.n := by
-      rw [hn]; exact_mod_cast (show 2 * L + 6 < 2 * L + 7 by omega)
-    have hb' : ((2 * L + 6 : ℕ) : ℝ) = (((g + L₁) % (MC Q u L h1 h2).W.n : ℕ) : ℝ) + 0 := by
-      rw [add_zero, Nat.mod_eq_of_lt (by rw [hn]; omega)]
-      congr 1; omega
-    show (MC Q u L h1 h2).arcSet ((g : ℝ) + x) ((2 * L + 6 : ℕ) : ℝ) = _
-    rw [arcSet_eq_oset _ hg' hx.1 hx.2 hb0 hbn, hb']
+    have hg' : g < (MC Q u L h1 h2).W.n := by omega
+    rw [arcSet_eq_oset _ hg' hx.1 hx.2 (by positivity) (by
+        rw [hn]; grind), show ((2 * L + 6 : ℕ)) = (((g + L₁) % (MC Q u L h1 h2).W.n : ℕ) : ℝ) + 0 by
+        rwd [add_zero, Nat.mod_eq_of_lt]
+        congr 1; omega]
     have hL₁r : (1 : ℝ) ≤ L₁ := by exact_mod_cast hL₁0
-    have hlap : (L₁ : ℝ) + 0 ≤ x + (MC Q u L h1 h2).W.n := by
-      rw [hn]
-      have : (L₁ : ℝ) ≤ ((2 * L + 7 : ℕ) : ℝ) := by exact_mod_cast (show L₁ ≤ 2 * L + 7 by omega)
-      linarith [hx.1]
-    rw [len_key (n := (MC Q u L h1 h2).W.n) hg' hx.2 le_rfl (by linarith [hx.2]) hlap,
+    rw [auto len_key hg' hx.2 le_rfl _ (by
+        rw [hn]
+        have : L₁ ≤ ((2 * L + 7 : ℕ) : ℝ) := by exact_mod_cast (by omega)
+        grind),
       show x + (L₁ + 0 - x) = L₁ by ring]
-    exact (oset_congr (agree_pre hu h1 h2) (by rw [min_eq_right (by omega)])).symm
+    exact (oset_congr (agree_pre hu h1 h2) (by grind)).symm
   · have hA := agree_post hu h1 h2 hs
-    rw [key_eq, key_eq, param_zero, param_end_two hu h1 h2 hs hle he, add_zero]
-    have h6 : (6 : ℕ) < (MC Q u L h1 h2).W.n := by rw [hn]; omega
-    have hb0 : (0 : ℝ) ≤ ((6 + (e - L₁) : ℕ) : ℝ) + t₂ := by have := hy.1; positivity
-    have hbn : ((6 + (e - L₁) : ℕ) : ℝ) + t₂ < (MC Q u L h1 h2).W.n := by
+    rw [key_eq, key_eq, param_zero, auto param_end_two, add_zero]
+    have h6 : 6 < (MC Q u L h1 h2).W.n := by omega
+    have hb0 : 0 ≤ ((6 + (e - L₁) : ℕ)) + t₂ := by grind
+    have hbn : ((6 + (e - L₁) : ℕ)) + t₂ < (MC Q u L h1 h2).W.n := by
       have : ((6 + (e - L₁) : ℕ) : ℝ) + 1 ≤ (MC Q u L h1 h2).W.n := by
-        rw [hn]; exact_mod_cast (show 6 + (e - L₁) + 1 ≤ 2 * L + 7 by omega)
-      linarith [hy.2]
-    have ha : (((6 : ℕ) : ℝ)) = ((6 : ℕ) : ℝ) + 0 := by ring
-    show (MC Q u L h1 h2).arcSet ((6 : ℕ) : ℝ) (((6 + (e - L₁) : ℕ) : ℝ) + t₂) = _
-    rw [ha, arcSet_eq_oset _ h6 le_rfl zero_lt_one hb0 hbn]
+        exact_mod_cast (by omega)
+      grind
+    have ha : (((6 : ℕ))) = ((6 : ℕ) : ℝ) + 0 := by ring
+    rw [ha, auto arcSet_eq_oset]
     have hmod : (6 + (e - L₁)) % (MC Q u L h1 h2).W.n = 6 + (e - L₁) :=
-      Nat.mod_eq_of_lt (by rw [hn]; omega)
-    have hpos : (0 : ℝ) < (e - L₁ : ℕ) + t₂ := by
+      auto Nat.mod_eq_of_lt
+    have hpos : 0 < (e - L₁ : ℕ) + t₂ := by
       have e1 : ((e - L₁ : ℕ) : ℝ) = e - L₁ := Nat.cast_sub hle
-      rw [e1]; linarith
-    have hlap : ((e - L₁ : ℕ) : ℝ) + t₂ ≤ 0 + (MC Q u L h1 h2).W.n := by
-      rw [hn]
-      have : ((e - L₁ : ℕ) : ℝ) + 1 ≤ ((2 * L + 7 : ℕ) : ℝ) := by
-        exact_mod_cast (show e - L₁ + 1 ≤ 2 * L + 7 by omega)
-      linarith [hy.2]
-    have hl := len_key (n := (MC Q u L h1 h2).W.n) (u := 6) (e := e - L₁) h6 zero_lt_one hy.1
+      grind
+    have hlap : ((e - L₁ : ℕ)) + t₂ ≤ 0 + (MC Q u L h1 h2).W.n := by
+      grind
+    have hl := len_key h6 zero_lt_one hy.1
       hpos hlap
     rw [hmod] at hl
-    rw [hl, show (0 : ℝ) + (((e - L₁ : ℕ) : ℝ) + t₂ - 0) = ((e - L₁ : ℕ) : ℝ) + t₂ by ring]
-    have hy' : ((e - L₁ : ℕ) : ℝ) + t₂ ≤ ((L - L₁ : ℕ) : ℝ) := by
-      rcases he with he | ⟨he, h0⟩
-      · have : ((e - L₁ : ℕ) : ℝ) + 1 ≤ ((L - L₁ : ℕ) : ℝ) := by
-          exact_mod_cast (show e - L₁ + 1 ≤ L - L₁ by omega)
-        linarith [hy.2]
-      · have : t₂ = 0 := by rw [ht₂, h0]; rfl
-        rw [this, add_zero, he]
-    rw [← oset_congr hA hy', ← oset_shift _ _ L₁ le_rfl]
+    rw [hl, show 0 + (((e - L₁ : ℕ)) + t₂ - 0) = ((e - L₁ : ℕ)) + t₂ by ring]
+    rw [← oset_congr hA (by
+        rcases he with he | ⟨he⟩
+        · have : ((e - L₁ : ℕ)) + 1 ≤ ((L - L₁ : ℕ) : ℝ) := by
+            exact_mod_cast (by omega)
+          grind
+        grind [Model.param]), ← oset_shift _ _ L₁ le_rfl]
     congr 1
     · ring
     · have e1 : ((e - L₁ : ℕ) : ℝ) = e - L₁ := Nat.cast_sub hle
-      rw [e1]; ring
-
-end chainArc
-
-end
-
-end IOrc
-
-end Chazelle.Core
+      grind

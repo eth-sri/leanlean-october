@@ -28,9 +28,7 @@ sub-determinants of the point-in-triangle test).
 `rreg 16 = 1/2` as a precondition (`halfInit_exec`).
 -/
 
-namespace Chazelle
-
-namespace EarClip
+namespace Chazelle.EarClip
 
 open Machine Machine.Stmt Programs
 
@@ -60,28 +58,14 @@ theorem detInto_exec {P : Polygon} {W : ℕ} (dst t1 t2 a1 a2 v1 v2 b1 b2 : ℕ)
     (hin : ∀ r, r = a1 ∨ r = a2 ∨ r = v1 ∨ r = v2 ∨ r = b1 ∨ r = b2 →
       r ≠ dst ∧ r ≠ t1 ∧ r ≠ t2)
     (c : Config) (hc : WordsBounded W c) :
-    ∃ c' k, Exec P W (detInto dst t1 t2 a1 a2 v1 v2 b1 b2) c c' k ∧ k ≤ 7 ∧
+    runs P W (detInto dst t1 t2 a1 a2 v1 v2 b1 b2) c 7 c',
       c'.rreg dst = det (c.rreg a1, c.rreg a2) (c.rreg v1, c.rreg v2) (c.rreg b1, c.rreg b2) ∧
       (∀ r, r ≠ dst → r ≠ t1 → r ≠ t2 → c'.rreg r = c.rreg r) ∧
       c'.nreg = c.nreg ∧ c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  obtain ⟨ha1d, ha1t1, ha1t2⟩ := hin a1 (by simp)
-  obtain ⟨ha2d, ha2t1, ha2t2⟩ := hin a2 (by simp)
-  obtain ⟨hv1d, hv1t1, hv1t2⟩ := hin v1 (by simp)
-  obtain ⟨hv2d, hv2t1, hv2t2⟩ := hin v2 (by simp)
-  obtain ⟨hb1d, hb1t1, hb1t2⟩ := hin b1 (by simp)
-  obtain ⟨hb2d, hb2t1, hb2t2⟩ := hin b2 (by simp)
-  unfold detInto
   exec_block
   refine ⟨by omega, ?_, ?_, rfl, rfl, rfl, rfl⟩
-  · simp [hdt1, hdt2, ht12, hdt1.symm, hdt2.symm, ht12.symm, ha1d, ha1t1, ha1t2, ha2d, ha2t1,
-      ha2t2, hv1d, hv1t1, hv1t2, hv2d, hv2t1, hv2t2, hb1d, hb1t1, hb1t2, hb2d, hb2t1, hb2t2, det]
+  · grind
   · intro r h1 h2 h3
     simp [h1, h2, h3]
 
 /-! ### The constant `1/2` -/
-
-end
-
-end EarClip
-
-end Chazelle

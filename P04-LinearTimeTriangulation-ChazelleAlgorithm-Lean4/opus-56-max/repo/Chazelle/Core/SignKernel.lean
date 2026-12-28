@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.SignKernelRam
 
 /-!
@@ -21,15 +22,15 @@ Correctness (`SignK.signTest_iff_lex`): by stability (`StableAt`, from `GoodShea
 for small `ε` is the lexicographic sign of the coefficient list.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SignK
 
-namespace SignK
-
-open Machine Machine.Stmt Programs
+open Machine Programs
 
 @[expose] public section
 
 /-! ## Write sets of the stages -/
+
+variable {c c' : Config} {r ob : ℕ} {s s' : SymPt}
 
 /-- Registers written by `prelude`. -/
 def Bpre (r : ℕ) : Bool := decide (10020 ≤ r ∧ r < 10024)
@@ -42,46 +43,47 @@ def Bsel (r : ℕ) : Bool := decide (10400 ≤ r ∧ r < 10405)
 /-- Registers written by `lexStmt`. -/
 def Blex (r : ℕ) : Bool := decide (10410 ≤ r ∧ r < 10412)
 
+attribute [grind =] Bpre Bload Bpoly Bsel Blex
+
 /-- **The sign kernel.** -/
 def signProg : Stmt :=
-  .seq prelude (.seq (loadPt 10000 10100) (.seq (loadPt 10003 10110) (.seq (loadPt 10006 10120)
-    (.seq polyStmt (.seq selStmt
-      (.seq (lexStmt 10020 10410 10411 [10400, 10401, 10402, 10403, 10404]) finStmt))))))
+  prelude ;; loadPt 10000 10100 ;; loadPt 10003 10110 ;; loadPt 10006 10120 ;;
+    polyStmt ;; selStmt ;;
+      lexStmt 10020 10410 10411 [10400, 10401, 10402, 10403, 10404] ;; finStmt
+
+section
+variable (h : c.SymPtIn r s)
+include h
 
 /-- A symbolic point is determined by its registers. -/
-theorem symPtIn_unique {c : Config} {r : ℕ} {s s' : SymPt} (h : SymPtIn c r s)
-    (h' : SymPtIn c r s') : s = s' := by
+theorem symPtIn_unique
+    (h' : c.SymPtIn r s') : s = s' := by
   cases s with
   | vtx i =>
     cases s' with
-    | vtx i' => simp only [SymPtIn] at h h'; rw [← h.2, ← h'.2]
-    | onEdge e' h'' => simp only [SymPtIn] at h h'; omega
+    | vtx i' => simp only [Config.SymPtIn] at h h'; grind
+    | onEdge e' h'' => simp only [Config.SymPtIn] at h h'; omega
   | onEdge e hh =>
     cases s' with
-    | vtx i' => simp only [SymPtIn] at h h'; omega
-    | onEdge e' h'' => simp only [SymPtIn] at h h'; rw [← h.2.1, ← h'.2.1, ← h.2.2, ← h'.2.2]
+    | vtx i' => simp only [Config.SymPtIn] at h h'; omega
+    | onEdge e' h'' => simp only [Config.SymPtIn] at h h'; grind
 
 /-- A symbolic point in registers survives when its three registers do. -/
-theorem symPtIn_of_eq {c c' : Config} {r : ℕ} {s : SymPt} (h : SymPtIn c r s)
-    (he : ∀ j, r ≤ j → j < r + 3 → c'.nreg j = c.nreg j) : SymPtIn c' r s := by
+theorem symPtIn_of_eq
+    (he : agreesOn j c' c, r ≤ j → j < r + 3) : c'.SymPtIn r s := by
   cases s with
   | vtx i =>
-    exact ⟨(he r le_rfl (by omega)).trans h.1, (he (r + 1) (by omega) (by omega)).trans h.2⟩
+    grind [Config.SymPtIn]
   | onEdge e hh =>
-    exact ⟨(he r le_rfl (by omega)).trans h.1, (he (r + 1) (by omega) (by omega)).trans h.2.1,
-      (he (r + 2) (by omega) (by omega)).trans h.2.2⟩
-
-/-- A representation in registers survives when its six registers do. -/
-theorem repAt_of_eq {c c' : Config} {ob : ℕ} {r : Rep} (h : RepAt c ob r)
-    (he : ∀ j, ob ≤ j → j < ob + 6 → c'.rreg j = c.rreg j) : RepAt c' ob r :=
-  ⟨(he ob le_rfl (by omega)).trans h.1, (he (ob + 1) (by omega) (by omega)).trans h.2.1,
-    (he (ob + 2) (by omega) (by omega)).trans h.2.2.1,
-    (he (ob + 3) (by omega) (by omega)).trans h.2.2.2.1,
-    (he (ob + 4) (by omega) (by omega)).trans h.2.2.2.2.1,
-    (he (ob + 5) (by omega) (by omega)).trans h.2.2.2.2.2⟩
+    grind [Config.SymPtIn]
 
 end
 
-end SignK
-
-end Chazelle.Core
+/-- A representation in registers survives when its six registers do. -/
+theorem repAt_of_eq {r : Rep} (h : RepAt c ob r)
+    (he : ∀ j, ob ≤ j → j < ob + 6 → c'.rreg j = c.rreg j) : RepAt c' ob r :=
+  ⟨(auto he ob).trans h.1, (auto he (ob + 1)).trans h.2.1,
+    (auto he (ob + 2)).trans h.2.2.1,
+    (auto he (ob + 3)).trans h.2.2.2.1,
+    (auto he (ob + 4)).trans h.2.2.2.2.1,
+    (auto he (ob + 5)).trans h.2.2.2.2.2⟩

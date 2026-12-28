@@ -9,23 +9,23 @@ The statements `keptS` (a kept chord: its two interior walk edges, the two bucke
 five stores), `chS` (one chord record of `N_R`) and `loopS`; pure facts used by the run.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.DrvX
 
-namespace DrvX
-
-open Machine Machine.Stmt Programs BuildRam SignK
+open Machine Machine.Stmt Programs BuildRam
 open DrvR (ivB qE)
 
 @[expose] public section
 
 /-! ## Pure facts -/
 
+variable {n k : ℕ}
+
 theorem two_mul_le_flatMap {α : Type} (l : List ℕ) (f : ℕ → List α)
     (h : ∀ a, 2 ≤ (f a).length) : 2 * l.length ≤ (l.flatMap f).length := by
   induction l with
   | nil => simp
   | cons a l ih =>
-    simp only [List.flatMap_cons, List.length_append, List.length_cons]; have := h a; omega
+    grind
 
 /-- A region has at most half as many arcs as its host has items. -/
 theorem regHost_length_ge (li : Bool) (n : ℕ) (N : NF) (r : ℕ) :
@@ -35,29 +35,24 @@ theorem regHost_length_ge (li : Bool) (n : ℕ) (N : NF) (r : ℕ) :
     have := two_mul_le_flatMap (List.range (N.region r).arcs.length)
       (fun t => DrvR.arcItems li n N r ((N.region r).arcs.getD t 0)
         ((N.region r).arcs.getD ((t + 1) % (N.region r).arcs.length) 0))
-      (fun t => by unfold DrvR.arcItems; simp only [List.length_append, List.length_singleton]; omega)
+      fun t => by unfold DrvR.arcItems; simp only [List.length_append, List.length_singleton]; omega
     rwa [List.length_range] at this
-  unfold DrvR.regHost
-  split_ifs
-  · exact hw
-  · rwa [List.length_reverse]
+  grind [DrvR.regHost]
 
 /-- The host points of a well-formed host are in range. -/
-theorem hpt_lt {n : ℕ} {H : Host} (hwf : HostWF n H) (hn : 0 < n) {k : ℕ}
+theorem hpt_lt {H : Host} (hwf : HostWF n H) (hn : 0 < n)
     (hk : k < (H.pts n).length) : (hpt n H k).Lt n := by
   have hmem : hpt n H k ∈ H.pts n := by
-    unfold hpt; rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk
-  unfold Host.pts at hmem
+    grind [hpt]
   obtain ⟨it, hit, hin⟩ := List.mem_flatMap.1 hmem
   have hw := hwf it hit
   rcases it with ⟨a, ℓ⟩ | x
   · simp only [HostItem.pts, List.mem_map, List.mem_range] at hin
     obtain ⟨t, -, ht⟩ := hin
     rw [← ht]; exact Nat.mod_lt _ hn
-  · simp only [HostItem.pts, List.mem_singleton] at hin
-    rw [hin]; exact hw
+  grind [HostItem.pts]
 
-theorem pEdge_lt (li : Bool) {n : ℕ} {s : SymPt} (hs : s.Lt n) : pEdge li n s < n := by
+theorem pEdge_lt (li : Bool) {s : SymPt} (hs : s.Lt n) : pEdge li n s < n := by
   have hn : 0 < n := by cases s <;> simp only [SymPt.Lt] at hs <;> omega
   cases s with
   | vtx j => exact DownMath.ivB_lt li hs
@@ -122,10 +117,6 @@ def Bkept (r : ℕ) : Bool :=
     (217080 ≤ r ∧ r ≤ 217087) ∨ (217100 ≤ r ∧ r ≤ 217128) ∨ (217150 ≤ r ∧ r ≤ 217156) ∨
     (217160 ≤ r ∧ r ≤ 217162))
 
+attribute [grind =] Bkept
+
 theorem wrM_kept : wrM Bkept keptS = true := by decide
-
-end
-
-end DrvX
-
-end Chazelle.Core

@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Separator.LiptonTarjan
 
 /-!
@@ -39,32 +40,22 @@ open Finset
 theorem sum_split_bound {ι : Type*} [DecidableEq ι] (L : Finset ι) (m : ι → ℕ) (M s : ℕ)
     (hsum : ∑ d ∈ L, m d ≤ M) (hhalf : ∀ d ∈ L, 2 * m d ≤ M) (hMs : s < M) :
     s + ∑ d ∈ L, (2 * m d - s) ≤ 2 * M - s := by
-  set J := L.filter (fun d => s < 2 * m d)
-  have hJ : ∑ d ∈ L, (2 * m d - s) = ∑ d ∈ J, (2 * m d - s) := by
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl (fun d _ => ?_)
-    split_ifs with h
-    · rfl
-    · omega
+  set J := L.filter fun d => s < 2 * m d
   have hkey : ∑ d ∈ J, (2 * m d - s) + J.card * s = 2 * ∑ d ∈ J, m d := by
     rw [Finset.mul_sum, ← smul_eq_mul, ← Finset.sum_const, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun d hd => ?_)
-    have := (Finset.mem_filter.mp hd).2
-    omega
+    refine Finset.sum_congr rfl fun d hd => ?_
+    grind
   have hJsum : ∑ d ∈ J, m d ≤ M :=
-    le_trans (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-      (fun _ _ _ => Nat.zero_le _)) hsum
-  rw [hJ]
+    le_trans (auto Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)) hsum
+  rw [show ∑ d ∈ L, (2 * m d - s) = ∑ d ∈ J, (2 * m d - s) by
+      rw [Finset.sum_filter]
+      grind]
   rcases Nat.lt_or_ge J.card 2 with h | h
   · rcases (show J.card = 0 ∨ J.card = 1 by omega) with h0 | h1
     · rw [Finset.card_eq_zero.mp h0, Finset.sum_empty]; omega
-    · obtain ⟨d, hd⟩ := Finset.card_eq_one.mp h1
-      have hdL : d ∈ L := (Finset.mem_filter.mp (hd ▸ Finset.mem_singleton_self d)).1
-      rw [hd, Finset.card_singleton, Finset.sum_singleton, Finset.sum_singleton] at hkey
-      rw [hd, Finset.sum_singleton]
-      have := hhalf d hdL
-      omega
-  · have : 2 * s ≤ J.card * s := Nat.mul_le_mul_right s h
+    · obtain ⟨d⟩ := Finset.card_eq_one.mp h1
+      grind
+  · have := Nat.mul_le_mul_right s h
     omega
 
 namespace CombMap
@@ -81,11 +72,3 @@ end SpanTree
 /-! ### Slabs of levels -/
 
 section Slabs
-
-end Slabs
-
-end CombMap
-
-end
-
-end Chazelle.Separator

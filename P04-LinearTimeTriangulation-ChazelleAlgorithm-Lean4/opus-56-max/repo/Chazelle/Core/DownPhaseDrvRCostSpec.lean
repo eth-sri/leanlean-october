@@ -25,9 +25,7 @@ parts cost, per region (there are `K + 1`):
 levels (`γ_r`, `γ₀ + 129` and the weight bound of `Inv(λ)` stay below `n - 1`).
 -/
 
-namespace Chazelle.Core
-
-namespace DrvR
+namespace Chazelle.Core.DrvR
 
 @[expose] public section
 
@@ -40,15 +38,11 @@ noncomputable def lvGr (μ : ℕ) : ℕ := 2 ^ (Cost.ceilBeta μ + 12)
 
 /-- **The cost arithmetic of one level (D11).** -/
 def LvCostSpec : Prop :=
-  (∃ n₀ : ℕ, ∀ n, n₀ ≤ n → 2 ^ (Cost.ceilBeta (topGrade n) + 13) + 200 ≤ n) ∧
-  ∀ κo : ℕ, ∃ κ : ℕ, ∀ μ, 15 ≤ μ →
+  (∃ n₀, ∀ n, n₀ ≤ n → 2 ^ (Cost.ceilBeta (topGrade n) + 13) + 200 ≤ n) ∧
+  ∀ κo, ∃ κ, ∀ μ, 15 ≤ μ →
     lvNch μ ≤ κ * (lemma41Nat μ + 1) ∧
     (lvNch μ + 1) * (Nat.clog 2 (4 * lvNch μ + 4) + 1) ≤ κ * (lemma41Nat μ + 1) ∧
     (lvNch μ + 1) * shCost κo (lvGr μ) * cuCost κo (lvGr μ) *
         (cutGran (lvGr μ) + Nat.clog 2 (lvGr μ) + 1) ≤ κ * (lemma41Nat μ + 1)
 
-end
-
-end DrvR
-
-end Chazelle.Core
+attribute [grind =] lvNch lvGr LvCostSpec

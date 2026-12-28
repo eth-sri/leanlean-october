@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.RestoreDescGeo
 public import Chazelle.Core.RestoreTestSpec
 public import Chazelle.Core.RestoreTEnv
@@ -19,18 +21,21 @@ register instructions on scratch registers (`FScr`: band `bRestore` from `81017`
 the test's registers from `83000`), and `FRS.call` for a statement with a `Meets` contract.
 -/
 
-namespace Chazelle.Core
-
-namespace Restore
+namespace Chazelle.Core.Restore
 
 @[expose] public section
 
-open Machine Machine.Stmt Programs
+open Machine Programs
+
+variable {s t e body : Stmt} {K K' a b k r v q k' : ℕ} {Q Q' : Config → Prop} {c' : Config}
+  {i : Instr}
 
 /-- A fixed register of the search: the caller's registers `80000 … 80999`, the inputs
 `81000 … 81006` and the data `81011 … 81027` set once at the start (constants, model and region
 data). -/
 def FFix (q : ℕ) : Prop := (80000 ≤ q ∧ q < 81007) ∨ (81011 ≤ q ∧ q < 81028)
+
+attribute [grind =] FFix
 
 /-- **The search invariant**, relative to the configuration `c₀` reached after the
 initialisation. -/
@@ -47,29 +52,27 @@ def FRS (B : Finset ℕ) (P : Polygon) (W : ℕ) (c₀ : Config) (s : Stmt) (c :
 
 variable {B : Finset ℕ} {P : Polygon} {W : ℕ} {c₀ c : Config}
 
-theorem FRS.mono {s : Stmt} {K K' : ℕ} {Q Q' : Config → Prop} (h : FRS B P W c₀ s c K Q)
+theorem FRS.mono (h : FRS B P W c₀ s c K Q)
     (hK : K ≤ K') (hQ : ∀ c', Q c' → Q' c') : FRS B P W c₀ s c K' Q' := by
-  obtain ⟨c', k, ex, hk, hI, hrf, hq⟩ := h
+  obtain_c_2
   exact ⟨c', k, ex, by omega, hI, hrf, hQ c' hq⟩
 
 theorem FRS.seq {s t : Stmt} {K₁ K₂ : ℕ} {Q₁ Q₂ : Config → Prop} (h₁ : FRS B P W c₀ s c K₁ Q₁)
     (h₂ : ∀ c₁, FInv W c₀ c₁ → c₁.nreg ALLOC ≤ c.nreg ALLOC + K₁ → Q₁ c₁ →
       FRS B P W c₀ t c₁ K₂ Q₂) : FRS B P W c₀ (.seq s t) c (K₁ + K₂) Q₂ := by
-  obtain ⟨c₁, k₁, e₁, hk₁, hI₁, hrf₁, hq₁⟩ := h₁
-  obtain ⟨c', k₂, e₂, hk₂, hI', hrf₂, hq⟩ := h₂ c₁ hI₁ (by have := hrf₁.2.2.2.2.2.2; omega) hq₁
-  exact ⟨c', k₁ + k₂, .seq e₁ e₂, by omega, hI', hrf₁.trans hrf₂, hq⟩
+  obtain_c₁_2
 
-theorem FRS.ifT {a b : ℕ} {t e : Stmt} {K : ℕ} {Q : Config → Prop}
+theorem FRS.ifT
     (ht : c.nreg a < c.nreg b) (h : FRS B P W c₀ t c K Q) :
     FRS B P W c₀ (.ifLtN a b t e) c (K + 2) Q := by
-  obtain ⟨c', k, ex, hk, hI, hrf, hq⟩ := h
-  exact ⟨c', k + 1, .ifLtN_true ht ex, by omega, hI, hrf.mono subset_rfl (by omega), hq⟩
+  obtain_c_2
+  exact_c_9
 
-theorem FRS.ifF {a b : ℕ} {t e : Stmt} {K : ℕ} {Q : Config → Prop}
+theorem FRS.ifF
     (ht : ¬ c.nreg a < c.nreg b) (h : FRS B P W c₀ e c K Q) :
     FRS B P W c₀ (.ifLtN a b t e) c (K + 2) Q := by
-  obtain ⟨c', k, ex, hk, hI, hrf, hq⟩ := h
-  exact ⟨c', k + 2, .ifLtN_false ht ex, by omega, hI, hrf.mono subset_rfl (by omega), hq⟩
+  obtain_c_2
+  exact_c_10
 
 theorem FRS.skip {K : ℕ} {Q : Config → Prop} (hI : FInv W c₀ c) (hq : Q c) :
     FRS B P W c₀ .skip c K Q :=
@@ -82,85 +85,63 @@ def FScr (r : ℕ) : Prop := (81028 ≤ r ∧ r < 90000) ∨ bandOf r ∈ oracle
 /-- An output register of the search (the flag and the triple). -/
 def FOut (r : ℕ) : Prop := 81007 ≤ r ∧ r < 81011
 
-theorem FInv.regs (hB : dBands ⊆ B) {c' : Config} {k : ℕ} (hI : FInv W c₀ c)
+attribute [grind =] FScr FOut
+
+section
+variable (hB : dBands ⊆ B) (hI : FInv W c₀ c)
+include hB hI
+
+theorem FInv.regs
     (hw : WordsBounded W c')
-    (hr : ∀ r, ¬ FOut r → ¬ FScr r → c'.nreg r = c.nreg r)
+    (hr : agreesOn r c' c, ¬ FOut r → ¬ FScr r)
     (hrr : c'.rreg = c.rreg) (hm : c'.nmem = c.nmem) (hrm : c'.rmem = c.rmem)
     (ho : c'.output = c.output) : FInv W c₀ c' ∧ RF B (c₀.nreg ALLOC) c c' k := by
-  have keep : ∀ q, FFix q → c'.nreg q = c.nreg q := fun q hq => hr q
-    (by unfold FOut; unfold FFix at hq; omega)
-    (by unfold FScr; unfold FFix at hq; rintro (h | h)
-        · omega
-        · exact band8_not_oracle (by omega) (by omega) h)
-  have hA : c'.nreg ALLOC = c.nreg ALLOC := hr ALLOC (by unfold FOut ALLOC; omega)
-    (by unfold FScr ALLOC; rintro (h | h)
-        · omega
-        · exact absurd h (by decide))
-  refine ⟨⟨hw, fun q hq => (keep q hq).trans (hI.hin q hq), by rw [hA]; exact hI.hA,
+  refine ⟨⟨hw, fun q hq => ((fun q hq => auto hr q
+      _
+      (by unfold FScr; unfold FFix at hq; rintro (h | h)
+          · omega
+          · exact auto band8_not_oracle _ _ h)) q hq).trans (hI.hin q hq), by rw [auto hr ALLOC _
+                                                                   (by unfold FScr ALLOC; rintro (h | h)
+                                                                       · omega
+                                                                       · exact auto absurd)]; exact hI.hA,
     fun a ha => by rw [hm]; exact hI.hm a ha⟩,
-    (rf_of_regs' (fun r hr' => hr r ?_ ?_) hrr hm hrm ho).mono hB le_rfl⟩
-  · unfold FOut; intro h
-    exact hr' (by rw [band8 (by omega) (by omega)]; decide)
-  · unfold FScr; rintro (h | h)
-    · exact hr' (by rw [band8 (by omega) (by omega)]; decide)
-    · exact hr' (Finset.mem_union_right _ h)
+    (rf_of_regs' (by grind) hrr hm hrm ho).mono hB le_rfl⟩
+  all_goals grind
 
 /-- **One register instruction** on a scratch or output register. -/
-theorem FRS.reg (hB : dBands ⊆ B) {i : Instr} {r v : ℕ} (hI : FInv W c₀ c)
+theorem FRS.reg
     (hr : FScr r ∨ FOut r)
     (hex : Exec P W (.instr i) c { c with nreg := upd c.nreg r v } 1) :
     FRS B P W c₀ (.instr i) c 1 (fun c' => c' = { c with nreg := upd c.nreg r v }) := by
-  obtain ⟨hI', hrf⟩ := hI.regs hB (c' := { c with nreg := upd c.nreg r v }) (k := 1) hex.wb_right
+  obtain ⟨hI', hrf⟩ := hI.regs hB (k := 1) hex.wb_right
     (fun q h1 h2 => by
-      simp only [upd]
-      split_ifs with h
-      · subst h; rcases hr with hr | hr
-        · exact absurd hr h2
-        · exact absurd hr h1
-      · rfl) rfl rfl rfl rfl
+      grind) rfl rfl rfl rfl
   exact ⟨_, 1, hex, le_rfl, hI', hrf, rfl⟩
+
+end
 
 /-- **A loop**: an invariant `I` and a measure `μ`; each iteration costs at most `Kb` and lowers
 `μ`.  The allocator must leave room for all iterations. -/
-theorem FRS.while {a b : ℕ} {body : Stmt} (I : Config → Prop) (μ : Config → ℕ) (Kb : ℕ)
+theorem FRS.while (I : Config → Prop) (μ : Config → ℕ) (Kb : ℕ)
     (hpos : ∀ c, I c → c.nreg a < c.nreg b → 0 < μ c)
     (hbody : ∀ c, FInv W c₀ c → I c → c.nreg a < c.nreg b → c.nreg ALLOC + Kb ≤ W →
-      FRS B P W c₀ body c Kb (fun c' => I c' ∧ μ c' < μ c))
+      FRS B P W c₀ body c Kb fun c' => I c' ∧ μ c' < μ c)
     (hI : FInv W c₀ c) (hc : I c) (hroom : c.nreg ALLOC + (Kb + 2) * μ c ≤ W) :
     FRS B P W c₀ (.whileLtN a b body) c ((Kb + 2) * μ c + 2)
       (fun c' => I c' ∧ ¬ c'.nreg a < c'.nreg b) := by
-  induction hn : μ c using Nat.strong_induction_on generalizing c with
-  | _ n ih =>
-    by_cases ht : c.nreg a < c.nreg b
-    · have hμ : 0 < μ c := hpos c hc ht
-      obtain ⟨c₁, k₁, e₁, hk₁, hI₁, hrf₁, hc₁, hμ₁⟩ := hbody c hI hc ht (by
-        have : Kb ≤ (Kb + 2) * μ c := by nlinarith
-        omega)
-      have hA₁ := hrf₁.2.2.2.2.2.2
-      have hroom₁ : c₁.nreg ALLOC + (Kb + 2) * μ c₁ ≤ W := by
-        have : (Kb + 2) * (μ c₁ + 1) ≤ (Kb + 2) * μ c := Nat.mul_le_mul_left _ hμ₁
-        rw [Nat.mul_add, Nat.mul_one] at this
-        omega
-      obtain ⟨c', k₂, e₂, hk₂, hI', hrf₂, hq⟩ := ih (μ c₁) (by omega) hI₁ hc₁ hroom₁ rfl
-      refine ⟨c', k₁ + 2 + k₂, .whileLtN_true ht e₁ e₂, ?_, hI',
-        (hrf₁.trans hrf₂).mono subset_rfl (by omega), hq⟩
-      have : (Kb + 2) * (μ c₁ + 1) ≤ (Kb + 2) * n := Nat.mul_le_mul_left _ (by omega)
-      rw [Nat.mul_add, Nat.mul_one] at this
-      omega
-    · exact ⟨c, 2, .whileLtN_false ht hI.hw, by omega, hI, RF.refl c 2, hc, ht⟩
+  induction_hn_2
 
 /-- **A call of a statement with a `Meets` contract** whose postcondition keeps the inputs and
 the constants of the search. -/
-theorem FRS.call {s : Stmt} {B' : Finset ℕ} {Pre : Polygon → ℕ → Config → Prop}
+theorem FRS.call {B' : Finset ℕ} {Pre : Polygon → ℕ → Config → Prop}
     {Post : Polygon → Config → Config → Prop} {cost : Polygon → Config → ℕ}
     (hs : Meets s B' Pre Post cost) (hB : B' ⊆ B) (hI : FInv W c₀ c) (hpre : Pre P W c)
     (hroom : c.nreg ALLOC + cost P c ≤ W)
-    (hprot : ∀ c', Post P c c' → ∀ q, FFix q → c'.nreg q = c.nreg q) :
+    (hprot : ∀ c', Post P c c' → agreesOn q c' c, FFix q) :
     FRS B P W c₀ s c (cost P c) (fun c' => Post P c c' ∧ c.nreg ALLOC ≤ c'.nreg ALLOC ∧
-      ∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) := by
-  obtain ⟨c', k, ex, hk, hpost, hfr⟩ := hs P W c hI.hw hpre hroom
-  have hp := hprot c' hpost
-  exact ⟨c', k, ex, hk, ⟨ex.wb_right, fun q hq => (hp q hq).trans (hI.hin q hq),
+      sameBelow (c.nreg ALLOC) c'.nmem c.nmem) := by
+  obtain_c_6
+  exact ⟨c', k, ex, hk, ⟨ex.wb_right, fun q hq => ((hprot c' hpost) q hq).trans (hI.hin q hq),
     le_trans hI.hA hfr.2.2.2.2.2.1,
     fun a ha => (hfr.2.2.1 a (lt_of_lt_of_le ha hI.hA)).trans (hI.hm a ha)⟩,
     (RF.of_frame hfr hI.hA).mono hB le_rfl, hpost, hfr.2.2.2.2.2.1, hfr.2.2.1⟩
@@ -197,7 +178,7 @@ def okB (W : ℕ) (m : ℕ → ℕ) : List Instr → (ℕ → ℕ) → Prop
   | i :: l, f => okI W f i ∧ okB W m l (regI m i f)
 
 /-- One covered instruction. -/
-theorem FRS.instr1 (hB : dBands ⊆ B) {i : Instr} (hI : FInv W c₀ c) (hi : okI W c.nreg i) :
+theorem FRS.instr1 (hB : dBands ⊆ B) (hI : FInv W c₀ c) (hi : okI W c.nreg i) :
     FRS B P W c₀ (.instr i) c 1 (fun c' => c' = { c with nreg := regI c.nmem i c.nreg }) := by
   cases i with
   | constN r k => exact FRS.reg hB hI hi.1 (Exec.constN hI.hw r k hi.2)
@@ -211,16 +192,15 @@ theorem FRS.instr1 (hB : dBands ⊆ B) {i : Instr} (hI : FInv W c₀ c) (hi : ok
 theorem FRS.block (hB : dBands ⊆ B) : ∀ (l : List Instr) {c : Config}, FInv W c₀ c →
     okB W c.nmem l c.nreg →
     FRS B P W c₀ (Stmt.block l) c l.length
-      (fun c' => c' = { c with nreg := regB c.nmem l c.nreg })
+      fun c' => c' = { c with nreg := regB c.nmem l c.nreg }
   | [], c, hI, _ => FRS.skip hI rfl
   | i :: l, c, hI, hok => by
     obtain ⟨hi, hl⟩ := hok
-    have h := FRS.seq (FRS.instr1 (P := P) hB hI hi) (fun c₁ hI₁ _ h₁ => by
-      subst h₁
-      exact FRS.block hB l hI₁ hl)
     simp only [List.length_cons]
     rw [Nat.add_comm]
-    exact h.mono le_rfl (fun c' h' => h')
+    exact (FRS.seq (auto FRS.instr1) fun c₁ hI₁ _ h₁ => by
+        subst h₁
+        exact FRS.block hB l hI₁ hl).mono le_rfl fun c' h' => h'
 
 /-- The destination register of a covered instruction. -/
 def dstI : Instr → ℕ
@@ -231,38 +211,27 @@ def dstI : Instr → ℕ
   | .loadN r _ => r
   | _ => 0
 
-theorem regI_other (m f : ℕ → ℕ) (i : Instr) {q : ℕ} (hq : dstI i ≠ q) :
+theorem regI_other (m f : ℕ → ℕ) (i : Instr) (hq : dstI i ≠ q) :
     regI m i f q = f q := by
-  cases i <;> simp only [regI, dstI] at hq ⊢ <;> exact upd_ne (Ne.symm hq)
+  cases i <;> simp only [regI, dstI] at hq ⊢ <;> grind
 
 /-- **A block leaves the registers it does not write.** -/
 theorem regB_other (m : ℕ → ℕ) : ∀ (l : List Instr) (f : ℕ → ℕ) {q : ℕ},
     (∀ i ∈ l, dstI i ≠ q) → regB m l f q = f q
   | [], _, _, _ => rfl
   | i :: l, f, q, h => by
-    rw [regB, regB_other m l _ (fun j hj => h j (List.mem_cons_of_mem _ hj))]
-    exact regI_other m f i (h i List.mem_cons_self)
+    rw [regB, auto regB_other m l]
+    grind [regI_other]
 
 /-- **A primitive call** (a step framed by the bands of the primitives). -/
-theorem FRS.prim (hB : dBands ⊆ B) {s : Stmt} {c' : Config} {k k' K : ℕ} {Q : Config → Prop}
+theorem FRS.prim (hB : dBands ⊆ B)
     (hI : FInv W c₀ c) (hex : Exec P W s c c' k) (hf₀ : Frame SweepPrim.primBands c c' k')
     (hkk : k' ≤ k)
     (hk : k ≤ K) (hq : Q c') : FRS B P W c₀ s c K Q := by
-  have hf : Frame SweepPrim.primBands c c' k := ⟨hf₀.1, hf₀.2.1, hf₀.2.2.1, hf₀.2.2.2.1,
-    hf₀.2.2.2.2.1,
-    hf₀.2.2.2.2.2.1, by have := hf₀.2.2.2.2.2.2; omega⟩
-  have h8 : ∀ q, 80000 ≤ q → q < 90000 → c'.nreg q = c.nreg q := fun q h1 h2 =>
-    hf.1 q (by
-      rw [band8 h1 h2]
-      simp [SweepPrim.primBands, bRestore, bSign, bLocate]) (by unfold ALLOC; omega)
+  have hf : Frame SweepPrim.primBands c c' k := by grind
+  have h8 : agreesOn q c' c, 80000 ≤ q → q < 90000 := fun q h1 h2 =>
+    auto hf.1 q
   refine ⟨c', k, hex, hk, ⟨hex.wb_right, fun q hq => ?_, hI.hA.trans hf.2.2.2.2.2.1,
     fun a ha => (hf.2.2.1 a (by have := hI.hA; omega)).trans (hI.hm a ha)⟩,
     (RF.of_frame hf hI.hA).mono (primBands_sub.trans hB) le_rfl, hq⟩
-  unfold FFix at hq
-  rw [h8 q (by omega) (by omega)]; exact hI.hin q (by unfold FFix; omega)
-
-end
-
-end Restore
-
-end Chazelle.Core
+  grind [FInv.hin]

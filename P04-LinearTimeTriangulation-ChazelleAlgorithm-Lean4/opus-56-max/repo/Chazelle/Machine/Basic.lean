@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Spec
 
 /-!
@@ -24,54 +25,70 @@ namespace Machine
 
 @[expose] public section
 
+variable {j i v l a b k p r k' : ℕ} {c₁ : Config}
+
+attribute [grind =] upd
+
 /-! ### `upd` -/
 
 @[simp] theorem upd_same {α : Type} (f : ℕ → α) (i : ℕ) (v : α) : upd f i v i = v := by
-  simp [upd]
+  grind
 
-@[simp] theorem upd_other {α : Type} (f : ℕ → α) (i : ℕ) (v : α) {j : ℕ} (h : j ≠ i) :
+@[simp] theorem upd_other {α : Type} (f : ℕ → α) (i : ℕ) (v : α) (h : j ≠ i) :
     upd f i v j = f j := by
-  simp [upd, h]
+  grind
 
 theorem upd_apply {α : Type} (f : ℕ → α) (i : ℕ) (v : α) (j : ℕ) :
     upd f i v j = if j = i then v else f j := rfl
 
 @[simp] theorem upd_upd_same {α : Type} (f : ℕ → α) (i : ℕ) (v w : α) :
     upd (upd f i v) i w = upd f i w := by
-  funext j; by_cases h : j = i <;> simp [upd, h]
+  grind
 
 @[simp] theorem upd_eq_self {α : Type} (f : ℕ → α) (i : ℕ) : upd f i (f i) = f := by
-  funext j; by_cases h : j = i <;> simp [upd, h]
+  grind
 
 /-- Bound on all entries after an update. -/
-theorem upd_le {f : ℕ → ℕ} {W : ℕ} (hf : ∀ j, f j ≤ W) {i v : ℕ} (hv : v ≤ W) (j : ℕ) :
+theorem upd_le {f : ℕ → ℕ} {W : ℕ} (hf : ∀ j, f j ≤ W) (hv : v ≤ W) (j : ℕ) :
     upd f i v j ≤ W := by
-  by_cases h : j = i <;> simp [upd, h, hv, hf]
+  grind
 
 /-! ### One lemma per instruction -/
 
 section step
 variable {prog : Program} {P : Polygon} {c : Config}
 
-theorem step_jump {l : ℕ} (h : prog[c.pc]? = some (.jump l)) :
+theorem step_jump (h : prog[c.pc]? = some (.jump l)) :
     step prog P c = some { c with pc := l } := by
-  simp [step, h]
+  grind [step]
 
-theorem step_brLtN_true {a b l : ℕ} (h : prog[c.pc]? = some (.brLtN a b l))
+section
+variable (h : prog[c.pc]? = some (.brLtN a b l))
+include h
+
+theorem step_brLtN_true
     (ht : c.nreg a < c.nreg b) : step prog P c = some { c with pc := l } := by
-  simp [step, h, ht]
+  grind [step]
 
-theorem step_brLtN_false {a b l : ℕ} (h : prog[c.pc]? = some (.brLtN a b l))
+theorem step_brLtN_false
     (ht : ¬ c.nreg a < c.nreg b) : step prog P c = some { c with pc := c.pc + 1 } := by
-  simp [step, h, ht]
+  grind [step]
 
-theorem step_brLtR_true {a b l : ℕ} (h : prog[c.pc]? = some (.brLtR a b l))
+end
+
+section
+variable (h : prog[c.pc]? = some (.brLtR a b l))
+include h
+
+theorem step_brLtR_true
     (ht : c.rreg a < c.rreg b) : step prog P c = some { c with pc := l } := by
-  simp [step, h, ht]
+  grind [step]
 
-theorem step_brLtR_false {a b l : ℕ} (h : prog[c.pc]? = some (.brLtR a b l))
+theorem step_brLtR_false
     (ht : ¬ c.rreg a < c.rreg b) : step prog P c = some { c with pc := c.pc + 1 } := by
-  simp [step, h, ht]
+  grind [step]
+
+end
 
 end step
 
@@ -85,9 +102,9 @@ variable {prog : Program} {P : Polygon}
 theorem run_succ (k : ℕ) (c : Config) :
     run prog P (k + 1) c = (step prog P c).bind (run prog P k) := rfl
 
-theorem run_succ_of_step {k : ℕ} {c c₁ : Config} (h : step prog P c = some c₁) :
+theorem run_succ_of_step {c : Config} (h : step prog P c = some c₁) :
     run prog P (k + 1) c = run prog P k c₁ := by
-  rw [run_succ, h, Option.bind_some]
+  grind [run_succ]
 
 /-- Running `a + b` steps is running `a` steps and then `b` steps. -/
 theorem run_add (a b : ℕ) (c : Config) :
@@ -95,14 +112,11 @@ theorem run_add (a b : ℕ) (c : Config) :
   induction a generalizing c with
   | zero => simp
   | succ a ih =>
-    rw [Nat.succ_add, run_succ, run_succ, Option.bind_assoc]
-    cases step prog P c with
-    | none => rfl
-    | some c₁ => simp [ih]
+    grind [step, run_succ]
 
-theorem run_add_of_run {a b : ℕ} {c c₁ : Config} (h : run prog P a c = some c₁) :
+theorem run_add_of_run {c : Config} (h : run prog P a c = some c₁) :
     run prog P (a + b) c = run prog P b c₁ := by
-  rw [run_add, h, Option.bind_some]
+  grind [run_add]
 
 end run
 
@@ -112,19 +126,19 @@ theorem WordsBounded.mono {W W' : ℕ} {c : Config} (h : WordsBounded W c) (hW :
     WordsBounded W' c :=
   ⟨fun r => (h.1 r).trans hW, fun a => (h.2 a).trans hW⟩
 
-@[simp] theorem wordsBounded_setPc {W : ℕ} {c : Config} {p : ℕ} :
+@[simp] theorem wordsBounded_setPc {W : ℕ} {c : Config} :
     WordsBounded W { c with pc := p } ↔ WordsBounded W c := Iff.rfl
 
 theorem WordsBounded.nreg {W : ℕ} {c : Config} (h : WordsBounded W c) (r : ℕ) : c.nreg r ≤ W :=
   h.1 r
 
 /-- Updating a natural register with a value `≤ W` preserves the word bound. -/
-theorem WordsBounded.upd_nreg {W : ℕ} {c : Config} (h : WordsBounded W c) {r v : ℕ}
+theorem WordsBounded.upd_nreg {W : ℕ} {c : Config} (h : WordsBounded W c)
     (hv : v ≤ W) (pc : ℕ) : WordsBounded W { c with pc := pc, nreg := upd c.nreg r v } :=
   ⟨upd_le h.1 hv, h.2⟩
 
 /-- Updating a natural memory cell with a value `≤ W` preserves the word bound. -/
-theorem WordsBounded.upd_nmem {W : ℕ} {c : Config} (h : WordsBounded W c) {a v : ℕ}
+theorem WordsBounded.upd_nmem {W : ℕ} {c : Config} (h : WordsBounded W c)
     (hv : v ≤ W) (pc : ℕ) : WordsBounded W { c with pc := pc, nmem := upd c.nmem a v } :=
   ⟨h.1, upd_le h.2 hv⟩
 
@@ -147,45 +161,42 @@ def RunsTo (prog : Program) (P : Polygon) (W k : ℕ) (c c' : Config) : Prop :=
 section runsTo
 variable {prog : Program} {P : Polygon} {W : ℕ}
 
-theorem BoundedRun.wb_start {k : ℕ} {c : Config} (h : BoundedRun prog P W k c) :
+theorem BoundedRun.wb_start {c : Config} (h : BoundedRun prog P W k c) :
     WordsBounded W c := by
-  obtain ⟨c', hc, hw⟩ := h 0 (Nat.zero_le _)
-  simp only [run_zero, Option.some.injEq] at hc
-  exact hc ▸ hw
+  obtain ⟨c'⟩ := h 0 (Nat.zero_le _)
+  grind [run]
 
 theorem BoundedRun.zero {c : Config} (h : WordsBounded W c) : BoundedRun prog P W 0 c := by
-  intro i hi
-  obtain rfl : i = 0 := Nat.le_zero.mp hi
-  exact ⟨c, rfl, h⟩
+  grind [BoundedRun, run]
 
 theorem BoundedRun.cons {k : ℕ} {c c₁ : Config} (hw : WordsBounded W c)
     (hs : step prog P c = some c₁) (h : BoundedRun prog P W k c₁) :
     BoundedRun prog P W (k + 1) c := by
   intro i hi
   cases i with
-  | zero => exact ⟨c, rfl, hw⟩
+  | zero => grind [run]
   | succ i =>
-    obtain ⟨c', hc, hw'⟩ := h i (Nat.le_of_succ_le_succ hi)
-    exact ⟨c', by rw [run_succ_of_step hs, hc], hw'⟩
+    obtain ⟨c'⟩ := h i (Nat.le_of_succ_le_succ hi)
+    grind [run_succ_of_step]
 
-theorem BoundedRun.add {a b : ℕ} {c c₁ : Config} (h₁ : BoundedRun prog P W a c)
+theorem BoundedRun.add {c : Config} (h₁ : BoundedRun prog P W a c)
     (hr : run prog P a c = some c₁) (h₂ : BoundedRun prog P W b c₁) :
     BoundedRun prog P W (a + b) c := by
   intro i hi
   by_cases hia : i ≤ a
   · exact h₁ i hia
   · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_le hia)
-    obtain ⟨c', hc, hw⟩ := h₂ d (by omega)
-    exact ⟨c', by rw [run_add_of_run hr, hc], hw⟩
+    obtain ⟨c'⟩ := auto h₂ d
+    grind [run_add_of_run]
 
 theorem RunsTo.wb_start {k : ℕ} {c c' : Config} (h : RunsTo prog P W k c c') :
     WordsBounded W c := h.2.wb_start
 
-theorem RunsTo.wb_end {k : ℕ} {c c' : Config} (h : RunsTo prog P W k c c') :
+theorem RunsTo.wb_end {c c' : Config} (h : RunsTo prog P W k c c') :
     WordsBounded W c' := by
   obtain ⟨c'', hc, hw⟩ := h.2 k le_rfl
   rw [h.1, Option.some.injEq] at hc
-  exact hc ▸ hw
+  grind
 
 theorem RunsTo.zero {c : Config} (h : WordsBounded W c) : RunsTo prog P W 0 c c :=
   ⟨rfl, BoundedRun.zero h⟩
@@ -197,26 +208,26 @@ theorem RunsTo.cons {k : ℕ} {c c₁ c' : Config} (hw : WordsBounded W c)
   ⟨by rw [run_succ_of_step hs, h.1], BoundedRun.cons hw hs h.2⟩
 
 /-- A single step between two bounded configurations. -/
-theorem RunsTo.single {c c₁ : Config} (hw : WordsBounded W c) (hw₁ : WordsBounded W c₁)
+theorem RunsTo.single {c : Config} (hw : WordsBounded W c) (hw₁ : WordsBounded W c₁)
     (hs : step prog P c = some c₁) : RunsTo prog P W 1 c c₁ :=
   RunsTo.cons hw hs (RunsTo.zero hw₁)
 
-theorem RunsTo.trans {a b : ℕ} {c c₁ c' : Config} (h₁ : RunsTo prog P W a c c₁)
+theorem RunsTo.trans {c c' : Config} (h₁ : RunsTo prog P W a c c₁)
     (h₂ : RunsTo prog P W b c₁ c') : RunsTo prog P W (a + b) c c' :=
   ⟨by rw [run_add_of_run h₁.1, h₂.1], BoundedRun.add h₁.2 h₁.1 h₂.2⟩
 
 /-- Append one step. -/
-theorem RunsTo.snoc {k : ℕ} {c c₁ c' : Config} (h : RunsTo prog P W k c c₁)
+theorem RunsTo.snoc {c c' : Config} (h : RunsTo prog P W k c c₁)
     (hs : step prog P c₁ = some c') (hw : WordsBounded W c') :
     RunsTo prog P W (k + 1) c c' :=
   h.trans (RunsTo.single h.wb_end hw hs)
 
 /-- Replace the step count by an equal one (for arithmetic normalisation). -/
-theorem RunsTo.cast {k k' : ℕ} {c c' : Config} (h : RunsTo prog P W k c c') (hk : k = k') :
+theorem RunsTo.cast {c c' : Config} (h : RunsTo prog P W k c c') (hk : k = k') :
     RunsTo prog P W k' c c' := hk ▸ h
 
 /-- `RunsWithin` from a bounded run of `initConfig` ending at a `halt`. -/
-theorem runsWithin_of_runsTo {k : ℕ} {c : Config} (h : RunsTo prog P W k initConfig c)
+theorem runsWithin_of_runsTo {c : Config} (h : RunsTo prog P W k initConfig c)
     (hh : AtHalt prog c) : RunsWithin prog P W (k + 1) c.output :=
   ⟨k, le_rfl, h.2, c, h.1, hh, rfl⟩
 
@@ -281,11 +292,3 @@ What a single step leaves unchanged, classified by the instruction executed. -/
 
 section frame
 variable {prog : Program} {P : Polygon} {c c' : Config} {ins : Instr}
-
-end frame
-
-end
-
-end Machine
-
-end Chazelle

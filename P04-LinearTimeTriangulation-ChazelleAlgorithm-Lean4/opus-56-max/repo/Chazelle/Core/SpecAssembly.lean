@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.SpecRam
 
 /-!
@@ -32,7 +33,7 @@ open Chazelle.Machine (Stmt Exec)
 /-- **The visibility-map stage.** -/
 def CoreStageSpec : Prop :=
   ∃ (s : Stmt) (C K : ℕ), ∀ P : Polygon, P.Simple → ∀ W : ℕ, K * (P.n + 1) ≤ W →
-    ∃ c' k, Exec P W s initConfig c' k ∧ k ≤ C * (P.n + 1) ∧ c'.nreg ALLOC ≤ C * (P.n + 1) ∧
+    runs P W s initConfig (C * (P.n + 1)) c', c'.nreg ALLOC ≤ C * (P.n + 1) ∧
       ∃ Q : Polygon, ShearRel P Q ∧ Q.Simple ∧ TablesReady Q c'
 
 /-- **The final stage** (visibility map to triangulation, [6], [11]; `Chazelle.Final`). -/
@@ -40,14 +41,15 @@ def FinalStageSpec : Prop :=
   ∃ (s : Stmt) (C K : ℕ), ∀ P Q : Polygon, P.Simple → Q.Simple → ShearRel P Q →
     ∀ (W : ℕ) (c : Config), WordsBounded W c → TablesReady Q c →
       c.nreg ALLOC + K * (P.n + 1) ≤ W →
-        ∃ c' k, Exec P W s c c' k ∧ k ≤ C * (P.n + 1) ∧ Q.Triangulates c'.output
+        runs P W s c (C * (P.n + 1)) c', Q.Triangulates c'.output
+
+attribute [grind =] CoreStageSpec FinalStageSpec
 
 /-- `RunsWithin` is monotone in the step budget. -/
 theorem runsWithin_mono {prog : Program} {P : Polygon} {W s s' : ℕ}
     {out : List Polygon.Triangle} (h : RunsWithin prog P W s out) (hs : s ≤ s') :
     RunsWithin prog P W s' out := by
-  obtain ⟨k, hk, h1, h2⟩ := h
-  exact ⟨k, hk.trans hs, h1, h2⟩
+  grind [RunsWithin]
 
 /-- **The final assembly.**  The two stage specifications and shear invariance give the target
 theorem. -/
@@ -58,21 +60,11 @@ theorem linear_of_core (hcore : CoreStageSpec) (hfin : FinalStageSpec)
   refine ⟨Machine.Stmt.compile (Stmt.seq s₁ s₂) 0 ++ [Instr.halt], C₁ + C₂ + 1, K₁ + C₁ + K₂ + 1,
     by omega, by omega, ?_⟩
   intro P hP
-  have hW : (K₁ + C₁ + K₂ + 1) * (P.n + 1) =
-      K₁ * (P.n + 1) + C₁ * (P.n + 1) + K₂ * (P.n + 1) + (P.n + 1) := by ring
   obtain ⟨c₁, k₁, e₁, hk₁, halloc, Q, hPQ, hQ, hready⟩ :=
-    h₁ P hP ((K₁ + C₁ + K₂ + 1) * (P.n + 1)) (by rw [hW]; omega)
-  obtain ⟨c₂, k₂, e₂, hk₂, htri⟩ := h₂ P Q hP hQ hPQ ((K₁ + C₁ + K₂ + 1) * (P.n + 1)) c₁
-    e₁.wb_right hready (by rw [hW]; omega)
+    auto h₁ P hP ((K₁ + C₁ + K₂ + 1) * (P.n + 1))
+  obtain ⟨c₂, k₂, e₂, hk₂⟩ := auto h₂ P Q hP hQ hPQ ((K₁ + C₁ + K₂ + 1) * (P.n + 1)) c₁
+    e₁.wb_right
   refine ⟨c₂.output, ?_, ?_⟩
   · have hr := Machine.runsWithin_of_exec (Exec.seq e₁ e₂)
-    refine runsWithin_mono hr ?_
-    have hC : (C₁ + C₂ + 1) * (P.n + 1) = C₁ * (P.n + 1) + C₂ * (P.n + 1) + (P.n + 1) := by ring
-    rw [hC]
-    omega
-  · obtain ⟨ε, -, rfl, -⟩ := hPQ
-    exact ((hsh ε P).2 _).1 htri
-
-end
-
-end Chazelle.Core
+    grind [runsWithin_mono]
+  grind [ShearRel]

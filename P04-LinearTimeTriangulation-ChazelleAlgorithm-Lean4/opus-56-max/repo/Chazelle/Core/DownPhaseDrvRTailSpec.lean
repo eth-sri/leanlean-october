@@ -29,9 +29,7 @@ Registers: the tail may write the band-`21` registers `210006 … 210099` (the s
 components).
 -/
 
-namespace Chazelle.Core
-
-namespace DrvR
+namespace Chazelle.Core.DrvR
 
 @[expose] public section
 
@@ -40,6 +38,8 @@ open Machine
 /-- **The count bound of the levels**: `A = 2^(regCap+4)` (the restoration rounds),
 `B = 1120 (regCap + 2)` (`LevelMathSpec` (4)). -/
 def lvCnt : ℕ → ℕ := DownMath.cnt (2 ^ (regCap + 4)) (1120 * (regCap + 2))
+
+attribute [grind =] lvCnt
 
 /-- **The contract of the tail of a level (D12).** -/
 def LvTailSpec (O : OracleIface) : Prop :=
@@ -51,9 +51,3 @@ def LvTailSpec (O : OracleIface) : Prop :=
     c.nreg ALLOC + κ * (L.length + 1) * (lemma41Nat (nextLvl lam) + 1) ≤ W →
     ∃ c' k, Exec P W sT c c' k ∧ k ≤ κ * (L.length + 1) * (lemma41Nat (nextLvl lam) + 1) ∧
       Frame drvBands c c' k ∧ c'.nreg 210000 = lam ∧ InvAt lvCnt P c' (nextLvl lam)
-
-end
-
-end DrvR
-
-end Chazelle.Core

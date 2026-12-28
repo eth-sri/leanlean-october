@@ -19,18 +19,11 @@ theorem gradeRaw_handle_lt {O : OracleIface} {P : Polygon} {m : ℕ → ℕ} {h 
     (hR : Robust A m fun m' => GradeRaw O P m' h A) : h < A := by
   by_contra hA
   push Not at hA
-  have := (hR (Function.update m h (topGrade P.n + 2)) fun a ha => by
-    rw [Function.update_of_ne (by omega)]).1
-  rw [Function.update_self] at this
-  omega
+  have := (hR (Function.update m h (topGrade P.n + 2)) (by grind)).1
+  grind
 
 /-- **The grade context has local capacity.** -/
-theorem gradeCtx_capLocal (O : OracleIface) : (gradeCtx O).CapLocal := by
+theorem gradeCtx_capLocal (O : OracleIface) : O.gradeCtx.CapLocal := by
   intro P m m' g A hmm' hh
   have hlt := gradeRaw_handle_lt (O := O) hh
-  show 2 ^ (m' g - 1) = 2 ^ (m g - 1)
-  rw [hmm' g hlt]
-
-end
-
-end Chazelle.Core
+  grind [Core.OracleIface.gradeCtx]

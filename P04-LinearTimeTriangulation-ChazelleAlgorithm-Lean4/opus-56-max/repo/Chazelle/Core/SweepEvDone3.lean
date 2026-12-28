@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.SweepEvDone2
 
 /-!
@@ -10,12 +11,9 @@ the part end), no cut of `F₂⁺` lies after the key of the iteration (the shar
 tasks L1/L2).  `doneTask_of : DoneNoCut → DoneTask`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
+open Set Machine Programs Sweep
 
 @[expose] public section
 
@@ -25,15 +23,11 @@ def DoneNoCut : Prop :=
     (P : Polygon) (W : ℕ) (c₀ : Config) (J : Merge.Junction) (N₁ N₂ : NF)
     (c cw cs co c' : Config), EvEnv sh Bs F X Ok P W c₀ J N₁ N₂ →
     LoopInv P J N₁ N₂ c₀ c → IterRel P J N₁ N₂ c cw cs co c' → c'.nreg dF = 1 →
-    NoCutIn J (N₂.F (chainModel J.right) (Qof P)) (keyOff P J c) (chainModel J.whole).W.n
+    NoCutIn J (N₂.F J.right.model P.sheared) (P.keyOff J c) J.whole.model.W.n
+
+attribute [grind =] DoneNoCut
 
 /-- **Task L2 from the absence of cuts after the last key.** -/
 theorem doneTask_of (h : DoneNoCut) : DoneTask := by
   intro sh Bs F X Ok P W c₀ J N₁ N₂ c cw cs co c' E hL hIt hd
-  exact done_out E hL hIt hd (h sh Bs F X Ok P W c₀ J N₁ N₂ c cw cs co c' E hL hIt hd)
-
-end
-
-end SweepEv
-
-end Chazelle.Core
+  exact auto done_out

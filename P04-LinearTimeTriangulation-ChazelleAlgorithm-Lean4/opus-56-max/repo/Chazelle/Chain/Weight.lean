@@ -117,7 +117,3 @@ def arcOf (S : Set (Set Point)) (x : ℕ × Bool × ℝ) : Set (ℕ × Bool × �
 /-! ### Conformality and granularity -/
 
 /-! ### Lemma 2.3 -/
-
-end
-
-end Chazelle.Chain

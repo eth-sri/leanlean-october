@@ -31,24 +31,27 @@ namespace Chazelle.EarClip
 
 @[expose] public section
 
-open Chazelle.Jordan
-open Chazelle.Existence
-open Chazelle.Ears
+open Chazelle.Jordan Chazelle.Ears
 open Chazelle.Geometry (lerp)
 
 variable (P : Polygon)
 
 /-! ### The ear test -/
 
+section
+variable (l : List ℕ)
+
 /-- The predecessor index of position `p` in a list of length `m`. -/
-theorem prevIdx_subPoly (l : List ℕ) (p : ℕ) :
-    prevIdx (subPoly P l) p = (p + l.length - 1) % l.length := by
+theorem prevIdx_subPoly (p : ℕ) :
+    prevIdx (P.subPoly l) p = (p + l.length - 1) % l.length := by
   unfold prevIdx; rw [n_subPoly]
 
 /-- `getD` of a rotated list. -/
-theorem getD_rotate (l : List ℕ) (r k : ℕ) (hk : k < l.length) (d : ℕ) :
+theorem getD_rotate (r k : ℕ) (hk : k < l.length) (d : ℕ) :
     (l.rotate r).getD k d = l.getD ((k + r) % l.length) d := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_rotate hk]
+
+end
 
 /-! ### Finding an ear: scan order `1, 2, …, m - 1, 0` -/
 
@@ -60,14 +63,10 @@ def earTri (l : List ℕ) (p : ℕ) : Polygon.Triangle :=
 
 /-- `earTri` is the ear triangle of `subPoly P l` relabelled to original indices. -/
 theorem relabelList_earTriangle (l : List ℕ) (p : ℕ) :
-    relabelList l (earTriangle (subPoly P l) p) = earTri l p := by
+    relabelList l (earTriangle (P.subPoly l) p) = earTri l p := by
   unfold relabelList earTriangle earTri
   rw [prevIdx_subPoly, n_subPoly]
 
 /-! ### The invariant -/
 
 /-! ### Correctness -/
-
-end
-
-end Chazelle.EarClip

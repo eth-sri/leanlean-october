@@ -32,9 +32,7 @@ descriptor on `HB` at `MD + 1`), `219211` the normal form, `219212` its granular
 `γ₀ ≤ γ_R ≤ γ₀ + 128`.  Cost `κ (lemma41Nat μ + 1)`.
 -/
 
-namespace Chazelle.Core
-
-namespace DrvR
+namespace Chazelle.Core.DrvR
 
 @[expose] public section
 
@@ -43,39 +41,39 @@ open Machine
 /-- The degree cap of the region maps (`hostFullDegSpec`: `2 (64 + 1)`). -/
 def regCap : ℕ := 130
 
-/-- **The contract of the region procedure (D5).** -/
-def RegionSpec (O : OracleIface) : Prop :=
-  ∃ (s : Stmt) (κ : ℕ), Meets s drvBands
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧
-      (gradeCtx O).holds P c.nmem (c.nreg 219205) (c.nreg ALLOC) ∧
+attribute [grind =] regCap
+
+/-- The judgement of `RegionSpec`. -/
+def RegionOn (O : OracleIface) (s : Stmt) (κ : ℕ) : Prop :=
+  Meets s drvBands
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧
+      O.gradeCtx.holds P c.nmem (c.nreg 219205) (c.nreg ALLOC) ∧
       7 ≤ c.nreg 219202 ∧ c.nreg 219202 ≤ c.nmem (c.nreg 219205) ∧
       c.nreg 219203 = 2 ^ c.nreg 219202 ∧
       2 * gradeGran (c.nreg 219202) ≤ c.nreg 219204 ∧ 128 ≤ c.nreg 219204 ∧
       c.nreg 219204 ≤ 4096 * 2 ^ Cost.ceilBeta (c.nreg 219202) ∧
-      c.nreg 219204 + 129 ≤ (gradeCtx O).cap P c.nmem (c.nreg 219205) ∧
+      c.nreg 219204 + 129 ≤ O.gradeCtx.cap P c.nmem (c.nreg 219205) ∧
       ∃ H : Host, Robust (c.nreg ALLOC) c.nmem (fun m => HostAt m (c.nreg 219200) H) ∧
         c.nreg 219200 + 3 * H.length + 1 ≤ c.nreg ALLOC ∧
-        H.length ≤ 20 ∧ HostWF (Qof P).n H ∧ HostRegular (Qof P).n H ∧
-        (H.poly (Qof P)).Simple ∧
-        c.nreg 219201 = (H.pts (Qof P).n).length ∧ 3 ≤ c.nreg 219201 ∧
+        H.length ≤ 20 ∧ HostWF P.sheared.n H ∧ HostRegular P.sheared.n H ∧
+        (H.poly P.sheared).Simple ∧
+        c.nreg 219201 = (H.pts P.sheared.n).length ∧ 3 ≤ c.nreg 219201 ∧
         ∀ a ℓ, HostItem.run a ℓ ∈ H → ℓ ≤ 2 * c.nreg 219203)
     (fun P c c' =>
-      (∀ q, bandOf q = bDownDrv → (q < 218000 ∨ 220000 ≤ q) → c'.nreg q = c.nreg q) ∧
+      (agreesOn q c' c, bandOf q = bDownDrv → (q < 218000 ∨ 220000 ≤ q)) ∧
       c.nreg ALLOC ≤ c'.nreg 219210 ∧ c.nreg ALLOC ≤ c'.nreg 219211 ∧
       c.nreg 219204 ≤ c'.nreg 219212 ∧ c'.nreg 219212 ≤ c.nreg 219204 + 128 ∧
       ModelDescWF P (c'.nreg ALLOC) c'.nmem (c'.nreg 219210) ∧
-      ∀ (H : Host) (C : Chain), HostAt c.nmem (c.nreg 219200) H → C.P = H.poly (Qof P) →
+      ∀ (H : Host) (C : Chain), HostAt c.nmem (c.nreg 219200) H → C.P = H.poly P.sheared →
         C.s = 0 → C.m + 1 = C.P.n →
         Robust (c'.nreg ALLOC) c'.nmem
           (fun m => m (c'.nreg 219210) = 0 ∧
-            ChainDescAt m (c'.nreg 219210 + 1) (Qof P) H C ∧
+            ChainDescAt m (c'.nreg 219210 + 1) P.sheared H C ∧
             m (c'.nreg 219210 + 1) = c.nreg 219200) ∧
         ∃ N, NFWithin c'.nmem (c'.nreg 219211) (c'.nreg ALLOC) N ∧
-          IsCanonicalNF (chainModel C) (Qof P) N (c'.nreg 219212) regCap)
-    (fun _ c => κ * (lemma41Nat (c.nreg 219202) + 1))
+          IsCanonicalNF C.model P.sheared N (c'.nreg 219212) regCap)
+    fun _ c => κ * (lemma41Nat (c.nreg 219202) + 1)
 
-end
-
-end DrvR
-
-end Chazelle.Core
+/-- **The contract of the region procedure (D5).** -/
+def RegionSpec (O : OracleIface) : Prop :=
+  ∃ (s : Stmt) (κ : ℕ), RegionOn O s κ

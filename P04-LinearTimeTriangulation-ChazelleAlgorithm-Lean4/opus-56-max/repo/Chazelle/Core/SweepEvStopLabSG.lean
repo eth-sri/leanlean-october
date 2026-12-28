@@ -21,35 +21,27 @@ walk of `C₂` is faced along the slit — a gap label — and `G` is faced at `
 (`rlabel_after2` / `rlabel_before2`).
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Sweep
-open Chazelle.Chain (SideAttach sidePt)
+open Set Sweep
 
 @[expose] public section
 
 /-- **Task SG (mathematics): the middle region of a split tie with a partner ending on `C₂`.** -/
 def SplitGapTask : Prop :=
   ∀ (J : Merge.Junction) (Q : Polygon) (S₂ : Set (Set Point)), J.P.Simple →
-    (chainModel J.right).ChordFamily Q S₂ → (chainModel J.whole).ChordFamily Q (F₂plus J S₂) →
-    0 < rδ J →
-    ∀ e ∈ F₂plus J S₂, ∀ e' ∈ F₂plus J S₂, e' ≠ e →
-    SideAttach (chainModel J.whole).W e ((gW J + rL1 J) % (chainModel J.whole).W.n) 0 →
-    SideAttach (chainModel J.whole).W e' ((gW J + rL1 J) % (chainModel J.whole).W.n) 0 →
-    (∃ (q : ℕ) (s : ℝ), SideAttach (chainModel J.whole).W e q s ∧ (Lst J : ℝ) ≤ oW J (q + s)) →
-    (∃ (q : ℕ) (s : ℝ), SideAttach (chainModel J.whole).W e' q s ∧
-      sidePt (chainModel J.whole).W q s ≠
-        sidePt (chainModel J.whole).W ((gW J + rL1 J) % (chainModel J.whole).W.n) 0 ∧
-      0 < oW J (q + s) ∧ oW J (q + s) < Lst J) →
-    ∀ ρ : ℝ, (ρ = 1 ∨ ρ = -1) → ∀ G ∈ (chainModel J.whole).regions (F₂plus J S₂),
-      SideOf (chainModel J.whole) ρ e G → SideOf (chainModel J.whole) ρ e' G →
-      ∃ Vg, GapLab J S₂ Vg ∧ (RLabel J S₂ G Vg ∨ VLabel J S₂ G Vg)
+    J.right.model.ChordFamily Q S₂ → J.whole.model.ChordFamily Q (J.F₂plus S₂) →
+    0 < J.rδ →
+    ∀ e ∈ J.F₂plus S₂, ∀ e' ∈ J.F₂plus S₂, e' ≠ e →
+    J.whole.model.W.SideAttach e ((gW J + J.rL1) % J.whole.model.W.n) 0 →
+    J.whole.model.W.SideAttach e' ((gW J + J.rL1) % J.whole.model.W.n) 0 →
+    (∃ (q : ℕ) (s : ℝ), J.whole.model.W.SideAttach e q s ∧ (Lst J : ℝ) ≤ J.oW (q + s)) →
+    (∃ (q : ℕ) (s : ℝ), J.whole.model.W.SideAttach e' q s ∧
+      J.whole.model.W.sidePt q s ≠
+        J.whole.model.W.sidePt ((gW J + J.rL1) % J.whole.model.W.n) 0 ∧
+      0 < J.oW (q + s) ∧ J.oW (q + s) < Lst J) →
+    ∀ ρ : ℝ, (ρ = 1 ∨ ρ = -1) → ∀ G ∈ J.whole.model.regions (J.F₂plus S₂),
+      J.whole.model.SideOf ρ e G → J.whole.model.SideOf ρ e' G →
+      ∃ Vg, J.GapLab S₂ Vg ∧ (J.RLabel S₂ G Vg ∨ VLabel J S₂ G Vg)
 
-end
-
-end SweepEv
-
-end Chazelle.Core
+attribute [grind =] SplitGapTask

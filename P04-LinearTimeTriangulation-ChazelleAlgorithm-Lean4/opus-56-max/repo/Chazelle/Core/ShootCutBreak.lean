@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.ShootCutWalk
 
 /-!
@@ -27,6 +28,8 @@ open Chazelle.Chain (sideE)
 
 namespace ShootCut
 
+variable {n a t c u i i' : ℕ} {H : Host}
+
 /-- The host point `u` is a break: a point item, the first or last point of a run, or a run
 point whose vertex of `Q` has index `0` or `n - 1`. -/
 def HostBreak (n : ℕ) (H : Host) (u : ℕ) : Prop :=
@@ -48,11 +51,7 @@ theorem card_brkOffs (n : ℕ) (it : HostItem) : (brkOffs n it).card ≤ 4 := by
   cases it with
   | pt x => simp [brkOffs]
   | run a ℓ =>
-    unfold brkOffs
-    refine (Finset.card_insert_le _ _).trans ?_
-    refine Nat.succ_le_succ ((Finset.card_insert_le _ _).trans ?_)
-    refine Nat.succ_le_succ ((Finset.card_insert_le _ _).trans ?_)
-    simp
+    grind [brkOffs]
 
 /-- All break host points. -/
 def brkSet (n : ℕ) (H : Host) : Finset ℕ :=
@@ -60,7 +59,6 @@ def brkSet (n : ℕ) (H : Host) : Finset ℕ :=
     (brkOffs n (H.getD r (.run 0 0))).image fun t => NFLoc.preLen n H r + t
 
 theorem card_brkSet (n : ℕ) (H : Host) : (brkSet n H).card ≤ 4 * H.length := by
-  unfold brkSet
   refine Finset.card_biUnion_le.trans ?_
   calc ∑ r ∈ Finset.range H.length,
         ((brkOffs n (H.getD r (.run 0 0))).image fun t => NFLoc.preLen n H r + t).card
@@ -68,58 +66,57 @@ theorem card_brkSet (n : ℕ) (H : Host) : (brkSet n H).card ≤ 4 * H.length :=
         Finset.sum_le_sum fun r _ => Finset.card_image_le.trans (card_brkOffs n _)
     _ = 4 * H.length := by simp [mul_comm]
 
+section
+variable (hn : 0 < n)
+include hn
+
 /-- The unique offset in `[0, n)` with a given residue. -/
-theorem off_of_mod {n a t c : ℕ} (hn : 0 < n) (ht : t < n) (_hc : c < n) (h : (a + t) % n = c) :
+theorem off_of_mod (ht : t < n) (h : (a + t) % n = c) :
     t = (n + c - a % n) % n := by
-  have e := Nat.div_add_mod a n
   have e2 := Nat.div_add_mod (a + t) n
   have ha := Nat.mod_lt a hn
   rw [h] at e2
   -- `a % n + t ≡ c`
-  have h2 : (a % n + t) % n = c := by rw [← h, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+  have h2 : (a % n + t) % n = c := by grind
   rcases (show a % n + t < n ∨ n ≤ a % n + t by omega) with h3 | h3
   · rw [Nat.mod_eq_of_lt h3] at h2
     rw [show n + c - a % n = t + n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt ht]
-  · rw [Nat.mod_eq_sub_mod h3, Nat.mod_eq_of_lt (by omega)] at h2
+  · rwd [Nat.mod_eq_sub_mod h3, Nat.mod_eq_of_lt] at h2
     rw [show n + c - a % n = t by omega, Nat.mod_eq_of_lt ht]
 
 /-- **Break host points lie in `brkSet`** (for well-formed hosts: runs shorter than `n`). -/
-theorem hostBreak_mem {n : ℕ} {H : Host} (hn : 0 < n) (hwf : HostWF n H) {u : ℕ}
+theorem hostBreak_mem (hwf : HostWF n H)
     (h : HostBreak n H u) : u ∈ brkSet n H := by
   obtain ⟨r, hr, h1, h2, hc⟩ := h
-  unfold brkSet
   refine Finset.mem_biUnion.2 ⟨r, Finset.mem_range.2 hr, Finset.mem_image.2 ?_⟩
   refine ⟨u - NFLoc.preLen n H r, ?_, by omega⟩
   have hsucc := NFLoc.preLen_succ n H hr
-  have hget : H.getD r (.run 0 0) = H[r] := by simp [List.getD_eq_getElem?_getD, hr]
-  rw [hget] at hc ⊢
+  rw [show H.getD r (.run 0 0) = H[r] by grind] at hc ⊢
   have hit := hwf H[r] (List.getElem_mem hr)
   generalize H[r] = it at hc hsucc hit
   cases it with
   | pt x =>
     simp only [NFLoc.itemCnt] at hsucc
-    simp only [brkOffs, Finset.mem_singleton]
-    omega
+    grind [brkOffs]
   | run a ℓ =>
     simp only [NFLoc.itemCnt] at hsucc
-    simp only at hit
-    have ht : u - NFLoc.preLen n H r < n := by omega
     simp only [brkOffs, Finset.mem_insert, Finset.mem_singleton]
     rcases hc with hc | hc | hc | hc
-    · exact Or.inl hc
-    · exact Or.inr (Or.inl hc)
+    · omega
+    · omega
     · right; right; left
-      rw [off_of_mod hn ht hn hc, Nat.add_zero]
+      rw [off_of_mod hn (by omega) hc, Nat.add_zero]
     · right; right; right
-      rw [off_of_mod hn ht (by omega) hc]
-      congr 1
-      omega
+      rw [off_of_mod hn (by omega) hc]
+      grind
 
-theorem card_hostBreak_le {n : ℕ} {H : Host} (hn : 0 < n) (hwf : HostWF n H) (N : ℕ) :
+theorem card_hostBreak_le (hwf : HostWF n H) (N : ℕ) :
     ((Finset.range N).filter (HostBreak n H)).card ≤ 4 * H.length := by
   classical
   refine le_trans (Finset.card_le_card fun u hu => ?_) (card_brkSet n H)
-  exact hostBreak_mem hn hwf (Finset.mem_filter.1 hu).2
+  grind [hostBreak_mem]
+
+end
 
 /-! ## Tour positions -/
 
@@ -131,7 +128,7 @@ noncomputable def uOf (i : ℕ) : ℕ := (C.s + sideE C.m (tJ C i)) % C.P.n
 theorem uOf_lt (i : ℕ) : uOf C i < C.P.n := Nat.mod_lt _ C.n_pos
 
 /-- The tour coordinate is injective on the tour positions. -/
-theorem tJ_inj {i i' : ℕ} (hi : i < 2 * C.m) (hi' : i' < 2 * C.m) (h : tJ C i = tJ C i') :
+theorem tJ_inj (hi : i < 2 * C.m) (hi' : i' < 2 * C.m) (h : tJ C i = tJ C i') :
     i = i' := by
   unfold tJ at h
   have hS := C.sideS_lt C.sideBeta
@@ -140,16 +137,15 @@ theorem tJ_inj {i i' : ℕ} (hi : i < 2 * C.m) (hi' : i' < 2 * C.m) (h : tJ C i 
   rcases (show C.sideS C.sideBeta + i' < 2 * C.m ∨ 2 * C.m ≤ C.sideS C.sideBeta + i' by omega)
     with h2 | h2
   · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at h; omega
-  · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_sub_mod h2, Nat.mod_eq_of_lt (by omega)] at h; omega
-  · rw [Nat.mod_eq_sub_mod h1, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt h2] at h; omega
-  · rw [Nat.mod_eq_sub_mod h1, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_sub_mod h2,
-      Nat.mod_eq_of_lt (by omega)] at h; omega
+  · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_sub_mod h2, auto Nat.mod_eq_of_lt] at h; omega
+  · rw [Nat.mod_eq_sub_mod h1, auto Nat.mod_eq_of_lt, Nat.mod_eq_of_lt h2] at h; omega
+  · rw [Nat.mod_eq_sub_mod h1, auto Nat.mod_eq_of_lt, Nat.mod_eq_sub_mod h2,
+      auto Nat.mod_eq_of_lt] at h; omega
 
 /-- At most one tour position has a given tour coordinate. -/
 theorem card_tJ_eq (j : ℕ) : ((Finset.range (2 * C.m)).filter fun i => tJ C i = j).card ≤ 1 := by
   refine Finset.card_le_one.2 fun i hi i' hi' => ?_
-  simp only [Finset.mem_filter, Finset.mem_range] at hi hi'
-  exact tJ_inj C hi.1 hi'.1 (hi.2.trans hi'.2.symm)
+  grind [tJ_inj]
 
 /-- **At most two tour positions share a host point.** -/
 theorem card_fiber_le (u : ℕ) :
@@ -159,25 +155,25 @@ theorem card_fiber_le (u : ℕ) :
   have hk : ∀ i i', uOf C i = uOf C i' → sideE C.m (tJ C i) = sideE C.m (tJ C i') := by
     intro i i' h
     unfold uOf at h
-    have h1 := Chazelle.Chain.sideE_le (m := C.m) (j := tJ C i) (tJ_lt C i).le
-    have h2 := Chazelle.Chain.sideE_le (m := C.m) (j := tJ C i') (tJ_lt C i').le
+    have h1 := Chazelle.Chain.sideE_le (tJ_lt C i).le
+    have h2 := Chazelle.Chain.sideE_le (tJ_lt C i').le
     have hm := C.m_lt
     have e1 := Nat.div_add_mod (C.s + sideE C.m (tJ C i)) C.P.n
     have e2 := Nat.div_add_mod (C.s + sideE C.m (tJ C i')) C.P.n
     rw [h] at e1
     rcases le_total (C.s + sideE C.m (tJ C i')) (C.s + sideE C.m (tJ C i)) with hle | hle
-    · obtain ⟨q, hq⟩ := (Nat.modEq_iff_dvd' hle).1 (by unfold Nat.ModEq; exact h.symm)
+    · obtain ⟨q, hq⟩ := (Nat.modEq_iff_dvd' hle).1 (by exact h.symm)
       have hq0 : q = 0 := by
         by_contra h0
-        have : C.P.n ≤ C.P.n * q := Nat.le_mul_of_pos_right _ (by omega)
+        have : C.P.n ≤ C.P.n * q := auto Nat.le_mul_of_pos_right
         omega
-      subst hq0; omega
-    · obtain ⟨q, hq⟩ := (Nat.modEq_iff_dvd' hle).1 (by unfold Nat.ModEq; exact h)
+      grind
+    · obtain ⟨q, hq⟩ := (Nat.modEq_iff_dvd' hle).1 (by unfold Nat.ModEq; omega)
       have hq0 : q = 0 := by
         by_contra h0
-        have : C.P.n ≤ C.P.n * q := Nat.le_mul_of_pos_right _ (by omega)
+        have : C.P.n ≤ C.P.n * q := auto Nat.le_mul_of_pos_right
         omega
-      subst hq0; omega
+      grind
   refine le_trans (Finset.card_le_card (t := ((Finset.range (2 * C.m)).filter fun i =>
       tJ C i = sideE C.m (tJ C (Classical.epsilon fun i => i < 2 * C.m ∧ uOf C i = u))) ∪
     ((Finset.range (2 * C.m)).filter fun i =>
@@ -188,61 +184,33 @@ theorem card_fiber_le (u : ℕ) :
         sideE C.m (tJ C (Classical.epsilon fun i => i < 2 * C.m ∧ uOf C i = u)))
       omega))
   intro i hi
-  simp only [Finset.mem_filter, Finset.mem_range] at hi
-  have hex : ∃ i, i < 2 * C.m ∧ uOf C i = u := ⟨i, hi.1, hi.2⟩
+  have hex : ∃ i, i < 2 * C.m ∧ uOf C i = u := by grind
   have hsp := Classical.epsilon_spec hex
-  have hki := hk _ _ (hi.2.trans hsp.2.symm)
   simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_range]
   have hlt := tJ_lt C i
-  unfold sideE at hki
-  split_ifs at hki with h1 h2 h2
-  · left; exact ⟨hi.1, by unfold sideE; rw [ite_eq_left h2]; exact hki⟩
-  · left; exact ⟨hi.1, by unfold sideE; rw [ite_eq_right h2]; exact hki⟩
-  · right; refine ⟨hi.1, ?_⟩; unfold sideE; rw [ite_eq_left h2]; omega
-  · right; refine ⟨hi.1, ?_⟩; unfold sideE; rw [ite_eq_right h2]; omega
+  grind
 
 /-- **Few tour positions are breaks**: turns of the tour or break host points. -/
-theorem card_brk_le {n : ℕ} {H : Host} (hn : 0 < n) (hwf : HostWF n H) :
+theorem card_brk_le (hn : 0 < n) (hwf : HostWF n H) :
     ((Finset.range (2 * C.m)).filter fun i =>
       tJ C i = 0 ∨ tJ C i = C.m ∨ HostBreak n H (uOf C i)).card ≤ 2 + 8 * H.length := by
   classical
-  have e : ((Finset.range (2 * C.m)).filter fun i =>
-      tJ C i = 0 ∨ tJ C i = C.m ∨ HostBreak n H (uOf C i)) ⊆
-      ((Finset.range (2 * C.m)).filter fun i => tJ C i = 0) ∪
-      (((Finset.range (2 * C.m)).filter fun i => tJ C i = C.m) ∪
-      ((Finset.range (2 * C.m)).filter fun i => HostBreak n H (uOf C i))) := by
-    intro i hi
-    simp only [Finset.mem_filter, Finset.mem_union] at hi ⊢
-    rcases hi.2 with h | h | h
-    · exact Or.inl ⟨hi.1, h⟩
-    · exact Or.inr (Or.inl ⟨hi.1, h⟩)
-    · exact Or.inr (Or.inr ⟨hi.1, h⟩)
   have hA := card_tJ_eq C 0
   have hB := card_tJ_eq C C.m
   have hC : ((Finset.range (2 * C.m)).filter fun i => HostBreak n H (uOf C i)).card ≤
       2 * (((Finset.range (2 * C.m)).filter fun i => HostBreak n H (uOf C i)).image
         (uOf C)).card :=
-    Finset.card_le_mul_card_image (f := uOf C) _ 2 fun u _ => by
+    Finset.card_le_mul_card_image _ 2 fun u _ => by
       refine le_trans (Finset.card_le_card ?_) (card_fiber_le C u)
-      intro i hi
-      simp only [Finset.mem_filter] at hi ⊢
-      exact ⟨hi.1.1, hi.2⟩
+      grind
   have hI : (((Finset.range (2 * C.m)).filter fun i => HostBreak n H (uOf C i)).image
       (uOf C)).card ≤ 4 * H.length := by
     refine le_trans (Finset.card_le_card fun u hu => ?_) (card_hostBreak_le hn hwf C.P.n)
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hu
-    simp only [Finset.mem_filter] at hi ⊢
-    exact ⟨Finset.mem_range.2 (uOf_lt C i), hi.2⟩
-  have hU1 := Finset.card_union_le ((Finset.range (2 * C.m)).filter fun i => tJ C i = 0)
-    (((Finset.range (2 * C.m)).filter fun i => tJ C i = C.m) ∪
-      ((Finset.range (2 * C.m)).filter fun i => HostBreak n H (uOf C i)))
-  have hU2 := Finset.card_union_le ((Finset.range (2 * C.m)).filter fun i => tJ C i = C.m)
-    ((Finset.range (2 * C.m)).filter fun i => HostBreak n H (uOf C i))
-  have := Finset.card_le_card e
-  omega
-
-end ShootCut
-
-end
-
-end Chazelle.Core
+    grind [uOf_lt]
+  have := Finset.card_le_card (show ((Finset.range (2 * C.m)).filter fun i =>
+      tJ C i = 0 ∨ tJ C i = C.m ∨ HostBreak n H (uOf C i)) ⊆
+      ((Finset.range (2 * C.m)).filter fun i => tJ C i = 0) ∪
+      (((Finset.range (2 * C.m)).filter fun i => tJ C i = C.m) ∪
+      ((Finset.range (2 * C.m)).filter fun i => HostBreak n H (uOf C i))) by
+      grind)
+  grind

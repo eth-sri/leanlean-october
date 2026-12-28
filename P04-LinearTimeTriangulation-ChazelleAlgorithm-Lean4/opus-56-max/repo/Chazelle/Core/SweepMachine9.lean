@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.SweepMachine8
 
 /-!
@@ -19,10 +21,9 @@ namespace Chazelle.Core
 @[expose] public section
 
 open Set Filter Topology Metric
-open Chazelle.Chain (SideAttach sideInArc sidePt sideLeft sideCross freeIn regionsIn)
+open Chazelle.Chain (sideInArc sideLeft sideCross freeIn regionsIn)
 open Chazelle.Visibility (rayPt rayPt_fst rayPt_snd hseg)
 open Chazelle.Geometry (lerp point_ext)
-open Chazelle.Merge (FreeAt)
 open WalkEmbed
 
 namespace Sweep
@@ -30,13 +31,13 @@ namespace Sweep
 /-- **An admissible chord is attached at a position of each of its ends.** -/
 theorem endpoint_attach {M : Model} (hM : WalkAx M) {e : Set Point} (he : e ∈ M.Adm) {x : Point}
     (hx : x ∈ e) (hxD : x ∉ M.D) :
-    ∃ (p : ℕ) (t : ℝ), SideAttach M.W e p t ∧ sidePt M.W p t = x := by
-  obtain ⟨a, b, -, hcab, -, hopen, ⟨⟨pa, ta, hAa, hAa'⟩, -⟩, ⟨⟨pb, tb, hBb, hBb'⟩, -⟩⟩ := hM.ends e he
+    ∃ p t, M.W.SideAttach e p t ∧ M.W.sidePt p t = x := by
+  obtain ⟨a, b, -, hcab, -, hopen, ⟨⟨pa⟩, -⟩, ⟨⟨pb⟩, -⟩⟩ := hM.ends e he
   by_cases hxa : x = a
-  · exact ⟨pa, ta, hAa, by rw [hAa', hxa]⟩
+  · grind
   · rw [hcab] at hx
-    have := seg_end hx hxD hopen hxa
-    exact ⟨pb, tb, hBb, by rw [hBb', this]⟩
+    have := auto seg_end
+    grind
 
 section Machine
 
@@ -44,27 +45,18 @@ variable (J : Merge.Junction)
 
 /-- **A position of the open right stretch** is `(g + d, t)` with `d < L`, and `d ≠ 0` at a vertex. -/
 theorem stretch_decomp (hP : J.P.Simple) {S₂ : Set (Set Point)}
-    (hS₂ : S₂ ⊆ Merge.augChords J.right) (hS₂f : S₂.Finite) {p : ℕ}
-    (hp : p < (chainModel J.whole).W.n) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1)
-    (h0 : 0 < off (chainModel J.whole).W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) (p + t))
-    (hL : off (chainModel J.whole).W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) (p + t) <
-      ((rL1 J + rL2 J : ℕ) : ℝ)) :
-    ∃ d, d < rL1 J + rL2 J ∧ (t = 0 → d ≠ 0) ∧
-      p = (6 + tpos J.whole J.m₁ + d) % (chainModel J.whole).W.n := by
-  have hC := corr_right0 J hP hS₂ hS₂f
-  obtain ⟨hpd, hoff⟩ := hC.decomp hp ht0 ht1
-  set d := dOf (chainModel J.whole).W.n (6 + tpos J.whole J.m₁) p
+    (hS₂ : S₂ ⊆ J.right.augChords) (hS₂f : S₂.Finite) {p : ℕ}
+    (hp : p < J.whole.model.W.n) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1)
+    (h0 : 0 < off J.whole.model.W.n ((6 + J.whole.tpos J.m₁ : ℕ)) (p + t))
+    (hL : off J.whole.model.W.n ((6 + J.whole.tpos J.m₁ : ℕ)) (p + t) <
+      ((J.rL1 + J.rL2 : ℕ))) :
+    ∃ d, d < J.rL1 + J.rL2 ∧ (t = 0 → d ≠ 0) ∧
+      p = (6 + J.whole.tpos J.m₁ + d) % J.whole.model.W.n := by
+  obtain ⟨hpd, hoff⟩ := auto (auto corr_right0 J).decomp
+  set d := dOf J.whole.model.W.n (6 + J.whole.tpos J.m₁) p
   rw [hoff] at h0 hL
   refine ⟨d, ?_, fun ht => ?_, hpd.symm⟩
-  · have : (d : ℝ) < ((rL1 J + rL2 J : ℕ) : ℝ) := by linarith
+  · have_d_2
     exact_mod_cast this
   · rw [ht, add_zero] at h0
-    intro hd; rw [hd] at h0; simp at h0
-
-end Machine
-
-end Sweep
-
-end
-
-end Chazelle.Core
+    intro hd; rw [hd] at h0; grind

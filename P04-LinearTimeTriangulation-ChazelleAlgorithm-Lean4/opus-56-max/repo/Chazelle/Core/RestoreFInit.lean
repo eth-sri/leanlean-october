@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.RestoreFPairs
 public import Chazelle.Core.DownPhaseOracleHit
 
@@ -12,13 +14,11 @@ halving table of the context), and the walk data of the model: its length `81017
 model: `6`, `2m + 6`, `2m + 6`, `2m + 7`; interior model: `0`, `n`, `n`, `n`).
 -/
 
-namespace Chazelle.Core
-
-namespace Restore
+namespace Chazelle.Core.Restore
 
 @[expose] public section
 
-open Machine Machine.Stmt Programs SweepPrim
+open Machine Programs
 
 /-! ## Blocks outside the search -/
 
@@ -50,8 +50,7 @@ theorem execB {P : Polygon} {W : ℕ} : ∀ (l : List Instr) {c : Config}, Words
       | subN r a b => exact Exec.subN hw r a b
       | loadN r a => exact Exec.loadN hw r a
       | _ => exact absurd hi (by simp [okX])
-    have h2 := execB l (P := P) (c := { c with nreg := regI c.nmem i c.nreg }) h1.wb_right hl
-    exact (Exec.seq h1 h2).cast (by simp [Nat.add_comm])
+    exact auto (Exec.seq h1 (execB l h1.wb_right hl)).cast
 
 /-! ## The program -/
 
@@ -70,18 +69,20 @@ def fIntL : List Instr := [.constN 81021 0, .copyN 81017 81020, .copyN 81019 810
   .copyN 81025 81020]
 
 /-- **The initialisation.** -/
-def fInit : Stmt := .seq (.instr (.inputSize 81020)) (.seq (Stmt.block fIniL)
-  (.ifLtN 81011 81029 (Stmt.block fIntL) (Stmt.block fChL)))
+def fInit : Stmt := .instr (.inputSize 81020) ;; Stmt.block fIniL ;;
+  .ifLtN 81011 81029 (Stmt.block fIntL) (Stmt.block fChL)
 
 /-- The registers the initialisation writes. -/
 def IniW (q : ℕ) : Prop := 81007 ≤ q ∧ q < 81030
+
+attribute [grind =] IniW
 
 theorem fInit_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h10 : 10 ≤ W)
     (hnW : P.n ≤ W) {X : MemCtx} (hX : X.holds P c.nmem (c.nreg 81004) (c.nreg ALLOC))
     (hhalf : X.Halves) (hMD : c.nreg 81000 + 6 ≤ c.nreg ALLOC)
     (hk : c.nmem (c.nreg 81000) = 0 → 2 * c.nmem (c.nreg 81000 + 3) + 7 ≤ W) :
-    ∃ c₀ k, Exec P W fInit c c₀ k ∧ k ≤ 30 ∧ c₀.nmem = c.nmem ∧ c₀.rreg = c.rreg ∧
-      c₀.rmem = c.rmem ∧ c₀.output = c.output ∧ (∀ q, ¬ IniW q → c₀.nreg q = c.nreg q) ∧
+    runs P W fInit c 30 c₀, c₀.nmem = c.nmem ∧ c₀.rreg = c.rreg ∧
+      c₀.rmem = c.rmem ∧ c₀.output = c.output ∧ (agreesOn q c₀ c, ¬ IniW q) ∧
       c₀.nreg 81007 = 0 ∧ c₀.nreg 81011 = 0 ∧ c₀.nreg 81012 = 1 ∧ c₀.nreg 81013 = 2 ∧
       c₀.nreg 81014 = 3 ∧ c₀.nreg 81015 = 5 ∧ c₀.nreg 81016 = 7 ∧ c₀.nreg 81024 = 10 ∧
       c₀.nreg 81020 = P.n ∧ c₀.nreg 81023 = P.n / 2 ∧ c₀.nreg 81022 = 2 * (P.n / 2) ∧
@@ -92,108 +93,65 @@ theorem fInit_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) 
       (c.nmem (c.nreg 81000) ≠ 0 → c₀.nreg 81021 = 0 ∧ c₀.nreg 81019 = P.n ∧
         c₀.nreg 81025 = P.n ∧ c₀.nreg 81017 = P.n) := by
   obtain ⟨hg3, hT⟩ := hhalf P c.nmem (c.nreg 81004) (c.nreg ALLOC) hX
-  obtain ⟨hTn, hTv⟩ := hT P.n le_rfl
+  obtain ⟨hTn⟩ := hT P.n le_rfl
   have hAW := hw.1 ALLOC
-  have h4 : c.nreg 81004 ≠ 0 ∨ c.nreg 81004 = 0 := by omega
-  -- the input size
-  have e1 := Exec.inputSize (P := P) hw 81020 hnW
-  set c₁ : Config := { c with nreg := upd c.nreg 81020 P.n } with hc₁
-  have hw₁ : WordsBounded W c₁ := e1.wb_right
-  have r₁ : ∀ q, q ≠ 81020 → c₁.nreg q = c.nreg q := fun q h => by simp [hc₁, upd, h]
-  have n₁ : c₁.nreg 81020 = P.n := by simp [hc₁, upd]
+  have e1 := Exec.inputSize hw 81020 hnW
+  set c₁ := { c with nreg := upd c.nreg 81020 P.n } with hc₁
+  have r₁ : keeps c₁ c [81020] := by grind
+  have n₁ : c₁.nreg 81020 = P.n := by grind
   -- the constants
-  have ok2 : okXB W c₁.nmem fIniL c₁.nreg := by
-    simp only [fIniL, okXB, okX, regI]
-    simp only [upd, n₁, r₁ 81004 (by norm_num), show c₁.nmem = c.nmem from rfl]
-    norm_num [hTv]
-    (repeat' apply And.intro) <;> omega
-  have e2 := execB (P := P) fIniL hw₁ ok2
-  set c₂ : Config := { c₁ with nreg := regB c₁.nmem fIniL c₁.nreg } with hc₂
-  have hw₂ : WordsBounded W c₂ := e2.wb_right
+  have e2 := execB (P := P) fIniL e1.wb_right (by
+      simp only [fIniL, okXB, okX, regI]
+      simp only [upd, n₁, r₁ 81004 (by norm_num), show c₁.nmem = c.nmem from rfl]
+      grind)
+  set c₂ := { c₁ with nreg := regB c₁.nmem fIniL c₁.nreg } with hc₂
   have v₂ : ∀ q, c₂.nreg q = regB c.nmem fIniL c₁.nreg q := fun q => rfl
-  have f₂ : ∀ q, ¬ IniW q → c₂.nreg q = c.nreg q := fun q hq => by
-    rw [v₂, regB_other _ _ _ (fun i hi => ?_), r₁ q (fun h => hq (by unfold IniW; omega))]
+  have f₂ : agreesOn q c₂ c, ¬ IniW q := fun q hq => by
+    rw [v₂, regB_other _ _ _ fun i hi => ?_, auto r₁ q]
     simp only [fIniL, List.mem_cons, List.not_mem_nil, or_false] at hi
     unfold IniW at hq
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl <;> simp only [dstI] <;> omega
-  have z : c₂.nreg 81011 = 0 := by rw [v₂]; simp [fIniL, regB, regI, upd]
+    rcases_hi_2
   have kd : c₂.nreg 81029 = c.nmem (c.nreg 81000) := by
     rw [v₂]; simp [fIniL, regB, regI, upd, r₁ 81000 (by norm_num)]
   have c20 : c₂.nreg 81020 = P.n := by rw [v₂]; simp [fIniL, regB, regI, upd, n₁]
-  have c00 : c₂.nreg 81000 = c.nreg 81000 := f₂ _ (by unfold IniW; omega)
+  have c00 : c₂.nreg 81000 = c.nreg 81000 := by grind
   have c12 : c₂.nreg 81012 = 1 := by rw [v₂]; simp [fIniL, regB, regI, upd]
   have c14 : c₂.nreg 81014 = 3 := by rw [v₂]; simp [fIniL, regB, regI, upd]
-  have hv : ∀ q, q ∈ [81007, 81011, 81012, 81013, 81014, 81015, 81016, 81024, 81023, 81022] →
-      ∀ c' : Config, (∀ r, r ∉ [81017, 81019, 81021, 81025, 81028] → c'.nreg r = c₂.nreg r) →
-      c'.nreg q = c₂.nreg q := fun q hq c' h => h q (by simp at hq ⊢; omega)
   have vals : c₂.nreg 81007 = 0 ∧ c₂.nreg 81011 = 0 ∧ c₂.nreg 81012 = 1 ∧ c₂.nreg 81013 = 2 ∧
       c₂.nreg 81014 = 3 ∧ c₂.nreg 81015 = 5 ∧ c₂.nreg 81016 = 7 ∧ c₂.nreg 81024 = 10 ∧
       c₂.nreg 81020 = P.n ∧ c₂.nreg 81023 = P.n / 2 ∧ c₂.nreg 81022 = 2 * (P.n / 2) := by
-    refine ⟨?_, z, c12, ?_, c14, ?_, ?_, ?_, c20, ?_, ?_⟩ <;>
+    refine ⟨?_, by rw [v₂]; simp [fIniL, regB, regI, upd], c12, ?_, c14, ?_, ?_, ?_, c20, ?_, ?_⟩ <;>
       (rw [v₂]; simp [fIniL, regB, regI, upd, n₁, r₁ 81004 (by norm_num)])
-    · exact hTv
-    · rw [hTv]; ring
+    all_goals omega
   -- the walk data
   by_cases a : c₂.nreg 81011 < c₂.nreg 81029
-  · have hk1 : c.nmem (c.nreg 81000) ≠ 0 := by rw [← kd]; omega
-    have ok3 : okXB W c₂.nmem fIntL c₂.nreg := by
-      simp only [fIntL, okXB, okX]; norm_num
-    have e3 := execB (P := P) fIntL hw₂ ok3
-    refine ⟨_, _, .seq e1 (.seq e2 (.ifLtN_true a e3)), by simp [fIniL, fIntL], rfl, rfl, rfl, rfl,
+  · refine ⟨_, _, e1 ;; e2 ;; .ifLtN_true a (execB fIntL e2.wb_right (by
+          simp only [fIntL, okXB, okX]; norm_num)), by simp [fIniL, fIntL], rfl, rfl, rfl, rfl,
       fun q hq => ?_,
       ?_⟩
     · show regB c₂.nmem fIntL c₂.nreg q = _
-      rw [regB_other _ _ _ (fun i hi => ?_), f₂ q hq]
+      rw [regB_other _ _ _ fun i hi => ?_, f₂ q hq]
       simp only [fIntL, List.mem_cons, List.not_mem_nil, or_false] at hi
-      unfold IniW at hq
-      rcases hi with rfl | rfl | rfl | rfl <;> simp only [dstI] <;> omega
+      grind [dstI]
     · have g : ∀ q, q ≠ 81021 → q ≠ 81017 → q ≠ 81019 → q ≠ 81025 →
           regB c₂.nmem fIntL c₂.nreg q = c₂.nreg q := fun q a b d e => by
         simp [fIntL, regB, regI, upd, a, b, d, e]
-      obtain ⟨v07, v11, v12, v13, v14, v15, v16, v24, v20, v23, v22⟩ := vals
-      have G : ∀ q, q ≠ 81021 → q ≠ 81017 → q ≠ 81019 → q ≠ 81025 → ∀ v, c₂.nreg q = v →
-          regB c₂.nmem fIntL c₂.nreg q = v := fun q a b d e v h => by rw [g q a b d e, h]
       have w : ∀ q, q = 81021 ∨ q = 81017 ∨ q = 81019 ∨ q = 81025 →
           regB c₂.nmem fIntL c₂.nreg q = if q = 81021 then 0 else P.n := fun q hq => by
         rcases hq with rfl | rfl | rfl | rfl <;> simp [fIntL, regB, regI, upd, c20]
-      exact ⟨G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v07,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v11,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v12,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v13,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v14,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v15,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v16,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v24,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v20,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v23,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v22,
-        fun h => absurd h hk1, fun _ => ⟨(w 81021 (by norm_num)).trans (by norm_num),
-          (w 81019 (by norm_num)).trans (by norm_num), (w 81025 (by norm_num)).trans (by norm_num),
-          (w 81017 (by norm_num)).trans (by norm_num)⟩⟩
-  · have hk0 : c.nmem (c.nreg 81000) = 0 := by rw [← kd]; omega
-    have hm := hk hk0
-    have ok3 : okXB W c₂.nmem fChL c₂.nreg := by
-      simp only [fChL, okXB, okX, regI]
-      simp only [upd, c00, c14, c12, show c₂.nmem = c.nmem from rfl]
-      norm_num
-      refine ⟨by omega, by omega, by omega, by omega⟩
-    have e3 := execB (P := P) fChL hw₂ ok3
-    refine ⟨_, _, .seq e1 (.seq e2 (.ifLtN_false a e3)), by simp [fIniL, fChL], rfl, rfl, rfl, rfl,
+      grind
+  · refine ⟨_, _, e1 ;; e2 ;; .ifLtN_false a (execB fChL e2.wb_right (by
+          simp only [fChL, okXB, okX, regI]
+          grind)), by simp [fIniL, fChL], rfl, rfl, rfl, rfl,
       fun q hq => ?_,
       ?_⟩
     · show regB c₂.nmem fChL c₂.nreg q = _
-      rw [regB_other _ _ _ (fun i hi => ?_), f₂ q hq]
+      rw [regB_other _ _ _ fun i hi => ?_, f₂ q hq]
       simp only [fChL, List.mem_cons, List.not_mem_nil, or_false] at hi
-      unfold IniW at hq
-      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [dstI] <;> omega
+      grind [dstI]
     · have g : ∀ q, q ≠ 81028 → q ≠ 81021 → q ≠ 81017 → q ≠ 81019 → q ≠ 81025 →
           regB c₂.nmem fChL c₂.nreg q = c₂.nreg q := fun q a b d e f => by
         simp [fChL, regB, regI, upd, a, b, d, e, f]
-      obtain ⟨v07, v11, v12, v13, v14, v15, v16, v24, v20, v23, v22⟩ := vals
-      have G : ∀ q, q ≠ 81028 → q ≠ 81021 → q ≠ 81017 → q ≠ 81019 → q ≠ 81025 → ∀ v,
-          c₂.nreg q = v → regB c₂.nmem fChL c₂.nreg q = v := fun q a b d e f v h => by
-        rw [g q a b d e f, h]
       have w21 : regB c₂.nmem fChL c₂.nreg 81021 = 6 := by simp [fChL, regB, regI, upd]
       have w19 : regB c₂.nmem fChL c₂.nreg 81019 = 2 * c.nmem (c.nreg 81000 + 3) + 6 := by
         simp [fChL, regB, regI, upd, c00, c14, show c₂.nmem = c.nmem from rfl]; ring
@@ -201,21 +159,4 @@ theorem fInit_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) 
         simp [fChL, regB, regI, upd, c00, c14, show c₂.nmem = c.nmem from rfl]; ring
       have w17 : regB c₂.nmem fChL c₂.nreg 81017 = 2 * c.nmem (c.nreg 81000 + 3) + 7 := by
         simp [fChL, regB, regI, upd, c00, c14, c12, show c₂.nmem = c.nmem from rfl]; ring
-      exact ⟨G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v07,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v11,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v12,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v13,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v14,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v15,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v16,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v24,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v20,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v23,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v22,
-        fun _ => ⟨w21, w19, w25, w17⟩, fun h => absurd hk0 h⟩
-
-end
-
-end Restore
-
-end Chazelle.Core
+      grind

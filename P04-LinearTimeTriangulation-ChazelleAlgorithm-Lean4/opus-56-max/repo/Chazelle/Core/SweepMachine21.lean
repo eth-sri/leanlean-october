@@ -29,11 +29,8 @@ namespace Chazelle.Core
 @[expose] public section
 
 open Set Filter Topology Metric
-open Chazelle.Chain (SideAttach sidePt sideLeft)
+open Chazelle.Chain (sideLeft)
 open Chazelle.Visibility (rayPt rayPt_fst rayPt_snd)
-open Chazelle.Merge (FreeAt)
-open WalkEmbed
-
 namespace Sweep
 
 section Machine
@@ -42,7 +39,7 @@ variable (J : Merge.Junction)
 
 /-- The direction of a direction code. -/
 theorem dirOf_cases (v : ℕ) : dirOf v = 1 ∨ dirOf v = -1 := by
-  unfold dirOf; split_ifs <;> simp
+  grind [dirOf]
 
 /-! ## The first hit of `C`, one theorem per kind of query -/
 
@@ -51,18 +48,10 @@ theorem dirOf_cases (v : ℕ) : dirOf v = 1 ∨ dirOf v = -1 := by
 /-- The data of an answer record at the first hit parameter `T`: positions of the walk of `C` of the
 query point and of the hit point (height code `h + 1`), at which the chord is attached. -/
 def RecordData (Q : Polygon) (z : Point) (σ T : ℝ) (h pz pw lp rp : ℕ) : Prop :=
-  (Q.vtx h).2 = z.2 ∧ (chainModel J.whole).pos Q ⟨pz, h + 1⟩ = z ∧
-    (chainModel J.whole).pos Q ⟨pw, h + 1⟩ = rayPt z σ T ∧
-    SideAttach (chainModel J.whole).W (Chazelle.segment z (rayPt z σ T)) pz
-      ((chainModel J.whole).param Q ⟨pz, h + 1⟩) ∧
-    SideAttach (chainModel J.whole).W (Chazelle.segment z (rayPt z σ T)) pw
-      ((chainModel J.whole).param Q ⟨pw, h + 1⟩) ∧
+  (Q.vtx h).2 = z.2 ∧ J.whole.model.pos Q ⟨pz, h + 1⟩ = z ∧
+    J.whole.model.pos Q ⟨pw, h + 1⟩ = rayPt z σ T ∧
+    J.whole.model.W.SideAttach (Chazelle.segment z (rayPt z σ T)) pz
+      (J.whole.model.param Q ⟨pz, h + 1⟩) ∧
+    J.whole.model.W.SideAttach (Chazelle.segment z (rayPt z σ T)) pw
+      (J.whole.model.param Q ⟨pw, h + 1⟩) ∧
     (σ = 1 → lp = pz ∧ rp = pw) ∧ (σ = -1 → lp = pw ∧ rp = pz)
-
-end Machine
-
-end Sweep
-
-end
-
-end Chazelle.Core

@@ -27,9 +27,7 @@ start); the padding `219250`, `219251`.  `plS` uses `219000 … 219029`, `mgStep
 219146`, `PieceSpec` `218000 … 218999`.
 -/
 
-namespace Chazelle.Core
-
-namespace DrvG
+namespace Chazelle.Core.DrvG
 
 open Machine Machine.Stmt DrvR
 
@@ -40,8 +38,8 @@ def rgInit0 : Stmt := block [.copyN 219000 219200, .copyN 219002 219203]
 
 /-- The padding after the leaf table. -/
 def rgPad : Stmt :=
-  .seq (block [.copyN 219250 219003, .constN 219251 1])
-    (.whileLtN 219250 9999 (block [.addN 219250 219250 219251]))
+  block [.copyN 219250 219003, .constN 219251 1] ;;
+    .whileLtN 219250 9999 (block [.addN 219250 219250 219251])
 
 /-- The constants and the loop state. -/
 def rgInit1 : Stmt := block [
@@ -65,10 +63,10 @@ def pcFirst : Stmt := block [
 
 /-- A later piece is merged into the accumulated chain. -/
 def pcNext (sM : Stmt) : Stmt :=
-  .seq (block [.copyN 219114 218010, .copyN 219115 218011, .copyN 219116 219241]) (mgStep sM)
+  block [.copyN 219114 218010, .copyN 219115 218011, .copyN 219116 219241] ;; mgStep sM
 
 /-- **One piece** (arguments in `219240 … 219243`). -/
-def pcS (sp sM : Stmt) : Stmt := .seq pcArgs (.seq sp (.ifLtN 219222 219230 pcFirst (pcNext sM)))
+def pcS (sp sM : Stmt) : Stmt := pcArgs ;; sp ;; .ifLtN 219222 219230 pcFirst (pcNext sM)
 
 /-- Load the current leaf. -/
 def lfLoad : Stmt := block [
@@ -78,20 +76,20 @@ def lfLoad : Stmt := block [
 /-- The connector before the current leaf (if `pos < s`). -/
 def conS (sp sM : Stmt) : Stmt :=
   .ifLtN 219221 219226
-    (.seq (block [.copyN 219240 219221, .subN 219241 219226 219221, .constN 219242 0,
-      .constN 219243 0]) (pcS sp sM)) .skip
+    (block [.copyN 219240 219221, .subN 219241 219226 219221, .constN 219242 0,
+      .constN 219243 0] ;; pcS sp sM) .skip
 
 /-- The current leaf. -/
 def lfS (sp sM : Stmt) : Stmt :=
-  .seq (block [.copyN 219240 219226, .copyN 219241 219227, .constN 219242 1,
-    .copyN 219243 219228]) (pcS sp sM)
+  block [.copyN 219240 219226, .copyN 219241 219227, .constN 219242 1,
+    .copyN 219243 219228] ;; pcS sp sM
 
 /-- Advance past the current leaf. -/
 def lfAdv : Stmt :=
   block [.addN 219221 219226 219227, .addN 219220 219220 219230, .addN 219224 219224 219231]
 
 /-- One leaf (and the connector before it). -/
-def lfBody (sp sM : Stmt) : Stmt := .seq lfLoad (.seq (conS sp sM) (.seq (lfS sp sM) lfAdv))
+def lfBody (sp sM : Stmt) : Stmt := lfLoad ;; conS sp sM ;; lfS sp sM ;; lfAdv
 
 /-- **The leaf loop.** -/
 def lfLoop (sp sM : Stmt) : Stmt := .whileLtN 219220 219004 (lfBody sp sM)
@@ -99,19 +97,13 @@ def lfLoop (sp sM : Stmt) : Stmt := .whileLtN 219220 219004 (lfBody sp sM)
 /-- The last connector (if `pos < M`). -/
 def finCon (sp sM : Stmt) : Stmt :=
   .ifLtN 219221 219223
-    (.seq (block [.copyN 219240 219221, .subN 219241 219223 219221, .constN 219242 0,
-      .constN 219243 0]) (pcS sp sM)) .skip
+    (block [.copyN 219240 219221, .subN 219241 219223 219221, .constN 219242 0,
+      .constN 219243 0] ;; pcS sp sM) .skip
 
 /-- The outputs. -/
 def rgOut : Stmt := block [.copyN 219210 219110, .copyN 219211 219111, .copyN 219212 219113]
 
 /-- **The region procedure.** -/
 def rgS (sp sM : Stmt) : Stmt :=
-  .seq rgInit0 (.seq plS (.seq rgPad (.seq rgInit1 (.seq (lfLoop sp sM)
-    (.seq (finCon sp sM) rgOut)))))
-
-end
-
-end DrvG
-
-end Chazelle.Core
+  rgInit0 ;; plS ;; rgPad ;; rgInit1 ;; lfLoop sp sM ;;
+    finCon sp sM ;; rgOut

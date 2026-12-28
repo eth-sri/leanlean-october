@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.FuseAsmMain
 
 /-!
@@ -11,20 +12,24 @@ public import Chazelle.Core.FuseAsmMain
 bound `FuseMath.fusionWeightSpec`.
 -/
 
-namespace Chazelle.Core
-
-namespace FuseAsm
-
-open Machine Machine.Stmt Programs SignK
+namespace Chazelle.Core.FuseAsm
 
 @[expose] public section
 
-theorem nf_F_congr {M : Model} {Q : Polygon} {N N' : NF} (h : N.chords = N'.chords) :
-    N.F M Q = N'.F M Q := by
-  unfold NF.F; rw [h]
+variable {N N' : NF}
 
-theorem nChords_congr {N N' : NF} (h : N.chords = N'.chords) : N.nChords = N'.nChords := by
-  unfold NF.nChords; rw [h]
+section
+variable (h : N.chords = N'.chords)
+include h
+
+theorem nf_F_congr {M : Model} {Q : Polygon} :
+    N.F M Q = N'.F M Q := by
+  grind [NF.F]
+
+theorem nChords_congr : N.nChords = N'.nChords := by
+  grind [NF.nChords]
+
+end
 
 /-- **WP-F: the fusion.** -/
 theorem fuseSpec_of (hS : SweepSpecH) (hBd : BuildNFSpec) : FuseSpec := by
@@ -43,22 +48,16 @@ theorem fuseSpec_of (hS : SweepSpecH) (hBd : BuildNFSpec) : FuseSpec := by
   beta_reduce at hroom
   rw [hK1, hK2] at hroom
   obtain ⟨c', k, N, ex, hk, Fr, hle, hNW, hIs, hNF, hNk⟩ :=
-    fuseRun_exec (hSw sh Bs F X Ok hloc hBs hsh) hBM hloc c hw hF hP hroom
-  refine ⟨c', k, ex, by beta_reduce; rw [hK1, hK2]; exact hk, ?_, Fr⟩
+    auto fuseRun_exec (hSw sh Bs F X Ok hloc hBs hsh) hBM hloc c
+  refine ⟨c', k, ex, by beta_reduce; rwa [hK1, hK2], ?_, Fr⟩
   intro H' J' N₁' N₂' hJ' hA1 hA2
-  have eJ : J = J' := junction_eq hJ hJ'
+  have eJ := junction_eq hJ hJ'
   subst eJ
   have e1 := chords_eq_of_nfAt hN1.nfAt hA1
   have e2 := chords_eq_of_nfAt hN2.nfAt hA2
   rw [← nf_F_congr e1, ← nf_F_congr e2, ← nChords_congr e1, ← nChords_congr e2]
   refine ⟨N, hle, hNW, hIs, hNF, hNk, ?_, ?_⟩
   · rw [hNF]
-    exact hcapF J (Qof P) _ _ _ hPs hgen hi1.1 hi2.1 hd1 hd2
+    exact hcapF J P.sheared _ _ _ hPs hgen hi1.1 hi2.1 hd1 hd2
   · rw [hNF]
-    exact FuseMath.fusionWeightSpec J (Qof P) _ _ _ hPs hgen hi1.1 hi2.1 hs1 hs2
-
-end
-
-end FuseAsm
-
-end Chazelle.Core
+    exact FuseMath.fusionWeightSpec J P.sheared _ _ _ hPs hgen hi1.1 hi2.1 hs1 hs2

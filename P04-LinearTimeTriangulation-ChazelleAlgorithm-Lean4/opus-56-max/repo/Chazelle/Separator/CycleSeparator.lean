@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Separator.Cotree
 
 /-!
@@ -62,8 +63,8 @@ variable {M} (T : SpanTree M)
 
 /-- The vertices on the tree paths from the corners of the face `f` to the root. -/
 noncomputable def sepSet (f : F) : Finset V :=
-  haveI := Classical.decPred (fun v : V => ∃ e, M.face e = f ∧ T.IsAnc v (M.vert e))
-  Finset.univ.filter (fun v => ∃ e, M.face e = f ∧ T.IsAnc v (M.vert e))
+  haveI := Classical.decPred (fun v => ∃ e, M.face e = f ∧ T.IsAnc v (M.vert e))
+  Finset.univ.filter fun v => ∃ e, M.face e = f ∧ T.IsAnc v (M.vert e)
 
 omit [Fintype D] [DecidableEq D] [Fintype F] [DecidableEq F] in
 /-- Membership in the separator of a face: an ancestor of a corner of the face. -/
@@ -73,14 +74,14 @@ theorem mem_sepSet {f : F} {v : V} : v ∈ T.sepSet f ↔ ∃ e, M.face e = f �
 omit [Fintype D] [DecidableEq D] [Fintype F] [DecidableEq F] in
 /-- A vertex off `sepSet f` is not on the root path of any corner of `f`. -/
 theorem not_isAnc_of_notMem_sepSet {f : F} {v : V} (hv : v ∉ T.sepSet f) {e : D}
-    (he : M.face e = f) : ¬ T.IsAnc v (M.vert e) := fun h => hv (T.mem_sepSet.mpr ⟨e, he, h⟩)
+    (he : M.face e = f) : ¬ T.IsAnc v (M.vert e) := fun h => hv (auto T.mem_sepSet.mpr)
 
 omit [Fintype D] [DecidableEq D] [Fintype F] [DecidableEq F] in
 /-- A vertex off `sepSet f` is not on the root path of the head of a dart of `f`. -/
 theorem not_isAnc_head_of_notMem_sepSet {f : F} {v : V} (hv : v ∉ T.sepSet f) {e : D}
     (he : M.face e = f) : ¬ T.IsAnc v (M.head e) := by
   rw [← M.vert_fperm]
-  exact T.not_isAnc_of_notMem_sepSet hv (by rw [M.face_fperm_apply]; exact he)
+  exact T.not_isAnc_of_notMem_sepSet hv (by rw [M.face_fperm_apply]; omega)
 
 omit [DecidableEq F] in
 /-- The far sides of distinct non-tree darts of one face are disjoint. -/
@@ -88,40 +89,28 @@ theorem label_unique (hM : M.Planar) {d d' : D} (hd : d ∈ T.coDarts) (hd' : d'
     (hf : M.face d' = M.face d) {g : F} (hg : g ∈ T.cross d) (hg' : g ∈ T.cross d') :
     d = d' := by
   by_contra hne
-  have hsub := T.cross_subset hM (T.opp_mem_coDarts hd) hd' (by rw [M.opp_opp]; exact hf)
-    (by rw [M.opp_opp]; exact Ne.symm hne)
-  exact T.notMem_cross_opp hM hd hg (hsub hg')
+  exact T.notMem_cross_opp hM hd hg ((T.cross_subset hM (T.opp_mem_coDarts hd) hd' (by rw [M.opp_opp]; omega)
+      (by rw [M.opp_opp]; grind)) hg')
 
 omit [DecidableEq D] [Fintype F] in
 /-- The separator of a face has at most `deg f` vertices on each level (levels shifted by
 `c`). -/
 theorem card_sepSet_filter_shift_le (f : F) (c : ℕ) (I : Finset ℕ) :
-    ((T.sepSet f).filter (fun v => T.level v + c ∈ I)).card ≤ M.faceDeg f * I.card := by
+    ((T.sepSet f).filter fun v => T.level v + c ∈ I).card ≤ M.faceDeg f * I.card := by
   classical
-  set E := Finset.univ.filter (fun e => M.face e = f)
-  have hsub : (T.sepSet f).filter (fun v => T.level v + c ∈ I) ⊆
+  set E := Finset.univ.filter fun e => M.face e = f
+  refine (Finset.card_le_card (show (T.sepSet f).filter (fun v => T.level v + c ∈ I) ⊆
       E.biUnion (fun e => Finset.univ.filter
-        (fun v => T.IsAnc v (M.vert e) ∧ T.level v + c ∈ I)) := by
-    intro v hv
-    simp only [Finset.mem_filter, mem_sepSet] at hv
-    obtain ⟨⟨e, he, hanc⟩, hl⟩ := hv
-    simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and, E]
-    exact ⟨e, he, hanc, hl⟩
-  refine (Finset.card_le_card hsub).trans (Finset.card_biUnion_le.trans ?_)
+        fun v => T.IsAnc v (M.vert e) ∧ T.level v + c ∈ I) by
+      intro v hv
+      simp only [Finset.mem_filter, mem_sepSet] at hv
+      simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and, E]
+      grind)).trans (Finset.card_biUnion_le.trans ?_)
   rw [faceDeg, ← smul_eq_mul, ← Finset.sum_const]
-  refine Finset.sum_le_sum (fun e _ => ?_)
+  refine Finset.sum_le_sum fun e _ => ?_
   refine Finset.card_le_card_of_injOn (fun v => T.level v + c) ?_ ?_
   · intro v hv
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hv
-    exact hv.2
+    grind
   · intro v hv v' hv' hl
     simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hv hv'
-    exact T.eq_of_isAnc_of_level_eq hv.1 hv'.1 (by simpa using hl)
-
-end SpanTree
-
-end CombMap
-
-end
-
-end Chazelle.Separator
+    exact auto T.eq_of_isAnc_of_level_eq hv.1 hv'.1

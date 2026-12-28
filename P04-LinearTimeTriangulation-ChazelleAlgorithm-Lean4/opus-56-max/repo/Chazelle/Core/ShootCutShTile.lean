@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.ShootCutArc
 public import Chazelle.Core.SweepHit
 
@@ -29,11 +31,13 @@ namespace ShootCut
 
 /-! ## The union of the pieces -/
 
+variable {n a b σ x x₁ x₂ : ℝ} {S S₁ S₂ : Set Point} {z : Point} {f f₁ f₂ : ℕ}
+
 /-- Two reals in `(0, n]` that differ by a multiple of `n` are equal. -/
-theorem eq_of_unw_pos {n a b : ℝ} (hn : 0 < n) (ha : 0 < a ∧ a ≤ n) (hb : 0 < b ∧ b ≤ n)
+theorem eq_of_unw_pos (hn : 0 < n) (ha : 0 < a ∧ a ≤ n) (hb : 0 < b ∧ b ≤ n)
     {i j : ℤ} (h : a + i * n = b + j * n) : a = b := by
-  have := key_eq_of_unw hn (x := n - a) (y := n - b) ⟨by linarith, by linarith⟩
-    ⟨by linarith, by linarith⟩ (i := j) (j := i) (by linarith)
+  have := auto key_eq_of_unw hn (x := n - a) (y := n - b) _
+    _ (j := i) (by linarith)
   linarith
 
 /-- **A path of pieces through unwrapped keys** covers the unwrapped interval. -/
@@ -45,58 +49,51 @@ theorem kpath_wset {M : Model} {Q : Polygon} (hn : 0 < M.W.n) :
       wset M V V' = ⋃ pc ∈ ps, M.arcSet (M.key Q pc.s) (M.key Q pc.e)
   | _, [], _, _, hne, _, _ => absurd rfl hne
   | V, pc :: ps, V', ⟨⟨i, hi⟩, V₁, hV₁, ⟨j, hj⟩, hrest⟩, _, hle, hk => by
-    have hn' : (0 : ℝ) < M.W.n := by exact_mod_cast hn
     have hk₀ := hk pc (List.mem_cons_self ..)
     have hV₁' := hrest.le
     -- the first piece ends at `V + len`
-    obtain ⟨j', hj'⟩ := T_unw (M.key Q pc.s) (M.key Q pc.e) (M.W.n : ℝ)
-    have hL := len_pos (M.W.n : ℝ) (M.key Q pc.s) (M.key Q pc.e) hk₀.1.2 hk₀.2.1
-    have hL' := len_le (M.W.n : ℝ) (M.key Q pc.s) (M.key Q pc.e) hk₀.1.1 hk₀.2.2
-    have hstep : V₁ - V = len (M.W.n : ℝ) (M.key Q pc.s) (M.key Q pc.e) :=
-      eq_of_unw_pos hn' ⟨by linarith, by linarith⟩ ⟨hL, hL'⟩ (i := j' + i) (j := j)
-        (by push_cast; linarith)
-    have hpc : M.arcSet (M.key Q pc.s) (M.key Q pc.e) = wset M V V₁ := by
-      rw [arcSet_step M hk₀.1.1 hk₀.1.2 hk₀.2.1 hk₀.2.2 i, ← hi]
-      congr 1; linarith
-    have e : (⋃ q ∈ pc :: ps, M.arcSet (M.key Q q.s) (M.key Q q.e)) =
+    obtain ⟨j', hj'⟩ := T_unw (M.key Q pc.s) (M.key Q pc.e) M.W.n
+    have hL := len_pos M.W.n (M.key Q pc.s) (M.key Q pc.e) hk₀.1.2 hk₀.2.1
+    have hL' := len_le M.W.n (M.key Q pc.s) (M.key Q pc.e) hk₀.1.1 hk₀.2.2
+    have hstep : V₁ - V = len M.W.n (M.key Q pc.s) (M.key Q pc.e) :=
+      auto eq_of_unw_pos (show (0 : ℝ) < M.W.n by grind) _ _ (i := j' + i) (j := j)
+    rw [show (⋃ q ∈ pc :: ps, M.arcSet (M.key Q q.s) (M.key Q q.e)) =
         M.arcSet (M.key Q pc.s) (M.key Q pc.e) ∪
-          ⋃ q ∈ ps, M.arcSet (M.key Q q.s) (M.key Q q.e) := by
-      ext x; simp
-    rw [e, hpc]
+          ⋃ q ∈ ps, M.arcSet (M.key Q q.s) (M.key Q q.e) by
+        ext x; simp, show M.arcSet (M.key Q pc.s) (M.key Q pc.e) = wset M V V₁ by
+        rw [arcSet_step M hk₀.1.1 hk₀.1.2 hk₀.2.1 hk₀.2.2 i, ← hi]
+        grind]
     by_cases hne' : ps = []
     · subst hne'
       have : V₁ = V' := hrest
       subst this
       simp
-    · rw [← kpath_wset hn hrest hne' (by linarith) (fun pc' hpc' => hk pc'
-        (List.mem_cons_of_mem _ hpc')), wset_union M hV₁.le hV₁']
+    · rw [← auto kpath_wset hn hrest hne' (by linarith), wset_union M hV₁.le hV₁']
 
 variable {C : Chain} {Q : Polygon}
 
 /-- **The subarc is the union of its pieces.** -/
 theorem arcSet_pieces {s e : WPos} {ps : List Pc} (hA : ArcOK C Q s e ps)
-    (hs : 0 ≤ (chainModel C).key Q s ∧ (chainModel C).key Q s < ((2 * C.m + 7 : ℕ) : ℝ))
-    (he : 0 ≤ (chainModel C).key Q e ∧ (chainModel C).key Q e < ((2 * C.m + 7 : ℕ) : ℝ))
-    (hk : ∀ pc ∈ ps, (0 ≤ (chainModel C).key Q pc.s ∧
-        (chainModel C).key Q pc.s < ((2 * C.m + 7 : ℕ) : ℝ)) ∧
-      (0 ≤ (chainModel C).key Q pc.e ∧ (chainModel C).key Q pc.e < ((2 * C.m + 7 : ℕ) : ℝ))) :
-    (chainModel C).arcSet ((chainModel C).key Q s) ((chainModel C).key Q e) =
-      ⋃ pc ∈ ps, (chainModel C).arcSet ((chainModel C).key Q pc.s)
-        ((chainModel C).key Q pc.e) := by
-  set M := chainModel C
-  have hnW : M.W.n = 2 * C.m + 7 := chainModel_n C
+    (hs : 0 ≤ C.model.key Q s ∧ C.model.key Q s < ((2 * C.m + 7 : ℕ)))
+    (he : 0 ≤ C.model.key Q e ∧ C.model.key Q e < ((2 * C.m + 7 : ℕ)))
+    (hk : ∀ pc ∈ ps, (0 ≤ C.model.key Q pc.s ∧
+        C.model.key Q pc.s < ((2 * C.m + 7 : ℕ))) ∧
+      (0 ≤ C.model.key Q pc.e ∧ C.model.key Q pc.e < ((2 * C.m + 7 : ℕ)))) :
+    C.model.arcSet (C.model.key Q s) (C.model.key Q e) =
+      ⋃ pc ∈ ps, C.model.arcSet (C.model.key Q pc.s)
+        (C.model.key Q pc.e) := by
+  set_M_3
   have hn : 0 < M.W.n := by omega
   have hkp := hA.kp
   rw [← hnW] at hkp hs he hk
-  have hL' := len_le (M.W.n : ℝ) (M.key Q s) (M.key Q e) hs.1 he.2
+  have hL' := len_le M.W.n (M.key Q s) (M.key Q e) hs.1 he.2
   rw [← kpath_wset hn hkp hA.ne (by linarith) hk, arcSet_eq_wset M hs.1 hs.2 he.1 he.2]
-  congr 1
-  unfold len; split_ifs <;> ring
+  grind [len]
 
 /-! ## Candidates -/
 
-theorem sigma_sq {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) : σ * σ = 1 := by
-  rcases hσ with rfl | rfl <;> norm_num
+theorem sigma_sq (hσ : σ = 1 ∨ σ = -1) : σ * σ = 1 := by
+  grind
 
 /-- **A candidate answer** on `S`: flag `1` and the first hit at abscissa `x`, or no hit. -/
 def Cand (S : Set Point) (z : Point) (σ : ℝ) (f : ℕ) (x : ℝ) : Prop :=
@@ -106,35 +103,14 @@ def Cand (S : Set Point) (z : Point) (σ : ℝ) (f : ℕ) (x : ℝ) : Prop :=
 noncomputable def candOpt (z : Point) (σ : ℝ) (f : ℕ) (x : ℝ) : Option ℝ :=
   if f = 1 then some (σ * (x - z.1)) else none
 
-theorem cand_iff {S : Set Point} {z : Point} {σ : ℝ} {f : ℕ} {x : ℝ} :
+theorem cand_iff :
     Cand S z σ f x ↔ FirstHitOpt S z σ (candOpt z σ f x) := by
-  unfold Cand candOpt
-  by_cases hf : f = 1
-  · rw [ite_eq_left hf]; exact ⟨fun h => h.1 hf, fun h => ⟨fun _ => h, fun h' => absurd hf h'⟩⟩
-  · rw [ite_eq_right hf]; exact ⟨fun h => h.2 hf, fun h => ⟨fun h' => absurd h' hf, fun _ => h⟩⟩
+  grind [Cand, FirstHitOpt, candOpt]
 
 /-- **The nearer of two candidates** is a candidate on the union. -/
-theorem cand_union {S₁ S₂ : Set Point} {z : Point} {σ : ℝ} (_hσ : σ = 1 ∨ σ = -1) {f₁ f₂ : ℕ}
-    {x₁ x₂ : ℝ} (h₁ : Cand S₁ z σ f₁ x₁) (h₂ : Cand S₂ z σ f₂ x₂) :
+theorem cand_union
+    (h₁ : Cand S₁ z σ f₁ x₁) (h₂ : Cand S₂ z σ f₂ x₂) :
     Cand (S₁ ∪ S₂) z σ (if f₂ = 1 ∧ (f₁ ≠ 1 ∨ σ * x₂ < σ * x₁) then 1 else f₁)
       (if f₂ = 1 ∧ (f₁ ≠ 1 ∨ σ * x₂ < σ * x₁) then x₂ else x₁) := by
   have hu := firstHitOpt_union (cand_iff.1 h₁) (cand_iff.1 h₂)
-  rw [cand_iff]
-  convert hu using 1
-  unfold candOpt omin
-  by_cases hf₂ : f₂ = 1 <;> by_cases hf₁ : f₁ = 1
-  · by_cases hlt : σ * x₂ < σ * x₁
-    · simp only [hf₂, hf₁, hlt, ne_eq, not_true_eq_false, or_true, and_self, ite_true]
-      congr 1; rw [min_eq_right (by nlinarith)]
-    · simp only [hf₂, hf₁, hlt, ne_eq, not_true_eq_false, or_false, and_false, ite_false,
-        ite_true]
-      congr 1; rw [min_eq_left (by push Not at hlt; nlinarith)]
-  · simp [hf₂, hf₁]
-  · simp [hf₂, hf₁]
-  · simp [hf₂, hf₁]
-
-end ShootCut
-
-end
-
-end Chazelle.Core
+  grind [omin, cand_iff, candOpt]

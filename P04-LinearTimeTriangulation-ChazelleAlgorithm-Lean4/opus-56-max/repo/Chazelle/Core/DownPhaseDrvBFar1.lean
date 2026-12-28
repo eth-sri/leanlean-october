@@ -1,5 +1,7 @@
 module
 
+public import Chazelle.Auto
+public import Chazelle.Programs.Steps
 public import Chazelle.Core.DownPhaseDrvBCorner
 public import Chazelle.Core.DownPhaseDrvBShot
 
@@ -19,9 +21,7 @@ edges `w = (st + u) mod n` (`st = r212093`, `u = r212091`) and keeps the σ-near
 Constants `r212000 = 1`, `r212001 = 0`, `r212002 = 2`, `r212010 = n`.
 -/
 
-namespace Chazelle.Core
-
-namespace DrvB
+namespace Chazelle.Core.DrvB
 
 open Machine Machine.Stmt Programs SignK WalkKey
 open Brute (Src testS)
@@ -31,32 +31,34 @@ open DrvR (qE)
 
 /-! ## The program -/
 
+variable {Q : Polygon} {i q d q' n st u w r q1 bq : ℕ} {b0 b1 b2 b3 b4 b : Prop} {li : Bool}
+
 /-- The walk edge `w = (st + u) mod n`. -/
 def wS : Stmt :=
-  .seq (.instr (.addN 212094 212093 212091)) (.ifLtN 212094 212010 .skip (.instr (.subN 212094 212094 212010)))
+  .instr (.addN 212094 212093 212091) ;; .ifLtN 212094 212010 .skip (.instr (.subN 212094 212094 212010))
 
 /-- Its edge `q = qE li n w` of `Q`. -/
 def qS : Stmt :=
   .ifLtN 212001 212011 (.instr (.copyN 212095 212094))
-    (.seq (.instr (.addN 212106 212094 212000))
-      (.ifLtN 212106 212010 (block [.subN 212095 212010 212002, .subN 212095 212095 212094])
-        (.instr (.subN 212095 212010 212000))))
+    (.instr (.addN 212106 212094 212000) ;;
+      .ifLtN 212106 212010 (block [.subN 212095 212010 212002, .subN 212095 212095 212094])
+        (.instr (.subN 212095 212010 212000)))
 
 /-- `q + 1 mod n`. -/
 def q1S : Stmt :=
-  .seq (.instr (.addN 212096 212095 212000)) (.ifLtN 212096 212010 .skip (.instr (.constN 212096 0)))
+  .instr (.addN 212096 212095 212000) ;; .ifLtN 212096 212010 .skip (.instr (.constN 212096 0))
 
 /-- The walk edge `w = (st + u) mod n`, its edge `q = qE li n w` of `Q` and `q + 1 mod n`. -/
-def edgeS : Stmt := .seq wS (.seq qS q1S)
+def edgeS : Stmt := wS ;; qS ;; q1S
 
 /-- The tests of a candidate: heights of the ends of edge `q` against `v_i`, and the side. -/
 def candS : Stmt :=
-  .seq (testS 1 (.v 212095) (.v 212070) (.v 212070) 212100)
-    (.seq (testS 1 (.v 212070) (.v 212096) (.v 212070) 212101)
-      (.seq (testS 1 (.v 212096) (.v 212070) (.v 212070) 212102)
-        (.seq (testS 1 (.v 212070) (.v 212095) (.v 212070) 212103)
-          (.ifLtN 212001 212086 (testS 0 (.e 212095 212070) (.v 212070) (.v 212070) 212104)
-            (testS 0 (.v 212070) (.e 212095 212070) (.v 212070) 212104)))))
+  testS 1 (.v 212095) (.v 212070) (.v 212070) 212100 ;;
+    testS 1 (.v 212070) (.v 212096) (.v 212070) 212101 ;;
+      testS 1 (.v 212096) (.v 212070) (.v 212070) 212102 ;;
+        testS 1 (.v 212070) (.v 212095) (.v 212070) 212103 ;;
+          .ifLtN 212001 212086 (testS 0 (.e 212095 212070) (.v 212070) (.v 212070) 212104)
+            (testS 0 (.v 212070) (.e 212095 212070) (.v 212070) 212104)
 
 /-- The candidate bit `r212107 = ((b₀ ∧ b₁) ∨ (b₂ ∧ b₃)) ∧ b₄` by bit arithmetic (`x ∧ y = x + y - 1`,
 `x ∨ y = s - (s - 1)` for `s = x + y`). -/
@@ -75,23 +77,24 @@ def nearS : Stmt :=
 
 /-- The update of the best candidate. -/
 def updS : Stmt :=
-  .ifLtN 212001 212107 (.ifLtN 212001 212099 (.seq nearS (.ifLtN 212001 212105 setB .skip)) setB)
+  .ifLtN 212001 212107 (.ifLtN 212001 212099 (nearS ;; .ifLtN 212001 212105 setB .skip) setB)
     .skip
 
 /-- **One walk edge of the scan.** -/
-def visitS : Stmt := .seq edgeS (.seq candS (.seq candB (.seq updS
-  (.instr (.addN 212091 212091 212000)))))
+def visitS : Stmt := edgeS ;; candS ;; candB ;; updS ;;
+  .instr (.addN 212091 212091 212000)
 
 /-- The registers `visitS` writes. -/
 def Bvis (r : ℕ) : Bool := Bk r || decide (r = 212091) || decide (212094 ≤ r ∧ r ≤ 212112)
+
+attribute [grind =] Bvis
 
 theorem wr_candB : wr (fun r => decide (212107 ≤ r ∧ r ≤ 212112)) candB = true := by decide
 
 /-! ## Mathematics of the bits -/
 
 /-- **The candidate condition on the bits.** -/
-theorem cand_iff_bits {Q : Polygon} {i q d : ℕ} (hq : q < Q.n) (_hd : d ≤ 1)
-    {b0 b1 b2 b3 b4 : Prop}
+theorem cand_iff_bits (hq : q < Q.n) (_hd : d ≤ 1)
     (h0 : b0 ↔ (Q.vtx q).2 < (Q.vtx i).2) (h1 : b1 ↔ (Q.vtx i).2 < (Q.vtx ((q + 1) % Q.n)).2)
     (h2 : b2 ↔ (Q.vtx ((q + 1) % Q.n)).2 < (Q.vtx i).2) (h3 : b3 ↔ (Q.vtx i).2 < (Q.vtx q).2)
     (h4 : b4 ↔ (if d = 0 then (Q.vtx i).1 < edgeXAt Q q i else edgeXAt Q q i < (Q.vtx i).1)) :
@@ -104,7 +107,7 @@ theorem cand_iff_bits {Q : Polygon} {i q d : ℕ} (hq : q < Q.n) (_hd : d ≤ 1)
   · simp only [h, ite_false, neg_one_mul, neg_pos, sub_neg]; tauto
 
 /-- The σ-order of two crossings on the bits. -/
-theorem nearer_iff {Q : Polygon} {i q q' d : ℕ} (_hd : d ≤ 1) {b : Prop}
+theorem nearer_iff (_hd : d ≤ 1)
     (hb : b ↔ (if d = 0 then edgeXAt Q q i < edgeXAt Q q' i else edgeXAt Q q' i < edgeXAt Q q i)) :
     b ↔ sgnD d * edgeXAt Q q i < sgnD d * edgeXAt Q q' i := by
   rw [hb]; unfold sgnD
@@ -116,166 +119,138 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-theorem wS_exec (c : Config) (hw : WordsBounded W c) {n st u : ℕ} (hn : c.nreg 212010 = n)
+set_option hygiene false
+
+local macro "exact_c₁" : tactic => `(tactic| (
+    exact ⟨c₁, _, e₁ ;; auto .ifLtN_true _ (.skip w₁), by omega, by rw [v₁, Nat.mod_eq_of_lt h], by grind⟩))
+
+section
+variable (c : Config) (hw : WordsBounded W c) (hn : c.nreg 212010 = n)
+include hw hn
+
+theorem wS_exec
     (hst : c.nreg 212093 = st) (hu : c.nreg 212091 = u) (hsn : st < n) (hun : u ≤ n)
     (hW : 2 * n ≤ W) :
-    ∃ c' k, Exec P W wS c c' k ∧ k ≤ 4 ∧ c'.nreg 212094 = (st + u) % n ∧
+    runs P W wS c 4 c', c'.nreg 212094 = (st + u) % n ∧
       FrameB (fun r => decide (r = 212094)) c c' := by
-  have e₁ := Exec.addN (P := P) hw 212094 212093 212091 (by rw [hst, hu]; omega)
+  have e₁ := auto Exec.addN (P := P) hw 212094 212093 212091
   have w₁ := e₁.wb_right
-  set c₁ : Config := { c with nreg := upd c.nreg 212094 (c.nreg 212093 + c.nreg 212091) }
-  have v₁ : c₁.nreg 212094 = st + u := by simp [c₁, hst, hu]
-  have n₁ : c₁.nreg 212010 = n := by simp [c₁, hn]
+  set c₁ := { c with nreg := upd c.nreg 212094 (c.nreg 212093 + c.nreg 212091) }
+  have v₁ : c₁.nreg 212094 = st + u := by grind
+  have n₁ : c₁.nreg 212010 = n := by grind
   by_cases h : st + u < n
-  · have ex : Exec P W wS c c₁ (1 + (0 + 1)) :=
-      .seq e₁ (.ifLtN_true (by rw [v₁, n₁]; exact h) (.skip w₁))
-    exact ⟨c₁, _, ex, by omega, by rw [v₁, Nat.mod_eq_of_lt h], exec_frameB ex (by decide)⟩
-  · have e₂ := Exec.subN (P := P) w₁ 212094 212094 212010
-    have ex : Exec P W wS c _ (1 + (1 + 2)) :=
-      .seq e₁ (.ifLtN_false (by rw [v₁, n₁]; exact h) e₂)
-    refine ⟨_, _, ex, by omega, ?_, exec_frameB ex (by decide)⟩
+  · exact_c₁
+  · refine ⟨_, _, e₁ ;; auto .ifLtN_false _ (Exec.subN w₁ 212094 212094 212010), by omega, ?_, by grind⟩
     simp only [Machine.upd_same]
-    rw [v₁, n₁, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+    rwd [v₁, n₁, Nat.mod_eq_sub_mod, Nat.mod_eq_of_lt]
 
-theorem qS_exec (c : Config) (hw : WordsBounded W c) {n w : ℕ} {li : Bool}
-    (hn : c.nreg 212010 = n) (_hn2 : 2 ≤ n) (hwr : c.nreg 212094 = w) (hwn : w < n)
+theorem qS_exec
+    (_hn2 : 2 ≤ n) (hwr : c.nreg 212094 = w) (hwn : w < n)
     (hli : c.nreg 212011 = if li then 1 else 0)
     (c0 : c.nreg 212000 = 1) (c1 : c.nreg 212001 = 0) (c2 : c.nreg 212002 = 2) (hW : n + 1 ≤ W) :
-    ∃ c' k, Exec P W qS c c' k ∧ k ≤ 6 ∧ c'.nreg 212095 = qE li n w ∧
+    runs P W qS c 6 c', c'.nreg 212095 = qE li n w ∧
       FrameB (fun r => decide (r = 212095 ∨ r = 212106)) c c' := by
   cases li with
   | true =>
-    have e₁ := Exec.copyN (P := P) hw 212095 212094
-    have ex : Exec P W qS c _ (1 + 1) := .ifLtN_true (by rw [c1, hli]; simp) e₁
-    refine ⟨_, _, ex, by omega, ?_, exec_frameB ex (by decide)⟩
-    simp [hwr, qE]
+    have ex : Exec P W qS c _ (1 + 1) := auto .ifLtN_true _ (Exec.copyN hw 212095 212094)
+    grind [qE]
   | false =>
-    have e₁ := Exec.addN (P := P) hw 212106 212094 212000 (by rw [hwr, c0]; omega)
+    have e₁ := auto Exec.addN (P := P) hw 212106 212094 212000
     have w₁ := e₁.wb_right
-    set c₁ : Config := { c with nreg := upd c.nreg 212106 (c.nreg 212094 + c.nreg 212000) }
-    have v₁ : c₁.nreg 212106 = w + 1 := by simp [c₁, hwr, c0]
-    have n₁ : c₁.nreg 212010 = n := by simp [c₁, hn]
+    set c₁ := { c with nreg := upd c.nreg 212106 (c.nreg 212094 + c.nreg 212000) }
+    have v₁ : c₁.nreg 212106 = w + 1 := by grind
+    have n₁ : c₁.nreg 212010 = n := by grind
     by_cases h : w + 1 < n
     · obtain ⟨c₂, e₂, v₂⟩ : ∃ c₂, Exec P W (block [.subN 212095 212010 212002,
           .subN 212095 212095 212094]) c₁ c₂ 2 ∧ c₂.nreg 212095 = n - 2 - w := by
         have a₁ := Exec.subN (P := P) w₁ 212095 212010 212002
         have a₂ := Exec.subN (P := P) a₁.wb_right 212095 212095 212094
         refine ⟨_, Exec.block_cons a₁ (Exec.block_cons a₂ (Exec.block_nil a₂.wb_right)), ?_⟩
-        simp [c₁, hn, c2, hwr]
+        grind
       have ex : Exec P W qS c c₂ _ :=
-        .ifLtN_false (by rw [c1, hli]; simp) (.seq e₁ (.ifLtN_true (by rw [v₁, n₁]; exact h) e₂))
-      refine ⟨c₂, _, ex, by omega, ?_, exec_frameB ex (by decide)⟩
-      rw [v₂]; simp [qE, h]
-    · have e₂ := Exec.subN (P := P) w₁ 212095 212010 212000
-      have ex : Exec P W qS c _ _ :=
-        .ifLtN_false (by rw [c1, hli]; simp) (.seq e₁ (.ifLtN_false (by rw [v₁, n₁]; exact h) e₂))
-      refine ⟨_, _, ex, by omega, ?_, exec_frameB ex (by decide)⟩
-      simp [c₁, hn, c0, qE, h]
+        auto .ifLtN_false _ (e₁ ;; auto .ifLtN_true)
+      refine ⟨c₂, _, ex, by omega, ?_, auto exec_frameB⟩
+      grind [qE]
+    · have ex : Exec P W qS c _ _ :=
+        auto .ifLtN_false _ (e₁ ;; auto .ifLtN_false _ (Exec.subN w₁ 212095 212010 212000))
+      grind [qE]
 
-theorem q1S_exec (c : Config) (hw : WordsBounded W c) {n q : ℕ} (hn : c.nreg 212010 = n)
+theorem q1S_exec
     (hq : c.nreg 212095 = q) (hqn : q < n) (c0 : c.nreg 212000 = 1) (hW : n + 1 ≤ W) :
-    ∃ c' k, Exec P W q1S c c' k ∧ k ≤ 4 ∧ c'.nreg 212096 = (q + 1) % n ∧
+    runs P W q1S c 4 c', c'.nreg 212096 = (q + 1) % n ∧
       FrameB (fun r => decide (r = 212096)) c c' := by
-  have e₁ := Exec.addN (P := P) hw 212096 212095 212000 (by rw [hq, c0]; omega)
+  have e₁ := auto Exec.addN (P := P) hw 212096 212095 212000
   have w₁ := e₁.wb_right
-  set c₁ : Config := { c with nreg := upd c.nreg 212096 (c.nreg 212095 + c.nreg 212000) }
-  have v₁ : c₁.nreg 212096 = q + 1 := by simp [c₁, hq, c0]
-  have n₁ : c₁.nreg 212010 = n := by simp [c₁, hn]
+  set c₁ := { c with nreg := upd c.nreg 212096 (c.nreg 212095 + c.nreg 212000) }
+  have v₁ : c₁.nreg 212096 = q + 1 := by grind
+  have n₁ : c₁.nreg 212010 = n := by grind
   by_cases h : q + 1 < n
-  · have ex : Exec P W q1S c c₁ (1 + (0 + 1)) :=
-      .seq e₁ (.ifLtN_true (by rw [v₁, n₁]; exact h) (.skip w₁))
-    exact ⟨c₁, _, ex, by omega, by rw [v₁, Nat.mod_eq_of_lt h], exec_frameB ex (by decide)⟩
-  · have e₂ := Exec.constN (P := P) w₁ 212096 0 (Nat.zero_le _)
-    have ex : Exec P W q1S c _ (1 + (1 + 2)) :=
-      .seq e₁ (.ifLtN_false (by rw [v₁, n₁]; exact h) e₂)
-    refine ⟨_, _, ex, by omega, ?_, exec_frameB ex (by decide)⟩
+  · exact_c₁
+  · refine ⟨_, _, e₁ ;; auto .ifLtN_false _ (Exec.constN w₁ 212096 0 (Nat.zero_le _)), by omega, ?_, by grind⟩
     simp only [Machine.upd_same]
     rw [show q + 1 = n by omega, Nat.mod_self]
 
 /-- **The walk edge and its edge of `Q`.** -/
-theorem edgeS_exec (c : Config) (hw : WordsBounded W c) {n st u : ℕ} {li : Bool}
-    (hn : c.nreg 212010 = n) (hn2 : 2 ≤ n) (hst : c.nreg 212093 = st) (hu : c.nreg 212091 = u)
+theorem edgeS_exec
+    (hn2 : 2 ≤ n) (hst : c.nreg 212093 = st) (hu : c.nreg 212091 = u)
     (hsn : st < n) (hun : u ≤ n) (hli : c.nreg 212011 = if li then 1 else 0)
     (c0 : c.nreg 212000 = 1) (c1 : c.nreg 212001 = 0) (c2 : c.nreg 212002 = 2)
     (hW : 2 * n + 2 ≤ W) :
-    ∃ c' k, Exec P W edgeS c c' k ∧ k ≤ 14 ∧ c'.nreg 212094 = (st + u) % n ∧
+    runs P W edgeS c 14 c', c'.nreg 212094 = (st + u) % n ∧
       c'.nreg 212095 = qE li n ((st + u) % n) ∧ c'.nreg 212096 = (qE li n ((st + u) % n) + 1) % n ∧
       FrameB (fun r => decide (r = 212094 ∨ r = 212095 ∨ r = 212096 ∨ r = 212106)) c c' := by
-  have hwn : (st + u) % n < n := Nat.mod_lt _ (by omega)
-  obtain ⟨c₁, k₁, e₁, hk₁, v₁, f₁⟩ := wS_exec (P := P) c hw hn hst hu hsn hun (by omega)
-  have g₁ : ∀ r, r ≠ 212094 → c₁.nreg r = c.nreg r := fun r hr => f₁.1 r (by simp [hr])
-  obtain ⟨c₂, k₂, e₂, hk₂, v₂, f₂⟩ := qS_exec (P := P) c₁ e₁.wb_right (li := li)
-    (by rw [g₁ _ (by decide), hn]) hn2 v₁ hwn (by rw [g₁ _ (by decide), hli])
-    (by rw [g₁ _ (by decide), c0]) (by rw [g₁ _ (by decide), c1]) (by rw [g₁ _ (by decide), c2])
-    (by omega)
-  have g₂ : ∀ r, r ≠ 212095 → r ≠ 212106 → c₂.nreg r = c₁.nreg r := fun r h1 h2 =>
-    f₂.1 r (by simp [h1, h2])
-  obtain ⟨c₃, k₃, e₃, hk₃, v₃, f₃⟩ := q1S_exec (P := P) c₂ e₂.wb_right
-    (by rw [g₂ _ (by decide) (by decide), g₁ _ (by decide), hn]) v₂ (DownMath.qE_lt li hwn)
-    (by rw [g₂ _ (by decide) (by decide), g₁ _ (by decide), c0]) (by omega)
-  have g₃ : ∀ r, r ≠ 212096 → c₃.nreg r = c₂.nreg r := fun r hr => f₃.1 r (by simp [hr])
-  have ex : Exec P W edgeS c c₃ (k₁ + (k₂ + k₃)) := .seq e₁ (.seq e₂ e₃)
-  refine ⟨c₃, _, ex, by omega, ?_, ?_, v₃, exec_frameB ex (by decide)⟩
-  · rw [g₃ _ (by decide), g₂ _ (by decide) (by decide), v₁]
-  · rw [g₃ _ (by decide), v₂]
+  obtain ⟨c₁, k₁, e₁, hk₁, v₁, f₁⟩ := auto wS_exec (P := P) c
+  obtain ⟨c₂, k₂, e₂, hk₂, v₂, f₂⟩ := auto qS_exec (P := P) c₁ e₁.wb_right (li := li)
+    _ hn2 v₁ (auto Nat.mod_lt)
+  obtain ⟨c₃, k₃, e₃, hk₃⟩ := auto q1S_exec (P := P) c₂ e₂.wb_right
+    _ v₂ (DownMath.qE_lt li (auto Nat.mod_lt))
+  have ex : Exec P W edgeS c c₃ (k₁ + (k₂ + k₃)) := e₁ ;; e₂ ;; e₃
+  grind
+
+end
 
 /-- The registers `candS` writes. -/
 def Bcs (r : ℕ) : Bool := Bk r || decide (212100 ≤ r ∧ r ≤ 212104)
 
-theorem bt_cs {d : ℕ} (hd : 212100 ≤ d ∧ d ≤ 212104) (r : ℕ) (h : Brute.Bt d r = true) :
-    Bcs r = true := by
-  unfold Brute.Bt at h; unfold Bcs
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h ⊢
-  rcases h with h | h
-  · exact Or.inl h
-  · subst h; exact Or.inr hd
+attribute [grind =] Bcs
 
 theorem bvis_cs (r : ℕ) (h : Bcs r = true) : Bvis r = true := by
-  unfold Bcs at h; unfold Bvis
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h ⊢
-  rcases h with h | h
-  · exact Or.inl (Or.inl h)
-  · exact Or.inr ⟨by omega, by omega⟩
+  grind
 
-theorem bvis_of {r : ℕ} (h : r = 212091 ∨ (212094 ≤ r ∧ r ≤ 212112)) : Bvis r = true := by
-  unfold Bvis; simp only [Bool.or_eq_true, decide_eq_true_eq]; tauto
-
-theorem keep_bt {d : ℕ} {c₁ c₂ : Config} (f : FrameB (Brute.Bt d) c₁ c₂) {r : ℕ}
-    (hr : r < 10000 ∨ 10500 ≤ r) (hrd : r ≠ d) : c₂.nreg r = c₁.nreg r := by
-  refine f.1 r ?_
-  unfold Brute.Bt Bk; simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+theorem bvis_of (h : r = 212091 ∨ (212094 ≤ r ∧ r ≤ 212112)) : Bvis r = true := by
+  grind
 
 set_option maxHeartbeats 4000000 in
 /-- **The tests of a candidate.** -/
-theorem candS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : WordsBounded W c)
-    {q q1 i d : ℕ} (hq : c.nreg 212095 = q) (hq1 : c.nreg 212096 = q1) (hi : c.nreg 212070 = i)
+theorem candS_exec (hG : P.GoodEnv) (hW : P.n + 3 ≤ W) (c : Config) (hw : WordsBounded W c)
+ (hq : c.nreg 212095 = q) (hq1 : c.nreg 212096 = q1) (hi : c.nreg 212070 = i)
     (hd : c.nreg 212086 = d) (hd1 : d ≤ 1) (c1 : c.nreg 212001 = 0) (hqn : q < P.n)
     (hq1n : q1 < P.n) (hin : i < P.n) :
-    ∃ c' k, Exec P W candS c c' k ∧ k ≤ 5 * 245 + 2 ∧ FrameB Bcs c c' ∧
+    runs P W candS c (5 * 245 + 2) c', FrameB Bcs c c' ∧
       (∀ r, 212100 ≤ r → r ≤ 212104 → c'.nreg r ≤ 1) ∧
-      (c'.nreg 212100 = 1 ↔ ((Qof P).vtx q).2 < ((Qof P).vtx i).2) ∧
-      (c'.nreg 212101 = 1 ↔ ((Qof P).vtx i).2 < ((Qof P).vtx q1).2) ∧
-      (c'.nreg 212102 = 1 ↔ ((Qof P).vtx q1).2 < ((Qof P).vtx i).2) ∧
-      (c'.nreg 212103 = 1 ↔ ((Qof P).vtx i).2 < ((Qof P).vtx q).2) ∧
-      (c'.nreg 212104 = 1 ↔ if d = 0 then ((Qof P).vtx i).1 < edgeXAt (Qof P) q i
-        else edgeXAt (Qof P) q i < ((Qof P).vtx i).1) := by
-  have o95 : Src.Out (.v 212095) := Or.inr (by norm_num)
-  have o96 : Src.Out (.v 212096) := Or.inr (by norm_num)
-  have o70 : Src.Out (.v 212070) := Or.inr (by norm_num)
-  have oe : Src.Out (.e 212095 212070) := ⟨Or.inr (by norm_num), Or.inr (by norm_num)⟩
-  obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, t₁⟩ := Brute.testS_exec (P := P) hG hW (op := 1) (by norm_num)
+      (c'.nreg 212100 = 1 ↔ (P.sheared.vtx q).2 < (P.sheared.vtx i).2) ∧
+      (c'.nreg 212101 = 1 ↔ (P.sheared.vtx i).2 < (P.sheared.vtx q1).2) ∧
+      (c'.nreg 212102 = 1 ↔ (P.sheared.vtx q1).2 < (P.sheared.vtx i).2) ∧
+      (c'.nreg 212103 = 1 ↔ (P.sheared.vtx i).2 < (P.sheared.vtx q).2) ∧
+      (c'.nreg 212104 = 1 ↔ if d = 0 then (P.sheared.vtx i).1 < edgeXAt P.sheared q i
+        else edgeXAt P.sheared q i < (P.sheared.vtx i).1) := by
+  have o95 : Src.Out (.v 212095) := auto Or.inr
+  have o96 : Src.Out (.v 212096) := auto Or.inr
+  have o70 : Src.Out (.v 212070) := auto Or.inr
+  have oe : Src.Out (.e 212095 212070) := ⟨by omega, by omega⟩
+  obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁⟩ := auto Brute.testS_exec hG hW (op := 1) _
     o95 o70 o70 (d := 212100) c hw (by simp [Src.pt, SymPt.Lt, hq, hqn]) (by simp [Src.pt, SymPt.Lt, hi, hin])
     (by simp [Src.pt, SymPt.Lt, hi, hin])
-  have k₁' : ∀ r, (r < 10000 ∨ 10500 ≤ r) → r ≠ 212100 → c₁.nreg r = c.nreg r :=
-    fun r h h' => keep_bt f₁ h h'
-  obtain ⟨c₂, k₂, e₂, hk₂, f₂, b₂, t₂⟩ := Brute.testS_exec (P := P) hG hW (op := 1) (by norm_num)
+  have k₁' : agreesOn r c₁ c, (r < 10000 ∨ 10500 ≤ r) → r ≠ 212100 :=
+    by grind
+  obtain ⟨c₂, k₂, e₂, hk₂, f₂, b₂⟩ := auto Brute.testS_exec hG hW (op := 1) _
     o70 o96 o70 (d := 212101) c₁ e₁.wb_right
     (by simp [Src.pt, SymPt.Lt, k₁' 212070 (by norm_num) (by norm_num), hi, hin])
     (by simp [Src.pt, SymPt.Lt, k₁' 212096 (by norm_num) (by norm_num), hq1, hq1n])
     (by simp [Src.pt, SymPt.Lt, k₁' 212070 (by norm_num) (by norm_num), hi, hin])
-  have k₂' : ∀ r, (r < 10000 ∨ 10500 ≤ r) → r ≠ 212101 → c₂.nreg r = c₁.nreg r :=
-    fun r h h' => keep_bt f₂ h h'
-  obtain ⟨c₃, k₃, e₃, hk₃, f₃, b₃, t₃⟩ := Brute.testS_exec (P := P) hG hW (op := 1) (by norm_num)
+  have k₂' : agreesOn r c₂ c₁, (r < 10000 ∨ 10500 ≤ r) → r ≠ 212101 :=
+    by grind
+  obtain ⟨c₃, k₃, e₃, hk₃, f₃, b₃⟩ := auto Brute.testS_exec hG hW (op := 1) _
     o96 o70 o70 (d := 212102) c₂ e₂.wb_right
     (by simp [Src.pt, SymPt.Lt, k₂' 212096 (by norm_num) (by norm_num),
       k₁' 212096 (by norm_num) (by norm_num), hq1, hq1n])
@@ -283,319 +258,219 @@ theorem candS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : Word
       k₁' 212070 (by norm_num) (by norm_num), hi, hin])
     (by simp [Src.pt, SymPt.Lt, k₂' 212070 (by norm_num) (by norm_num),
       k₁' 212070 (by norm_num) (by norm_num), hi, hin])
-  have k₃' : ∀ r, (r < 10000 ∨ 10500 ≤ r) → r ≠ 212102 → c₃.nreg r = c₂.nreg r :=
-    fun r h h' => keep_bt f₃ h h'
+  have k₃' : agreesOn r c₃ c₂, (r < 10000 ∨ 10500 ≤ r) → r ≠ 212102 :=
+    by grind
   have r95 : c₃.nreg 212095 = q := by
-    rw [k₃' _ (by norm_num) (by norm_num), k₂' _ (by norm_num) (by norm_num),
-      k₁' _ (by norm_num) (by norm_num), hq]
+    grind
   have r70 : c₃.nreg 212070 = i := by
-    rw [k₃' _ (by norm_num) (by norm_num), k₂' _ (by norm_num) (by norm_num),
-      k₁' _ (by norm_num) (by norm_num), hi]
-  obtain ⟨c₄, k₄, e₄, hk₄, f₄, b₄, t₄⟩ := Brute.testS_exec (P := P) hG hW (op := 1) (by norm_num)
+    grind
+  obtain ⟨c₄, k₄, e₄, hk₄, f₄, b₄⟩ := auto Brute.testS_exec hG hW (op := 1) _
     o70 o95 o70 (d := 212103) c₃ e₃.wb_right (by simp [Src.pt, SymPt.Lt, r70, hin])
     (by simp [Src.pt, SymPt.Lt, r95, hqn]) (by simp [Src.pt, SymPt.Lt, r70, hin])
-  have k₄' : ∀ r, (r < 10000 ∨ 10500 ≤ r) → r ≠ 212103 → c₄.nreg r = c₃.nreg r :=
-    fun r h h' => keep_bt f₄ h h'
-  have r95' : c₄.nreg 212095 = q := by rw [k₄' _ (by norm_num) (by norm_num), r95]
-  have r70' : c₄.nreg 212070 = i := by rw [k₄' _ (by norm_num) (by norm_num), r70]
+  have r95' : c₄.nreg 212095 = q := by grind
+  have r70' : c₄.nreg 212070 = i := by grind
   have r86 : c₄.nreg 212086 = d := by
-    rw [k₄' _ (by norm_num) (by norm_num), k₃' _ (by norm_num) (by norm_num),
-      k₂' _ (by norm_num) (by norm_num), k₁' _ (by norm_num) (by norm_num), hd]
+    grind
   have r01 : c₄.nreg 212001 = 0 := by
-    rw [k₄' _ (by norm_num) (by norm_num), k₃' _ (by norm_num) (by norm_num),
-      k₂' _ (by norm_num) (by norm_num), k₁' _ (by norm_num) (by norm_num), c1]
+    grind
   -- the side test
-  obtain ⟨c₅, k₅, e₅, hk₅, f₅, b₅, t₅⟩ : ∃ c₅ k₅, Exec P W
-      (.ifLtN 212001 212086 (testS 0 (.e 212095 212070) (.v 212070) (.v 212070) 212104)
-        (testS 0 (.v 212070) (.e 212095 212070) (.v 212070) 212104)) c₄ c₅ k₅ ∧ k₅ ≤ 247 ∧
-      FrameB (Brute.Bt 212104) c₄ c₅ ∧ c₅.nreg 212104 ≤ 1 ∧
-      (c₅.nreg 212104 = 1 ↔ if d = 0 then ((Qof P).vtx i).1 < edgeXAt (Qof P) q i
-        else edgeXAt (Qof P) q i < ((Qof P).vtx i).1) := by
+  obtain ⟨c₅, k₅, e₅, hk₅, f₅, b₅, t₅⟩ : runs P W (.ifLtN 212001 212086 (testS 0 (.e 212095 212070) (.v 212070) (.v 212070) 212104)
+        (testS 0 (.v 212070) (.e 212095 212070) (.v 212070) 212104)) c₄ 247 c₅,
+    FrameB (Brute.Bt 212104) c₄ c₅ ∧ c₅.nreg 212104 ≤ 1 ∧
+      (c₅.nreg 212104 = 1 ↔ if d = 0 then (P.sheared.vtx i).1 < edgeXAt P.sheared q i
+        else edgeXAt P.sheared q i < (P.sheared.vtx i).1) := by
     by_cases h0 : d = 0
-    · obtain ⟨c₅, k₅, e₅, hk₅, f₅, b₅, t₅⟩ := Brute.testS_exec (P := P) hG hW (op := 0)
-        (by norm_num) o70 oe o70 (d := 212104) c₄ e₄.wb_right (by simp [Src.pt, SymPt.Lt, r70', hin])
+    · obtain ⟨c₅, k₅, e₅, hk₅, f₅, b₅, t₅⟩ := Brute.testS_exec hG hW (op := 0)
+        (by norm_num) o70 oe o70 c₄ e₄.wb_right (by simp [Src.pt, SymPt.Lt, r70', hin])
         (by simp [Src.pt, SymPt.Lt, r95', r70', hqn, hin]) (by simp [Src.pt, SymPt.Lt, r70', hin])
-      refine ⟨c₅, k₅ + 2, .ifLtN_false (by rw [r01, r86, h0]; omega) e₅, by omega, f₅, b₅, ?_⟩
-      rw [t₅, ite_eq_left h0]
-      simp [SignTest, Src.pt, SymPt.eval, r70', r95']
-    · obtain ⟨c₅, k₅, e₅, hk₅, f₅, b₅, t₅⟩ := Brute.testS_exec (P := P) hG hW (op := 0)
-        (by norm_num) oe o70 o70 (d := 212104) c₄ e₄.wb_right
+      refine ⟨c₅, k₅ + 2, auto .ifLtN_false, by omega, f₅, b₅, ?_⟩
+      grind [SignTest, SymPt.eval, Src.pt]
+    · obtain ⟨c₅, k₅, e₅, hk₅, f₅, b₅, t₅⟩ := Brute.testS_exec hG hW (op := 0)
+        (by norm_num) oe o70 o70 c₄ e₄.wb_right
         (by simp [Src.pt, SymPt.Lt, r95', r70', hqn, hin]) (by simp [Src.pt, SymPt.Lt, r70', hin])
         (by simp [Src.pt, SymPt.Lt, r70', hin])
-      refine ⟨c₅, k₅ + 1, .ifLtN_true (by rw [r01, r86]; omega) e₅, by omega, f₅, b₅, ?_⟩
-      rw [t₅, ite_eq_right h0]
-      simp [SignTest, Src.pt, SymPt.eval, r70', r95']
-  have k₅' : ∀ r, (r < 10000 ∨ 10500 ≤ r) → r ≠ 212104 → c₅.nreg r = c₄.nreg r :=
-    fun r h h' => keep_bt f₅ h h'
-  have ex : Exec P W candS c c₅ (k₁ + (k₂ + (k₃ + (k₄ + k₅)))) :=
-    .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ e₅)))
-  have hf : FrameB Bcs c c₅ :=
-    fbTrans (fbTrans (fbTrans (fbTrans (fbMono f₁ (bt_cs (by norm_num)))
-      (fbMono f₂ (bt_cs (by norm_num)))) (fbMono f₃ (bt_cs (by norm_num))))
-      (fbMono f₄ (bt_cs (by norm_num)))) (fbMono f₅ (bt_cs (by norm_num)))
+      refine ⟨c₅, k₅ + 1, auto .ifLtN_true, by omega, f₅, b₅, ?_⟩
+      grind [SignTest, SymPt.eval, Src.pt]
   have v100 : c₅.nreg 212100 = c₁.nreg 212100 := by
-    rw [k₅' _ (by norm_num) (by norm_num), k₄' _ (by norm_num) (by norm_num),
-      k₃' _ (by norm_num) (by norm_num), k₂' _ (by norm_num) (by norm_num)]
+    grind
   have v101 : c₅.nreg 212101 = c₂.nreg 212101 := by
-    rw [k₅' _ (by norm_num) (by norm_num), k₄' _ (by norm_num) (by norm_num),
-      k₃' _ (by norm_num) (by norm_num)]
+    grind
   have v102 : c₅.nreg 212102 = c₃.nreg 212102 := by
-    rw [k₅' _ (by norm_num) (by norm_num), k₄' _ (by norm_num) (by norm_num)]
-  have v103 : c₅.nreg 212103 = c₄.nreg 212103 := by rw [k₅' _ (by norm_num) (by norm_num)]
-  refine ⟨c₅, _, ex, by omega, hf, ?_, ?_, ?_, ?_, ?_, t₅⟩
-  · intro r h1 h2
-    interval_cases r
-    · rw [v100]; exact b₁
-    · rw [v101]; exact b₂
-    · rw [v102]; exact b₃
-    · rw [v103]; exact b₄
-    · exact b₅
-  · rw [v100, t₁]; simp [SignTest, Src.pt, SymPt.eval, hq, hi]
-  · rw [v101, t₂]
-    simp [SignTest, Src.pt, SymPt.eval, k₁' 212070 (by norm_num) (by norm_num),
-      k₁' 212096 (by norm_num) (by norm_num), hi, hq1]
-  · rw [v102, t₃]
-    simp [SignTest, Src.pt, SymPt.eval, k₂' 212070 (by norm_num) (by norm_num),
-      k₁' 212070 (by norm_num) (by norm_num), k₂' 212096 (by norm_num) (by norm_num),
-      k₁' 212096 (by norm_num) (by norm_num), hi, hq1]
-  · rw [v103, t₄]; simp [SignTest, Src.pt, SymPt.eval, r70, r95]
+    grind
+  have v103 : c₅.nreg 212103 = c₄.nreg 212103 := by grind
+  refine ⟨c₅, _, e₁ ;; e₂ ;; e₃ ;; e₄ ;; e₅, by omega, fbTrans (fbTrans (fbTrans (fbTrans (fbMono f₁ ((by grind)))
+        (fbMono f₂ ((by grind)))) (fbMono f₃ ((by grind))))
+        (fbMono f₄ ((by grind)))) (fbMono f₅ ((by grind))), ?_, ?_, ?_, ?_, ?_, t₅⟩
+  all_goals grind [SignTest, SymPt.eval, Src.pt]
 
 /-- **The candidate bit.** -/
 theorem candB_exec (c : Config) (hw : WordsBounded W c) (hW : 2 ≤ W) (c0 : c.nreg 212000 = 1)
     (h0 : c.nreg 212100 ≤ 1) (h1 : c.nreg 212101 ≤ 1) (h2 : c.nreg 212102 ≤ 1)
     (h3 : c.nreg 212103 ≤ 1) (h4 : c.nreg 212104 ≤ 1) :
-    ∃ c' k, Exec P W candB c c' k ∧ k = 9 ∧ c'.nreg 212107 ≤ 1 ∧
+    runsEq P W candB c 9 c', c'.nreg 212107 ≤ 1 ∧
       (c'.nreg 212107 = 1 ↔ ((c.nreg 212100 = 1 ∧ c.nreg 212101 = 1) ∨
         (c.nreg 212102 = 1 ∧ c.nreg 212103 = 1)) ∧ c.nreg 212104 = 1) ∧
       FrameB (fun r => decide (212107 ≤ r ∧ r ≤ 212112)) c c' := by
-  obtain ⟨c', k, ex, hk, v1, v2⟩ : ∃ c' k, Exec P W candB c c' k ∧ k = 9 ∧
-      c'.nreg 212107 ≤ 1 ∧ (c'.nreg 212107 = 1 ↔ ((c.nreg 212100 = 1 ∧ c.nreg 212101 = 1) ∨
+  obtain ⟨c', k, ex, hk, v1, v2⟩ : runsEq P W candB c 9 c',
+    c'.nreg 212107 ≤ 1 ∧ (c'.nreg 212107 = 1 ↔ ((c.nreg 212100 = 1 ∧ c.nreg 212101 = 1) ∨
         (c.nreg 212102 = 1 ∧ c.nreg 212103 = 1)) ∧ c.nreg 212104 = 1) := by
-    unfold candB
     exec_block
-    all_goals try (config_simp; omega)
+    all_goals grind
   exact ⟨c', k, ex, hk, v1, v2, exec_frameB ex wr_candB⟩
 
 theorem wr_setB : wr (fun r => decide (212097 ≤ r ∧ r ≤ 212099)) setB = true := by decide
 
 /-- The new best. -/
 theorem setB_exec (c : Config) (hw : WordsBounded W c) (hW : 1 ≤ W) :
-    ∃ c' k, Exec P W setB c c' k ∧ k = 3 ∧ c'.nreg 212097 = c.nreg 212094 ∧
+    runsEq P W setB c 3 c', c'.nreg 212097 = c.nreg 212094 ∧
       c'.nreg 212098 = c.nreg 212095 ∧ c'.nreg 212099 = 1 ∧
       FrameB (fun r => decide (212097 ≤ r ∧ r ≤ 212099)) c c' := by
-  obtain ⟨c', k, ex, hk, v1, v2, v3⟩ : ∃ c' k, Exec P W setB c c' k ∧ k = 3 ∧
-      c'.nreg 212097 = c.nreg 212094 ∧ c'.nreg 212098 = c.nreg 212095 ∧ c'.nreg 212099 = 1 := by
-    unfold setB
+  obtain ⟨c', k, ex, hk, v1, v2, v3⟩ : runsEq P W setB c 3 c',
+    c'.nreg 212097 = c.nreg 212094 ∧ c'.nreg 212098 = c.nreg 212095 ∧ c'.nreg 212099 = 1 := by
     exec_block
-    · omega
-    · exact ⟨rfl, by config_simp, by config_simp, by config_simp⟩
+    all_goals grind
   exact ⟨c', k, ex, hk, v1, v2, v3, exec_frameB ex wr_setB⟩
 
 /-- The registers `updS` writes. -/
 def Bup (r : ℕ) : Bool := Bk r || decide (212097 ≤ r ∧ r ≤ 212105)
 
+attribute [grind =] Bup
+
 theorem bup_vis (r : ℕ) (h : Bup r = true) : Bvis r = true := by
-  unfold Bup at h; unfold Bvis
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h ⊢
-  rcases h with h | h
-  · exact Or.inl (Or.inl h)
-  · exact Or.inr ⟨by omega, by omega⟩
+  grind
 
-theorem bt_up {d : ℕ} (hd : 212097 ≤ d ∧ d ≤ 212105) (r : ℕ) (h : Brute.Bt d r = true) :
-    Bup r = true := by
-  unfold Brute.Bt at h; unfold Bup
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h ⊢
-  rcases h with h | h
-  · exact Or.inl h
-  · subst h; exact Or.inr hd
+section
+variable (hG : P.GoodEnv) (hW : P.n + 3 ≤ W)
+include hG hW
 
-set_option maxHeartbeats 2000000 in
 /-- **The update of the best candidate**: a candidate replaces the best if there is none or if it
 is strictly nearer (in direction `sgnD d`). -/
-theorem updS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : WordsBounded W c)
-    {i d q bq : ℕ} (hi : c.nreg 212070 = i) (hd : c.nreg 212086 = d) (hd1 : d ≤ 1)
+theorem updS_exec (c : Config) (hw : WordsBounded W c)
+ (hi : c.nreg 212070 = i) (hd : c.nreg 212086 = d) (hd1 : d ≤ 1)
     (hq : c.nreg 212095 = q) (hbq : c.nreg 212098 = bq) (c1 : c.nreg 212001 = 0)
     (hcb : c.nreg 212107 ≤ 1) (hh : c.nreg 212099 ≤ 1) (hin : i < P.n) (hqn : q < P.n)
     (hbqn : c.nreg 212099 = 1 → bq < P.n) :
-    ∃ c' k, Exec P W updS c c' k ∧ k ≤ 260 ∧ FrameB Bup c c' ∧
+    runs P W updS c 260 c', FrameB Bup c c' ∧
       ((c.nreg 212107 = 1 ∧ (c.nreg 212099 = 0 ∨
-          sgnD d * edgeXAt (Qof P) q i < sgnD d * edgeXAt (Qof P) bq i)) →
+          sgnD d * edgeXAt P.sheared q i < sgnD d * edgeXAt P.sheared bq i)) →
         c'.nreg 212097 = c.nreg 212094 ∧ c'.nreg 212098 = q ∧ c'.nreg 212099 = 1) ∧
       (¬ (c.nreg 212107 = 1 ∧ (c.nreg 212099 = 0 ∨
-          sgnD d * edgeXAt (Qof P) q i < sgnD d * edgeXAt (Qof P) bq i)) →
+          sgnD d * edgeXAt P.sheared q i < sgnD d * edgeXAt P.sheared bq i)) →
         c'.nreg 212097 = c.nreg 212097 ∧ c'.nreg 212098 = c.nreg 212098 ∧
           c'.nreg 212099 = c.nreg 212099) := by
-  have fs : ∀ {c₁ c₂ : Config}, FrameB (fun r => decide (212097 ≤ r ∧ r ≤ 212099)) c₁ c₂ →
-      FrameB Bup c₁ c₂ := fun f => fbMono f fun r h => by
-        simp only [decide_eq_true_eq] at h; unfold Bup; simp only [Bool.or_eq_true,
-          decide_eq_true_eq]; omega
   by_cases hc : c.nreg 212107 = 1
   · by_cases hh0 : c.nreg 212099 = 0
-    · obtain ⟨c', k, e, hk, v1, v2, v3, f⟩ := setB_exec (P := P) c hw (by omega)
+    · obtain ⟨c', k, e, hk⟩ := auto setB_exec (P := P) c
       have ex : Exec P W updS c c' _ :=
-        .ifLtN_true (by rw [c1, hc]; omega) (.ifLtN_false (by rw [c1, hh0]; omega) e)
-      exact ⟨c', _, ex, by omega, fs f, fun _ => ⟨v1, v2.trans hq, v3⟩,
-        fun h => absurd ⟨hc, Or.inl hh0⟩ h⟩
-    · have hh1 : c.nreg 212099 = 1 := by omega
-      have hbn := hbqn hh1
-      have oe : Src.Out (.e 212095 212070) := ⟨Or.inr (by norm_num), Or.inr (by norm_num)⟩
-      have ob : Src.Out (.e 212098 212070) := ⟨Or.inr (by norm_num), Or.inr (by norm_num)⟩
-      have o70 : Src.Out (.v 212070) := Or.inr (by norm_num)
+        auto .ifLtN_true _ (auto .ifLtN_false)
+      grind
+    · have oe : Src.Out (.e 212095 212070) := ⟨by omega, by omega⟩
+      have ob : Src.Out (.e 212098 212070) := ⟨by omega, by omega⟩
+      have o70 : Src.Out (.v 212070) := auto Or.inr
       -- the nearness test
-      obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, t₁⟩ : ∃ c₁ k₁, Exec P W nearS c c₁ k₁ ∧ k₁ ≤ 247 ∧
-          FrameB (Brute.Bt 212105) c c₁ ∧ c₁.nreg 212105 ≤ 1 ∧
-          (c₁.nreg 212105 = 1 ↔ sgnD d * edgeXAt (Qof P) q i < sgnD d * edgeXAt (Qof P) bq i) := by
+      obtain ⟨c₁, k₁, e₁, hk₁⟩ : runs P W nearS c 247 c₁,
+        FrameB (Brute.Bt 212105) c c₁ ∧ c₁.nreg 212105 ≤ 1 ∧
+          (c₁.nreg 212105 = 1 ↔ sgnD d * edgeXAt P.sheared q i < sgnD d * edgeXAt P.sheared bq i) := by
         by_cases h0 : d = 0
-        · obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, t₁⟩ := Brute.testS_exec (P := P) hG hW (op := 0)
-            (by norm_num) oe ob o70 (d := 212105) c hw (by simp [Src.pt, SymPt.Lt, hq, hi, hqn, hin])
-            (by simp [Src.pt, SymPt.Lt, hbq, hi, hbn, hin]) (by simp [Src.pt, SymPt.Lt, hi, hin])
-          refine ⟨c₁, k₁ + 2, .ifLtN_false (by rw [c1, hd, h0]; omega) e₁, by omega, f₁, b₁, ?_⟩
-          rw [t₁, ← nearer_iff (Q := Qof P) (i := i) (q := q) (q' := bq) hd1
-            (b := edgeXAt (Qof P) q i < edgeXAt (Qof P) bq i) (by rw [ite_eq_left h0])]
-          simp [SignTest, Src.pt, SymPt.eval, hq, hbq, hi]
-        · obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, t₁⟩ := Brute.testS_exec (P := P) hG hW (op := 0)
-            (by norm_num) ob oe o70 (d := 212105) c hw (by simp [Src.pt, SymPt.Lt, hbq, hi, hbn, hin])
+        · obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, t₁⟩ := auto Brute.testS_exec hG hW (op := 0)
+            _ oe ob o70 (d := 212105) c hw (by simp [Src.pt, SymPt.Lt, hq, hi, hqn, hin])
+            (by simp [Src.pt, SymPt.Lt, hbq, hi, hbqn (by omega), hin]) (by simp [Src.pt, SymPt.Lt, hi, hin])
+          refine ⟨c₁, k₁ + 2, auto .ifLtN_false, by omega, f₁, b₁, ?_⟩
+          rw [t₁, ← auto nearer_iff hd1
+            (b := edgeXAt P.sheared q i < edgeXAt P.sheared bq i)]
+          grind [SignTest, SymPt.eval, Src.pt]
+        · obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, t₁⟩ := auto Brute.testS_exec hG hW (op := 0)
+            _ ob oe o70 (d := 212105) c hw (by simp [Src.pt, SymPt.Lt, hbq, hi, hbqn (by omega), hin])
             (by simp [Src.pt, SymPt.Lt, hq, hi, hqn, hin]) (by simp [Src.pt, SymPt.Lt, hi, hin])
-          refine ⟨c₁, k₁ + 1, .ifLtN_true (by rw [c1, hd]; omega) e₁, by omega, f₁, b₁, ?_⟩
-          rw [t₁, ← nearer_iff (Q := Qof P) (i := i) (q := q) (q' := bq) hd1
-            (b := edgeXAt (Qof P) bq i < edgeXAt (Qof P) q i) (by rw [ite_eq_right h0])]
-          simp [SignTest, Src.pt, SymPt.eval, hq, hbq, hi]
-      have k₁' : ∀ r, (r < 10000 ∨ 10500 ≤ r) → r ≠ 212105 → c₁.nreg r = c.nreg r :=
-        fun r h h' => keep_bt f₁ h h'
-      have c1' : c₁.nreg 212001 = 0 := by rw [k₁' _ (by norm_num) (by norm_num), c1]
+          refine ⟨c₁, k₁ + 1, auto .ifLtN_true, by omega, f₁, b₁, ?_⟩
+          rw [t₁, ← auto nearer_iff hd1
+            (b := edgeXAt P.sheared bq i < edgeXAt P.sheared q i)]
+          grind [SignTest, SymPt.eval, Src.pt]
+      have c1' : c₁.nreg 212001 = 0 := by grind
       by_cases hn : c₁.nreg 212105 = 1
-      · obtain ⟨c', k, e, hk, v1, v2, v3, f⟩ := setB_exec (P := P) c₁ e₁.wb_right (by omega)
+      · obtain ⟨c', k, e, hk⟩ := auto setB_exec (P := P) c₁ e₁.wb_right
         have ex : Exec P W updS c c' _ :=
-          .ifLtN_true (by rw [c1, hc]; omega) (.ifLtN_true (by rw [c1, hh1]; omega)
-            (.seq e₁ (.ifLtN_true (by rw [c1', hn]; omega) e)))
-        refine ⟨c', _, ex, by omega, fbTrans (fbMono f₁ (bt_up (by norm_num))) (fs f),
-          fun _ => ⟨?_, ?_, v3⟩, fun h => absurd ⟨hc, Or.inr (t₁.1 hn)⟩ h⟩
-        · rw [v1, k₁' _ (by norm_num) (by norm_num)]
-        · rw [v2, k₁' _ (by norm_num) (by norm_num), hq]
+          auto .ifLtN_true _ (auto .ifLtN_true _
+            (e₁ ;; auto .ifLtN_true))
+        grind
       · have ex : Exec P W updS c c₁ _ :=
-          .ifLtN_true (by rw [c1, hc]; omega) (.ifLtN_true (by rw [c1, hh1]; omega)
-            (.seq e₁ (.ifLtN_false (by rw [c1']; omega) (.skip e₁.wb_right))))
-        refine ⟨c₁, _, ex, by omega, fbMono f₁ (bt_up (by norm_num)), fun h => ?_, fun _ => ?_⟩
-        · rcases h.2 with h' | h'
-          · omega
-          · exact absurd (t₁.2 h') hn
-        · exact ⟨k₁' _ (by norm_num) (by norm_num), k₁' _ (by norm_num) (by norm_num),
-            k₁' _ (by norm_num) (by norm_num)⟩
-  · have ex : Exec P W updS c c _ := .ifLtN_false (by rw [c1]; omega) (.skip hw)
-    exact ⟨c, _, ex, by omega, FrameB.refl _ _, fun h => absurd h.1 hc, fun _ => ⟨rfl, rfl, rfl⟩⟩
+          auto .ifLtN_true _ (auto .ifLtN_true _
+            (e₁ ;; auto .ifLtN_false _ (.skip e₁.wb_right)))
+        grind
+  · have ex : Exec P W updS c c _ := auto .ifLtN_false _ (.skip hw)
+    grind
 
 /-- The cost bound of one visit. -/
 def visK : ℕ := 1600
 
+attribute [grind =] visK
+
 set_option maxHeartbeats 4000000 in
 /-- **One walk edge of the scan**: the edge `w = (st + u) mod n`; a candidate replaces the best if
 there is none or if it is strictly nearer. -/
-theorem visitS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (hW2 : 2 * P.n + 2 ≤ W) (c : Config)
-    (hw : WordsBounded W c) {st u i d : ℕ} {li : Bool}
+theorem visitS_exec (hW2 : 2 * P.n + 2 ≤ W) (c : Config)
+    (hw : WordsBounded W c)
     (hn : c.nreg 212010 = P.n) (hst : c.nreg 212093 = st) (hu : c.nreg 212091 = u)
     (hsn : st < P.n) (hun : u < P.n) (hli : c.nreg 212011 = if li then 1 else 0)
     (hi : c.nreg 212070 = i) (hin : i < P.n) (hd : c.nreg 212086 = d) (hd1 : d ≤ 1)
     (c0 : c.nreg 212000 = 1) (c1 : c.nreg 212001 = 0) (c2 : c.nreg 212002 = 2)
     (hh : c.nreg 212099 ≤ 1) (hbqn : c.nreg 212099 = 1 → c.nreg 212098 < P.n) :
-    ∃ c' k, Exec P W visitS c c' k ∧ k ≤ visK ∧ FrameB Bvis c c' ∧ c'.nreg 212091 = u + 1 ∧
-      (Cand (Qof P) i (sgnD d) (qE li P.n ((st + u) % P.n)) ∧ (c.nreg 212099 = 0 ∨
-          sgnD d * edgeXAt (Qof P) (qE li P.n ((st + u) % P.n)) i <
-            sgnD d * edgeXAt (Qof P) (c.nreg 212098) i) →
+    runs P W visitS c visK c', FrameB Bvis c c' ∧ c'.nreg 212091 = u + 1 ∧
+      (Cand P.sheared i (sgnD d) (qE li P.n ((st + u) % P.n)) ∧ (c.nreg 212099 = 0 ∨
+          sgnD d * edgeXAt P.sheared (qE li P.n ((st + u) % P.n)) i <
+            sgnD d * edgeXAt P.sheared (c.nreg 212098) i) →
         c'.nreg 212097 = (st + u) % P.n ∧ c'.nreg 212098 = qE li P.n ((st + u) % P.n) ∧
           c'.nreg 212099 = 1) ∧
-      (¬ (Cand (Qof P) i (sgnD d) (qE li P.n ((st + u) % P.n)) ∧ (c.nreg 212099 = 0 ∨
-          sgnD d * edgeXAt (Qof P) (qE li P.n ((st + u) % P.n)) i <
-            sgnD d * edgeXAt (Qof P) (c.nreg 212098) i)) →
+      (¬ (Cand P.sheared i (sgnD d) (qE li P.n ((st + u) % P.n)) ∧ (c.nreg 212099 = 0 ∨
+          sgnD d * edgeXAt P.sheared (qE li P.n ((st + u) % P.n)) i <
+            sgnD d * edgeXAt P.sheared (c.nreg 212098) i)) →
         c'.nreg 212097 = c.nreg 212097 ∧ c'.nreg 212098 = c.nreg 212098 ∧
           c'.nreg 212099 = c.nreg 212099) := by
-  have hn3 : 3 ≤ P.n := hG.1.1
+  have hn3 := hG.1.1
   set w := (st + u) % P.n with hwdef
-  have hwn : w < P.n := Nat.mod_lt _ (by omega)
   set q := qE li P.n w with hqdef
-  have hqn : q < P.n := DownMath.qE_lt li hwn
+  have hqn : q < P.n := DownMath.qE_lt li (auto Nat.mod_lt)
   -- the edge
-  obtain ⟨c₁, k₁, e₁, hk₁, v94, v95, v96, f₁⟩ := edgeS_exec (P := P) c hw hn (by omega) hst hu hsn
-    hun.le hli c0 c1 c2 hW2
-  have g₁ : ∀ r, r ≠ 212094 → r ≠ 212095 → r ≠ 212096 → r ≠ 212106 → c₁.nreg r = c.nreg r :=
-    fun r a b c d => f₁.1 r (by simp [a, b, c, d])
+  obtain ⟨c₁, k₁, e₁, hk₁, v94, v95, v96, f₁⟩ := auto edgeS_exec (P := P) c hw hn _ hst hu hsn
+    hun.le
+  have g₁ : keeps c₁ c [212094, 212095, 212096, 212106] :=
+    by grind
   -- the tests
-  obtain ⟨c₂, k₂, e₂, hk₂, f₂, hb₂, t0, t1, t2, t3, t4⟩ := candS_exec (P := P) hG hW c₁ e₁.wb_right
-    v95 v96 (by rw [g₁ _ (by decide) (by decide) (by decide) (by decide), hi])
-    (by rw [g₁ _ (by decide) (by decide) (by decide) (by decide), hd]) hd1
-    (by rw [g₁ _ (by decide) (by decide) (by decide) (by decide), c1]) hqn
-    (Nat.mod_lt _ (by omega)) hin
-  have g₂ : ∀ r, (r < 10000 ∨ 10500 ≤ r) → (r < 212100 ∨ 212104 < r) → c₂.nreg r = c₁.nreg r :=
-    fun r h h' => f₂.1 r (by unfold Bcs Bk; simp; omega)
+  obtain ⟨c₂, k₂, e₂, hk₂, f₂, hb₂, t0, t1, t2, t3, t4⟩ := auto candS_exec hG hW c₁ e₁.wb_right
+    v95 v96 _
+    _ hd1
+    _ hqn
+    (auto Nat.mod_lt) hin
+  have g₂ : agreesOn r c₂ c₁, (r < 10000 ∨ 10500 ≤ r) → (r < 212100 ∨ 212104 < r) :=
+    fun r h h' => auto f₂.1 r
   -- the candidate bit
-  obtain ⟨c₃, k₃, e₃, hk₃, hb₃, t₃, f₃⟩ := candB_exec (P := P) c₂ e₂.wb_right (by omega)
-    (by rw [g₂ _ (by norm_num) (by norm_num), g₁ _ (by decide) (by decide) (by decide) (by decide),
-      c0])
-    (hb₂ _ le_rfl (by norm_num)) (hb₂ _ (by norm_num) (by norm_num))
-    (hb₂ _ (by norm_num) (by norm_num)) (hb₂ _ (by norm_num) (by norm_num))
-    (hb₂ _ (by norm_num) le_rfl)
-  have g₃ : ∀ r, (r < 212107 ∨ 212112 < r) → c₃.nreg r = c₂.nreg r := fun r h =>
-    f₃.1 r (by simp; omega)
-  have hcand : c₃.nreg 212107 = 1 ↔ Cand (Qof P) i (sgnD d) q := by
+  obtain ⟨c₃, k₃, e₃, hk₃, hb₃, t₃, f₃⟩ := auto candB_exec (P := P) c₂ e₂.wb_right
+  have g₃ : agreesOn r c₃ c₂, (r < 212107 ∨ 212112 < r) := fun r h =>
+    auto f₃.1 r
+  have hcand : c₃.nreg 212107 = 1 ↔ Cand P.sheared i (sgnD d) q := by
     rw [t₃]
-    have hQn : (Qof P).n = P.n := shear_n _ _
-    exact cand_iff_bits (Q := Qof P) (by rw [hQn]; exact hqn) hd1 t0 (by rw [hQn]; exact t1)
-      (by rw [hQn]; exact t2) t3 t4
+    have_hQn
+    exact auto cand_iff_bits
   -- registers kept from the start, and the edge registers
-  have kc : ∀ r, (r < 10000 ∨ 10500 ≤ r) → (r < 212094 ∨ 212112 < r ∨ r = 212097 ∨ r = 212098 ∨
-      r = 212099) → c₃.nreg r = c.nreg r := by
+  have kc : agreesOn r c₃ c, (r < 10000 ∨ 10500 ≤ r) → (r < 212094 ∨ 212112 < r ∨ r = 212097 ∨ r = 212098 ∨
+      r = 212099) := by
     intro r h h'
-    rw [g₃ r (by omega), g₂ r h (by omega), g₁ r (by omega) (by omega) (by omega) (by omega)]
-  have k94 : c₃.nreg 212094 = w := by
-    rw [g₃ _ (by norm_num), g₂ _ (by norm_num) (by norm_num), v94]
-  have k95 : c₃.nreg 212095 = q := by
-    rw [g₃ _ (by norm_num), g₂ _ (by norm_num) (by norm_num), v95]
-  -- the update
-  obtain ⟨c₄, k₄, e₄, hk₄, f₄, u1, u2⟩ := updS_exec (P := P) hG hW c₃ e₃.wb_right (i := i) (d := d)
-    (q := q) (bq := c.nreg 212098) (by rw [kc _ (by norm_num) (by norm_num), hi])
-    (by rw [kc _ (by norm_num) (by norm_num), hd]) hd1 k95
-    (by rw [kc _ (by norm_num) (by norm_num)]) (by rw [kc _ (by norm_num) (by norm_num), c1])
-    hb₃ (by rw [kc _ (by norm_num) (by norm_num)]; exact hh) hin hqn
-    (by rw [kc _ (by norm_num) (by norm_num)]; exact hbqn)
-  have g₄ : ∀ r, Bup r = false → c₄.nreg r = c₃.nreg r := f₄.1
+    rwd [g₃, g₂, g₁]
+  obtain ⟨c₄, k₄, e₄, hk₄, f₄, u1⟩ := auto updS_exec hG hW c₃ e₃.wb_right (bq := c.nreg 212098) _
+    _ hd1 _
+    _ _
+    hb₃ _ hin hqn
+  have g₄ := f₄.1
   -- the counter
   have u91 : c₄.nreg 212091 = u := by
-    rw [g₄ _ (by decide), g₃ _ (by norm_num), g₂ _ (by norm_num) (by norm_num),
-      g₁ _ (by decide) (by decide) (by decide) (by decide), hu]
+    grind
   have u00 : c₄.nreg 212000 = 1 := by
-    rw [g₄ _ (by decide), kc _ (by norm_num) (by norm_num), c0]
-  have e₅ := Exec.addN (P := P) e₄.wb_right 212091 212091 212000 (by rw [u91, u00]; omega)
+    rwd [g₄, kc, c0]
+  have e₅ := auto Exec.addN (P := P) e₄.wb_right 212091 212091 212000
   have f₅ : FrameB (fun r => decide (r = 212091)) c₄ _ := exec_frameB e₅ (by decide)
-  have ex : Exec P W visitS c _ (k₁ + (k₂ + (k₃ + (k₄ + 1)))) :=
-    .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ e₅)))
-  have ec : ∀ r, r ≠ 212091 →
-      upd c₄.nreg 212091 (c₄.nreg 212091 + c₄.nreg 212000) r = c₄.nreg r :=
-    fun r h => Machine.upd_other _ _ _ h
-  refine ⟨_, _, ex, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold visK; omega
+  refine ⟨_, _, e₁ ;; e₂ ;; e₃ ;; e₄ ;; e₅, ?_, ?_, ?_, ?_, ?_⟩
+  · grind
   · refine fbTrans (fbTrans (fbTrans (fbTrans (fbMono f₁ ?_) (fbMono f₂ bvis_cs)) (fbMono f₃ ?_))
       (fbMono f₄ bup_vis)) (fbMono f₅ ?_) <;> intro r h <;> simp only [decide_eq_true_eq] at h <;>
-      exact bvis_of (by omega)
-  · simp only [Machine.upd_apply, ite_true, u91, u00]
-  · intro h
-    have h' : c₃.nreg 212107 = 1 ∧ (c₃.nreg 212099 = 0 ∨
-        sgnD d * edgeXAt (Qof P) q i < sgnD d * edgeXAt (Qof P) (c.nreg 212098) i) := by
-      rw [hcand, kc _ (by norm_num) (by norm_num)]; exact h
-    obtain ⟨a1, a2, a3⟩ := u1 h'
-    exact ⟨by dsimp only; rw [ec _ (by norm_num), a1, k94], by dsimp only; rw [ec _ (by norm_num), a2],
-      by dsimp only; rw [ec _ (by norm_num), a3]⟩
-  · intro h
-    have h' : ¬ (c₃.nreg 212107 = 1 ∧ (c₃.nreg 212099 = 0 ∨
-        sgnD d * edgeXAt (Qof P) q i < sgnD d * edgeXAt (Qof P) (c.nreg 212098) i)) := by
-      rw [hcand, kc _ (by norm_num) (by norm_num)]; exact h
-    obtain ⟨a1, a2, a3⟩ := u2 h'
-    exact ⟨by dsimp only; rw [ec _ (by norm_num), a1, kc _ (by norm_num) (by norm_num)],
-      by dsimp only; rw [ec _ (by norm_num), a2, kc _ (by norm_num) (by norm_num)],
-      by dsimp only; rw [ec _ (by norm_num), a3, kc _ (by norm_num) (by norm_num)]⟩
-
-end exec
-
-end
-
-end DrvB
-
-end Chazelle.Core
+      exact auto bvis_of
+  all_goals grind

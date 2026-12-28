@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.SpecAssembly
 public import Chazelle.Core.SpecMerge
 
@@ -67,6 +68,8 @@ open Chazelle.Machine (Stmt Exec)
 
 /-! ## Conventions -/
 
+variable {g g' : ℕ}
+
 /-- Register `i` of the core band (the driver's registers, used to pass handles between phases). -/
 def coreReg (i : ℕ) : ℕ := bandReg bCore i
 
@@ -108,16 +111,16 @@ def SetupAt (m : ℕ → ℕ) (S n E : ℕ) : Prop :=
 /-- **WP-L: setup.**  From the initial state (with a good environment), writes a fresh setup
 record and puts its handle in `coreReg 0`, in `κ (n + 1)` steps. -/
 def SetupSpec : Prop :=
-  ∃ (s : Stmt) (κ : ℕ), Meets s phaseBands
-    (fun P W _ => GoodEnv P ∧ P.n + 3 ≤ W)
+  ∃ s κ, Meets s phaseBands
+    (fun P W _ => P.GoodEnv ∧ P.n + 3 ≤ W)
     (fun P _ c' => Robust (c'.nreg ALLOC) c'.nmem
       fun m => SetupAt m (c'.nreg (coreReg 0)) P.n (c'.nreg ALLOC))
-    (fun P _ => κ * (P.n + 1))
+    fun P _ => κ * (P.n + 1)
 
 /-! ## The phases -/
 
 /-- The top chain of the geometry polygon: all edges but the last (`v₀ … v_{n-1}`). -/
-def TopChain (P : Polygon) (C : Chain) : Prop := C.P = Qof P ∧ C.s = 0 ∧ C.m + 1 = P.n
+def TopChain (P : Polygon) (C : Chain) : Prop := C.P = P.sheared ∧ C.s = 0 ∧ C.m + 1 = P.n
 
 /-- **WP-J: the up phase** (§4.1) with up-phase data `X`.  Reads the setup handle in
 `coreReg 0` (kept); writes the handle of `X` in `coreReg 1` (holding below the allocator, with
@@ -125,15 +128,15 @@ all grades processed: its oracles serve arcs of up to `n - 1` edges, review find
 handle of a `γ'_p`-canonical normal form (`topGran`, degree cap `4`) of the
 top chain in `coreReg 2`, in `κ (n + 1)` steps. -/
 def UpPhaseSpec (X : MemCtx) : Prop :=
-  ∃ (s : Stmt) (κ : ℕ), Meets s phaseBands
-    (fun P W c => GoodEnv P ∧ P.n + 3 ≤ W ∧ Robust (c.nreg ALLOC) c.nmem
+  ∃ s κ, Meets s phaseBands
+    (fun P W c => P.GoodEnv ∧ P.n + 3 ≤ W ∧ Robust (c.nreg ALLOC) c.nmem
       fun m => SetupAt m (c.nreg (coreReg 0)) P.n (c.nreg ALLOC))
     (fun P c c' => KeepsCore {0} c c' ∧
       X.holds P c'.nmem (c'.nreg (coreReg 1)) (c'.nreg ALLOC) ∧
       P.n - 1 ≤ X.cap P c'.nmem (c'.nreg (coreReg 1)) ∧
       ∃ C N, TopChain P C ∧ Robust (c'.nreg ALLOC) c'.nmem (fun m => NFAt m (c'.nreg (coreReg 2)) N) ∧
-        IsCanonicalNF (chainModel C) (Qof P) N (topGran P.n) 4)
-    (fun P _ => κ * (P.n + 1))
+        IsCanonicalNF C.model P.sheared N (topGran P.n) 4)
+    fun P _ => κ * (P.n + 1)
 
 /-! ## The composition (proved) -/
 
@@ -151,6 +154,8 @@ def gradeLen (n g i : ℕ) : ℕ := min (2 ^ g) (n - 1 - i * 2 ^ g)
 /-- The number of chains of grade `g`: `⌈(n - 1) / 2^g⌉`. -/
 def gradeCount (n g : ℕ) : ℕ := (n - 2) / 2 ^ g + 1
 
+attribute [grind =] coreReg phaseBands outBands topGrade gradeGran topGran SetupSpec gradeStart gradeLen gradeCount
+
 /-- **The raw grade table** at handle `h`: `m h = Λ`, the number of processed grades
 (`Λ ≤ p + 1`); `m (h + 1)` the setup handle; `m (h + 2)` the base `T` of the row table; for every
 grade `g < Λ` and chain `i < gradeCount n g`, the entry at `m (T + g) + 3 i` holds a chain
@@ -165,12 +170,12 @@ def GradeRaw (O : OracleIface) (P : Polygon) (m : ℕ → ℕ) (h A : ℕ) : Pro
     (∀ x, x ≤ P.n → m (m (h + 3) + x) = x / 2) ∧
     ∀ g i, g < m h → i < gradeCount P.n g →
       ∃ (H : Host) (C : Chain) (N : NF),
-        ChainDescAt m (m (m (m (h + 2) + g) + 3 * i)) (Qof P) H C ∧
-        ChainWF P A m (m (m (m (h + 2) + g) + 3 * i)) ∧ C.P = Qof P ∧
+        ChainDescAt m (m (m (m (h + 2) + g) + 3 * i)) P.sheared H C ∧
+        ChainWF P A m (m (m (m (h + 2) + g) + 3 * i)) ∧ C.P = P.sheared ∧
         H.length ≤ 64 ∧ HostWF P.n H ∧
         C.s = gradeStart g i ∧ C.m = gradeLen P.n g i ∧
         NFWithin m (m (m (m (h + 2) + g) + 3 * i + 1)) A N ∧
-        IsCanonicalNF (chainModel C) (Qof P) N (gradeGran g) 4 ∧
+        IsCanonicalNF C.model P.sheared N (gradeGran g) 4 ∧
         O.At P m (m (m (m (h + 2) + g) + 3 * i + 2)) ∧
         m (m (m (m (h + 2) + g) + 3 * i + 2)) = m (m (m (h + 2) + g) + 3 * i) ∧
         m (m (m (m (h + 2) + g) + 3 * i + 2) + 1) = m (m (m (h + 2) + g) + 3 * i + 1) ∧
@@ -187,7 +192,7 @@ theorem GradeRaw.mono {O : OracleIface} {P : Polygon} {m : ℕ → ℕ} {h A A' 
 /-- **The up-phase data** as a memory context.  Once grades `< Λ` are processed, arcs of weight
 at most `2^(Λ-1)` can be shot at and cut (a subarc of `w` edges splits into `O(log w)` grade
 chains of grade `≤ ⌈log₂ w⌉`, `Cost.dyadic_cover`). -/
-noncomputable def gradeCtx (O : OracleIface) : MemCtx where
+noncomputable def _root_.Chazelle.Core.OracleIface.gradeCtx (O : OracleIface) : MemCtx where
   holds P m h A := Robust A m fun m' => GradeRaw O P m' h A
   cap _ m h := 2 ^ (m h - 1)
   local_ _P _m _m' _g _A hmm' h := h.transport fun a ha => (hmm' a ha).symm
@@ -213,11 +218,11 @@ data `gradeCtx O`, a shooter with `F(γ) = κ (⌈log₂ γ⌉ + 1) ⌈h(γ)^{1/
 (`O(λ)` subarcs, each a Lemma 3.6 query) and a cutter with `G(γ) = κ (⌈log₂ γ⌉ + 1)` pieces of
 granularity `h(γ)`. -/
 def ShootCutSpec (O : OracleIface) : Prop :=
-  ∃ (sh cu : Stmt) (κ : ℕ),
+  ∃ sh cu κ,
     ShooterOK sh oracleBands
-      (fun γ => κ * (Nat.clog 2 γ + 1) * rpowCeil (cutGran γ * (γ + 1) ^ 2) ((1 : ℝ) / 3) + κ)
-      (gradeCtx O) OkModel ∧
-    CutterOK cu oracleBands (fun γ => κ * (Nat.clog 2 γ + 1)) cutGran (gradeCtx O) OkModel
+      (fun γ => κ * (Nat.clog 2 γ + 1) * rpowCeil (cutGran γ * (γ + 1) ^ 2) (1 / 3) + κ)
+      O.gradeCtx OkModel ∧
+    CutterOK cu oracleBands (fun γ => κ * (Nat.clog 2 γ + 1)) cutGran O.gradeCtx OkModel
 
 /-! ### WP-J: Lemma 4.1 -/
 
@@ -226,11 +231,24 @@ def l41Bands : Finset ℕ := mergeBands ∪ oracleBands ∪ {bL41}
 
 /-- Lemma 4.1's bound `λ² (⌈log₂ λ⌉ + 1) 2^(74λ/75)` (with the `+1` of the logarithm kept). -/
 noncomputable def lemma41Nat (g : ℕ) : ℕ :=
-  ⌈(g : ℝ) ^ 2 * ((Nat.clog 2 g : ℝ) + 1) * (2 : ℝ) ^ ((74 : ℝ) / 75 * g)⌉₊
+  ⌈g ^ 2 * ((Nat.clog 2 g) + 1) * (2 : ℝ) ^ ((74 : ℝ) / 75 * g)⌉₊
 
 /-- The first grade at which Lemma 4.1 is used (`gradeGran_cap`: from grade `7` on, the oracles
 of the grades `< λ` serve every weight a merge of Lemma 4.1 needs; below it, `BruteSpec`). -/
 def lemma41Start : ℕ := 7
+
+/-- The judgement of `Lemma41Spec`. -/
+def Lemma41On (O : OracleIface) (s : Stmt) (κ : ℕ) : Prop :=
+  Meets s l41Bands
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧
+      O.gradeCtx.holds P c.nmem (rd c bL41 0) (c.nreg ALLOC) ∧
+      rd c bL41 3 ≤ c.nmem (rd c bL41 0) ∧ lemma41Start ≤ rd c bL41 3 ∧
+      rd c bL41 1 + rd c bL41 2 + 1 ≤ P.n ∧
+      2 ^ (rd c bL41 3 - 1) < rd c bL41 2 ∧ rd c bL41 2 ≤ 2 ^ rd c bL41 3)
+    (fun P c c' => ∃ C : Chain, ∃ N, C.P = P.sheared ∧ C.s = rd c bL41 1 ∧ C.m = rd c bL41 2 ∧
+      Robust (c'.nreg ALLOC) c'.nmem (fun m => NFAt m (rd c' bL41 4) N) ∧
+      IsCanonicalNF C.model P.sheared N (gradeGran (rd c bL41 3)) 4)
+    fun _ c => κ * (lemma41Nat (rd c bL41 3) + 1)
 
 /-- **WP-J: Lemma 4.1** (p. 517).  Band `bL41`: `0` the handle of the up-phase data (with at
 least `λ` grades processed), `1` the start `a`, `2` the length `b - a`, `3` the grade
@@ -240,56 +258,49 @@ Cost `κ (lemma41Nat λ + 1)`.  (Consolidated revision: the revised schedule, `�
 merge targets `γ₀ + 1 ≤ γ'_λ < 2^(λ-1)` are served by the oracles (`gradeGran_cap`), and the
 word bound `hostWords`.) -/
 def Lemma41Spec (O : OracleIface) : Prop :=
-  ∃ (s : Stmt) (κ : ℕ), Meets s l41Bands
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧
-      (gradeCtx O).holds P c.nmem (rd c bL41 0) (c.nreg ALLOC) ∧
-      rd c bL41 3 ≤ c.nmem (rd c bL41 0) ∧ lemma41Start ≤ rd c bL41 3 ∧
-      rd c bL41 1 + rd c bL41 2 + 1 ≤ P.n ∧
-      2 ^ (rd c bL41 3 - 1) < rd c bL41 2 ∧ rd c bL41 2 ≤ 2 ^ rd c bL41 3)
-    (fun P c c' => ∃ C N, C.P = Qof P ∧ C.s = rd c bL41 1 ∧ C.m = rd c bL41 2 ∧
-      Robust (c'.nreg ALLOC) c'.nmem (fun m => NFAt m (rd c' bL41 4) N) ∧
-      IsCanonicalNF (chainModel C) (Qof P) N (gradeGran (rd c bL41 3)) 4)
-    (fun _ c => κ * (lemma41Nat (rd c bL41 3) + 1))
+  ∃ (s : Stmt) (κ : ℕ), Lemma41On O s κ
 
 /-! ### WP-K: brute force -/
 
 /-- The bands of the brute-force procedure (granularity enforcement and its own band). -/
 def bruteBands : Finset ℕ := granBands ∪ {bBrute}
 
+/-- The judgement of `BruteSpec`. -/
+def BruteOn (s : Stmt) (κ : ℕ) : Prop :=
+  Meets s bruteBands
+    (fun P W c => P.GoodEnv ∧ hostWords P.n ≤ W ∧ 1 ≤ rd c bBrute 1 ∧
+      rd c bBrute 0 + rd c bBrute 1 + 1 ≤ P.n ∧ 1 ≤ rd c bBrute 2 ∧
+      (rd c bBrute 1 = 1 ∨ 2 ≤ rd c bBrute 2))
+    (fun P c c' => ∃ C : Chain, ∃ N, C.P = P.sheared ∧ C.s = rd c bBrute 0 ∧ C.m = rd c bBrute 1 ∧
+      Robust (c'.nreg ALLOC) c'.nmem (fun m => NFAt m (rd c' bBrute 3) N) ∧
+      IsCanonicalNF C.model P.sheared N (rd c bBrute 2) 4)
+    fun _ c => κ * (rd c bBrute 1 + 1) ^ 3
+
 /-- **WP-K: brute-force canonical submaps** (the early grades, p. 516: "this work can be done
 naively").  Band `bBrute`: `0` start `a`, `1` number of edges `m ≥ 1` (`a + m + 1 ≤ n`), `2` a
 granularity `γ ≥ 1` with `m = 1` or `γ ≥ 2` (review finding K1: an interior top vertex of a chain of `≥ 2` edges always leaves an arc of weight `≥ 2`, so `γ = 1` is impossible there); output `3`: a `γ`-canonical normal form (degree cap `4`) of the chain
 `v_a … v_{a+m}` of `Q`.  Cost `κ (m + 1)³`. -/
 def BruteSpec : Prop :=
-  ∃ (s : Stmt) (κ : ℕ), Meets s bruteBands
-    (fun P W c => GoodEnv P ∧ hostWords P.n ≤ W ∧ 1 ≤ rd c bBrute 1 ∧
-      rd c bBrute 0 + rd c bBrute 1 + 1 ≤ P.n ∧ 1 ≤ rd c bBrute 2 ∧
-      (rd c bBrute 1 = 1 ∨ 2 ≤ rd c bBrute 2))
-    (fun P c c' => ∃ C N, C.P = Qof P ∧ C.s = rd c bBrute 0 ∧ C.m = rd c bBrute 1 ∧
-      Robust (c'.nreg ALLOC) c'.nmem (fun m => NFAt m (rd c' bBrute 3) N) ∧
-      IsCanonicalNF (chainModel C) (Qof P) N (rd c bBrute 2) 4)
-    (fun _ c => κ * (rd c bBrute 1 + 1) ^ 3)
+  ∃ (s : Stmt) (κ : ℕ), BruteOn s κ
+
+attribute [grind =] OracleSpec cutGran l41Bands lemma41Nat lemma41Start bruteBands BruteSpec
 
 /-! ### Arithmetic of the schedule (formerly `SpecMergeV2`) -/
 
-theorem ceilBeta_mono {g g' : ℕ} (h : g ≤ g') : Cost.ceilBeta g ≤ Cost.ceilBeta g' := by
-  unfold Cost.ceilBeta
+theorem ceilBeta_mono (h : g ≤ g') : Cost.ceilBeta g ≤ Cost.ceilBeta g' := by
   apply Nat.ceil_mono
-  have hb : (0 : ℝ) ≤ Cost.beta := by rw [Cost.beta_eq]; norm_num
-  exact mul_le_mul_of_nonneg_left (by exact_mod_cast h) hb
+  exact mul_le_mul_of_nonneg_left (by exact_mod_cast h) (by rw [Cost.beta_eq]; norm_num)
 
 theorem ceilBeta_succ_le (g : ℕ) : Cost.ceilBeta (g + 1) ≤ Cost.ceilBeta g + 1 := by
   unfold Cost.ceilBeta
   rw [Nat.ceil_le]
-  have h1 := Nat.le_ceil (Cost.beta * (g : ℝ))
+  have h1 := Nat.le_ceil (Cost.beta * g)
   rw [Cost.beta_eq] at h1 ⊢
-  push_cast
-  linarith
+  grind
 
-theorem clog_succ_le {g : ℕ} (hg : 1 ≤ g) : Nat.clog 2 (g + 1) ≤ Nat.clog 2 g + 1 := by
+theorem clog_succ_le (hg : 1 ≤ g) : Nat.clog 2 (g + 1) ≤ Nat.clog 2 g + 1 := by
   apply Nat.clog_le_of_le_pow
-  have := Nat.le_pow_clog (b := 2) (by norm_num) g
-  rw [pow_succ]
+  have := auto Nat.le_pow_clog (b := 2) _ g
   omega
 
 /-- **The recurrence of the revised schedule**:
@@ -298,97 +309,77 @@ theorem gradeGran_step (g : ℕ) :
     gradeGran g + fuseLoss * (Nat.clog 2 (g + 1) + 1) ≤ gradeGran (g + 1) := by
   unfold gradeGran fuseLoss
   have h1 : 2 ^ Cost.ceilBeta g ≤ 2 ^ Cost.ceilBeta (g + 1) :=
-    Nat.pow_le_pow_right (by norm_num) (ceilBeta_mono (Nat.le_succ g))
+    auto Nat.pow_le_pow_right _ (ceilBeta_mono (Nat.le_succ g))
   have h2 : Nat.clog 2 g ≤ Nat.clog 2 (g + 1) := Nat.clog_mono_right 2 (Nat.le_succ g)
   have h3 : g * (Nat.clog 2 g + 2) + (Nat.clog 2 (g + 1) + 1) ≤
       (g + 1) * (Nat.clog 2 (g + 1) + 2) := by
-    have := Nat.mul_le_mul_left g h2
     nlinarith
   omega
 
 /-- The revised schedule is monotone. -/
-theorem gradeGran_mono {g g' : ℕ} (h : g ≤ g') : gradeGran g ≤ gradeGran g' := by
+theorem gradeGran_mono (h : g ≤ g') : gradeGran g ≤ gradeGran g' := by
   induction h with
-  | refl => exact le_rfl
-  | step _ ih => exact ih.trans (le_trans (Nat.le_add_right _ _) (gradeGran_step _))
+  | refl => omega
+  | step _ ih => grind [gradeGran_step]
 
 /-- The revised schedule dominates the paper's: `2^⌈βg⌉ ≤ γ'_g` (fewer chords). -/
 theorem two_pow_ceilBeta_le_gradeGran (g : ℕ) : 2 ^ Cost.ceilBeta g ≤ gradeGran g :=
   Nat.le_add_right _ _
 
 /-- `γ'_{g+1} ≤ 2 γ'_g` for `g ≥ 2`. -/
-theorem gradeGran_succ_le_two_mul {g : ℕ} (hg : 2 ≤ g) :
+theorem gradeGran_succ_le_two_mul (hg : 2 ≤ g) :
     gradeGran (g + 1) ≤ 2 * gradeGran g := by
   unfold gradeGran fuseLoss
   have h1 : 2 ^ Cost.ceilBeta (g + 1) ≤ 2 * 2 ^ Cost.ceilBeta g := by
     calc 2 ^ Cost.ceilBeta (g + 1) ≤ 2 ^ (Cost.ceilBeta g + 1) :=
-          Nat.pow_le_pow_right (by norm_num) (ceilBeta_succ_le g)
-      _ = 2 * 2 ^ Cost.ceilBeta g := by rw [pow_succ]; ring
-  have h2 := clog_succ_le (g := g) (by omega)
-  have hc : 1 ≤ Nat.clog 2 g := Nat.clog_pos (by norm_num) (by omega)
+          auto Nat.pow_le_pow_right _ (ceilBeta_succ_le g)
+      _ = 2 * 2 ^ Cost.ceilBeta g := by omega
+  have h2 := auto clog_succ_le (g := g)
+  have hc : 1 ≤ Nat.clog 2 g := auto Nat.clog_pos
   have h3 : (g + 1) * (Nat.clog 2 (g + 1) + 2) ≤ 2 * (g * (Nat.clog 2 g + 2)) := by
-    have := Nat.mul_le_mul_left (g + 1) (Nat.add_le_add_right h2 2)
     nlinarith
   omega
 
 /-- **The cap condition**: from grade `7` on, `γ'_λ + 1 ≤ 2^(λ-1)`, so the oracles of the grades
 `< λ` (which serve arcs of weight up to `2^(λ-1)`) serve every merge of Lemma 4.1 at grade `λ`
 (inputs `≤ γ'_λ - 1`, fused weights `≤ γ'_λ`). -/
-theorem gradeGran_cap {g : ℕ} (hg : lemma41Start ≤ g) : gradeGran g + 1 ≤ 2 ^ (g - 1) := by
+theorem gradeGran_cap (hg : lemma41Start ≤ g) : gradeGran g + 1 ≤ 2 ^ (g - 1) := by
   unfold lemma41Start at hg
   induction g, hg using Nat.le_induction with
   | base =>
-    have hb : Cost.ceilBeta 7 ≤ 2 := by
-      unfold Cost.ceilBeta
-      rw [Nat.ceil_le, Cost.beta_eq]
-      norm_num
-    have hc : Nat.clog 2 7 ≤ 3 := Nat.clog_le_of_le_pow (by norm_num)
-    have hp : 2 ^ Cost.ceilBeta 7 ≤ 2 ^ 2 := Nat.pow_le_pow_right (by norm_num) hb
-    unfold gradeGran fuseLoss
-    have : 7 * (Nat.clog 2 7 + 2) ≤ 7 * (3 + 2) := Nat.mul_le_mul_left 7 (by omega)
-    norm_num at hp this ⊢
-    omega
+    have hc : Nat.clog 2 7 ≤ 3 := auto Nat.clog_le_of_le_pow
+    have hp : 2 ^ Cost.ceilBeta 7 ≤ 2 ^ 2 := auto Nat.pow_le_pow_right _ (by
+        unfold Cost.ceilBeta
+        rw [Nat.ceil_le, Cost.beta_eq]
+        norm_num)
+    grind
   | succ g hg ih =>
-    have h2 := gradeGran_succ_le_two_mul (g := g) (by omega)
+    have h2 := auto gradeGran_succ_le_two_mul (g := g)
     have e : g + 1 - 1 = (g - 1) + 1 := by omega
-    rw [e, pow_succ]
-    omega
+    grind
 
 /-- **The revised schedule is within a constant factor of the paper's**:
 `γ'_g ≤ 1201 · 2^⌈βg⌉`.  All oracle costs `f`, `g`, `h` of the paper are nondecreasing and at
 most polynomial in `γ`, so they change by constant factors only. -/
 theorem gradeGran_le_real (g : ℕ) :
-    (gradeGran g : ℝ) ≤ 1201 * (2 : ℝ) ^ Cost.ceilBeta g := by
+    (gradeGran g) ≤ 1201 * (2 : ℝ) ^ Cost.ceilBeta g := by
   unfold gradeGran fuseLoss
-  have hc : Nat.clog 2 g ≤ g := Cost.clog_two_le_self g
-  have hpoly : g * (Nat.clog 2 g + 2) ≤ 3 * g ^ 2 := by
-    rcases Nat.eq_zero_or_pos g with h0 | hpos
-    · subst h0; simp
-    · have := Nat.mul_le_mul_left g (Nat.add_le_add_right hc 2)
-      nlinarith
-  have hsq := Cost.natPow_le_two_rpow 2 5 (by norm_num) g
-  have hexp : (2 : ℝ) ^ ((g : ℝ) / (5 : ℕ)) ≤ (2 : ℝ) ^ Cost.ceilBeta g := by
-    rw [← Real.rpow_natCast (2 : ℝ) (Cost.ceilBeta g)]
+  have hc := Cost.clog_two_le_self g
+  have hsq := auto Cost.natPow_le_two_rpow 2 5 _ g
+  have hexp : 2 ^ ((g : ℝ) / (5 : ℕ)) ≤ (2 : ℝ) ^ Cost.ceilBeta g := by
+    rw [← Real.rpow_natCast 2 (Cost.ceilBeta g)]
     apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
     have := Cost.beta_mul_le_ceilBeta g
-    rw [Cost.beta_eq] at this
-    push_cast
-    linarith
-  have hpolyR : ((g * (Nat.clog 2 g + 2) : ℕ) : ℝ) ≤ 3 * (g : ℝ) ^ 2 := by exact_mod_cast hpoly
-  push_cast at hsq hpolyR ⊢
-  have h2 : (0 : ℝ) ≤ (2 : ℝ) ^ Cost.ceilBeta g := by positivity
-  nlinarith
+    grind [Cost.beta]
+  have hpolyR : ((g * (Nat.clog 2 g + 2) : ℕ)) ≤ 3 * (g : ℝ) ^ 2 := by exact_mod_cast (by
+                                                                           rcases Nat.eq_zero_or_pos g with h0 | hpos
+                                                                           · grind
+                                                                           · nlinarith)
+  grind
 
 /-- The oracle grade of a merge at grade `λ`: `⌈log₂ (γ'_λ + 1)⌉ ≤ ⌈βλ⌉ + 11`. -/
 theorem clog_gradeGran_le (g : ℕ) :
     Nat.clog 2 (gradeGran g + 1) ≤ Cost.ceilBeta g + 11 := by
   apply Nat.clog_le_of_le_pow
-  have h := gradeGran_le_real g
-  have hN : gradeGran g ≤ 1201 * 2 ^ Cost.ceilBeta g := by exact_mod_cast h
-  have h1 : 1 ≤ 2 ^ Cost.ceilBeta g := Nat.one_le_two_pow
-  rw [pow_add]
-  omega
-
-end
-
-end Chazelle.Core
+  have hN : gradeGran g ≤ 1201 * 2 ^ Cost.ceilBeta g := by exact_mod_cast (gradeGran_le_real g)
+  grind

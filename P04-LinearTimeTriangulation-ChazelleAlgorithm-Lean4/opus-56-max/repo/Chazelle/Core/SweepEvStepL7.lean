@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.SweepEvStepL6
 
 /-!
@@ -17,24 +18,19 @@ next key satisfies the invariant of the event loop there (`evInv_step`):
 * otherwise only bracket stops are at the key and the label set is kept.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
-open Chazelle.Chain (SideAttach sidePt)
-open Chazelle.Merge (FreeAt)
+open Set Machine Programs SweepIo Sweep
 
 @[expose] public section
 
+variable {x i : ℕ}
+
 /-- The entries of a label list are register values. -/
-theorem stp_lblOf_mem {c : Config} {x : ℕ} (hx : x ∈ lblOf c kN kL) :
+theorem stp_lblOf_mem {c : Config} (hx : x ∈ c.lblOf kN kL) :
     ∃ i, i < c.nreg kN ∧ i < 4 ∧ c.nreg (kL + i) = x := by
-  unfold lblOf at hx
-  obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hx
-  rw [List.mem_range] at hi
-  exact ⟨i, by omega, by omega, rfl⟩
+  unfold Config.lblOf at hx
+  grind
 
 namespace SCtx
 
@@ -47,80 +43,68 @@ include S
 /-- The auxiliary records after the origins. -/
 theorem auxRecs_co : AuxRecsAt co.nmem (co.nreg aB) ax := by
   obtain ⟨hlen, hax, -, hrecA, -⟩ := S.hD
-  have eaB : co.nreg aB = c.nreg aB := stp_co_keep S.hI (k := 2602) (by omega)
   have l1 := S.L.lay1
   have l3 := S.L.lay3
   have l5 := S.L.lay5
   intro i hi
-  have hi' : i < c.nreg sC := by rw [← hlen, ← hax]; exact hi
-  obtain ⟨a0, a1, a2, a3, a4⟩ := hrecA i hi
-  rw [eaB]
+  obtain ⟨a0⟩ := hrecA i hi
+  rw [show co.nreg aB = c.nreg aB from auto stp_co_keep S.hI]
   have hm : ∀ x, c.nreg aB ≤ x → x < c.nreg aB + 5 * c.nreg sC → co.nmem x = c.nmem x :=
-    fun x h1 h2 => stp_co_mem S.L S.hI x (by omega) (by omega)
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [hm _ (by omega) (by omega)]; exact a0
-  · rw [hm _ (by omega) (by omega)]; exact a1
-  · rw [hm _ (by omega) (by omega)]; exact a2
-  · rw [hm _ (by omega) (by omega)]; exact a3
-  · rw [hm _ (by omega) (by omega)]; exact a4
+    fun x h1 h2 => auto stp_co_mem S.L S.hI x
+  grind
 
 /-- The label list of the key is kept until the next-key step. -/
-theorem lblOf_co : lblOf co kN kL = lblOf c kN kL ∧ co.nreg kN = c.nreg kN := by
-  have ekN : co.nreg kN = c.nreg kN := stp_co_keep S.hI (k := 2402) (by omega)
+theorem lblOf_co : co.lblOf kN kL = c.lblOf kN kL ∧ co.nreg kN = c.nreg kN := by
+  have ekN : co.nreg kN = c.nreg kN := auto stp_co_keep S.hI
   refine ⟨?_, ekN⟩
-  unfold lblOf
+  unfold Config.lblOf
   rw [ekN]
   apply List.map_congr_left
   intro i hi
   rw [List.mem_range] at hi
-  have := stp_co_keep S.hI (k := 2403 + i) (by omega)
-  rwa [show sw (2403 + i) = kL + i by unfold kL sw; omega] at this
+  have := auto stp_co_keep S.hI (k := 2403 + i)
+  grind
 
 /-- The auxiliary facts of a skipped stop. -/
-theorem skip_aux {i : ℕ} (h1 : c.nreg sP ≤ i) (h2 : i < c'.nreg sP) :
-    ∃ hi : i < rs.length, ∃ hia : i < ax.length,
+theorem skip_aux (h1 : c.nreg sP ≤ i) (h2 : i < c'.nreg sP) :
+    ∃ hi, ∃ hia,
       co.nmem (co.nreg aB + 5 * i) = ax[i].1 ∧
-      AuxOK P J N₂ (stopSet J (Qof P) N₂ rs[i].2.2.1 rs[i].2.2.2.1 rs[i].2.2.2.2) ax[i] := by
+      AuxOK P J N₂ (J.stopSet P.sheared N₂ rs[i].2.2.1 rs[i].2.2.2.1 rs[i].2.2.2.2) ax[i] := by
   obtain ⟨hi, -⟩ := S.skip_at h1 h2
   have hax := S.hD.2.1
-  have hia : i < ax.length := by rw [hax]; exact hi
-  obtain ⟨a0, -⟩ := S.auxRecs_co i hia
-  rw [List.getD_eq_getElem _ _ hia] at a0
+  obtain ⟨a0, -⟩ := auto S.auxRecs_co i
   have hok := S.hD.2.2.2.2.2.2.1 i hi
-  rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hia] at hok
-  exact ⟨hi, hia, a0, hok⟩
+  grind
 
-set_option maxHeartbeats 4000000 in
+set_option hygiene false
+
+local macro "obtain_i_7" : tactic => `(tactic| (
+    obtain ⟨i, hi, h1, h2, hse⟩ := auto S.stop_idx
+    obtain ⟨hi', hia, hfl, hok⟩ := S.skip_aux h1 h2))
+
 /-- **The labels at the next key.** -/
 theorem labels :
     (∀ i, i < c'.nreg kN → c'.nreg (kL + i) < N₂.nRegions) ∧
-    EvInv J (N₂.F (chainModel J.right) (Qof P)) (keyOff P J c') (curLab P J N₂ c') := by
+    EvInv J (N₂.F J.right.model P.sheared) (P.keyOff J c') (curLab P J N₂ c') := by
   classical
-  have hP := S.E.hP
-  have hS₂ : (chainModel J.right).ChordFamily (Qof P) (N₂.F (chainModel J.right) (Qof P)) :=
-    S.E.hNF₂.1
   have hF := F₂plus_chordFamily S.E
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
   obtain ⟨hlt, hpw, -⟩ := stp_next_key S.E S.L S.hI S.hd
-  have hsome := stp_key_some S.hI S.hd
-  obtain ⟨esP, -, -, -, -, -⟩ := iter_stops S.L S.hI
-  obtain ⟨-, -, -, -, -, -, -, -, -, hkN4, hlab1, hlab2, -⟩ := S.hI.2.2.2.2.2.2.2 hsome
-  have hrecA := S.auxRecs_co
+  obtain ⟨esP, -⟩ := iter_stops S.L S.hI
+  obtain ⟨-, -, -, -, -, -, -, -, -, hkN4, hlab1, hlab2, -⟩ := S.hI.2.2.2.2.2.2.2 (stp_key_some S.hI S.hd)
   obtain ⟨hLco, ekN⟩ := S.lblOf_co
-  have hCS := (regOf_spec S.E.hNF₂).2.1
   set pK := c'.nreg kE with hpK
-  set tK := (chainModel J.whole).param (Qof P) ⟨c'.nreg kE, c'.nreg kH⟩ with htK
+  set tK := J.whole.model.param P.sheared ⟨c'.nreg kE, c'.nreg kH⟩ with htK
   -- the label universe at the key
-  obtain ⟨e₁, e₂, h12⟩ := stp_two_chords hM hF.2.1 pK tK
+  obtain ⟨e₁, e₂, h12⟩ := stp_two_chords (FactsChain.walkAx J.whole S.E.hP) hF.2.1 pK tK
   obtain ⟨hf₁, hc₁⟩ := S.labsOf_card e₁
   obtain ⟨hf₂, hc₂⟩ := S.labsOf_card e₂
-  set U : Finset ℕ := hf₁.toFinset ∪ hf₂.toFinset with hU
+  set U := hf₁.toFinset ∪ hf₂.toFinset with hU
   have hUc : U.card ≤ 4 := by
     refine (Finset.card_union_le _ _).trans ?_
     rw [← ncard_eq_toFinset_card _ hf₁, ← ncard_eq_toFinset_card _ hf₂]
     omega
-  have inU : ∀ e ∈ F₂plus J (N₂.F (chainModel J.right) (Qof P)),
-      SideAttach (chainModel J.whole).W e pK tK → ∀ x, x ∈ labsOf P J N₂ c co c' A rs e →
+  have inU : ∀ e ∈ J.F₂plus (N₂.F J.right.model P.sheared),
+      J.whole.model.W.SideAttach e pK tK → ∀ x, x ∈ labsOf P J N₂ c co c' A rs e →
       x ∈ U := by
     intro e he heK x hx
     rcases h12 e he heK with rfl | rfl
@@ -128,65 +112,47 @@ theorem labels :
     · exact Finset.mem_union_right _ (hf₂.mem_toFinset.2 hx)
   -- the best list and the stop labels
   set Bst := co.nreg bF = 1 ∧
-    offK P J (co.nreg bE) (co.nreg bH) = offK P J (c'.nreg kE) (c'.nreg kH) with hBst
-  set L0 : List ℕ := if Bst then lblOf co bN bL else [] with hL0
-  set vs : List ℕ := (List.range' (co.nreg sP) (c'.nreg sP - co.nreg sP)).flatMap
+    P.offK J (co.nreg bE) (co.nreg bH) = P.offK J (c'.nreg kE) (c'.nreg kH) with hBst
+  set L0 := if Bst then co.lblOf bN bL else [] with hL0
+  set vs := (List.range' (co.nreg sP) (c'.nreg sP - co.nreg sP)).flatMap
     (stopLabs co.nmem (co.nreg aB)) with hvs
   have mem_vs : ∀ x, x ∈ vs ↔ ∃ i, c.nreg sP ≤ i ∧ i < c'.nreg sP ∧
       x ∈ stopLabs co.nmem (co.nreg aB) i := by
-    intro x
-    rw [hvs, List.mem_flatMap]
-    constructor
-    · rintro ⟨i, hi, hx⟩
-      rw [List.mem_range'_1, esP] at hi
-      exact ⟨i, hi.1, by omega, hx⟩
-    · rintro ⟨i, h1, h2, hx⟩
-      exact ⟨i, by rw [List.mem_range'_1, esP]; omega, hx⟩
-  have hL0src : ∀ x ∈ L0, ∃ t ∈ A, offT P J t = keyOff P J c' ∧ (x = upOf N₂ t.1 ∨ x = dnOf N₂ t.1) := by
+    grind
+  have hL0src : ∀ x ∈ L0, ∃ t ∈ A, offT P J t = P.keyOff J c' ∧ (x = upOf N₂ t.1 ∨ x = dnOf N₂ t.1) := by
     intro x hx
     rw [hL0] at hx
     split_ifs at hx with hb
-    · obtain ⟨t, ht, hto, hx'⟩ := S.hBA.lSrc hb.1 x hx
-      exact ⟨t, ht, hto.trans hb.2, hx'⟩
-    · exact absurd hx (List.not_mem_nil)
+    · obtain ⟨t⟩ := S.hBA.lSrc hb.1 x hx
+      grind [Polygon.keyOff]
+    grind
   have hL0U : ∀ x ∈ L0, x ∈ U := by
     intro x hx
     obtain ⟨t, ht, hto, hx'⟩ := hL0src x hx
-    obtain ⟨hmF, hat, -, -⟩ := S.triple_at ht hto
-    exact inU _ hmF hat x (Or.inl ⟨t, ht, hto, rfl, hx'⟩)
-  have hvsU : ∀ x ∈ vs, x ∈ U := by
-    intro x hx
-    obtain ⟨i, h1, h2, hx'⟩ := (mem_vs x).1 hx
-    obtain ⟨hi, hmF, -, hat, -⟩ := S.skip_at h1 h2
-    exact inU _ hmF hat x (Or.inr ⟨i, hi, h1, h2, rfl, hx'⟩)
-  have hL0nd : L0.Nodup := by
-    rw [hL0]; split_ifs with hb
-    · exact S.hBA.lNd hb.1
-    · exact List.nodup_nil
-  have hL0len : L0.length ≤ 4 := by
-    rw [hL0]; split_ifs
-    · exact lblOf_len co
-    · simp
-  obtain ⟨-, -, -, hinL0, hinvs⟩ := stp_addLs_all hUc vs L0 hL0nd hL0len hL0U hvsU
+    obtain ⟨hmF, hat, -⟩ := S.triple_at ht hto
+    exact inU _ hmF hat x (auto Or.inl)
+  obtain ⟨-, -, -, hinL0, hinvs⟩ := stp_addLs_all hUc vs L0 (by
+      rw [hL0]; split_ifs with hb
+      · exact S.hBA.lNd hb.1
+      grind) (by grind [Config.lblOf]) hL0U (by
+      intro x hx
+      obtain ⟨i, h1, h2, hx'⟩ := (mem_vs x).1 hx
+      obtain ⟨hi, hmF, -, hat, -⟩ := S.skip_at h1 h2
+      exact inU _ hmF hat x (auto Or.inr))
   -- the label set of the next key
   have hΛ' := stp_curLab_eq (P := P) (J := J) (N₂ := N₂) hkN4
-  have toΛ : ∀ l, l ∈ lblOf c' kN kL →
-      regOf (chainModel J.right) (Qof P) N₂ l ∈ curLab P J N₂ c' := fun l hl => by
-    rw [hΛ']; exact ⟨l, hl, rfl⟩
-  -- the bounds of the stop labels
   have hvs_lt : ∀ x ∈ vs, x < N₂.nRegions := by
     intro x hx
     obtain ⟨i, h1, h2, hx'⟩ := (mem_vs x).1 hx
     obtain ⟨hi, hia, -, hok⟩ := S.skip_aux h1 h2
     obtain ⟨-, -, -, hb0, hb1, -⟩ := hok
-    rcases ((stp_mem_stopLabs hrecA hia).1 hx').2 with ⟨h, rfl⟩ | ⟨h, rfl⟩
-    · exact hb0 h
-    · exact hb1 h
+    rcases ((stp_mem_stopLabs S.auxRecs_co hia).1 hx').2 with ⟨h, rfl⟩ | ⟨h, rfl⟩
+    all_goals omega
   have hL0_lt : ∀ x ∈ L0, x < N₂.nRegions := by
     intro x hx
     obtain ⟨t, ht, -, hx'⟩ := hL0src x hx
     have hj := (S.hBA.acc t ht).2.1
-    obtain ⟨hu, hd', -⟩ := hCS (t.1 / 2) (by omega)
+    obtain ⟨hu, hd', -⟩ := auto ((regOf_spec S.E.hNF₂).2.1) (t.1 / 2)
     rcases hx' with rfl | rfl
     · exact hu
     · exact hd'
@@ -195,103 +161,83 @@ theorem labels :
     with hAnd
   refine ⟨fun i hi => ?_, ?_⟩
   · -- the labels are region indices
-    have hmem : c'.nreg (kL + i) ∈ lblOf c' kN kL := stp_mem_lblOf hi hkN4
+    have hmem := stp_mem_lblOf hi hkN4
     by_cases hAn : An
     · rw [hlab1 hAn] at hmem
       rcases stp_addLs_sub vs L0 hmem with h | h
-      · exact hL0_lt _ h
-      · exact hvs_lt _ h
+      all_goals grind
     · obtain ⟨h1, -⟩ := hlab2 hAn
       rw [h1, hLco] at hmem
       obtain ⟨i', hi', -, hx⟩ := stp_lblOf_mem hmem
       rw [← hx]
       exact S.L.labR i' hi'
-  · have hLst : (Lst J : ℝ) ≤ oW J (pK + tK) := le_trans S.L.keyL hlt.le
-    refine evInv_step hP hS₂ hF S.L.inv hpw.1 hpw.2.1.1 hpw.2.1.2.1 hLst hlt.le S.gapK ?_
-    by_cases hpock : ∃ e ∈ F₂plus J (N₂.F (chainModel J.right) (Qof P)),
-        SideAttach (chainModel J.whole).W e pK tK ∧
-        ∃ (q : ℕ) (s : ℝ), SideAttach (chainModel J.whole).W e q s ∧ oW J (q + s) = 0
-    · exact Or.inl hpock
+  · refine evInv_step S.E.hP S.E.hNF₂.1 hF S.L.inv hpw.1 hpw.2.1.1 hpw.2.1.2.1 (le_trans S.L.keyL hlt.le) hlt.le S.gapK ?_
+    by_cases hpock : ∃ e ∈ J.F₂plus (N₂.F J.right.model P.sheared),
+        J.whole.model.W.SideAttach e pK tK ∧
+        ∃ q s, J.whole.model.W.SideAttach e q s ∧ J.oW (q + s) = 0
+    · grind
     push Not at hpock
     by_cases hAn : An
     · right; left
-      have hlist : lblOf c' kN kL = addLs L0 vs := hlab1 hAn
       refine ⟨?_, fun e he heK hnb => ?_⟩
       · -- an anchored chord at the key
         rcases hAn with ⟨hbF, hbo⟩ | ⟨i, h1, h2, hfl⟩
         · obtain ⟨⟨j, hj⟩, -⟩ := S.hBA.bAcc hbF
           obtain ⟨hmF, hat, -, hnb'⟩ := S.triple_at hj hbo
-          exact ⟨_, hmF, hat, hnb'⟩
+          grind
         · rw [esP] at h1
           obtain ⟨hi, hmF, -, hat, -⟩ := S.skip_at h1 h2
           obtain ⟨hi', hia, hfl', hok⟩ := S.skip_aux h1 h2
           exact ⟨_, hmF, hat, hok.2.1.1 (hfl'.symm.trans hfl)⟩
       · -- every anchored chord at the key has its labels
-        by_cases hst : StopChord2 J (N₂.F (chainModel J.right) (Qof P)) e
-        · obtain ⟨i, hi, h1, h2, hse⟩ := S.stop_idx he heK hst
-          obtain ⟨hi', hia, hfl, hok⟩ := S.skip_aux h1 h2
+        by_cases hst : StopChord2 J (N₂.F J.right.model P.sheared) e
+        · obtain_i_7
           obtain ⟨-, hiff, hnl, -, -, hlab, -⟩ := hok
           rw [hse] at hiff hlab
-          have hanc : ax[i].1 = 1 := hiff.2 hnb
-          refine evSideLab_mono ?_ (hlab hanc (fun q s hq => hpock e he heK q s hq))
+          refine evSideLab_mono ?_ (hlab (hiff.2 hnb) (hpock e he heK))
           rintro _ ⟨l, hl, rfl⟩
-          apply toΛ
-          rw [hlist]
+          apply (show ∀ l, l ∈ c'.lblOf kN kL →
+      regOf J.right.model P.sheared N₂ l ∈ curLab P J N₂ c' by grind)
+          rw [hlab1 hAn]
           apply hinvs
           rw [mem_vs]
-          refine ⟨i, h1, h2, (stp_mem_stopLabs hrecA hia).2 ⟨hanc, ?_⟩⟩
+          refine ⟨i, h1, h2, (stp_mem_stopLabs S.auxRecs_co hia).2 ⟨hiff.2 hnb, ?_⟩⟩
           rcases hl with h | h | h | h
           · exact Or.inl h
           · exact Or.inr h
-          · exact absurd h.1 (by omega)
-          · exact absurd h.1 (by omega)
-        · obtain ⟨t, ht, hto, hte, hbF, hbo⟩ := S.nonstop_acc he heK hst
+          · exact auto absurd h.1
+          · exact auto absurd h.1
+        · obtain ⟨t, ht, hto, hte, hbF, hbo⟩ := auto S.nonstop_acc
           obtain ⟨-, hj, hfree, -⟩ := S.hBA.acc t ht
           obtain ⟨haR, hav, hat⟩ := S.hval t ht
-          obtain ⟨-, ha⟩ := query_chord (J := J) (Q := Qof P) hj
-          have hlab := evSideLab_fused hP S.E.hNF₂ hF (k := t.1 / 2) (by omega) ha haR hav hat
+          obtain ⟨-, ha⟩ := query_chord hj
+          have hlab := evSideLab_fused S.E.hP S.E.hNF₂ hF (by omega) ha haR hav hat
             hfree
           rw [hte] at hlab
           have hB : Bst := ⟨hbF, hbo⟩
-          have hL0e : L0 = lblOf co bN bL := by rw [hL0, ite_eq_left hB]
           have hinL : ∀ x, (x = upOf N₂ t.1 ∨ x = dnOf N₂ t.1) → x ∈ L0 := by
             intro x hx
-            have hxU : x ∈ U := inU _ he heK x (Or.inl ⟨t, ht, hto, hte, hx⟩)
+            have hxU := inU _ he heK x (auto Or.inl)
             obtain ⟨c1, c2⟩ := S.hBA.lCov hbF t ht (hto.trans hbo.symm)
-            rw [hL0e]
+            rw [show L0 = co.lblOf bN bL by grind]
             rcases hx with rfl | rfl
             · rcases c1 with h | h
-              · exact h
-              · exact stp_mem_full (S.hBA.lNd hbF) h (by rw [← hL0e]; exact hL0U) hUc hxU
+              · omega
+              · exact auto stp_mem_full (S.hBA.lNd hbF) h _ hUc hxU
             · rcases c2 with h | h
-              · exact h
-              · exact stp_mem_full (S.hBA.lNd hbF) h (by rw [← hL0e]; exact hL0U) hUc hxU
+              · omega
+              · exact auto stp_mem_full (S.hBA.lNd hbF) h _ hUc hxU
           refine evSideLab_mono ?_ hlab
           rintro _ ⟨l, hl, rfl⟩
-          apply toΛ
-          rw [hlist]
-          apply hinL0
-          rcases hl with h | h | h | h
-          · exact hinL _ (Or.inl h.2)
-          · exact hinL _ (Or.inr h.2)
-          · exact absurd h.1 (by norm_num)
-          · exact absurd h.1 (by norm_num)
+          grind [upOf, dnOf]
     · right; right
       refine ⟨fun e he heK => ?_, ?_⟩
       · by_contra hnb
-        by_cases hst : StopChord2 J (N₂.F (chainModel J.right) (Qof P)) e
-        · obtain ⟨i, hi, h1, h2, hse⟩ := S.stop_idx he heK hst
-          obtain ⟨hi', hia, hfl, hok⟩ := S.skip_aux h1 h2
+        by_cases hst : StopChord2 J (N₂.F J.right.model P.sheared) e
+        · obtain_i_7
           rw [hse] at hok
-          exact hAn (Or.inr ⟨i, by rw [esP]; exact h1, h2, hfl.trans (hok.2.1.2 hnb)⟩)
-        · obtain ⟨t, -, -, -, hbF, hbo⟩ := S.nonstop_acc he heK hst
+          exact hAn (Or.inr ⟨i, by omega, h2, hfl.trans (hok.2.1.2 hnb)⟩)
+        · obtain ⟨t, -, -, -, hbF, hbo⟩ := auto S.nonstop_acc
           exact hAn (Or.inl ⟨hbF, hbo⟩)
       · obtain ⟨h1, h2⟩ := hlab2 hAn
         rw [hΛ', stp_curLab_eq S.L.labN, h1, hLco]
-end SCtx
-
-end
-
-end SweepEv
-
-end Chazelle.Core

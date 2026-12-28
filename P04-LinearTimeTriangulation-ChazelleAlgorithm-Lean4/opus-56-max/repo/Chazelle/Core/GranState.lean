@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.GranRing
 
 /-!
@@ -22,16 +23,16 @@ positions, and the worklist property (live chords off the list are not removable
 * `Inv.final`: with an empty worklist the current submap is γ-granular with degrees `≤ D`.
 -/
 
-namespace Chazelle.Core
-
-namespace Gran
+namespace Chazelle.Core.Gran
 
 @[expose] public section
 
 open Set
-open Chazelle.Chain (SideAttach sideInArc sidePt ChordSystem freeIn regionsIn TouchesIn)
+open Chazelle.Chain (sideInArc ChordSystem freeIn regionsIn TouchesIn)
 
 /-! ## The environment -/
+
+variable {M : Model} {G : Set (Set Point)} {U Z : Set Point} {i x j i' a b : ℕ}
 
 /-- The fixed data of a run. -/
 structure Env where
@@ -68,8 +69,8 @@ abbrev n : ℕ := E.M.W.n
 /-- The hypotheses on the environment. -/
 structure Good : Prop where
   hM : WalkAx E.M
-  hGM : GoodModel E.M
-  hNF : IsNF E.M E.Q E.N
+  hGM : E.M.GoodModel
+  hNF : E.M.IsNF E.Q E.N
   hRC : RegionCorr E.M E.Q E.N E.reg
   hCS : ChordSidesOK E.M E.Q E.N E.reg
   hRO : RegionsOK E.M E.Q E.N E.reg
@@ -105,13 +106,11 @@ noncomputable def supR (M : Model) (G : Set (Set Point)) (U : Set Point) : Set P
   classical
   exact if h : ∃ Z ∈ M.regions G, U ⊆ Z then h.choose else ∅
 
-theorem supR_spec {M : Model} {G : Set (Set Point)} {U : Set Point}
+theorem supR_spec
     (h : ∃ Z ∈ M.regions G, U ⊆ Z) : supR M G U ∈ M.regions G ∧ U ⊆ supR M G U := by
-  unfold supR
-  rw [dite_eq_left h]
-  exact h.choose_spec
+  grind [supR]
 
-theorem supR_eq {M : Model} {G : Set (Set Point)} {U Z : Set Point} (hU : U.Nonempty)
+theorem supR_eq (hU : U.Nonempty)
     (hZ : Z ∈ M.regions G) (hUZ : U ⊆ Z) : supR M G U = Z := by
   obtain ⟨h1, h2⟩ := supR_spec ⟨Z, hZ, hUZ⟩
   exact Chazelle.Chain.regionsIn_eq_of_subset h1 hZ hU h2 hUZ
@@ -178,8 +177,8 @@ structure StatOK (E : Env) (st : St) : Prop where
 /-- The static data only depend on the static arrays. -/
 theorem StatOK.congr {E : Env} {st st' : St} (h : StatOK E st) (h0 : st'.nd0 = st.nd0)
     (h1 : st'.nd1 = st.nd1) (h2 : st'.eg = st.eg) (h3 : st'.pz = st.pz) : StatOK E st' := by
-  obtain ⟨a, b, c, d⟩ := h
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [h0, h1, h2, h3] <;> assumption
+  obtain ⟨a⟩ := h
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> grind <;> assumption
 
 /-- **The invariant.** -/
 structure Inv (E : Env) (st : St) : Prop where
@@ -213,7 +212,7 @@ theorem F_adm (hE : E.Good) : st.F E ⊆ E.M.Adm := fam_adm hE.hNF _
 
 theorem F_finite (hE : E.Good) : (st.F E).Finite := fam_finite hE.hNF _
 
-theorem cs_mem_F {i : ℕ} (hi : i ∈ st.L E) : cs E.M E.Q E.N i ∈ st.F E := ⟨i, hi, hi.1, rfl⟩
+theorem cs_mem_F (hi : i ∈ st.L E) : cs E.M E.Q E.N i ∈ st.F E := ⟨i, hi, hi.1, rfl⟩
 
 end St
 
@@ -222,13 +221,13 @@ namespace Inv
 variable {E : Env} {st : St}
 
 /-- The class of `x` is a region of the current submap containing the input region `x`. -/
-theorem _root_.Chazelle.Core.Gran.St.cl_spec (hE : E.Good) {x : ℕ} (hx : x < E.R) :
+theorem _root_.Chazelle.Core.Gran.St.cl_spec (hE : E.Good) (hx : x < E.R) :
     st.cl E x ∈ E.M.regions (st.F E) ∧ E.reg x ⊆ st.cl E x := by
   refine supR_spec ?_
   exact Chazelle.Chain.exists_regionsIn_superset St.F_sub (hE.hRC.1 x hx)
 
 /-- Live positions are those with a live chord attached. -/
-theorem lv_iff (h : Inv E st) {j : ℕ} (hj : j < E.A) :
+theorem lv_iff (h : Inv E st) (hj : j < E.A) :
     st.Lv j ↔ ∃ i ∈ st.L E, st.nd0 i = j ∨ st.nd1 i = j := by
   unfold St.Lv
   rw [h.cnt j hj]
@@ -236,20 +235,16 @@ theorem lv_iff (h : Inv E st) {j : ℕ} (hj : j < E.A) :
   constructor
   · intro hpos
     by_cases h0 : 0 < ((Finset.range E.K).filter fun i => st.live i = 1 ∧ st.nd0 i = j).card
-    · obtain ⟨i, hi⟩ := Finset.card_pos.1 h0
-      simp only [Finset.mem_filter, Finset.mem_range] at hi
-      exact ⟨i, ⟨hi.1, hi.2.1⟩, Or.inl hi.2.2⟩
+    · grind [St.L]
     · have h1 : 0 < ((Finset.range E.K).filter fun i => st.live i = 1 ∧ st.nd1 i = j).card := by
         omega
-      obtain ⟨i, hi⟩ := Finset.card_pos.1 h1
-      simp only [Finset.mem_filter, Finset.mem_range] at hi
-      exact ⟨i, ⟨hi.1, hi.2.1⟩, Or.inr hi.2.2⟩
-  · rintro ⟨i, ⟨hiK, hil⟩, h0 | h1⟩
+      grind [St.L]
+  · rintro ⟨i, ⟨hiK⟩, h0 | h1⟩
     · have : 0 < ((Finset.range E.K).filter fun i => st.live i = 1 ∧ st.nd0 i = j).card :=
-        Finset.card_pos.2 ⟨i, by simp [hiK, hil, h0]⟩
+        Finset.card_pos.2 ⟨i, by grind⟩
       omega
     · have : 0 < ((Finset.range E.K).filter fun i => st.live i = 1 ∧ st.nd1 i = j).card :=
-        Finset.card_pos.2 ⟨i, by simp [hiK, hil, h1]⟩
+        Finset.card_pos.2 ⟨i, by grind⟩
       omega
 
 /-- **The cuts of the current submap are the start keys of the live positions.** -/
@@ -259,156 +254,82 @@ theorem cut_iff (hE : E.Good) (h : Inv E st) (k : ℝ) :
   rw [isCut_fam_iff hE.hNF hE.hM]
   constructor
   · rintro ⟨i, hiL, hi, hk | hk⟩
-    · obtain ⟨h1, h2⟩ := h.stat.nd0 i hi
-      exact ⟨st.nd0 i, h1, (h.lv_iff h1).2 ⟨i, hiL, Or.inl rfl⟩, by rw [h2, hk]⟩
-    · obtain ⟨h1, h2⟩ := h.stat.nd1 i hi
-      exact ⟨st.nd1 i, h1, (h.lv_iff h1).2 ⟨i, hiL, Or.inr rfl⟩, by rw [h2, hk]⟩
-  · rintro ⟨j, hj, hL, rfl⟩
-    obtain ⟨i, hiL, h0 | h1⟩ := (h.lv_iff hj).1 hL
-    · refine ⟨i, hiL, hiL.1, Or.inl ?_⟩
-      rw [← h0]; exact (h.stat.nd0 i hiL.1).2
-    · refine ⟨i, hiL, hiL.1, Or.inr ?_⟩
-      rw [← h1]; exact (h.stat.nd1 i hiL.1).2
+    · obtain ⟨h1⟩ := h.stat.nd0 i hi
+      grind [lv_iff]
+    · obtain ⟨h1⟩ := h.stat.nd1 i hi
+      grind [lv_iff]
+  grind [StatOK.nd1, StatOK.nd0, St.L, stat, lv_iff]
 
 end Inv
 
 variable {E : Env} {st : St}
 
+section
+variable (hE : E.Good)
+include hE
+
 /-- The start keys are strictly increasing. -/
-theorem key_strict (hE : E.Good) {i i' : ℕ} (hii : i < i') (hi' : i' < E.A) :
+theorem key_strict (hii : i < i') (hi' : i' < E.A) :
     E.key i < E.key i' := pk_strict hE.hNF hE.hne hii hi'
 
 /-- Cyclic betweenness of positions is cyclic betweenness of their keys. -/
-theorem key_cyc_iff (hE : E.Good) {a b i : ℕ} (ha : a < E.A) (hb : b < E.A) (hi : i < E.A) :
+theorem key_cyc_iff (ha : a < E.A) (hb : b < E.A) (hi : i < E.A) :
     sideInArc (E.key a) (E.key b) (E.key i) ↔ cyc a b i :=
   sideInArc_mono_iff (fun _ _ h h' => key_strict hE h h') ha hb hi
 
-theorem key_inj (hE : E.Good) {a b : ℕ} (ha : a < E.A) (hb : b < E.A)
+theorem key_inj (ha : a < E.A) (hb : b < E.A)
     (h : E.key a = E.key b) : a = b := pk_inj hE.hNF hE.hne ha hb h
 
 /-- The start of position `j` is a proper position. -/
-theorem par_mem (hE : E.Good) {j : ℕ} (hj : j < E.A) : 0 ≤ E.par j ∧ E.par j < 1 :=
+theorem par_mem (hj : j < E.A) : 0 ≤ E.par j ∧ E.par j < 1 :=
   let h := (hE.hNF.2.2.2.choose_spec.2.2.2.2.2.2 _ (NFLoc.seq_lt hE.hNF hj)).1
   ⟨h.1, h.2.1⟩
 
 /-- The start edge of a position is a walk edge. -/
-theorem edge_lt (hE : E.Good) {j : ℕ} (hj : j < E.A) : E.edge j < E.n := by
-  have hc := pk_cut hE.hNF hE.hne hj
-  have hb := WalkAx.cut_bounds hc
+theorem edge_lt (hj : j < E.A) : E.edge j < E.n := by
+  have hb := WalkAx.cut_bounds (pk_cut hE.hNF hE.hne hj)
   have hpar := par_mem hE hj
-  have e : pk E.M E.Q E.N j = (E.edge j : ℝ) + E.par j := rfl
-  rw [e] at hb
-  have : (E.edge j : ℝ) < E.n := by linarith [hb.2]
+  have e : pk E.M E.Q E.N j = (E.edge j) + E.par j := rfl
+  have : (E.edge j : ℝ) < E.n := by grind
   exact_mod_cast this
 
-/-- The key of a position: its edge plus its parameter. -/
-theorem key_edge (j : ℕ) : E.key j = (E.edge j : ℝ) + E.par j := rfl
+end
 
-/-- Increasing keys have nondecreasing edges. -/
-theorem edge_mono (hE : E.Good) {a b : ℕ} (ha : a < E.A) (hb : b < E.A)
-    (hlt : E.key a < E.key b) : E.edge a ≤ E.edge b := by
-  have ha0 := (par_mem hE ha).1
-  have hb1 := (par_mem hE hb).2
-  rw [key_edge, key_edge] at hlt
-  by_contra h'
-  have : (E.edge b : ℝ) + 1 ≤ E.edge a := by exact_mod_cast (show E.edge b + 1 ≤ E.edge a by omega)
-  linarith
+/-- The key of a position: its edge plus its parameter. -/
+theorem key_edge (j : ℕ) : E.key j = (E.edge j) + E.par j := rfl
 
 /-- **The integer weight of two positions is the weight of the key interval.** -/
-theorem gw_eq (hE : E.Good) (h : StatOK E st) {a b : ℕ} (ha : a < E.A) (hb : b < E.A) :
+theorem gw_eq (hE : E.Good) (h : StatOK E st) (ha : a < E.A) (hb : b < E.A) :
     gwt E.sz st.eg st.pz a b = E.M.arcWt (E.key a) (E.key b) := by
   have ea := edge_lt hE ha
   have eb := edge_lt hE hb
   obtain ⟨pa0, pa1⟩ := par_mem hE ha
   obtain ⟨pb0, pb1⟩ := par_mem hE hb
   rw [key_edge, key_edge, arcWt_formula hE.hcd ea eb pa0 pa1 pb0 pb1, ← key_edge, ← key_edge]
-  have hcnt : E.M.counted (E.edge b) ↔ (E.ch = false ∨ (6 ≤ E.edge b ∧ E.edge b < 2 * E.m + 6)) :=
+  have hcnt :=
     hE.hcd.2 _ eb
-  obtain ⟨hpz1, hpz⟩ := h.pz b hb
+  obtain ⟨hpz1⟩ := h.pz b hb
   have hn := hE.hn
   -- the bump and the stored bit
   have hbx : (E.M.counted (E.edge b) → bump (E.par b) = st.pz b) ∧
       (¬ E.M.counted (E.edge b) → st.pz b = 0) := by
-    refine ⟨fun hc => ?_, fun hc => ?_⟩
-    · unfold bump
-      by_cases hz : E.par b = 0
-      · rw [ite_eq_right (by rw [hz]; exact lt_irrefl 0)]
-        by_contra h'
-        have : st.pz b = 1 := by omega
-        exact (hpz.1 this).2 hz
-      · rw [ite_eq_left (lt_of_le_of_ne pb0 (Ne.symm hz))]
-        exact (hpz.2 ⟨hc, hz⟩).symm
-    · by_contra h'
-      exact hc (hpz.1 (by omega)).1
-  have hb01 : bump (E.par b) ≤ 1 := by unfold bump; split_ifs <;> omega
-  have hnE : E.n = E.M.W.n := rfl
+    grind [bump]
+  have hb01 : bump (E.par b) ≤ 1 := by grind [bump]
   unfold gwt Env.sz
   rw [h.eg a ha, h.eg b hb]
   by_cases hab : a = b
-  · subst hab; simp
-  have hk : E.key a ≠ E.key b := fun e => hab (key_inj hE ha hb e)
-  rw [ite_eq_right hab, ite_eq_right hk]
+  · grind
+  rw [ite_eq_right hab, ite_eq_right fun e => hab (key_inj hE ha hb e)]
   by_cases hlt : a < b
-  · have hkl := key_strict hE hlt hb
-    have hle := edge_mono hE ha hb hkl
-    rw [ite_eq_left hlt, ite_eq_left hkl]
-    cases hch : E.ch with
-    | false =>
-      have hc : E.M.counted (E.edge b) := hcnt.2 (Or.inl hch)
-      have := hbx.1 hc
-      unfold cntIn bB; simp only [Bool.false_eq_true, ite_false]
-      omega
-    | true =>
-      have hn' := hn hch
-      rw [hch] at hcnt
-      simp only [Bool.true_eq_false, false_or] at hcnt
-      unfold cntIn bB
-      simp only [ite_true]
-      by_cases hc : E.M.counted (E.edge b)
-      · have := hcnt.1 hc
-        have := hbx.1 hc
-        simp only [min_def, max_def]
-        split_ifs <;> omega
-      · have h1 := mt hcnt.2 hc
-        have := hbx.2 hc
-        simp only [min_def, max_def]
-        split_ifs <;> omega
+  · grind [key_strict, cntIn, bB]
   · have hlt' : b < a := by omega
-    have hkl := key_strict hE hlt' ha
-    have hle := edge_mono hE hb ha hkl
-    rw [ite_eq_right hlt, ite_eq_right (not_lt.2 hkl.le)]
-    cases hch : E.ch with
-    | false =>
-      have hc : E.M.counted (E.edge b) := hcnt.2 (Or.inl hch)
-      have := hbx.1 hc
-      unfold cntIn bB; simp only [Bool.false_eq_true, ite_false]
-      omega
-    | true =>
-      have hn' := hn hch
-      rw [hch] at hcnt
-      simp only [Bool.true_eq_false, false_or] at hcnt
-      unfold cntIn bB
-      simp only [ite_true]
-      by_cases hc : E.M.counted (E.edge b)
-      · have := hcnt.1 hc
-        have := hbx.1 hc
-        simp only [min_def, max_def]
-        split_ifs <;> omega
-      · have h1 := mt hcnt.2 hc
-        have := hbx.2 hc
-        simp only [min_def, max_def]
-        split_ifs <;> omega
+    have hkl := auto key_strict
+    grind [cntIn, bB]
 
 /-- `size` by integer arithmetic. -/
 theorem size_eq (hE : E.Good) : E.M.size = cntIn E.ch E.m 0 E.n := by
   rw [← ncard_counted hE.hcd le_rfl]
-  unfold Model.size
-  congr 1
-  ext p
-  simp only [mem_ofPred_eq]
-  constructor
-  · rintro ⟨h1, h2⟩; exact ⟨h1, h2, Nat.zero_le _, h1⟩
-  · rintro ⟨h1, h2, -, -⟩; exact ⟨h1, h2⟩
+  grind [Model.size]
 
 /-! ## The end of the run -/
 
@@ -421,11 +342,5 @@ theorem Inv.final (_hE : E.Good) (h : Inv E st) (htop : st.top = 0) :
     intro c hc
     have hcS := hc.1
     obtain ⟨i, hiL, -, rfl⟩ := hcS
-    exact h.work i hiL (fun t ht => absurd ht (by omega)) hc
+    grind [work]
   exact this
-
-end
-
-end Gran
-
-end Chazelle.Core

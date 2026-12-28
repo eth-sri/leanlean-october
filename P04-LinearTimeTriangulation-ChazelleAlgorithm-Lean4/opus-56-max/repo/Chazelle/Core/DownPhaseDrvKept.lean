@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.DownPhaseFrontier
 public import Chazelle.Core.DownPhaseHostSimple
 
@@ -20,52 +21,38 @@ The last form is what the driver's RAM decides from the chain walk position of t
 end (design `docs/design-downphase-driver.md` §4.2 (f)).
 -/
 
-namespace Chazelle.Core
-
-namespace DownDrv
+namespace Chazelle.Core.DownDrv
 
 @[expose] public section
 
 open Set Filter Topology Metric
-open Chazelle.Chain (SideAttach sidePt sideLeft IsHChordIn)
+open Chazelle.Chain (sideLeft IsHChordIn)
 open Chazelle.Visibility (hseg)
 open DownHost
 
 variable {Q : Polygon} {S : Set (Set Point)} {R : Set Point} {g : ℕ}
-  {h3 : 3 ≤ nk (interiorModel Q) S R}
+  {h3 : 3 ≤ nk Q.interiorModel S R}
 
 /-- **The region is the interior of its host polygon.** -/
-theorem region_eq_intHost (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
-    (hne : S.Nonempty) (hR : R ∈ (interiorModel Q).regions S) :
-    R = (hostPoly Q S R).filled \ (hostPoly Q S R).boundary := by
-  have hH : (hostPoly Q S R).Simple := hostPts_simple hQ hFam hne hR
-  have hMH : WalkAx (interiorModel (hostPoly Q S R)) := walkAx_interiorModel hH
-  have hM : WalkAx (interiorModel Q) := walkAx_interiorModel hQ
-  have hRo : IsOpen R := (hM.sys S hFam.2.1 hFam.1).regionsIn_open subset_rfl hR
+theorem region_eq_intHost (hQ : Q.Simple) (hFam : Q.interiorModel.ChordFamily Q S)
+    (hne : S.Nonempty) (hR : R ∈ Q.interiorModel.regions S) :
+    R = (Q.hostPoly S R).filled \ (Q.hostPoly S R).boundary := by
   obtain ⟨z, hz⟩ := Chazelle.Chain.regionsIn_nonempty hR
-  have hsub := region_sub_intHost hQ hFam hne hR
+  have hsub := auto region_sub_intHost
   refine Subset.antisymm hsub ?_
-  have hpre : IsPreconnected ((hostPoly Q S R).filled \ (hostPoly Q S R).boundary) := hMH.preconn
-  refine hpre.subset_of_closure_inter_subset hRo ⟨z, hsub hz, hz⟩ ?_
+  have hpre : IsPreconnected ((Q.hostPoly S R).filled \ (Q.hostPoly S R).boundary) := (walkAx_interiorModel (auto hostPts_simple)).preconn
+  refine hpre.subset_of_closure_inter_subset (((walkAx_interiorModel hQ).sys S hFam.2.1 hFam.1).regionsIn_open subset_rfl hR) ⟨z, hsub hz, hz⟩ ?_
   rintro w ⟨hwc, hwH⟩
   by_contra hwR
-  exact hwH.2 (frontier_sub_hostBd hQ hFam hne hR hwc hwR)
+  exact hwH.2 (auto frontier_sub_hostBd)
 
 /-- The left endpoint of a horizontal segment written as a segment of two points is one of
 them. -/
 theorem left_end_of_segment {a' b' : Point} {y a b : ℝ} (hab : a < b) (hy : a'.2 = b'.2)
-    (h : hseg y a b = Chazelle.segment a' b') : ((a, y) : Point) = a' ∨ ((a, y) : Point) = b' := by
+    (h : hseg y a b = Chazelle.segment a' b') : ((a, y)) = a' ∨ ((a, y)) = b' := by
   rw [Visibility.segment_horizontal_eq_hseg hy] at h
   obtain ⟨h1, h2, -⟩ := Merge.hseg_inj hab.le h
-  rcases le_total a'.1 b'.1 with hl | hl
-  · left; rw [min_eq_left hl] at h2; exact Prod.ext h2 h1
-  · right; rw [min_eq_right hl] at h2; exact Prod.ext h2 (h1.trans hy)
+  grind
 
 /-- The horizontal direction to the right. -/
 def eX : Point := (1, 0)
-
-end
-
-end DownDrv
-
-end Chazelle.Core

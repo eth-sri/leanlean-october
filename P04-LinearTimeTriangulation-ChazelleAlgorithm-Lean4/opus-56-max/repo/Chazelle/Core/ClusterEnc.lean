@@ -65,20 +65,24 @@ theorem ok [Finite D'] (h : EnvEnc G M' eV eD) : G.OK := by
     obtain ⟨d', rfl⟩ := h.eD_surj e' he'
     rw [h.vert, h.vert] at hee
     obtain ⟨n, hn⟩ := (M'.sameCycle_of_vert d d' (h.eV_inj hee)).exists_nat_pow_eq
-    exact ⟨n, by rw [h.iterate_rot, hn]⟩
+    exact ⟨n, by grind [iterate_rot]⟩
   · obtain ⟨v, rfl⟩ := h.eV_surj u hu
     obtain ⟨d, hd, -⟩ := h.first v
     rw [hd]; exact h.eD_lt _
   · obtain ⟨v, rfl⟩ := h.eV_surj u hu
-    obtain ⟨d, hd, hvd⟩ := h.first v
-    rw [hd, h.vert, hvd]
+    obtain ⟨d⟩ := h.first v
+    grind [vert]
 
 theorem head (h : EnvEnc G M' eV eD) (d : D') : G.head (eD d) = eV (M'.head d) := by
   unfold Env.head CombMap.head
   rw [h.opp, h.vert]
 
+section
+variable (h : EnvEnc G M' eV eD)
+include h
+
 /-- **Steps between encoded vertices.** -/
-theorem step_iff (h : EnvEnc G M' eV eD) (u w : V') :
+theorem step_iff (u w : V') :
     G.Step (eV u) (eV w) ↔ ∃ d, G.db (eD d) ≠ 1 ∧ M'.vert d = u ∧ M'.head d = w ∧
       G.vb (eV u) ≠ 1 ∧ G.vb (eV w) ≠ 1 := by
   constructor
@@ -95,34 +99,27 @@ def TStep (G : Env) (M' : CombMap V' F' D') (eV : V' → ℕ) (eD : D' → ℕ) 
   ∃ d, G.db (eD d) ≠ 1 ∧ M'.vert d = u ∧ M'.head d = w ∧ G.vb (eV u) ≠ 1 ∧ G.vb (eV w) ≠ 1
 
 /-- **Reachability** in `G` from an encoded vertex is typed reachability. -/
-theorem reach_iff (h : EnvEnc G M' eV eD) (u w : V') :
+theorem reach_iff (u w : V') :
     G.Reach (eV u) (eV w) ↔ Relation.ReflTransGen (TStep G M' eV eD) u w := by
   constructor
   · intro hr
     -- every vertex reached is encoded
-    have key : ∀ x, G.Reach (eV u) x → ∃ w', x = eV w' ∧
-        Relation.ReflTransGen (TStep G M' eV eD) u w' := by
-      intro x hx
-      induction hx with
-      | refl => exact ⟨u, rfl, Relation.ReflTransGen.refl⟩
-      | tail _ hs ih =>
-        obtain ⟨w', rfl, hw'⟩ := ih
-        obtain ⟨e, he, hdb, hve, hhe, hu, hw⟩ := hs
-        obtain ⟨d, rfl⟩ := h.eD_surj e he
-        rw [h.head] at hhe
-        subst hhe
-        rw [h.vert] at hve
-        refine ⟨M'.head d, rfl, Relation.ReflTransGen.tail hw' ⟨d, hdb, h.eV_inj hve, rfl,
-          by first | exact hu, hw⟩⟩
-    obtain ⟨w', hw', hr'⟩ := key _ hr
-    rw [h.eV_inj hw']; exact hr'
+    obtain ⟨w', hw', hr'⟩ := (show ∀ x, G.Reach (eV u) x → ∃ w', x = eV w' ∧
+        Relation.ReflTransGen (TStep G M' eV eD) u w' by
+        intro x hx
+        induction hx with
+        | refl => grind
+        | tail _ hs ih =>
+          obtain ⟨w', rfl, hw'⟩ := ih
+          obtain ⟨e, he, hdb, hve, hhe, hu, hw⟩ := hs
+          obtain ⟨d, rfl⟩ := h.eD_surj e he
+          rw [h.head] at hhe
+          subst hhe
+          rw [h.vert] at hve
+          refine ⟨M'.head d, rfl, Relation.ReflTransGen.tail hw' ⟨d, hdb, h.eV_inj hve, rfl,
+            by omega, hw⟩⟩) _ hr
+    rw [h.eV_inj hw']; omega
   · intro hr
     induction hr with
     | refl => exact Relation.ReflTransGen.refl
     | tail _ hs ih => exact Relation.ReflTransGen.tail ih ((h.step_iff _ _).mpr hs)
-
-end EnvEnc
-
-end
-
-end Chazelle.Core.Cluster

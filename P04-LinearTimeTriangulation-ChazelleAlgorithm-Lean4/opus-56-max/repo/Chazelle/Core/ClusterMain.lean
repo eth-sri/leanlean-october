@@ -11,25 +11,21 @@ public import Chazelle.Core.ClusterCost
 
 namespace Chazelle.Core.Cluster
 
-open Machine Machine.Stmt Programs Chazelle.Separator Chazelle.Separator.CombMap
+open Machine
 
 @[expose] public section
 
 /-- **The cluster decomposition.** -/
-def clusterProg : Stmt := .seq phase1 (.seq phase2a (.seq labS (.seq outS bumpS)))
+def clusterProg : Stmt := phase1 ;; phase2a ;; labS ;; outS ;; bumpS
 
 /-- A filter over `Fin n` counts like the filter over `range n`. -/
 theorem card_fin_filter {n : ℕ} (p : ℕ → Prop) [DecidablePred p] :
-    (Finset.univ.filter (fun v : Fin n => p v)).card = ((Finset.range n).filter p).card := by
+    (Finset.univ.filter fun v : Fin n => p v).card = ((Finset.range n).filter p).card := by
   rw [← Finset.card_map Fin.valEmbedding]
   congr 1
   ext x
   simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Fin.valEmbedding_apply,
     Finset.mem_range]
   constructor
-  · rintro ⟨v, hv, rfl⟩; exact ⟨v.2, hv⟩
+  · grind
   · rintro ⟨hx, hp⟩; exact ⟨⟨x, hx⟩, hp, rfl⟩
-
-end
-
-end Chazelle.Core.Cluster

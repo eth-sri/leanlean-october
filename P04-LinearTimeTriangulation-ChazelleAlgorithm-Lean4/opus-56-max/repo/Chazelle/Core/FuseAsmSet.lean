@@ -17,42 +17,31 @@ A query contributes its shot exactly when the direction is free for `C` at the p
 (`Merge.FreeAt`), which is what the sweep reports (`SeesInWhole`).
 -/
 
-namespace Chazelle.Core
-
-namespace FuseAsm
+namespace Chazelle.Core.FuseAsm
 
 @[expose] public section
 
-open Chazelle.Merge (lend rend FreeAt shoot freeAt_vertex shoot_vertex)
+open Chazelle.Merge (lend rend freeAt_vertex shoot_vertex)
 
 theorem getD_lt {α : Type*} {l : List α} {i : ℕ} (h : i < l.length) (d : α) :
     l.getD i d = l[i] := by
-  simp [List.getD_eq_getElem?_getD, h]
+  grind
 
 variable (J : Merge.Junction)
 
 /-- The chords of `C` shot from the queries `Z` whose direction is free. -/
 def shots (Z : Set (Point × ℝ)) : Set (Set Point) :=
-  {d | ∃ x ∈ Z, FreeAt J.whole x.1 x.2 ∧ d = shoot J.whole x.1 x.2}
+  {d | ∃ x ∈ Z, J.whole.FreeAt x.1 x.2 ∧ d = J.whole.shoot x.1 x.2}
 
 theorem shots_union (Z Z' : Set (Point × ℝ)) : shots J (Z ∪ Z') = shots J Z ∪ shots J Z' := by
   ext d
   simp only [shots, Set.mem_union, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨x, hx | hx, h⟩
-    · exact Or.inl ⟨x, hx, h⟩
-    · exact Or.inr ⟨x, hx, h⟩
-  · rintro (⟨x, hx, h⟩ | ⟨x, hx, h⟩)
-    · exact ⟨x, Or.inl hx, h⟩
-    · exact ⟨x, Or.inr hx, h⟩
+  grind
 
 /-- Queries whose direction is not free contribute nothing: dropping them keeps the shots. -/
 theorem shots_eq_of {Z Z' : Set (Point × ℝ)} (hsub : Z ⊆ Z')
-    (hfree : ∀ x ∈ Z', FreeAt J.whole x.1 x.2 → x ∈ Z) : shots J Z = shots J Z' := by
-  ext d
-  constructor
-  · rintro ⟨x, hx, hf, rfl⟩; exact ⟨x, hsub hx, hf, rfl⟩
-  · rintro ⟨x, hx, hf, rfl⟩; exact ⟨x, hfree x hx hf, hf, rfl⟩
+    (hfree : ∀ x ∈ Z', J.whole.FreeAt x.1 x.2 → x ∈ Z) : shots J Z = shots J Z' := by
+  grind [shots]
 
 /-- The chord-end queries of a family. -/
 def endQ (S : Set (Set Point)) : Set (Point × ℝ) :=
@@ -65,10 +54,10 @@ def vtxQ (k : ℕ) : Set (Point × ℝ) := {(J.whole.vertex k, 1), (J.whole.vert
 def topQ : Set (Point × ℝ) := vtxQ J J.left.topIdx ∪ vtxQ J (J.m₁ + J.right.topIdx)
 
 /-- The cap query. -/
-def capQ : Set (Point × ℝ) := {x | SharedExtremum J ∧ x = (capOrigin J, capDir J)}
+def capQ : Set (Point × ℝ) := {x | SharedExtremum J ∧ x = (J.capOrigin, J.capDir)}
 
 theorem shots_vtxQ (k : ℕ) :
-    shots J (vtxQ J k) = {d | ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ J.whole.DirFree k σ ∧
+    shots J (vtxQ J k) = {d | ∃ σ, (σ = 1 ∨ σ = -1) ∧ J.whole.DirFree k σ ∧
       d = J.whole.chordSet k σ} := by
   ext d
   simp only [shots, vtxQ, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_ofPred_eq]
@@ -89,22 +78,17 @@ theorem top_eq_shots : topChords J = shots J (topQ J) := by
   ext d
   simp only [topChords, topIdxs, Finset.mem_insert, Finset.mem_singleton, Set.mem_union,
     Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨k, hk | hk, h⟩ <;> subst hk
-    · exact Or.inl h
-    · exact Or.inr h
-  · rintro (h | h)
-    · exact ⟨_, Or.inl rfl, h⟩
-    · exact ⟨_, Or.inr rfl, h⟩
+  grind
 
 theorem cap_eq_shots : capChords J = shots J (capQ J) := by
   ext d
   simp only [capChords, shots, capQ, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨he, hf, rfl⟩; exact ⟨_, ⟨he, rfl⟩, hf, rfl⟩
-  · rintro ⟨x, ⟨he, rfl⟩, hf, rfl⟩; exact ⟨he, hf, rfl⟩
+  grind
 
-theorem fusion_eq_shots (S₁ S₂ : Set (Set Point)) :
+section
+variable (S₁ S₂ : Set (Set Point))
+
+theorem fusion_eq_shots :
     J.fusion S₁ S₂ = shots J (endQ (S₁ ∪ S₂)) ∪ shots J (vtxQ J J.m₁) := by
   rw [← shared_eq_shots, endQ, shots_union]
   ext d
@@ -113,32 +97,25 @@ theorem fusion_eq_shots (S₁ S₂ : Set (Set Point)) :
   · rintro ((⟨c, hc, hf, rfl⟩ | ⟨c, hc, hf, rfl⟩) | h)
     · exact Or.inl (Or.inl ⟨_, ⟨c, hc, rfl⟩, hf, rfl⟩)
     · exact Or.inl (Or.inr ⟨_, ⟨c, hc, rfl⟩, hf, rfl⟩)
-    · exact Or.inr h
-  · rintro ((⟨x, ⟨c, hc, rfl⟩, hf, rfl⟩ | ⟨x, ⟨c, hc, rfl⟩, hf, rfl⟩) | h)
-    · exact Or.inl (Or.inl ⟨c, hc, hf, rfl⟩)
-    · exact Or.inl (Or.inr ⟨c, hc, hf, rfl⟩)
-    · exact Or.inr h
+    grind
+  grind
 
 /-- **The fused family as a set of shots.** -/
-theorem fused_eq_shots (S₁ S₂ : Set (Set Point)) :
-    J.fusion S₁ S₂ ∪ glueChords J =
+theorem fused_eq_shots :
+    J.fusion S₁ S₂ ∪ J.glueChords =
       shots J (endQ (S₁ ∪ S₂) ∪ vtxQ J J.m₁ ∪ topQ J ∪ capQ J) := by
-  rw [fusion_eq_shots, glueChords, top_eq_shots, cap_eq_shots, shots_union, shots_union,
+  rw [fusion_eq_shots, Merge.Junction.glueChords, top_eq_shots, cap_eq_shots, shots_union, shots_union,
     shots_union]
   ac_rfl
+
+end
 
 /-! ## The answers of the sweep -/
 
 /-- The triples of the answers with flag `1`. -/
 def collect (R : List (ℕ × ℕ × ℕ × ℕ)) : List (ℕ × ℕ × ℕ) :=
-  (R.filter (fun r => r.1 == 1)).map (fun r => r.2)
+  (R.filter fun r => r.1 == 1).map fun r => r.2
 
 /-- The geometric queries of a query list of side `i`. -/
 def geoQ (Q : Polygon) (i : ℕ) (L : List (ℕ × ℕ × ℕ)) : Set (Point × ℝ) :=
-  {x | ∃ q ∈ L, x = ((chainModel (sideChain J i)).pos Q ⟨q.1, q.2.1⟩, dirOf q.2.2)}
-
-end
-
-end FuseAsm
-
-end Chazelle.Core
+  {x | ∃ q ∈ L, x = ((J.sideChain i).model.pos Q ⟨q.1, q.2.1⟩, dirOf q.2.2)}

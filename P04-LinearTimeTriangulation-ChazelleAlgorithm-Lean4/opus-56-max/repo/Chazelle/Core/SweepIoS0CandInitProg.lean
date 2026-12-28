@@ -24,13 +24,11 @@ registers of `orgHead`).  Straight-line pieces: `hdrA_irs`, `midS_irs`, `stLd_ir
 `tbLd_irs`, `cls_irs`.
 -/
 
-namespace Chazelle.Core
-
-namespace SweepIo
+namespace Chazelle.Core.SweepIo
 
 namespace S0C
 
-open Machine Machine.Stmt Programs SweepRam SweepPrim WalkEmbed Sweep SweepEv
+open Machine Machine.Stmt SweepRam SweepEv
 
 @[expose] public section
 
@@ -59,6 +57,8 @@ def ipTb : ℕ := sw 4123
 def ipT2 : ℕ := sw 4124
 def ipTM : ℕ := sw 4125
 
+attribute [grind =] ipB ipM6 ipM5 ipX ipA ipK ipKk ipBb ipS ipE ipH ipT ipJ ipF ipV ipKc ipTa ipTm ipTt ipTb ipT2 ipTM
+
 /-! ## The program -/
 
 /-- The head: slot base and end, counters, `K₂`, `2 m₂ + 5`, the fields `m`, `T`, `β` of the
@@ -80,7 +80,7 @@ def ipMidB : List Instr := [.addN ipT2 ipTm ipTm, .subN ipTM ipT2 ipTt, .subN ip
 def ipMidS : Stmt := .ifLtN ipTb K1 ipMidF (.ifLtN K1 ipTb ipMidF (block ipMidB))
 
 /-- **The head.** -/
-def hdr : Stmt := .seq (block hdrA) (.seq ipMidS (.instr (.addN ipM6 ipTM K6)))
+def hdr : Stmt := block hdrA ;; ipMidS ;; .instr (.addN ipM6 ipTM K6)
 
 /-- Read stop record `x`: its key into the target of the search, kind, chord, direction bit, and
 the slot `1 - b`. -/
@@ -93,8 +93,8 @@ def stLd : List Instr :=
 def stOrg : Stmt :=
   .ifLtN ipK K1 (block [.copyN ipE (sw 41), .constN ipH 0])
     (.ifLtN ipK K2
-      (.seq (block [.copyN oK ipKk, .copyN oS ipS])
-        (.seq orgHead (block [.copyN ipE oE, .copyN ipH oC])))
+      (block [.copyN oK ipKk, .copyN oS ipS] ;;
+        orgHead ;; block [.copyN ipE oE, .copyN ipH oC])
       (block [.copyN ipE K6, .constN ipH 0]))
 
 /-- The slot address `B + 6 t + 3 s`. -/
@@ -104,13 +104,13 @@ def slotAd : List Instr :=
 
 /-- **Write the slot** `(lsI, ipS)` with `(1, ipE, ipH)`. -/
 def slotSt : Stmt :=
-  .seq (block slotAd) (.seq (.instr (.storeN ipT K1)) (.seq (.instr (.addN ipT ipT K1))
-    (.seq (.instr (.storeN ipT ipE)) (.seq (.instr (.addN ipT ipT K1))
-      (.instr (.storeN ipT ipH))))))
+  block slotAd ;; .instr (.storeN ipT K1) ;; .instr (.addN ipT ipT K1) ;;
+    .instr (.storeN ipT ipE) ;; .instr (.addN ipT ipT K1) ;;
+      .instr (.storeN ipT ipH)
 
 /-- One stop record. -/
 def stB (ls : Stmt) : Stmt :=
-  .seq (block stLd) (.seq stOrg (.seq ls (.seq slotSt (.instr (.addN ipX ipX K1)))))
+  block stLd ;; stOrg ;; ls ;; slotSt ;; .instr (.addN ipX ipX K1)
 
 /-- **The stop loop.** -/
 def stLoop (ls : Stmt) : Stmt := .whileLtN ipX (sw 201) (stB ls)
@@ -139,26 +139,18 @@ def tbTg : List Instr :=
 
 /-- A table entry with flag `1`. -/
 def tbHit (ls : Stmt) : Stmt :=
-  .seq (block [.copyN oK ipJ, .copyN oS ipS]) (.seq orgHead (.seq cls
-    (.ifLtN ipV K1 .skip (.seq (block tbTg) (.seq ls slotSt)))))
+  block [.copyN oK ipJ, .copyN oS ipS] ;; orgHead ;; cls ;;
+    .ifLtN ipV K1 .skip (block tbTg ;; ls ;; slotSt)
 
 /-- The table entry `2 k + s`. -/
-def tbOne (ls : Stmt) (sr : ℕ) : Stmt := .seq (block (tbLd sr)) (.ifLtN ipF K1 .skip (tbHit ls))
+def tbOne (ls : Stmt) (sr : ℕ) : Stmt := block (tbLd sr) ;; .ifLtN ipF K1 .skip (tbHit ls)
 
 /-- One chord. -/
-def tbB (ls : Stmt) : Stmt := .seq (tbOne ls K0) (.seq (tbOne ls K1) (.instr (.addN ipJ ipJ K1)))
+def tbB (ls : Stmt) : Stmt := tbOne ls K0 ;; tbOne ls K1 ;; .instr (.addN ipJ ipJ K1)
 
 /-- **The table loop.** -/
 def tbLoop (ls : Stmt) : Stmt := .whileLtN ipJ ipKc (tbB ls)
 
 /-- **The initialisation.** -/
 def initC (ls : Stmt) : Stmt :=
-  .seq (.seq hdr (.seq zeroLoop (.seq (stLoop ls) (tbLoop ls)))) (.instr (.copyN sB ipB))
-
-end
-
-end S0C
-
-end SweepIo
-
-end Chazelle.Core
+  (hdr ;; zeroLoop ;; stLoop ls ;; tbLoop ls) ;; .instr (.copyN sB ipB)

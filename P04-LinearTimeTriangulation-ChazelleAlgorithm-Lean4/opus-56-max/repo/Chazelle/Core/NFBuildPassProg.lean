@@ -20,19 +20,17 @@ a stack of chord indices plus one (`r44006 = ST`, size `r43101`):
   parameter test `pzR` and `wtS`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.BuildRam
 
-namespace BuildRam
-
-open Machine Machine.Stmt Programs SignK
+open Machine Machine.Stmt
 
 @[expose] public section
 
 /-- The current code, its record and its chord. -/
 def curS : Stmt :=
-  .seq (.instr (.loadN 43110 43103))
-    (.seq (loadRec 43110 43111 42110)
-      (block [.addN 43111 43111 42102, .loadN 43113 43111, .addN 43114 43113 43011]))
+  .instr (.loadN 43110 43103) ;;
+    loadRec 43110 43111 42110 ;;
+      block [.addN 43111 43111 42102, .loadN 43113 43111, .addN 43114 43113 43011]
 
 /-- The region index of the label into `dst`. -/
 def topS (dst : ℕ) : Stmt :=
@@ -41,20 +39,20 @@ def topS (dst : ℕ) : Stmt :=
 
 /-- The chord record of `x = r43113` at `CT + 5 x`. -/
 def chordS : Stmt :=
-  .seq (block [.addN 43130 43113 43113, .addN 43130 43130 43113, .addN 43130 43130 43001,
+  block [.addN 43130 43113 43113, .addN 43130 43130 43113, .addN 43130 43130 43001,
       .loadN 43131 43130, .addN 43130 43130 43011, .loadN 43132 43130, .addN 43130 43130 43011,
       .loadN 43133 43130,
       .addN 43134 43113 43113, .addN 43134 43134 43134, .addN 43134 43134 43113,
       .addN 43134 43134 44001,
       .storeN 43134 43131, .addN 43134 43134 43011, .storeN 43134 43132,
-      .addN 43134 43134 43011, .storeN 43134 43133, .addN 43134 43134 43011])
-    (.ifLtN 42112 43011
+      .addN 43134 43134 43011, .storeN 43134 43133, .addN 43134 43134 43011] ;;
+    .ifLtN 42112 43011
       (block [.storeN 43134 43115, .addN 43134 43134 43011, .storeN 43134 43114])
-      (block [.storeN 43134 43114, .addN 43134 43134 43011, .storeN 43134 43115]))
+      (block [.storeN 43134 43114, .addN 43134 43134 43011, .storeN 43134 43115])
 
 /-- Push `x + 1` after writing the chord record. -/
 def pushS : Stmt :=
-  .seq chordS (block [.addN 43116 44006 43101, .storeN 43116 43114, .addN 43101 43101 43011])
+  chordS ;; block [.addN 43116 44006 43101, .storeN 43116 43114, .addN 43101 43101 43011]
 
 /-- Pop. -/
 def popS : Stmt := .instr (.subN 43101 43101 43011)
@@ -64,36 +62,30 @@ def stepS : Stmt := .ifLtN 43115 43114 pushS (.ifLtN 43114 43115 pushS popS)
 
 /-- The arc record at `AT + 5 A` and its weight at `WT + A`. -/
 def arcS : Stmt :=
-  .seq (block [.addN 43150 43102 43102, .addN 43150 43150 43150, .addN 43150 43150 43102,
+  block [.addN 43150 43102 43102, .addN 43150 43150 43150, .addN 43150 43150 43102,
       .addN 43150 43150 44002,
       .storeN 43150 43117, .addN 43150 43150 43011, .storeN 43150 42110,
       .addN 43150 43150 43011, .storeN 43150 42111, .addN 43150 43150 43011,
       .storeN 43150 42113, .addN 43150 43150 43011, .storeN 43150 42114,
-      .copyN 41110 42113, .copyN 41111 42114])
-    (.seq pzR (.seq wtS
-      (block [.addN 43151 44007 43102, .storeN 43151 43121, .addN 43102 43102 43011])))
+      .copyN 41110 42113, .copyN 41111 42114] ;;
+    pzR ;; wtS ;;
+      block [.addN 43151 44007 43102, .storeN 43151 43121, .addN 43102 43102 43011]
 
 /-- The gap test and the arc. -/
 def gapS : Stmt :=
-  .seq (.instr (.addN 43106 43100 43011))
-    (.ifLtN 43106 42001
-      (.seq (block [.addN 43140 43103 43011, .loadN 43141 43140])
-        (.seq (loadRec 43141 43142 42113)
-          (.seq (halfS 42110 42111 42113 42114 42116 42117)
-            (.ifLtN 42117 43011 (.seq (.instr (.constN 43120 1)) arcS) .skip))))
-      (.seq (.instr (.loadN 43141 43104))
-        (.seq (loadRec 43141 43142 42113) (.seq (.instr (.constN 43120 0)) arcS))))
+  .instr (.addN 43106 43100 43011) ;;
+    .ifLtN 43106 42001
+      (block [.addN 43140 43103 43011, .loadN 43141 43140] ;;
+        loadRec 43141 43142 42113 ;;
+          halfS 42110 42111 42113 42114 42116 42117 ;;
+            .ifLtN 42117 43011 (.instr (.constN 43120 1) ;; arcS) .skip)
+      (.instr (.loadN 43141 43104) ;;
+        loadRec 43141 43142 42113 ;; .instr (.constN 43120 0) ;; arcS)
 
 /-- The body of the main pass. -/
 def passBody : Stmt :=
-  .seq curS (.seq (topS 43115) (.seq stepS (.seq (topS 43117) (.seq gapS
-    (block [.addN 43100 43100 43011, .addN 43103 43103 43011])))))
+  curS ;; topS 43115 ;; stepS ;; topS 43117 ;; gapS ;;
+    block [.addN 43100 43100 43011, .addN 43103 43103 43011]
 
 /-- **The main pass.** -/
 def passLoop : Stmt := .whileLtN 43100 42001 passBody
-
-end
-
-end BuildRam
-
-end Chazelle.Core

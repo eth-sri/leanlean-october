@@ -1,5 +1,6 @@
 module
 
+public import Chazelle.Auto
 public import Chazelle.Core.SweepEvOrg3
 public import Chazelle.Core.SweepIoLHit2
 
@@ -13,14 +14,10 @@ height code (`normS`).  Outputs: the hit flag `eF`, the arrival flag `eA`, the a
 `(eA + 1, eA + 2)`.
 -/
 
-namespace Chazelle.Core
+namespace Chazelle.Core.SweepEv
 
-namespace SweepEv
-
-open Set
-open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
+open Set Machine Machine.Stmt Programs SweepIo SweepRam Sweep
 open Chazelle.Visibility (rayPt)
-open Chazelle.Chain (sidePt)
 
 @[expose] public section
 
@@ -39,16 +36,18 @@ def eA : ℕ := sw 2243
 def eRD : ℕ := sw 2246
 def eNo : ℕ := sw 2247
 
+attribute [grind =] MD₁ CD₁ wGB wGK eF eA eRD eNo
+
 /-! ## The frame of the stage-3 components -/
 
 /-- **The frame of a component**: registers outside the oracle bands and the set `X` (and the
 allocator) are unchanged, the allocator grows, the memory below it is kept. -/
 def EFr (X : ℕ → Prop) (c c' : Config) : Prop :=
-  (∀ r, bandOf r ∉ oracleBands → ¬ X r → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
-    c.nreg ALLOC ≤ c'.nreg ALLOC ∧ (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a)
+  (agreesOn r c' c, bandOf r ∉ oracleBands → ¬ X r → r ≠ ALLOC) ∧
+    c.nreg ALLOC ≤ c'.nreg ALLOC ∧ (sameBelow (c.nreg ALLOC) c'.nmem c.nmem)
 
 theorem EFr.refl (X : ℕ → Prop) (c : Config) : EFr X c c :=
-  ⟨fun _ _ _ _ => rfl, le_rfl, fun _ _ => rfl⟩
+  ⟨by omega, le_rfl, by omega⟩
 
 theorem EFr.trans {X : ℕ → Prop} {c₁ c₂ c₃ : Config} (h₁ : EFr X c₁ c₂) (h₂ : EFr X c₂ c₃) :
     EFr X c₁ c₃ :=
@@ -57,7 +56,7 @@ theorem EFr.trans {X : ℕ → Prop} {c₁ c₂ c₃ : Config} (h₁ : EFr X c�
 
 theorem EFr.mono {X Y : ℕ → Prop} {c c' : Config} (h : EFr X c c') (hXY : ∀ r, X r → Y r) :
     EFr Y c c' :=
-  ⟨fun r a b d => h.1 r a (fun hx => b (hXY r hx)) d, h.2.1, h.2.2⟩
+  ⟨fun r a b d => auto h.1 r, h.2.1, h.2.2⟩
 
 /-! ## The program -/
 
@@ -69,15 +68,17 @@ def evPrepL : List Instr :=
 
 /-- The arrival and its normalisation. -/
 def evArr : Stmt :=
-  .seq (callArr CD₁ 241321 241322 eRD eA) (.ifLtN K0 eA (normS CD₁ (eA + 1) (eA + 2) eNo) .skip)
+  callArr CD₁ 241321 241322 eRD eA ;; .ifLtN K0 eA (normS CD₁ (eA + 1) (eA + 2) eNo) .skip
 
 /-- **The shot of a candidate.** -/
 def evShot (sh : Stmt) : Stmt :=
-  .seq (block evPrepL) (.seq (ShotList.shotList sh RS) (.seq (block [.copyN eF 241320])
-    (.ifLtN K0 eF evArr .skip)))
+  block evPrepL ;; ShotList.shotList sh RS ;; block [.copyN eF 241320] ;;
+    .ifLtN K0 eF evArr .skip
 
 /-- The registers written by `evShot` (besides the oracle bands and the allocator). -/
 def ShW (r : ℕ) : Prop := (RS ≤ r ∧ r < RS + 300) ∨ (eF ≤ r ∧ r ≤ eNo + 1)
+
+attribute [grind =] ShW
 
 theorem evPrepL_val (m f : ℕ → ℕ) :
     regB m evPrepL f 241300 = f MD₁ ∧ regB m evPrepL f 241301 = f wGB ∧
@@ -87,16 +88,18 @@ theorem evPrepL_val (m f : ℕ → ℕ) :
     regB m evPrepL f 241308 = f (sw 10) ∧ regB m evPrepL f 241309 = 0 ∧
     regB m evPrepL f eRD = f K1 - f oD ∧
     (∀ q, (q < 241300 ∨ 241309 < q) → q ≠ eRD → regB m evPrepL f q = f q) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun q hq hq' => regB_other _ _ _ (fun i hi => by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun q hq hq' => regB_other _ _ _ fun i hi => by
     simp only [evPrepL, List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [dstI] <;> first | omega)⟩ <;>
+      simp only [dstI] <;> first | omega⟩ <;>
   · simp only [evPrepL, regB, regI, upd, MD₁, wGB, wGK, oSym, oD, eRD, K1, sw]; simp
 
 /-! ## The contract -/
 
 /-- The cost of `evShot`. -/
 def evShotK (Fg K : ℕ) : ℕ := ShotList.shotCost Fg K + 50000
+
+attribute [grind =] evShotK
 
 /-- **The outputs of the shot** from `a` in the direction `σ` at the arcs `(m, B, K)` of the model
 of `C₁`: the hit flag, complete for genuine hits on the arcs; for a hit at `τ`, the arrival flag
@@ -105,38 +108,22 @@ def ShotOut (P : Polygon) (J : Merge.Junction) (m : ℕ → ℕ) (B K : ℕ) (a 
     (c' : Config) : Prop :=
   c'.nreg eF ≤ 1 ∧
     (∀ τ₀, Genuine J.left a σ τ₀ →
-      rayPt a σ τ₀ ∈ ShotList.loSet (chainModel J.left) (Qof P) m B K [] → c'.nreg eF = 1) ∧
+      rayPt a σ τ₀ ∈ ShotList.loSet J.left.model P.sheared m B K [] → c'.nreg eF = 1) ∧
     (c'.nreg eF = 1 → ∃ τ, 0 < τ ∧
       (∀ τ₀, Genuine J.left a σ τ₀ →
-        rayPt a σ τ₀ ∈ ShotList.loSet (chainModel J.left) (Qof P) m B K [] → τ = τ₀) ∧
+        rayPt a σ τ₀ ∈ ShotList.loSet J.left.model P.sheared m B K [] → τ = τ₀) ∧
       c'.nreg eA ≤ 1 ∧
-      (c'.nreg eA = 1 → c'.nreg (eA + 1) < (chainModel J.left).W.n ∧
-        ProperPos (chainModel J.left) (Qof P) P.n ⟨c'.nreg (eA + 1), c'.nreg (eA + 2)⟩ ∧
-        Arrival (chainModel J.left).W (rayPt a σ τ) σ (c'.nreg (eA + 1))
-          ((chainModel J.left).param (Qof P) ⟨c'.nreg (eA + 1), c'.nreg (eA + 2)⟩) ∧
+      (c'.nreg eA = 1 → c'.nreg (eA + 1) < J.left.model.W.n ∧
+        J.left.model.ProperPos P.sheared P.n ⟨c'.nreg (eA + 1), c'.nreg (eA + 2)⟩ ∧
+        Arrival J.left.model.W (rayPt a σ τ) σ (c'.nreg (eA + 1))
+          (J.left.model.param P.sheared ⟨c'.nreg (eA + 1), c'.nreg (eA + 2)⟩) ∧
         (c'.nreg (eA + 2) = 0 ↔
-          (chainModel J.left).param (Qof P) ⟨c'.nreg (eA + 1), c'.nreg (eA + 2)⟩ = 0)) ∧
-      (c'.nreg eA ≠ 1 → ∀ p t, ¬ Arrival (chainModel J.left).W (rayPt a σ τ) σ p t))
+          J.left.model.param P.sheared ⟨c'.nreg (eA + 1), c'.nreg (eA + 2)⟩ = 0)) ∧
+      (c'.nreg eA ≠ 1 → ∀ p t, ¬ Arrival J.left.model.W (rayPt a σ τ) σ p t))
 
 /-- A normalised position: same parameter and point, and a zero code exactly at the vertex. -/
-theorem nhgt_facts {M : Model} {Q : Polygon} {n : ℕ} {u : WPos} (hu : ProperPos M Q n u) :
-    ProperPos M Q n ⟨u.edge, nhgt M Q u⟩ ∧ M.param Q ⟨u.edge, nhgt M Q u⟩ = M.param Q u ∧
+theorem nhgt_facts {M : Model} {Q : Polygon} {n : ℕ} {u : WPos} (hu : M.ProperPos Q n u) :
+    M.ProperPos Q n ⟨u.edge, nhgt M Q u⟩ ∧ M.param Q ⟨u.edge, nhgt M Q u⟩ = M.param Q u ∧
       M.pos Q ⟨u.edge, nhgt M Q u⟩ = M.pos Q u ∧
       (nhgt M Q u = 0 ↔ M.param Q ⟨u.edge, nhgt M Q u⟩ = 0) := by
-  obtain ⟨⟨hpp, hcase⟩, hedge, hpos, hkey, -⟩ := Restore.normOf_facts hu
-  have he : (⟨u.edge, nhgt M Q u⟩ : WPos) = Restore.normOf M Q u := by
-    unfold nhgt; rw [← hedge]
-  rw [he]
-  have hpar : M.param Q (Restore.normOf M Q u) = M.param Q u := by
-    unfold Model.key at hkey; rw [hedge] at hkey; linarith
-  refine ⟨hpp, hpar, hpos, ⟨fun h => ?_, fun h => ?_⟩⟩
-  · rw [← he, h]; rfl
-  · rcases hcase with h0 | h0
-    · exact h0
-    · rw [h] at h0; exact absurd h0 (lt_irrefl 0)
-
-end
-
-end SweepEv
-
-end Chazelle.Core
+  grind [Core.Model.ProperPos, Model.pos, nhgt, Model.param, Core.Model.normOf]
