@@ -51,28 +51,4 @@ theorem loopLiftPosition_projection (ω : ArrowConfig N M) (s : Smoothing N M)
       s (((directedStep ω s h)^[n] d).val) (loopLiftPosition ω s h d n) hx hy
     simpa only [Prod.fst_add,Prod.snd_add,Function.iterate_succ_apply',directedStep_val] using hh
 
-/-- Distinct times before the least period represent distinct actual directed darts. -/
-theorem loopOrbit_dart_injective (ω : ArrowConfig N M) (s : Smoothing N M)
-    (h : CompatibleConfig ω s) (d : DirectedDart ω) :
-    Function.Injective (fun k : Fin (loopPeriod ω s h d) =>
-      ((directedStep ω s h)^[k.val] d).val) := by
-  intro k l hh
-  apply Fin.ext
-  exact (Function.iterate_eq_iterate_iff_of_lt_minimalPeriod k.isLt l.isLt).mp
-    (Subtype.ext hh)
-
-/-- Keeping direction resolves a torus vertex visited by both smoothed strands. -/
-theorem loopLiftPosition_port_injective (ω : ArrowConfig N M) (s : Smoothing N M)
-    (h : CompatibleConfig ω s) (d : DirectedDart ω) :
-    Function.Injective (fun k : Fin (loopPeriod ω s h d) =>
-      (loopLiftPosition ω s h d k.val,((directedStep ω s h)^[k.val] d).val.2)) := by
-  intro k l hh
-  have hz := congrArg Prod.fst hh
-  change loopLiftPosition ω s h d k.val = loopLiftPosition ω s h d l.val at hz
-  have hp := congrArg Prod.snd hh
-  apply loopOrbit_dart_injective ω s h d
-  apply Prod.ext
-  · rw [← loopLiftPosition_projection,← loopLiftPosition_projection,hz]
-  · exact hp
-
 end PottsDiscontinuity.TorusTopology

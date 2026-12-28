@@ -21,32 +21,24 @@ theorem eq_mul_tauCont_of_scaled_cOE {Δ r : ℝ} (hΔ : Δ < -1)
         ∫ y in (-Real.pi)..Real.pi, d2Theta Δ x y * g y) :
     ∀ x ∈ Icc (-Real.pi) Real.pi, g x = r * tauCont Δ x := by
   let h : ℝ → ℝ := fun x => g x + (1 - r) * tauCont Δ x
-  have hh : Continuous h := hg.add ((continuous_tauCont hΔ).const_mul (1 - r))
-  have hcoe : IsCOESolution Δ h := by
-    intro x hx
-    have hθ : Continuous (fun y => d2Theta Δ x y) :=
-      (continuous_d2Theta_pair hΔ).comp (continuous_const.prodMk continuous_id)
-    have hgi : IntervalIntegrable (fun y => d2Theta Δ x y * g y) volume (-Real.pi) Real.pi :=
-      (hθ.mul hg).intervalIntegrable (-Real.pi) Real.pi
-    have hτi : IntervalIntegrable (fun y => d2Theta Δ x y * tauCont Δ y) volume (-Real.pi) Real.pi :=
-      (hθ.mul (continuous_tauCont hΔ)).intervalIntegrable (-Real.pi) Real.pi
-    have hτ := tauCont_isCOESolution hΔ x hx
-    unfold cOEop at hτ ⊢
-    have hτ' := congrArg (fun z : ℝ => (1 - r) * z) hτ
-    have hfun : (fun y => d2Theta Δ x y * h y) =
-        fun y => d2Theta Δ x y * g y + (1 - r) * (d2Theta Δ x y * tauCont Δ y) := by
-      funext y
-      dsimp [h]
-      ring
-    rw [hfun, intervalIntegral.integral_add hgi (hτi.const_mul (1 - r)),
-      intervalIntegral.integral_const_mul]
-    dsimp [h]
-    nlinarith only [heq x hx, hτ']
+  have hh : Continuous h := hg.add ((continuous_tauCont hΔ).const_mul _)
   have hid := eq_tauCont_of_isCOESolution_of_integrableOn hΔ
-    (integrableOn_Icc_of_continuous hh) hcoe
-  intro x hx
-  have hi := hid x hx
-  dsimp [h] at hi
-  nlinarith only [hi]
+    (integrableOn_Icc_of_continuous hh) (by
+      intro x hx
+      have hθ : Continuous fun y => d2Theta Δ x y :=
+        (continuous_d2Theta_pair hΔ).comp (continuous_const.prodMk continuous_id)
+      have hgi : IntervalIntegrable (fun y => d2Theta Δ x y * g y) volume _ Real.pi :=
+        (hθ.mul hg).intervalIntegrable (-Real.pi) Real.pi
+      have hτi : IntervalIntegrable (fun y => d2Theta Δ x y * tauCont Δ y) volume _ Real.pi :=
+        (hθ.mul (continuous_tauCont hΔ)).intervalIntegrable (-Real.pi) Real.pi
+      have hτ := tauCont_isCOESolution hΔ x hx
+      unfold cOEop at hτ ⊢
+      have hfun : (fun y => d2Theta Δ x y * h y) =
+          fun y => d2Theta Δ x y * g y + (1 - r) * (d2Theta Δ x y * tauCont Δ y) := by
+        grind
+      rw [hfun, intervalIntegral.integral_add hgi (hτi.const_mul _),
+        intervalIntegral.integral_const_mul]
+      grind)
+  grind
 
 end PottsDiscontinuity.Bethe

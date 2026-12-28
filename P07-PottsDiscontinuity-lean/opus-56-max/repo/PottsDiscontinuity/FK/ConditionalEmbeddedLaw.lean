@@ -39,58 +39,48 @@ theorem law_filter_frozen_map_embeddedRestriction
         (isolatedExtensionPullbackBoundary f (frozenBoundary ξ K.val)) := by
   let R : Configuration H := subgraphRemovedEdges (G.map f) H
   let B : BoundaryCondition W := frozenBoundary ξ K.val
-  let E : Configuration (G.map f) ≃ RemainingConfiguration H R :=
+  let E : Configuration _ ≃ RemainingConfiguration H R :=
     subgraphRemainingConfigurationEquiv hGH
   let split : Configuration H → RemainingConfiguration H R :=
     fun C => (configurationSplitEquiv H R C).1
-  let Q : PMF (Configuration H) :=
-    (law H q ξ).filter (frozenStateEvent R K) (frozenStateEvent_support q ξ R K)
-  have hfrozen := law_filter_frozen_map_remaining q ξ R K
-  have hsub := law_subgraphRemaining_map hGH q B
+  let Q : PMF _ :=
+    (law H q ξ).filter _ (frozenStateEvent_support q ξ R K)
   have hconditional : Q.map split =
-      (law (G.map f) q B).map E := by
-    simpa [Q, split, R, B, E] using hfrozen.trans hsub.symm
-  have hremove : (Q.map (fun C => E.symm (split C))) = law (G.map f) q B := by
-    calc
-      PMF.map (fun C => E.symm (split C)) Q = PMF.map (E.symm ∘ split) Q := by
-        congr 1
-      _ = PMF.map E.symm (PMF.map split Q) := by rw [PMF.map_comp]
-      _ = PMF.map E.symm (PMF.map E (law (G.map f) q B)) :=
-        congrArg (PMF.map E.symm) hconditional
-      _ = law (G.map f) q B := by
-        rw [PMF.map_comp]
-        simp only [Function.comp_def, Equiv.symm_apply_apply]
-        exact PMF.map_id (law (G.map f) q B)
-  have hback : PMF.map (isolatedExtensionConfigurationEquiv G f).symm
-      (law (G.map f) q B) = law G q (isolatedExtensionPullbackBoundary f B) := by
-    have h := congrArg
-      (fun μ : PMF (Configuration (G.map f)) =>
-        PMF.map (isolatedExtensionConfigurationEquiv G f).symm μ)
-      (law_isolatedExtension_map_boundary_pullback G f q B)
-    simpa [PMF.map_comp, PMF.map_id] using h.symm
-  have hinner : (Q.map (fun C =>
-      (isolatedExtensionConfigurationEquiv G f).symm (E.symm (split C)))) =
+      (law _ q B).map E := by
+    simpa  using (law_filter_frozen_map_remaining q ξ R K).trans (law_subgraphRemaining_map hGH q B).symm
+  have hinner : (Q.map fun C =>
+      (isolatedExtensionConfigurationEquiv G f).symm (E.symm (split C))) =
       law G q (isolatedExtensionPullbackBoundary f B) := by
     calc
-      PMF.map (fun C => (isolatedExtensionConfigurationEquiv G f).symm
-          (E.symm (split C))) Q =
+      PMF.map _ Q =
         PMF.map ((isolatedExtensionConfigurationEquiv G f).symm ∘
-          (fun C => E.symm (split C))) Q := by
+          (fun C => E.symm _)) Q := by
         congr 1
-      _ = PMF.map (isolatedExtensionConfigurationEquiv G f).symm
-          (PMF.map (fun C => E.symm (split C)) Q) := by rw [PMF.map_comp]
-      _ = PMF.map (isolatedExtensionConfigurationEquiv G f).symm
-          (law (G.map f) q B) := congrArg _ hremove
-      _ = law G q (isolatedExtensionPullbackBoundary f B) := hback
+      _ = PMF.map _
+          _ := by rw [PMF.map_comp]
+      _ = PMF.map _
+          _ := congrArg _ (by
+        calc
+          PMF.map _ Q = PMF.map (E.symm ∘ split) Q := by
+            congr 1
+          _ = PMF.map E.symm _ := by rw [PMF.map_comp]
+          _ = PMF.map E.symm (PMF.map E (law _ q B)) :=
+            by grind
+          _ = law _ q B := by
+            simp_all [PMF.map_comp, PMF.map_id])
+      _ = law G q _ := by
+        have h := congrArg
+          (fun μ  =>
+            PMF.map (isolatedExtensionConfigurationEquiv G f).symm μ)
+          (law_isolatedExtension_map_boundary_pullback G f q B)
+        simp_all [PMF.map_comp, PMF.map_id]
   have hfun : (fun C =>
       (isolatedExtensionConfigurationEquiv G f).symm (E.symm (split C))) =
       embeddedConfigurationRestriction G H f hGH := by
     funext C
-    dsimp [E, split, R]
     rw [subgraphRemainingConfigurationEquiv_symm_split]
     rfl
-  rw [← hfun]
-  simpa [Q, B] using hinner
+  grind
 
 end
 end PottsDiscontinuity.FK

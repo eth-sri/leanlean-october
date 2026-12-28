@@ -33,20 +33,17 @@ theorem offset_bethe_taylor {Δ : ℝ} (hΔ : Δ < -1) :
   obtain ⟨K, hK, ht⟩ := theta_sum_mean_remainder hΔ
   refine ⟨K, hK, ?_⟩
   intro N r h4 hr hN p q hp hq hpBE hqBE B hB hnear j
-  have hNp : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  have hmem (k : Fin (N / 2)) : p k ∈ Icc (-Real.pi) Real.pi := ⟨(hp.1 k).1.le, (hp.1 k).2.le⟩
-  have hqmem (k : Fin (N / 2 - r)) : q k ∈ Icc (-Real.pi) Real.pi := ⟨(hq.1 k).1.le, (hq.1 k).2.le⟩
-  have heps (k : Fin (N / 2 - r)) :
+  have hmem (k : Fin _) : p k ∈ Icc _ Real.pi := ⟨(hp.1 k).1.le, (hp.1 k).2.le⟩
+  have hqmem (k : Fin _) : q k ∈ Icc _ Real.pi := ⟨(hq.1 k).1.le, (hq.1 k).2.le⟩
+  have heps (k : Fin _) :
       (offsetLowerRoot N r hr p k + offsetUpperRoot N r hr p k) / 2 - q k =
-        -offsetDisplacement N r h4 hr p q k / (N : ℝ) := by
-    rw [offsetDisplacement_eq_alignedRoot, alignedRoot_eq_mean hr]
-    field_simp
-    ring
-  have he := ht N (N / 2 - r) hN (by omega) (q j)
+        -offsetDisplacement N r h4 hr p q k / N := by
+    grind [offsetDisplacement_eq_alignedRoot, alignedRoot_eq_mean]
+  have he := ht N _ hN (by omega) _
     (offsetLowerRoot N r hr p j) (offsetUpperRoot N r hr p j)
     q (offsetLowerRoot N r hr p) (offsetUpperRoot N r hr p)
     (hqmem j) (hmem _) (hmem _) hqmem (fun k => hmem _) (fun k => hmem _)
-    B hB (hnear j).1 (hnear j).2 (fun k => (hnear k).1) (fun k => (hnear k).2)
+    B hB (hnear j).1 (hnear j).2 (by grind) (by grind)
   have hb := offsetDisplacement_bethe_bulk_boundary h4 hr hpBE hqBE j
   have hbulk : (∑ k, ((theta Δ (offsetLowerRoot N r hr p j) (offsetLowerRoot N r hr p k) +
       theta Δ (offsetLowerRoot N r hr p j) (offsetUpperRoot N r hr p k) +
@@ -54,10 +51,10 @@ theorem offset_bethe_taylor {Δ : ℝ} (hΔ : Δ < -1) :
       theta Δ (offsetUpperRoot N r hr p j) (offsetUpperRoot N r hr p k)) / 4 - theta Δ (q j) (q k))) =
       offsetDisplacement N r h4 hr p q j -
         (offsetBoundarySum Δ N r hr p (offsetLowerRoot N r hr p j) +
-          offsetBoundarySum Δ N r hr p (offsetUpperRoot N r hr p j)) / 2 := by linarith only [hb]
-  rw [hbulk, heps j] at he
+          offsetBoundarySum Δ N r hr p (offsetUpperRoot N r hr p j)) / 2 := by linarith
+  rw [hbulk] at he
   simp_rw [heps, mul_div, mul_neg, neg_div] at he
   rw [Finset.sum_neg_distrib, ← Finset.sum_div] at he
-  convert he using 1; ring
+  grind
 
 end PottsDiscontinuity.Bethe

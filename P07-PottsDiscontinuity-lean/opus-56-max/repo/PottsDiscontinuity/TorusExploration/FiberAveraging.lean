@@ -21,18 +21,12 @@ def recordConditional (p : PMF α) (hp : ∀ a, a ∈ p.support) (f : α → β)
 
 lemma recordMass_ne_zero (p : PMF α) (hp : ∀ a, a ∈ p.support) (f : α → β) (a : α) :
     (∑ b : α, if f b=f a then p b else 0) ≠ 0 := by
-  intro hz
-  have ha : p a ≤ ∑ b : α, if f b=f a then p b else 0 := by
-    simpa only [ite_true] using
-      (Finset.single_le_sum (f := fun b : α => if f b=f a then p b else 0)
-        (fun b _ => bot_le) (Finset.mem_univ a) :
-        (if f a=f a then p a else 0) ≤ ∑ b : α, if f b=f a then p b else 0)
-  exact hp a (le_zero_iff.mp (hz ▸ ha))
+  simp_all
 
 lemma recordMass_ne_top (p : PMF α) (f : α → β) (a : α) :
     (∑ b : α, if f b=f a then p b else 0) ≠ ⊤ := by
   have h := p.tsum_coe_indicator_ne_top {b | f b=f a}
-  simpa only [tsum_fintype,Set.indicator_apply,Set.mem_ofPred_eq] using h
+  simp_all [Set.indicator_apply]
 
 /-- The original law is the average of its conditional record laws, weighted
 by the original samples. -/
@@ -45,15 +39,10 @@ theorem bind_recordConditional (p : PMF α) (hp : ∀ a, a ∈ p.support) (f : �
         (p b * (∑ c : α, if f c=f b then p c else 0)⁻¹) := by
     rw [recordConditional,PMF.filter_apply,tsum_fintype]
     by_cases h : f a=f b
-    · have hfib : {c : α | f c=f a} = {c | f c=f b} := by rw [h]
-      rw [hfib]
-      simp only [Set.indicator_apply,Set.mem_ofPred_eq,h,eq_self,ite_true]
-    · have h' : f b ≠ f a := Ne.symm h
-      simp only [Set.indicator_apply,Set.mem_ofPred_eq,h,h',ite_false,mul_zero,zero_mul]
+    · grind [Set.indicator_apply]
+    grind [Set.indicator_apply]
   simp_rw [he]
-  rw [← Finset.sum_mul]
-  rw [mul_comm (p b),← mul_assoc]
-  rw [ENNReal.mul_inv_cancel (recordMass_ne_zero p hp f b) (recordMass_ne_top p f b)]
+  rw [← Finset.sum_mul, mul_comm (p b),← mul_assoc, ENNReal.mul_inv_cancel (recordMass_ne_zero p hp f b) (recordMass_ne_top p f b)] 
   simp
 
 lemma expectation_congr_on_support (p : PMF α) (F G : α → ℝ)
@@ -61,8 +50,7 @@ lemma expectation_congr_on_support (p : PMF α) (F G : α → ℝ)
   apply Finset.sum_congr rfl
   intro a _
   by_cases ha : p a=0
-  · simp only [ha,ENNReal.toReal_zero,zero_mul]
-  · rw [h a ha]
+  all_goals simp_all
 
 /-- An event determined by the record can be pulled out of its conditional
 expectation, exactly as for a finite sigma-field. -/
@@ -70,21 +58,19 @@ lemma conditional_inter_expectation (p : PMF α) (hp : ∀ a, a ∈ p.support)
     (f : α → β) (E H : Set α)
     (hE : ∀ a b, f b=f a → (b ∈ E ↔ a ∈ E)) (a : α) :
     expectation (recordConditional p hp f a) ((E ∩ H).indicator fun _ => (1 : ℝ)) =
-      if a ∈ E then expectation (recordConditional p hp f a) (H.indicator fun _ => (1 : ℝ))
+      if a ∈ E then expectation (recordConditional p hp f a) (H.indicator fun _ => 1)
       else 0 := by
   by_cases ha : a ∈ E
   · rw [ite_eq_left ha]
     apply expectation_congr_on_support
     intro b hb
-    have hrec := (PMF.mem_support_filter_iff _).1 hb
-    have hbE := (hE a b hrec.1).2 ha
-    by_cases hbH : b ∈ H <;> simp [hbE,hbH]
-  · rw [ite_eq_right ha,← expectation_const (recordConditional p hp f a) 0]
-    apply expectation_congr_on_support
-    intro b hb
-    have hrec := (PMF.mem_support_filter_iff _).1 hb
-    have hbE : b ∉ E := fun h => ha ((hE a b hrec.1).1 h)
-    simp [hbE]
+    by_cases hbH : b ∈ H <;> simp [((hE a b ((PMF.mem_support_filter_iff _).1 hb).1).2 ha),hbH]
+  rw [ite_eq_right ha,← expectation_const (recordConditional p hp f a) 0]
+  apply expectation_congr_on_support
+  intro b hb
+  have hrec := (PMF.mem_support_filter_iff _).1 hb
+  have hbE : b ∉ E := by grind
+  simp_all
 
 /-- One genuine exploration step: a conditional upper bound on every record
 of a past event gives a multiplicative unconditional bound. -/
@@ -93,16 +79,11 @@ theorem record_step_le (p : PMF α) (hp : ∀ a, a ∈ p.support) (f : α → β
     (hc : ∀ a ∈ E, expectation (recordConditional p hp f a)
       (H.indicator fun _ => (1 : ℝ)) ≤ c) :
     expectation p ((E ∩ H).indicator fun _ => (1 : ℝ)) ≤
-      c * expectation p (E.indicator fun _ => (1 : ℝ)) := by
+      c * expectation p (E.indicator fun _ => 1) := by
   conv_lhs => rw [← bind_recordConditional p hp f,expectation_bind]
   calc
     _ ≤ expectation p (E.indicator fun _ => c) := by
-      apply expectation_mono
-      intro a
-      rw [conditional_inter_expectation p hp f E H hE a]
-      by_cases ha : a ∈ E
-      · simpa only [ha,ite_true,Set.indicator_of_mem ha] using hc a ha
-      · simp only [ha,ite_false,Set.indicator_of_notMem ha,le_refl]
+      grind [expectation_mono, conditional_inter_expectation, Set.indicator_of_mem, Set.indicator_of_notMem]
     _ = _ := by
       unfold expectation
       rw [Finset.mul_sum]

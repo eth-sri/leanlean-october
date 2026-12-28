@@ -23,7 +23,7 @@ structure Parameters where
 def edgeParameter (q : Parameters) : ℝ := q.edgeProbability.val
 
 lemma clusterWeight_pos (q : Parameters) : 0 < q.val :=
-  lt_of_lt_of_le zero_lt_one q.property
+  zero_lt_one.trans_le q.property
 
 lemma edgeParameter_pos (q : Parameters) : 0 < edgeParameter q :=
   q.edgeProbability.property.1

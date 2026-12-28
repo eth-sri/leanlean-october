@@ -22,11 +22,9 @@ def edgePairFunctional (A : RCConfig N M) (c : OpenDiamondEdge A → ℚ) :
     (OpenDiamondEdge A → ℚ) →ₗ[ℚ] ℚ where
   toFun f := ∑ e, c e * f e
   map_add' f g := by
-    simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
+    simp_all [mul_add, Finset.sum_add_distrib]
   map_smul' a f := by
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl (fun _ _ => by ring)
+    grind [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
 
 @[simp] theorem edgePairFunctional_single (A : RCConfig N M) (c : OpenDiamondEdge A → ℚ)
     (e : OpenDiamondEdge A) : edgePairFunctional A c (Pi.single e 1) = c e := by
@@ -39,9 +37,7 @@ theorem diamondBoundary_single (hN : Even N) (hM : Even M) (A : RCConfig N M)
         Pi.single (faceEndpoint hN hM true e.val false) 1 := by
   funext u
   change ((diamondIncidence hN hM A) *ᵥ Pi.single e 1) u = _
-  rw [Matrix.mulVec_single_one]
-  simp only [Matrix.col_apply, diamondIncidence, Pi.sub_apply, Pi.single_apply]
-  congr 1 <;> simp only [eq_comm]
+  simp_all [diamondIncidence, Pi.single_apply, eq_comm]
 
 /-- Every coefficient annihilating conserved indexed flows is an actual vertex coboundary. -/
 theorem exists_diamondPotential_of_cycle_annihilator (hN : Even N) (hM : Even M)
@@ -57,9 +53,8 @@ theorem exists_diamondPotential_of_cycle_annihilator (hN : Even N) (hM : Even M)
   refine ⟨fun u => H (Pi.single u 1), ?_⟩
   funext e
   have he := LinearMap.congr_fun hH (Pi.single e 1)
-  change H (diamondBoundary hN hM A (Pi.single e 1)) =
-    edgePairFunctional A c (Pi.single e 1) at he
-  rw [diamondBoundary_single, map_sub, edgePairFunctional_single] at he
-  exact he
+  change H _ =
+    edgePairFunctional A c _ at he
+  simp_all [diamondBoundary_single]
 
 end PottsDiscontinuity.Torus

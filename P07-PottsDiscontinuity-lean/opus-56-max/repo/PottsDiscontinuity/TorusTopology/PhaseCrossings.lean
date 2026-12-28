@@ -21,9 +21,7 @@ theorem seamClosed_graph_le (hN : Even N) (hM : Even M) (A : RCConfig N M) :
   intro u v huv
   rw [diamondOpenGraph,SimpleGraph.fromEdgeSet_adj] at huv ⊢
   obtain ⟨⟨e,he,hep⟩,hne⟩ := huv
-  have hy : e.2.val ≠ 0 := by intro hy; simp [torusRCSeamClosed,hy] at he
-  have hAe : A e=true := by simpa only [torusRCSeamClosed,hy,ite_false] using he
-  exact ⟨⟨e,hAe,hep⟩,hne⟩
+  grind [torusRCSeamClosed]
 
 /-- A winding phase is constant along an actual seam-closed component. -/
 theorem winding_phase_eq_of_cylinder_reachable
@@ -41,26 +39,21 @@ theorem winding_phase_eq_of_cylinder_reachable
       (h : (diamondOpenGraph hN hM true (torusRCSeamClosed A)).Adj w z) : g w=g z := by
     rw [diamondOpenGraph,SimpleGraph.fromEdgeSet_adj] at h
     obtain ⟨⟨e,he,hep⟩,_⟩ := h
-    have hy : e.2.val ≠ 0 := by intro hy; simp [torusRCSeamClosed,hy] at he
-    have hAe : A e=true := by simpa only [torusRCSeamClosed,hy,ite_false] using he
+    have hy : e.2.val ≠ 0 := by grind [torusRCSeamClosed]
+    have hAe : A e=true := by grind [torusRCSeamClosed]
     rcases Sym2.eq_iff.1 hep with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
     · have hv := hg ⟨e,hAe⟩ hw
-      simp only [hy,ite_false] at hv
-      exact (sub_eq_zero.1 hv).symm
-    · have hc : diamondEdgeCluster hN hM A ⟨e,hAe⟩=c :=
-        (SimpleGraph.ConnectedComponent.sound (diamond_endpoints_reachable hN hM A e hAe)).trans hw
-      have hv := hg ⟨e,hAe⟩ hc
-      simp only [hy,ite_false] at hv
-      exact sub_eq_zero.1 hv
+      grind
+    have hc : diamondEdgeCluster hN hM A ⟨e,hAe⟩=c :=
+      (SimpleGraph.ConnectedComponent.sound (diamond_endpoints_reachable hN hM A e hAe)).trans hw
+    grind
   rw [SimpleGraph.reachable_iff_reflTransGen] at hr
   induction hr with
   | refl => rfl
   | @tail w z hr hwz ih =>
-    have hreach : (diamondOpenGraph hN hM true A).Reachable u w :=
+    have hreach  :=
       ((SimpleGraph.reachable_iff_reflTransGen u w).2 hr).mono (seamClosed_graph_le hN hM A)
-    have hw : (diamondOpenGraph hN hM true A).connectedComponentMk w=c :=
-      (SimpleGraph.ConnectedComponent.sound hreach).symm.trans hu
-    exact ih.trans (hadj hw hwz)
+    grind [SimpleGraph.ConnectedComponent.sound]
 
 /-- Every phase of a chain with winding b has a bottom-to-top cylinder cluster
 inside its original primal component. -/
@@ -72,7 +65,7 @@ theorem exists_cylinder_crossing_at_each_phase
       g (faceEndpoint hN hM true e.val true)-g (faceEndpoint hN hM true e.val false) =
         if e.val.2.val=0 then -1 else 0)
     (f : diamondCycleSpace hN hM A) (hs : SupportedOnDiamondCluster hN hM A c f)
-    (hw : diamondWindingY A f.val = (b : ℚ)) (k : ZMod b) :
+    (hw : diamondWindingY A f.val = b) (k : ZMod b) :
     ∃ u : FaceVertex N M true, u.val.2.val=0 ∧
       (diamondOpenGraph hN hM true A).connectedComponentMk u=c ∧
         g u=k ∧ cylinderReachesTop hN hM A u := by
@@ -89,49 +82,33 @@ theorem exists_cylinder_crossing_at_each_phase
     by_cases hc : diamondEdgeCluster hN hM A e=c
     · have he := hg e hc
       by_cases hy : e.val.2.val=0
-      · simp only [hy,ite_true] at he
-        have hfy : (faceEndpoint hN hM true e.val false).val.2.val=0 := by
-          rw [faceEndpoint_false_y]; exact hy
+      · simp  [hy,ite_true] at he
         have hty : (faceEndpoint hN hM true e.val true).val.2.val+1=M := by
           obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hMp.ne'
-          have hz : e.val.2=0 := Fin.ext hy
-          have hep : (faceEndpoint hN hM true e.val true).val.2=prv e.val.2 := by
-            cases hcheck : checker e.val <;> simp [faceEndpoint,faceEndpointRaw,hcheck]
-          rw [hep,hz,prv_zero]
-          simp
-        have ht : cylinderReachesTop hN hM A (faceEndpoint hN hM true e.val true) :=
+          grind [faceEndpoint, faceEndpointRaw, prv_zero]
+        have ht : cylinderReachesTop hN hM A _ :=
           ⟨_,hty,SimpleGraph.Reachable.refl _⟩
         have hfalse : P (faceEndpoint hN hM true e.val false)=0 := by
           dsimp [P]
           split_ifs with h
-          · exact (hn ⟨_,hfy,hc,h.1,h.2⟩).elim
-          · rfl
-        have heq : g (faceEndpoint hN hM true e.val true)=k ↔
-            g (faceEndpoint hN hM true e.val false)=k+1 := by
-          constructor
-          · intro h; rw [h] at he; linear_combination -he
-          · intro h; rw [h] at he; linear_combination he
-        rw [diamondCoboundary_apply,hfalse]
-        simp only [P,ht,and_true,heq,sub_zero,ite_mul,one_mul,zero_mul,hy,true_and]
-      · simp only [hy,ite_false] at he
+          · exact (hn ⟨_,by
+                grind [faceEndpoint_false_y],hc,h.1,h.2⟩).elim
+          rfl
+        grind [diamondCoboundary_apply]
+      · simp  [hy,ite_false] at he
         have hg0 := sub_eq_zero.1 he
-        have hopen : torusRCSeamClosed A e.val=true := by simp [torusRCSeamClosed,hy,e.property]
-        have hr := diamond_endpoints_reachable hN hM (torusRCSeamClosed A) e.val hopen
+        have hr := diamond_endpoints_reachable hN hM (torusRCSeamClosed A) e.val (by grind [torusRCSeamClosed])
         have htop : cylinderReachesTop hN hM A (faceEndpoint hN hM true e.val true) ↔
             cylinderReachesTop hN hM A (faceEndpoint hN hM true e.val false) := by
           constructor
           · rintro ⟨v,hv,hvR⟩; exact ⟨v,hv,hr.trans hvR⟩
-          · rintro ⟨v,hv,hvR⟩; exact ⟨v,hv,hr.symm.trans hvR⟩
-        simp [diamondCoboundary_apply,P,hg0,propext htop,hy]
-    · rw [hs e hc]
-      simp
+          rintro ⟨v,hv,hvR⟩; exact ⟨v,hv,hr.symm.trans hvR⟩
+        grind [diamondCoboundary_apply]
+    rw [hs e hc]
+    simp
   have hz : phaseFlux hN hM A g (k+1) f.val=0 := by
-    unfold phaseFlux
-    rw [Finset.sum_filter]
-    simp_rw [← hterm]
-    exact hp.symm
-  rw [phaseFlux_eq_neg_one hN hM A hb c g hg f hs hw] at hz
-  norm_num at hz
+    grind [phaseFlux, Finset.sum_filter]
+  grind [phaseFlux_eq_neg_one]
 
 end
 end PottsDiscontinuity.TorusTopology

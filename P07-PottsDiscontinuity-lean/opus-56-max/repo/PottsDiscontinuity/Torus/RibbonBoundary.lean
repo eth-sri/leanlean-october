@@ -26,37 +26,35 @@ def ribbonSwitch (A : RCConfig N M) (d : Dart N M) : Dart N M :=
 theorem ribbonSwitch_involutive (A : RCConfig N M) :
     Function.Involutive (ribbonSwitch A) := by
   have ht : ∀ (c a : Bool) (p : Port),
-      pairedPort (Bool.xor c a) (pairedPort c
-        (pairedPort (Bool.xor c a) (pairedPort c p))) = p := by decide
+      pairedPort (c.xor a) (pairedPort c
+        (pairedPort (c.xor a) (pairedPort c p))) = p := by decide
   rintro ⟨v, p⟩
-  exact Prod.ext rfl (ht (checker v) (A v) p)
+  exact Prod.ext rfl (ht _ _ p)
 
 theorem ribbonSwitch_eq_self_iff (A : RCConfig N M) (d : Dart N M) :
     ribbonSwitch A d = d ↔ A d.1 = false := by
   have ht : ∀ (c a : Bool) (p : Port),
-      pairedPort (Bool.xor c a) (pairedPort c p) = p ↔ a = false := by decide
+      pairedPort (c.xor a) (pairedPort c p) = p ↔ a = false := by decide
   rcases d with ⟨v, p⟩
-  simpa only [ribbonSwitch, strandReverse, rcSmoothing, Prod.mk.injEq,
-    true_and] using ht (checker v) (A v) p
+  simpa  [ribbonSwitch, strandReverse, rcSmoothing, Prod.mk.injEq,
+    true_and] using ht _ _ p
 
 theorem dartOut_ribbonSwitch (hN : Even N) (hM : Even M)
     (A : RCConfig N M) (d : Dart N M) :
     dartOut (checkerArrows N M) (ribbonSwitch A d) =
       dartOut (checkerArrows N M) d := by
-  unfold ribbonSwitch
-  rw [dartOut_strandReverse (checkerArrows_compatible hN hM _),
-    dartOut_strandReverse (checkerArrows_compatible hN hM _), Bool.not_not]
+  grind [ribbonSwitch, dartOut_strandReverse, checkerArrows_compatible]
 
 /-- The edge pairing fixes closed slots and interchanges the two sides of each open ribbon. -/
 def ribbonEdgePairing (hN : Even N) (hM : Even M) (A : RCConfig N M) :
     Equiv.Perm (DirectedDart (checkerArrows N M)) :=
-  let e : Equiv.Perm (Dart N M) :=
+  let e : Equiv.Perm _ :=
     ⟨ribbonSwitch A, ribbonSwitch A,
       ribbonSwitch_involutive A, ribbonSwitch_involutive A⟩
-  e.subtypeEquiv (fun d => by
-    change dartOut (checkerArrows N M) d = true ↔
-      dartOut (checkerArrows N M) (ribbonSwitch A d) = true
-    rw [dartOut_ribbonSwitch hN hM])
+  e.subtypeEquiv fun d => by
+    change dartOut _ d = true ↔
+      dartOut _ (ribbonSwitch A d) = true
+    grind [dartOut_ribbonSwitch]
 
 @[simp] theorem ribbonEdgePairing_val (hN : Even N) (hM : Even M)
     (A : RCConfig N M) (d : DirectedDart (checkerArrows N M)) :
@@ -70,7 +68,7 @@ theorem ribbonEdgePairing_involutive (hN : Even N) (hM : Even M)
 theorem ribbonEdgePairing_eq_self_iff (hN : Even N) (hM : Even M)
     (A : RCConfig N M) (d : DirectedDart (checkerArrows N M)) :
     ribbonEdgePairing hN hM A d = d ↔ A d.val.1 = false := by
-  rw [Subtype.ext_iff, ribbonEdgePairing_val, ribbonSwitch_eq_self_iff]
+  grind [ribbonEdgePairing_val, ribbonSwitch_eq_self_iff]
 
 /-- Boundary traversal of the primal vertex discs with their open ribbons attached. -/
 def ribbonBoundary (hN : Even N) (hM : Even M) (A : RCConfig N M) :
@@ -85,10 +83,10 @@ theorem ribbonBoundary_eq_directedStep (hN : Even N) (hM : Even M)
   apply Equiv.ext
   intro d
   apply Subtype.ext
-  change strandReverse (rcSmoothing A)
-      (strandReverse (fun v => checker v)
-        (strandReverse (fun v => checker v) (edgeReverse d.val))) =
-    strandReverse (rcSmoothing A) (edgeReverse d.val)
+  change strandReverse _
+      (strandReverse _
+        (strandReverse _ (edgeReverse d.val))) =
+    strandReverse _ (edgeReverse d.val)
   rw [strandReverse_involutive]
 
 /-- Boundary components of the actual open ribbon subgraph. -/

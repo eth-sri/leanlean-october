@@ -40,9 +40,8 @@ theorem revealRecordEvent_eq_frozenStateEvent
   constructor
   · intro h
     exact h.2
-  · intro h
-    have hrevealed := hstable C₀ C (by simpa [h])
-    exact ⟨hrevealed, h⟩
+  intro h
+  exact ⟨hstable C₀ C (by assumption), h⟩
 
 end
 

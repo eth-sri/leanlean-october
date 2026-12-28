@@ -29,33 +29,26 @@ theorem sum_distinctGapTuples_eq_sum_states {N n : ℕ} (x : State N (n + 1))
         F (cyclicPredecessorPositions N (positions y)) else 0 := by
   rw [sum_distinctGapTuples_reindex (positions_mem_orderedTuples x)]
   congr 1
-  · rw [Finset.sum_filter, ← sum_states_eq_sum_orderedTuples (N := N)]
-    apply Finset.sum_congr rfl
-    intro y _
-    simp only [← interlacedLE_iff_positions_mem_gapTuples]
-  · rw [Finset.sum_filter, ← sum_states_eq_sum_orderedTuples (N := N)]
-    apply Finset.sum_congr rfl
-    intro y _
-    simp only [← interlacedLE_iff_shift_positions_mem_gapTuples]
+  · rw [Finset.sum_filter, ← sum_states_eq_sum_orderedTuples ]
+    simp_all [interlacedLE_iff_positions_mem_gapTuples]
+  rw [Finset.sum_filter, ← sum_states_eq_sum_orderedTuples ]
+  simp_all [interlacedLE_iff_shift_positions_mem_gapTuples]
 
 /-- The coordinate wave is invariant under the lifted cyclic predecessor shift. -/
 theorem coordinateWave_cyclicPredecessor {N n : ℕ} {Δ : ℝ} (hΔ : Δ < -1)
     (p : Fin (n + 1) → ℝ) (hBE : BetheEquations N Δ p) (y : Fin (n + 1) → ℤ) :
     coordinateWave Δ p y = coordinateWave Δ p (cyclicPredecessorPositions N y) := by
-  simpa only [coordinateWave, mul_one] using
-    toroidal_change_of_variables hΔ p hBE y (fun _ => 1)
+  simpa  [coordinateWave, mul_one] using
+    toroidal_change_of_variables hΔ p hBE y fun _ => 1
 
 /-- Expanding the amplitude-weighted finite gap sums gives the coordinate wave summand. -/
 theorem sum_amplitude_cyclicGapSum {N n : ℕ} (c Δ : ℝ) (x : Fin (n + 1) → ℤ)
     (p : Fin (n + 1) → ℝ) :
     (∑ σ, amplitude Δ p σ * cyclicGapSum c N x p σ) =
       ∑ y ∈ distinctGapTuples N x, gapWeight c N x y * coordinateWave Δ p y := by
-  simp only [cyclicGapSum, Finset.mul_sum]
+  simp  [cyclicGapSum, Finset.mul_sum]
   rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro y _
-  rw [coordinateWave, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun σ _ => by ring
+  grind [coordinateWave, Finset.mul_sum]
 
 /-- Corollary `cor:expressionRsi`: the gap sum is the action of the actual transfer matrix.
 No relation between c and Δ is needed for this combinatorial/toroidal step. -/
@@ -64,26 +57,21 @@ theorem transfer_betheVector_eq_cyclicGapSum {N n : ℕ} (c : ℝ) {Δ : ℝ} (h
     ((transferMatrix N c).map (algebraMap ℝ ℂ) *ᵥ betheVector Δ p) x.1 =
       ∑ σ, amplitude Δ p σ * cyclicGapSum c N (positions x) p σ := by
   rw [sum_amplitude_cyclicGapSum,
-    sum_distinctGapTuples_eq_sum_states x (fun y => gapWeight c N (positions x) y * coordinateWave Δ p y)]
-  change ((transferMatrix N c).map (algebraMap ℝ ℂ) *ᵥ extendByZero (blockWave Δ p)) x.1 = _
-  rw [mulVec_extendByZero_apply, Matrix.mulVec, dotProduct, ← Finset.sum_add_distrib]
+    sum_distinctGapTuples_eq_sum_states x _]
+  change ((transferMatrix N c).map _ *ᵥ extendByZero _) x.1 = _
+  rw [mulVec_extendByZero_apply, Matrix.mulVec, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro y _
-  change (transferMatrix N c x.1 y.1 : ℂ) * coordinateWave Δ p (positions y) = _
+  change (transferMatrix N c x.1 y.1) * coordinateWave Δ p _ = _
   rw [transferMatrix_eq_two_orientations]
   by_cases hl : InterlacedLE y.1 x.1 <;> by_cases hu : InterlacedLE x.1 y.1
-  · have hgl := (interlacedLE_iff_positions_mem_gapTuples x y).mp hl
-    have hgu := (interlacedLE_iff_shift_positions_mem_gapTuples x y).mp hu
-    rw [gapWeight_positions c x y hgl, gapWeight_shift_positions c x y hgu,
-      ← coordinateWave_cyclicPredecessor hΔ p hBE (positions y)]
-    simp [hl, hu, add_mul]
-  · have hgl := (interlacedLE_iff_positions_mem_gapTuples x y).mp hl
-    rw [ite_eq_left hl, ite_eq_right hu, gapWeight_positions c x y hgl]
-    simp [hl, hu]
-  · have hgu := (interlacedLE_iff_shift_positions_mem_gapTuples x y).mp hu
-    rw [ite_eq_right hl, ite_eq_left hu, gapWeight_shift_positions c x y hgu,
-      ← coordinateWave_cyclicPredecessor hΔ p hBE (positions y)]
-    simp [hl, hu]
-  · simp [hl, hu]
+  · rw [gapWeight_positions c x y ((interlacedLE_iff_positions_mem_gapTuples x y).mp hl), gapWeight_shift_positions c x y ((interlacedLE_iff_shift_positions_mem_gapTuples x y).mp hu),
+      ← coordinateWave_cyclicPredecessor hΔ p hBE _]
+    simp_all [add_mul]
+  · simp_all [interlacedLE_iff_positions_mem_gapTuples, ite_eq_right, gapWeight_positions]
+  · rw [ite_eq_right hl, ite_eq_left hu, gapWeight_shift_positions c x y ((interlacedLE_iff_shift_positions_mem_gapTuples x y).mp hu),
+      ← coordinateWave_cyclicPredecessor hΔ p hBE _]
+    simp_all
+  simp_all
 
 end PottsDiscontinuity.BetheAnsatz

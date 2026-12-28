@@ -43,23 +43,5 @@ theorem boxConfiguration_connection_iff (c : LatticeVertex) (r : ℕ)
   rw [openGraph_map_embedding,reachable_isolatedExtension_apply]
   rfl
 
-/-- Connections in the exact embedded restriction remain actual connections
-in the full sampled graph. No boundary identifications are used. -/
-theorem actualConnected_embeddedRestriction {V W : Type*} {G : SimpleGraph V}
-    {H : SimpleGraph W} (f : V ↪ W) (hGH : G.map f ≤ H)
-    (A : Configuration H) (u v : V)
-    (h : ActualConnected G (embeddedConfigurationRestriction G H f hGH A) u v) :
-    ActualConnected H A (f u) (f v) := by
-  let B := embeddedConfigurationRestriction G H f hGH A
-  have hm : ActualConnected (G.map f) (isolatedExtensionConfigurationEquiv G f B) (f u) (f v) :=
-    (actualConnected_isolatedExtension G f B u v).mpr h
-  have he : ActualConnected H (embeddedConfigurationEmbedding G H f hGH B) (f u) (f v) := by
-    change (openGraph H (subgraphConfigurationEmbedding hGH
-      (isolatedExtensionConfigurationEquiv G f B))).Reachable _ _
-    rw [openGraph_subgraphConfigurationEmbedding]
-    exact hm
-  exact actualConnected_mono
-    (embeddedConfigurationEmbedding_restriction_subset G H f hGH A) he
-
 end
 end PottsDiscontinuity.TorusRC

@@ -36,22 +36,18 @@ theorem sum_slater_stepLift {k : ℕ} (z : Fin k → ℂ) (hz : ∀ a, z a ≠ 0
       (∏ a, (z a + (z a)⁻¹)) * slater z x := by
   let g : Fin k → Bool → (Fin k → ℂ) :=
     fun b d a => z a ^ (x b + if d then 1 else -1)
-  have hm := (Matrix.detRowAlternating (R := ℂ) (n := Fin k)).toMultilinearMap.map_sum g
+  have hm := Matrix.detRowAlternating.toMultilinearMap.map_sum g
   have he : (fun b => ∑ d : Bool, g b d) =
       (fun b a => (z a + (z a)⁻¹) * planeWaveMatrix z x b a) := by
-    funext b a
-    simp only [Finset.sum_apply, Fintype.sum_bool, g, Bool.false_eq_true, ↓reduceIte,
-      zpow_add₀ (hz a), zpow_one, _root_.zpow_neg_one]
-    unfold planeWaveMatrix
-    ring
-  change (Matrix.det (fun b => ∑ d : Bool, g b d)) =
+    grind [Finset.sum_apply, Fintype.sum_bool, zpow_add₀, zpow_one, _root_.zpow_neg_one, planeWaveMatrix]
+  change (Matrix.det _) =
     ∑ d : Fin k → Bool, slater z (stepLift x d) at hm
   rw [← hm, he]
-  exact Matrix.det_mul_row (fun a => z a + (z a)⁻¹) (planeWaveMatrix z x)
+  exact Matrix.det_mul_row _ _
 
 /-- Consecutive, centered momenta. For `q = exp(iπ/L)` these are the momenta
 `π(2a+1-k)/L`, with the antiperiodic twist when `k` is even. -/
 noncomputable def centeredMomenta (k : ℕ) (q : ℂ) : Fin k → ℂ :=
-  fun a => q ^ (2 * (a.val : ℤ) + 1 - (k : ℤ))
+  fun a => q ^ (2 * a.val + 1 - (k : ℤ))
 
 end PottsDiscontinuity.SixVertex

@@ -27,12 +27,9 @@ theorem embeddedConfigurationRestriction_preimage_measure_le_wired_of_closedInte
     (S : Set (Configuration G)) (hS : IsUpperSet S) :
     (measure H q ξ
       {A | embeddedConfigurationRestriction G H f hGH A ∈ S}).toReal ≤
-      (measure G q (BoundaryCondition.wired B) S).toReal := by
-  exact embeddedConfigurationRestriction_preimage_measure_le_of_frozen_partition
-    G H f hGH q ξ (BoundaryCondition.wired B) S hS (by
-      intro K
-      exact isolatedExtensionPullback_frozenBoundary_partition_le_wired_of_closedInterior
-        f hGH B hclosed ξ hξavoid K)
+      (measure G q (BoundaryCondition.wired B) S).toReal := embeddedConfigurationRestriction_preimage_measure_le_of_frozen_partition
+    G H f hGH q ξ _ S hS (by
+      simp_all [isolatedExtensionPullback_frozenBoundary_partition_le_wired_of_closedInterior])
 
 end
 end PottsDiscontinuity.FK

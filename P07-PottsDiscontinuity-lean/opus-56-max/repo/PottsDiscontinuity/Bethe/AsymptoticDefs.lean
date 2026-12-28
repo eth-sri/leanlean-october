@@ -49,17 +49,17 @@ noncomputable def rootPartitionPoint (n : ℕ) (p : Fin n → ℝ) (hn : 0 < n)
 and the two cyclic boundary gaps have weight `N + 1 - 2n` (equal to `2r+1`
 when `n=N/2-r`). -/
 def rootGapMultiplicity (N n : ℕ) (_hsize : 2 * n ≤ N) (j : Fin (n + 1)) : ℝ :=
-  if j.val = 0 ∨ j.val = n then ((N + 1 - 2 * n : ℕ) : ℝ) else 1
+  if j.val = 0 ∨ j.val = n then (N + 1 - 2 * n : ℕ) else 1
 
 /-- The step density `ρ_p` of (2.5), on the cyclic root partition.  The
 configuration and size hypotheses ensure positive gaps and a nonnegative
 boundary multiplicity. -/
 noncomputable def rootStepDensity (N n : ℕ) (p : Fin n → ℝ)
     (_hp : p ∈ S_n n) (hn : 0 < n) (_hsize : 2 * n ≤ N) (x : ℝ) : ℝ :=
-  ∑ j : Fin (n + 1),
+  ∑ j : Fin _,
     if rootPartitionPoint n p hn j.castSucc ≤ x ∧ x < rootPartitionPoint n p hn j.succ then
       rootGapMultiplicity N n _hsize j /
-        ((N : ℝ) * (rootPartitionPoint n p hn j.succ - rootPartitionPoint n p hn j.castSucc))
+        (N * (rootPartitionPoint n p hn j.succ - rootPartitionPoint n p hn j.castSucc))
     else 0
 
 /-- The offset displacement (2.13).  For odd `r`, the two `p` indices are
@@ -68,9 +68,9 @@ noncomputable def offsetDisplacement (N r : ℕ) (hN : 4 ∣ N) (hr : r ≤ N / 
     (p : Fin (N / 2) → ℝ) (ptilde : Fin (N / 2 - r) → ℝ)
     (j : Fin (N / 2 - r)) : ℝ :=
   if heven : r % 2 = 0 then
-    (N : ℝ) * (ptilde j - p ⟨j.val + r / 2, by omega⟩)
+    N * (ptilde j - p ⟨j.val + r / 2, by omega⟩)
   else
-    (N : ℝ) * (ptilde j -
+    N * (ptilde j -
       (p ⟨j.val + (r - 1) / 2, by omega⟩ +
         p ⟨j.val + (r + 1) / 2, by omega⟩) / 2)
 
@@ -83,8 +83,8 @@ noncomputable def offsetFunction (N r : ℕ) (hN : 4 ∣ N) (hr : r ≤ N / 2)
     (hn : 0 < N / 2 - r) (x : ℝ) : ℝ := by
   let n := N / 2 - r
   let eps := offsetDisplacement N r hN hr p ptilde
-  let first : Fin n := ⟨0, by dsimp [n]; exact hn⟩
-  let last : Fin n := ⟨n - 1, by dsimp [n]; omega⟩
+  let first : Fin n := ⟨0, by assumption⟩
+  let last : Fin n := ⟨n - 1, by omega⟩
   exact if x < ptilde first then eps first else if ptilde last ≤ x then eps last else
     ∑ j : Fin n, if hnext : j.val + 1 < n then
       if ptilde j ≤ x ∧ x < ptilde ⟨j.val + 1, hnext⟩ then eps j else 0 else 0
@@ -95,8 +95,7 @@ proof appears in an exported statement. -/
 theorem half_pos_of_half_sub_pos {ι : Type*} (N : ι → ℕ) (r : ℕ) (hn : ∀ i, 0 < N i / 2 - r)
     (i : ι) :
     0 < N i / 2 := by
-  have := hn i
-  omega
+  grind
 
 /-- Size side condition `2 * (N i / 2) ≤ N i` for the root step densities of Theorem 2.9. -/
 theorem two_mul_half_le {ι : Type*} (N : ι → ℕ) (i : ι) : 2 * (N i / 2) ≤ N i := by

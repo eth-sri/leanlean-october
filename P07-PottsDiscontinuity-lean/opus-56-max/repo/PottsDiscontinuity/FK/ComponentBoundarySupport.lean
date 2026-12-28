@@ -16,20 +16,16 @@ theorem componentSetoid_le_wired_union_of_edge_endpoints
     (hA : ∀ ⦃e : G.edgeSet⦄, e ∈ A → ∀ ⦃u : V⦄, u ∈ e.1 → u ∈ D) :
     componentSetoid G ξ A ≤ (BoundaryCondition.wired (ξ.boundary ∪ D)).partition := by
   apply componentSetoid_le
-  · apply reachableSetoid_le_of_adj (openGraph G A)
-      (BoundaryCondition.wired (ξ.boundary ∪ D)).partition
+  · apply reachableSetoid_le_of_adj _
+      _
     intro x y hxy
     rw [openGraph_adj] at hxy
     rcases hxy with ⟨e, heA, hexy⟩
-    apply (BoundaryCondition.wired_rel (ξ.boundary ∪ D) x y).2
-    right
-    constructor
-    · exact Set.mem_union_right _ (hA heA (by rw [hexy]; exact (Sym2.mem_iff').2 (Or.inl rfl)))
-    · exact Set.mem_union_right _ (hA heA (by rw [hexy]; exact (Sym2.mem_iff').2 (Or.inr rfl)))
-  · intro x y hxy
-    apply (BoundaryCondition.wired_rel (ξ.boundary ∪ D) x y).2
-    rcases ξ.supported hxy with rfl | ⟨hx, hy⟩
-    · exact Or.inl rfl
-    · exact Or.inr ⟨Set.mem_union_left _ hx, Set.mem_union_left _ hy⟩
+    apply (BoundaryCondition.wired_rel _ x y).2
+    grind
+  intro x y hxy
+  apply (BoundaryCondition.wired_rel _ x y).2
+  rcases ξ.supported hxy with rfl | ⟨hx, hy⟩
+  all_goals grind
 
 end PottsDiscontinuity.FK

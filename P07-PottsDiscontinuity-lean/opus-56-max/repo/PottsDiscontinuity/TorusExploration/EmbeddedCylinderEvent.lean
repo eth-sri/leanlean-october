@@ -22,7 +22,7 @@ local instance embeddedCylinderEdgeFintype : Fintype G.edgeSet := Fintype.ofFini
 using exactly their original embedded lattice edges. -/
 def embeddedCylinderEvent (f : V ↪ LatticeVertex) (hG : G.map f ≤ squareLattice)
     (E : Set (Configuration G)) : Set LatticeConfiguration :=
-  ⋃ A ∈ (Finset.univ.filter fun A : Configuration G => A ∈ E),
+  ⋃ A ∈ (Finset.univ.filter fun A  => A ∈ E),
     LatticeConfiguration.allOpen (A.map (embeddedEdgeEmbedding G squareLattice f hG))
 
 lemma embeddedCylinderEvent_isClopen (f : V ↪ LatticeVertex) (hG : G.map f ≤ squareLattice)
@@ -43,16 +43,15 @@ lemma actualConnected_embeddedEdges (f : V ↪ LatticeVertex) (hG : G.map f ≤ 
   unfold ActualConnected at hh
   rw [← openGraph_subgraphConfigurationEmbedding hG] at hh
   change ActualConnected squareLattice (embeddedConfigurationEmbedding G squareLattice f hG A) _ _ at hh
-  rw [embeddedConfigurationEmbedding_eq_map] at hh
-  exact hh
+  grind [embeddedConfigurationEmbedding_eq_map]
 
 lemma embeddedConnectivityEvent_subset (f : V ↪ LatticeVertex) (hG : G.map f ≤ squareLattice)
     (u v : V) : embeddedCylinderEvent G f hG (connectivityEvent G u v) ⊆
       Duality.connectionEvent (f u) (f v) := by
   intro ω hω
   obtain ⟨A,hA,hopen⟩ := (mem_embeddedCylinderEvent G f hG _ ω).1 hω
-  exact (Duality.mem_connectionEvent_iff_finite_witness ω (f u) (f v)).2
-    ⟨A.map (embeddedEdgeEmbedding G squareLattice f hG),
+  exact (Duality.mem_connectionEvent_iff_finite_witness ω _ _).2
+    ⟨A.map _,
       actualConnected_embeddedEdges G f hG A u v hA,hopen⟩
 
 end

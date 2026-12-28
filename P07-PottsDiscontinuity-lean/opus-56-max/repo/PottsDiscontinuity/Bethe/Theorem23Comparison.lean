@@ -18,34 +18,30 @@ theorem rootPartitionPoint_mem_large {k : ℕ} {p : Fin (k + 1) → ℝ}
   unfold rootPartitionPoint
   split
   · have hb := hp.1 ⟨k + 1 - 1, by omega⟩
-    constructor <;> linarith [hb.1, hb.2, Real.pi_pos]
-  · split
-    · have hb := hp.1 ⟨0, by omega⟩
-      constructor <;> linarith [hb.1, hb.2, Real.pi_pos]
-    · have hb := hp.1 ⟨i.val - 1, by omega⟩
-      constructor <;> linarith [hb.1, hb.2, Real.pi_pos]
+    grind
+  split
+  · have hb := hp.1 ⟨0, by omega⟩
+    grind
+  have hb := hp.1 ⟨i.val - 1, by omega⟩
+  grind
 
 theorem exists_rootPartition_cell {k : ℕ} {p : Fin (k + 1) → ℝ}
     (hp : p ∈ S_n (k + 1)) {t : ℝ} (ht : t ∈ Icc (-Real.pi) Real.pi) :
     ∃ j : Fin (k + 2), rootPartitionPoint (k + 1) p (by omega) j.castSucc ≤ t ∧
       t < rootPartitionPoint (k + 1) p (by omega) j.succ := by
-  let q := rootPartitionPoint (k + 1) p (by omega)
-  have hleft : q 0 ≤ t := by
-    have heq : q 0 = p (Fin.last k) - 2 * Real.pi := by
-      convert rootPartitionPoint_zero p (by omega) using 1 <;> congr 1
-    rw [heq]
-    linarith [ht.1, (hp.1 (Fin.last k)).2]
-  have hright : t < q (Fin.last (k + 2)) := by
-    have heq : q (Fin.last (k + 2)) = p 0 + 2 * Real.pi := by
+  let q := rootPartitionPoint _ p (by omega)
+  have hright : t < q (Fin.last _) := by
+    have heq : q (Fin.last _) = p 0 + 2 * Real.pi := by
       convert rootPartitionPoint_end p (by omega) using 1 <;> congr 1
-    rw [heq]
     linarith [ht.2, (hp.1 0).1]
   by_contra h
-  have hstep (j : Fin (k + 2)) (hj : q j.castSucc ≤ t) : q j.succ ≤ t := by
-    by_contra hlt
-    exact h ⟨j, hj, lt_of_not_ge hlt⟩
-  have hall (i : Fin (k + 3)) : q i ≤ t := Fin.induction hleft hstep i
-  exact (not_le.mpr hright) (hall _)
+  have hstep (j : Fin _) (hj : q j.castSucc ≤ t) : q j.succ ≤ t := by
+    grind
+  have hall (i : Fin _) : q i ≤ t := Fin.induction (by
+      have heq : q 0 = p (Fin.last k) - 2 * Real.pi := by
+        rfl
+      linarith [ht.1, (hp.1 (Fin.last k)).2]) hstep i
+  grind
 
 theorem exists_uniform_countingDerivative_lipschitz {Δ₀ : ℝ} (hΔ₀ : Δ₀ < -1) :
     ∃ L : ℝ, 0 < L ∧ ∀ Δ ≤ Δ₀, ∀ (N n : ℕ), 0 < N →
@@ -56,26 +52,26 @@ theorem exists_uniform_countingDerivative_lipschitz {Δ₀ : ℝ} (hΔ₀ : Δ�
   obtain ⟨C, hC, hkernel⟩ := exists_uniform_d1Theta_box_bounds hΔ₀ (3 * Real.pi)
   refine ⟨C / (2 * Real.pi), by positivity, fun Δ hΔ N n hN p hp hs x hx y hy => ?_⟩
   have hNc : (0 : ℝ) < N := by exact_mod_cast hN
-  have hsize : (n : ℝ) ≤ N := by exact_mod_cast (show n ≤ N by omega)
+  have hsize : n ≤ N := by omega
   have hterm (j : Fin n) : |d1Theta Δ x (p j) - d1Theta Δ y (p j)| ≤ C * |x - y| := by
     have hpj : p j ∈ Icc (-(3 * Real.pi)) (3 * Real.pi) := by
-      constructor <;> linarith [(hp.1 j).1, (hp.1 j).2, Real.pi_pos]
-    simpa using (hkernel Δ hΔ).2 x hx (p j) hpj y hy (p j) hpj
+      constructor <;> linarith [(hp.1 j).1, (hp.1 j).2]
+    simpa using (by grind)
   have hsum : |∑ j : Fin n, (d1Theta Δ x (p j) - d1Theta Δ y (p j))| ≤
-      (N : ℝ) * (C * |x - y|) := by
+      N * (C * |x - y|) := by
     calc
-      _ ≤ ∑ j : Fin n, |d1Theta Δ x (p j) - d1Theta Δ y (p j)| :=
+      _ ≤ ∑ j : Fin n, |d1Theta Δ x _ - d1Theta Δ y _| :=
         Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _j : Fin n, C * |x - y| := Finset.sum_le_sum (fun j _ => hterm j)
-      _ = (n : ℝ) * (C * |x - y|) := by simp
-      _ ≤ (N : ℝ) * (C * |x - y|) := mul_le_mul_of_nonneg_right hsize (by positivity)
+      _ ≤ ∑ _j : Fin n, C * |x - y| := Finset.sum_le_sum (by grind)
+      _ = n * (C * |x - y|) := by simp
+      _ ≤ N * (C * |x - y|) := by gcongr
   have hid : betheCountingDerivative Δ N n p x - betheCountingDerivative Δ N n p y =
-      (∑ j : Fin n, (d1Theta Δ x (p j) - d1Theta Δ y (p j))) / ((N : ℝ) * (2 * Real.pi)) := by
+      (∑ j : Fin n, (d1Theta Δ x (p j) - d1Theta Δ y (p j))) / (N * (2 * Real.pi)) := by
     rw [Finset.sum_sub_distrib]
     unfold betheCountingDerivative
     ring
   rw [hid, abs_div, abs_of_pos (mul_pos hNc (by positivity))]
-  apply (div_le_iff₀ (mul_pos hNc (by positivity))).2
+  apply (div_le_iff₀ (by positivity)).2
   apply hsum.trans_eq
   field_simp
 
@@ -93,7 +89,7 @@ theorem exists_uniform_step_counting_comparison {Δ₀ : ℝ} (hΔ₀ : Δ₀ < 
             rho Δ (kMap (lamOf Δ) α))|)),
       (∀ j : Fin (k + 2),
         rootPartitionPoint (k + 1) p (by omega) j.succ -
-          rootPartitionPoint (k + 1) p (by omega) j.castSucc ≤ D / (N : ℝ)) →
+          rootPartitionPoint (k + 1) p (by omega) j.castSucc ≤ D / N) →
       densityNorm Δ (lt_of_le_of_lt hΔ hΔ₀)
         (fun x => rootStepDensity N (k + 1) p hp (by omega) hs x - rho Δ x) hbdd ≤
       densityNorm Δ (lt_of_le_of_lt hΔ hΔ₀)
@@ -103,53 +99,39 @@ theorem exists_uniform_step_counting_comparison {Δ₀ : ℝ} (hΔ₀ : Δ₀ < 
   obtain ⟨X, hX, hupper⟩ := exists_uniform_Xi_upper_bound hΔ₀
   refine ⟨X * L, mul_pos hX hL, fun Δ hΔ N k p hp hs hBE D hD hbdd hmesh => ?_⟩
   have hNnat : 0 < N := by omega
-  have hΔvalid := lt_of_le_of_lt hΔ hΔ₀
-  let s := rootStepDensity N (k + 1) p hp (by omega) hs
+  have hΔvalid := hΔ.trans_lt hΔ₀
+  let s := rootStepDensity N _ p hp (by omega) hs
   let Sf := densityNorm Δ hΔvalid
-    (fun x => betheCountingDerivative Δ N (k + 1) p x - rho Δ x)
-    (countingError_bddAbove hΔvalid N (k + 1) p)
+    (fun x => betheCountingDerivative Δ N _ p x - rho Δ x)
+    (countingError_bddAbove hΔvalid N _ p)
   have hpoint (α : ℝ) (hα : α ∈ Icc (-Real.pi) Real.pi) :
       |Xi (lamOf Δ) α * (s (kMap (lamOf Δ) α) - rho Δ (kMap (lamOf Δ) α))| ≤
         Sf + (X * L) * D / N := by
     let t := kMap (lamOf Δ) α
-    have ht : t ∈ Icc (-Real.pi) Real.pi := kMap_mem_Icc (lamOf_pos hΔvalid) hα
+    have ht  := kMap_mem_Icc (lamOf_pos hΔvalid) hα
     obtain ⟨j, hcell⟩ := exists_rootPartition_cell hp ht
     obtain ⟨ξ, hξ, hmean⟩ := exists_betheCountingDerivative_cell_mean hΔvalid hNnat p hp hs hBE j
-    have hξlarge : ξ ∈ Icc (-(3 * Real.pi)) (3 * Real.pi) :=
-      ⟨(rootPartitionPoint_mem_large hp j.castSucc).1.trans hξ.1.le,
-        hξ.2.le.trans (rootPartitionPoint_mem_large hp j.succ).2⟩
-    have htlarge : t ∈ Icc (-(3 * Real.pi)) (3 * Real.pi) := by
-      constructor <;> linarith [ht.1, ht.2, Real.pi_pos]
-    have hdist : |ξ - t| ≤ rootPartitionPoint (k + 1) p (by omega) j.succ -
-        rootPartitionPoint (k + 1) p (by omega) j.castSucc := by
-      apply abs_le.2
-      constructor <;> linarith [hcell.1, hcell.2, hξ.1, hξ.2]
-    have hstep : s t = betheCountingDerivative Δ N (k + 1) p ξ :=
-      (rootStepDensity_on_cell hp (by omega) hs j hcell).trans hmean.symm
-    have herr : |s t - betheCountingDerivative Δ N (k + 1) p t| ≤ L * (D / (N : ℝ)) := by
+    have hdist : |ξ - t| ≤ rootPartitionPoint _ p (by omega) j.succ -
+        rootPartitionPoint _ p (by omega) j.castSucc := by
+      grind
+    have hstep : s t = betheCountingDerivative Δ N _ p ξ :=
+      by grind [rootStepDensity_on_cell]
+    have herr : |s t - betheCountingDerivative Δ N _ p t| ≤ L * (D / N) := by
       rw [hstep]
-      apply (hLip Δ hΔ N (k + 1) hNnat p hp hs ξ hξlarge t htlarge).trans
-      exact mul_le_mul_of_nonneg_left (hdist.trans (hmesh j)) hL.le
+      apply (hLip Δ hΔ N (k + 1) hNnat p hp hs ξ (by grind [rootPartitionPoint_mem_large]) t (by
+          grind)).trans
+      grind [mul_le_mul_of_nonneg_left]
     have hweighted : |Xi (lamOf Δ) α * (s t - betheCountingDerivative Δ N (k + 1) p t)| ≤
         X * (L * (D / (N : ℝ))) := by
-      rw [abs_mul, abs_of_pos (Xi_pos (lamOf_pos hΔvalid) α)]
-      exact mul_le_mul (hupper Δ hΔ α) herr (abs_nonneg _) hX.le
+      grind [Xi_pos, lamOf_pos, mul_le_mul]
     have hfpoint : |Xi (lamOf Δ) α * (betheCountingDerivative Δ N (k + 1) p t - rho Δ t)| ≤ Sf :=
-      densityNorm_pointwise_le hΔvalid _ (countingError_bddAbove hΔvalid N (k + 1) p) Sf le_rfl hα
+      by grind [densityNorm_pointwise_le]
     have hid : Xi (lamOf Δ) α * (s t - rho Δ t) =
         Xi (lamOf Δ) α * (s t - betheCountingDerivative Δ N (k + 1) p t) +
           Xi (lamOf Δ) α * (betheCountingDerivative Δ N (k + 1) p t - rho Δ t) := by ring
-    change |Xi (lamOf Δ) α * (s t - rho Δ t)| ≤ _
-    rw [hid]
-    calc
-      _ ≤ |Xi (lamOf Δ) α * (s t - betheCountingDerivative Δ N (k + 1) p t)| +
-          |Xi (lamOf Δ) α * (betheCountingDerivative Δ N (k + 1) p t - rho Δ t)| := abs_add_le _ _
-      _ ≤ X * (L * (D / (N : ℝ))) + Sf := add_le_add hweighted hfpoint
-      _ = _ := by ring
-  unfold densityNorm
+    grind 
   apply csSup_le
-  · have hzero : (0 : ℝ) ∈ Icc (-Real.pi) Real.pi := by constructor <;> linarith [Real.pi_pos]
-    exact ⟨_, ⟨⟨0, hzero⟩, rfl⟩⟩
+  · exact ⟨_, ⟨⟨0, by grind [Real.pi_pos]⟩, rfl⟩⟩
   · rintro _ ⟨α, rfl⟩
     exact hpoint α α.property
 

@@ -31,9 +31,7 @@ theorem discreteSymLift_single (n : ℕ) (i : Fin (n / 2)) :
 theorem discreteSymLift_mem (n : ℕ) (q : Fin (n / 2) → ℝ) :
     discreteSymLift n q ∈ R_n_sym n := by
   change (∑ j, q j • discreteSymBasis n j) ∈ R_n_sym n
-  apply Submodule.sum_mem
-  intro j _
-  exact Submodule.smul_mem _ _ (discreteSymBasis_mem_R_n_sym j)
+  grind [Submodule.sum_mem, Submodule.smul_mem, discreteSymBasis_mem_R_n_sym]
 
 /-- First-half coordinates determine a symmetric vector, including its middle
 coordinate when the number of roots is odd. -/
@@ -44,25 +42,20 @@ theorem discreteSym_ext {n : ℕ} {p q : Fin n → ℝ}
   funext j
   by_cases hj : j.val < n / 2
   · exact h ⟨j.val, hj⟩
-  · by_cases hr : (Fin.rev j).val < n / 2
-    · have he := h ⟨(Fin.rev j).val, hr⟩
-      change p (Fin.rev j) = q (Fin.rev j) at he
-      rw [hp j, hq j] at he
-      linarith
-    · have hfix : Fin.rev j = j := by
-        apply Fin.ext
-        simp only [Fin.val_rev] at hr ⊢
-        omega
-      have hpj := hp j
-      have hqj := hq j
-      rw [hfix] at hpj hqj
-      linarith
+  by_cases hr : j.rev.val < n / 2
+  · have he := h ⟨j.rev.val, hr⟩
+    change p j.rev = q j.rev at he
+    rw [hp j, hq j] at he
+    linarith
+  have hfix : j.rev = j := by
+    grind
+  have hpj := hp j
+  have hqj := hq j
+  grind
 
 @[simp]
 theorem discreteSymLift_coordinates {n : ℕ} (p : Fin n → ℝ) (hp : p ∈ R_n_sym n) :
     discreteSymLift n (fun i => p (discreteHalfIndex n i)) = p := by
-  apply discreteSym_ext (discreteSymLift_mem _ _) hp
-  intro i
-  exact discreteSymLift_half _ _ _
+  grind [discreteSym_ext, discreteSymLift_mem, discreteSymLift_half]
 
 end PottsDiscontinuity.Bethe

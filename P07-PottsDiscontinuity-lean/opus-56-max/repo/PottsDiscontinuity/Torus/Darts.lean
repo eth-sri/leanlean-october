@@ -55,8 +55,7 @@ def edgeReverse : Dart N M → Dart N M
 
 @[simp] theorem edgeReverse_involutive : Function.Involutive (@edgeReverse N M) := by
   rintro ⟨⟨i, j⟩, p⟩
-  cases p <;> simp only [edgeReverse, prv, nxt,
-    Equiv.apply_symm_apply, Equiv.symm_apply_apply]
+  cases p <;> simp only [edgeReverse, Equiv.apply_symm_apply, Equiv.symm_apply_apply]
 
 /-- The edge-reversal permutation. -/
 def edgePerm (N M : ℕ) : Equiv.Perm (Dart N M) :=
@@ -69,7 +68,7 @@ def strandReverse (s : Smoothing N M) (d : Dart N M) : Dart N M :=
 @[simp] theorem strandReverse_involutive (s : Smoothing N M) :
     Function.Involutive (strandReverse s) := by
   rintro ⟨v, p⟩
-  exact Prod.ext rfl (pairedPort_involutive (s v) p)
+  exact Prod.ext rfl (pairedPort_involutive _ p)
 
 /-- The local strand-reversal permutation. -/
 def strandPerm (s : Smoothing N M) : Equiv.Perm (Dart N M) :=
@@ -123,7 +122,7 @@ theorem dartOut_strandReverse {ω : ArrowConfig N M} {s : Smoothing N M}
 theorem dartOut_step {ω : ArrowConfig N M} {s : Smoothing N M}
     (h : CompatibleConfig ω s) (d : Dart N M) :
     dartOut ω (stepPerm s d) = dartOut ω d := by
-  rw [stepPerm_apply, dartOut_strandReverse h, dartOut_edgeReverse, Bool.not_not]
+  simp_all [dartOut_strandReverse]
 
 /-- One directed representative of every edge, selected by its arrow. -/
 abbrev DirectedDart (ω : ArrowConfig N M) := {d : Dart N M // dartOut ω d = true}
@@ -131,7 +130,7 @@ abbrev DirectedDart (ω : ArrowConfig N M) := {d : Dart N M // dartOut ω d = tr
 /-- Following the arrows and smoothing gives a permutation of directed edges. -/
 def directedStep (ω : ArrowConfig N M) (s : Smoothing N M)
     (h : CompatibleConfig ω s) : Equiv.Perm (DirectedDart ω) :=
-  (stepPerm s).subtypeEquiv (fun d => by rw [dartOut_step h])
+  (stepPerm s).subtypeEquiv (by grind [dartOut_step])
 
 @[simp] theorem directedStep_val (ω : ArrowConfig N M) (s : Smoothing N M)
     (h : CompatibleConfig ω s) (d : DirectedDart ω) :
@@ -156,6 +155,6 @@ theorem directedLoopOf_step (ω : ArrowConfig N M) (s : Smoothing N M)
     (h : CompatibleConfig ω s) (d : DirectedDart ω) :
     directedLoopOf ω s h (directedStep ω s h d) = directedLoopOf ω s h d := by
   apply Quotient.sound
-  exact (Equiv.Perm.SameCycle.refl (directedStep ω s h) d).apply_left
+  exact (Equiv.Perm.SameCycle.refl _ d).apply_left
 
 end PottsDiscontinuity.Torus

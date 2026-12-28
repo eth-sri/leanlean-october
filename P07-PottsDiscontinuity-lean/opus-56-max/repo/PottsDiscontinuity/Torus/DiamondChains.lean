@@ -23,8 +23,7 @@ variable {N M : ℕ}
 abbrev OpenDiamondEdge (A : RCConfig N M) := {v : Fin N × Fin M // A v = true}
 
 theorem card_openDiamondEdge (A : RCConfig N M) :
-    Fintype.card (OpenDiamondEdge A) = openCount A := by
-  exact Fintype.card_subtype _
+    Fintype.card (OpenDiamondEdge A) = openCount A := Fintype.card_subtype _
 
 /-- Signed incidence: each indexed edge points from endpoint false to endpoint true. -/
 def diamondIncidence (hN : Even N) (hM : Even M) (A : RCConfig N M) :
@@ -41,8 +40,8 @@ def diamondBoundary (hN : Even N) (hM : Even M) (A : RCConfig N M) :
 def diamondCoboundary (hN : Even N) (hM : Even M) (A : RCConfig N M) :
     (FaceVertex N M true → ℚ) →ₗ[ℚ] (OpenDiamondEdge A → ℚ) where
   toFun f e := f (faceEndpoint hN hM true e.val true) - f (faceEndpoint hN hM true e.val false)
-  map_add' f g := by ext e; simp only [Pi.add_apply]; ring
-  map_smul' c f := by ext e; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring
+  map_add' f g := by grind [Pi.add_apply]
+  map_smul' c f := by grind [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
 
 @[simp] theorem diamondCoboundary_apply (hN : Even N) (hM : Even M) (A : RCConfig N M)
     (f : FaceVertex N M true → ℚ) (e : OpenDiamondEdge A) :

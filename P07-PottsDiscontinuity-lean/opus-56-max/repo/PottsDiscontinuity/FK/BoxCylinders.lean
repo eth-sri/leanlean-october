@@ -41,10 +41,10 @@ def allOpen (F : Finset squareLattice.edgeSet) : Set LatticeConfiguration :=
 theorem allOpen_isClopen (F : Finset squareLattice.edgeSet) : IsClopen (allOpen F) := by
   classical
   induction F using Finset.induction_on with
-  | empty => rw [allOpen_empty]; exact isClopen_univ
+  | empty => simp_all [isClopen_univ]
   | insert e F he ih =>
     rw [allOpen_insert]
-    exact ((isClopen_discrete ({true} : Set Bool)).preimage (continuous_apply e)).inter ih
+    exact ((isClopen_discrete ({true})).preimage (continuous_apply e)).inter ih
 
 /-- A weakly convergent family has convergent probabilities for each genuine
 finite all-open cylinder, since its boundary is empty. -/
@@ -66,8 +66,7 @@ theorem boxConfiguration_mem_allOpen (c : LatticeVertex) (r : ℕ)
     (A : Configuration (boxGraph c r)) (F : Finset squareLattice.edgeSet) :
     boxConfiguration c r A ∈ LatticeConfiguration.allOpen F ↔
       F ⊆ A.map (boxEdgeEmbedding c r) := by
-  simp only [LatticeConfiguration.allOpen, Set.mem_ofPred_eq,
-    boxConfiguration_open_iff, Finset.subset_iff]
+  grind [LatticeConfiguration.allOpen, boxConfiguration_open_iff]
 
 /-- The probability on the common carrier equals the original normalized
 finite FK measure of the exact all-open event. -/
@@ -76,13 +75,12 @@ theorem boxProbabilityMeasure_allOpen (q : Parameters) (c : LatticeVertex) (r : 
     (boxProbabilityMeasure q c r : Measure LatticeConfiguration) (LatticeConfiguration.allOpen F) =
       measure (boxGraph c r) q (BoundaryCondition.free ∅)
         {A | F ⊆ A.map (boxEdgeEmbedding c r)} := by
-  change ((law (boxGraph c r) q (BoundaryCondition.free ∅)).map
-    (boxConfiguration c r)).toMeasure _ = _
+  change ((law _ q _).map
+    _).toMeasure _ = _
   rw [PMF.toMeasure_map_apply _ _ _ measurable_from_top
     (LatticeConfiguration.allOpen_isClopen F).isOpen.measurableSet]
   congr 1
-  ext A
-  exact boxConfiguration_mem_allOpen c r A F
+  grind [boxConfiguration_mem_allOpen]
 
 end
 end PottsDiscontinuity.FK

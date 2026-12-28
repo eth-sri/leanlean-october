@@ -23,20 +23,20 @@ noncomputable def torusRCTiltWeight (hN : Even N) (hM : Even M)
 theorem torusRCTiltWeight_eq_standard_div_net (hN : Even N) (hM : Even M)
     (q : Set.Ici (1 : ℝ)) (A : RCConfig N M) :
     torusRCTiltWeight hN hM q A =
-      torusRCWeight hN hM q A / q.val ^ rcNetIndicator hN hM A := by
+      torusRCWeight hN hM q A / q.val ^ ribbonHandleCount hN hM A := by
   have hq : q.val = (Real.sqrt q.val) ^ 2 := by
     rw [Real.sq_sqrt]
     exact le_trans (by norm_num) q.property
-  have hpow : q.val ^ rcNetIndicator hN hM A =
-      Real.sqrt q.val ^ (2 * rcNetIndicator hN hM A) := by
+  have hpow : q.val ^ ribbonHandleCount hN hM A =
+      Real.sqrt q.val ^ (2 * ribbonHandleCount hN hM A) := by
     calc
-      q.val ^ rcNetIndicator hN hM A =
-          ((Real.sqrt q.val) ^ 2) ^ rcNetIndicator hN hM A :=
-        congrArg (fun t : ℝ => t ^ rcNetIndicator hN hM A) hq
-      _ = Real.sqrt q.val ^ (2 * rcNetIndicator hN hM A) := by rw [pow_mul]
+      q.val ^ ribbonHandleCount hN hM A =
+          ((Real.sqrt q.val) ^ 2) ^ ribbonHandleCount hN hM A :=
+        congrArg (fun t : ℝ => t ^ ribbonHandleCount hN hM A) hq
+      _ = Real.sqrt q.val ^ (2 * ribbonHandleCount hN hM A) := by rw [pow_mul]
   have hroot : 0 < Real.sqrt q.val :=
     Real.sqrt_pos.2 (lt_of_lt_of_le zero_lt_one q.property)
-  have hden : Real.sqrt q.val ^ (2 * rcNetIndicator hN hM A) ≠ 0 :=
+  have hden : Real.sqrt q.val ^ (2 * ribbonHandleCount hN hM A) ≠ 0 :=
     pow_ne_zero _ hroot.ne'
   rw [torusRCTiltWeight, torusRCWeight_eq_loopWeight hN hM q A, hpow]
   rw [pow_add]

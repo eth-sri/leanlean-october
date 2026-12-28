@@ -41,8 +41,8 @@ theorem frozenStateEvent_support (q : Parameters) (ξ : BoundaryCondition V)
     ∃ C ∈ frozenStateEvent R H, C ∈ (law G q ξ).support := by
   refine ⟨H.val, ?_, ?_⟩
   · exact Finset.inter_eq_left.mpr H.property
-  · change law G q ξ H.val ≠ 0
-    exact (law_pos G q ξ H.val).ne'
+  change law G q ξ H.val ≠ 0
+  grind [law_pos]
 
 private theorem frozen_event_mass_sum (q : Parameters) (ξ : BoundaryCondition V)
     (R : Configuration G) (H : RemovedConfiguration G R) :
@@ -50,12 +50,7 @@ private theorem frozen_event_mass_sum (q : Parameters) (ξ : BoundaryCondition V
       ∑ A : RemainingConfiguration G R, law G q ξ (A.val ∪ H.val) := by
   classical
   rw [tsum_fintype, ← (configurationSplitEquiv G R).symm.sum_comp]
-  rw [Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl
-  intro A hA
-  simp only [configurationSplitEquiv_symm_apply, Set.indicator_apply,
-    restored_mem_frozen_iff]
-  simp
+  simp [Fintype.sum_prod_type, Set.indicator_apply, restored_mem_frozen_iff]
 
 /-- Conditioning the full original law and retaining all remaining edges gives
 the exact joint distribution, not just single-edge conditional marginals. -/
@@ -74,19 +69,12 @@ theorem law_filter_frozen_map_remaining (q : Parameters) (ξ : BoundaryCondition
     (configurationSplitEquiv G R).apply_symm_apply (B,K)
   simp_rw [PMF.filter_apply]
   rw [frozen_event_mass_sum]
-  simp only [configurationSplitEquiv_symm_apply, hsplit,
+  simp  [hsplit,
     Set.indicator_apply, restored_mem_frozen_iff, ite_mul, zero_mul]
-  rw [Finset.sum_comm]
-  simp only [Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   rw [frozenFiberLaw, FiniteProbability.pmf_apply]
-  simp only [law_apply]
+  simp  [law_apply]
   rw [← ENNReal.ofReal_sum_of_nonneg
-    (fun B _ => (configurationProbability_pos G q ξ (B.val ∪ H.val)).le)]
-  have hpos : 0 < ∑ B : RemainingConfiguration G R,
-      configurationProbability G q ξ (B.val ∪ H.val) :=
-    Finset.sum_pos (fun B _ => configurationProbability_pos G q ξ (B.val ∪ H.val))
-      Finset.univ_nonempty
-  rw [FiniteProbability.partition, ENNReal.ofReal_div_of_pos hpos]
+    fun B _ => (configurationProbability_pos G q ξ _).le, FiniteProbability.partition, ENNReal.ofReal_div_of_pos (by simp_all [Finset.sum_pos, configurationProbability_pos])] 
   rfl
 
 end

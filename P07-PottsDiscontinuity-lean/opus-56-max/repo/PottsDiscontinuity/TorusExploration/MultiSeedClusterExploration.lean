@@ -26,7 +26,7 @@ def actualMultiClusterConnected (G : SimpleGraph V) (S : Finset V)
 def actualMultiClusterReveal (G : SimpleGraph V) (S : Finset V)
     (A : Configuration G) : Configuration G := by
   classical
-  exact Finset.univ.filter fun e : G.edgeSet =>
+  exact Finset.univ.filter fun e  =>
     ∃ u : V, u ∈ e.1 ∧ actualMultiClusterConnected G S A u
 
 theorem actualMultiClusterReveal_mem_iff (S : Finset V) (A : Configuration G)
@@ -34,18 +34,15 @@ theorem actualMultiClusterReveal_mem_iff (S : Finset V) (A : Configuration G)
     e ∈ actualMultiClusterReveal G S A ↔
       ∃ u : V, u ∈ e.1 ∧ ∃ s, s ∈ S ∧ ActualConnected G A s u := by
   classical
-  change (e ∈ Finset.univ.filter fun e : G.edgeSet =>
+  change (e ∈ Finset.univ.filter fun e  =>
     ∃ u : V, u ∈ e.1 ∧ actualMultiClusterConnected G S A u) ↔ _
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  simp 
   exact Iff.rfl
 
 theorem actualClusterReveal_subset_multi (S : Finset V) (A : Configuration G)
     {s : V} (hs : s ∈ S) :
     actualClusterReveal G s A ⊆ actualMultiClusterReveal G S A := by
-  intro e he
-  rw [actualMultiClusterReveal_mem_iff]
-  rcases (actualClusterReveal_mem_iff G s A e).mp he with ⟨u, hu, hconn⟩
-  exact ⟨u, hu, s, hs, hconn⟩
+  grind [actualMultiClusterReveal_mem_iff, actualClusterReveal_mem_iff]
 
 private theorem single_reveal_agreement_of_multi
     (S : Finset V) (A B : Configuration G)
@@ -57,14 +54,14 @@ private theorem single_reveal_agreement_of_multi
   intro e
   simp only [Finset.mem_inter]
   have heq := Finset.ext_iff.mp hagree e
-  simp only [Finset.mem_inter] at heq
+  simp  at heq
   constructor
   · rintro ⟨heB, heSingle⟩
     have heMulti := actualClusterReveal_subset_multi S A hs heSingle
-    exact ⟨(heq.mp ⟨heB, heMulti⟩).1, heSingle⟩
-  · rintro ⟨heA, heSingle⟩
-    have heMulti := actualClusterReveal_subset_multi S A hs heSingle
-    exact ⟨(heq.mpr ⟨heA, heMulti⟩).1, heSingle⟩
+    grind
+  rintro ⟨heA, heSingle⟩
+  have heMulti := actualClusterReveal_subset_multi S A hs heSingle
+  grind
 
 theorem actualMultiClusterConnected_iff_of_reveal_agreement
     (S : Finset V) (A B : Configuration G)
@@ -73,25 +70,15 @@ theorem actualMultiClusterConnected_iff_of_reveal_agreement
     actualMultiClusterConnected G S B u ↔ actualMultiClusterConnected G S A u := by
   constructor
   · rintro ⟨s, hs, hconn⟩
-    exact ⟨s, hs, (actualConnected_iff_of_reveal_agreement G s A B
-      (single_reveal_agreement_of_multi S A B hagree hs) u).mp hconn⟩
-  · rintro ⟨s, hs, hconn⟩
-    exact ⟨s, hs, (actualConnected_iff_of_reveal_agreement G s A B
-      (single_reveal_agreement_of_multi S A B hagree hs) u).mpr hconn⟩
+    exact ⟨s, hs, by grind [actualConnected_iff_of_reveal_agreement, single_reveal_agreement_of_multi]⟩
+  rintro ⟨s, hs, hconn⟩
+  exact ⟨s, hs, by grind [actualConnected_iff_of_reveal_agreement, single_reveal_agreement_of_multi]⟩
 
 theorem actualMultiClusterReveal_consistent
     (S : Finset V) (A B : Configuration G)
     (hagree : B ∩ actualMultiClusterReveal G S A = A ∩ actualMultiClusterReveal G S A) :
     actualMultiClusterReveal G S B = actualMultiClusterReveal G S A := by
-  ext e
-  rw [actualMultiClusterReveal_mem_iff, actualMultiClusterReveal_mem_iff]
-  constructor
-  · rintro ⟨u, hu, s, hs, hconn⟩
-    exact ⟨u, hu, s, hs, (actualConnected_iff_of_reveal_agreement G s A B
-      (single_reveal_agreement_of_multi S A B hagree hs) u).mp hconn⟩
-  · rintro ⟨u, hu, s, hs, hconn⟩
-    exact ⟨u, hu, s, hs, (actualConnected_iff_of_reveal_agreement G s A B
-      (single_reveal_agreement_of_multi S A B hagree hs) u).mpr hconn⟩
+  grind [actualMultiClusterReveal_mem_iff, actualConnected_iff_of_reveal_agreement, single_reveal_agreement_of_multi]
 
 def actualMultiClusterComplementSet (G : SimpleGraph V) (S : Finset V)
     (A : Configuration G) : Set V :=
@@ -110,7 +97,7 @@ theorem edgeRestriction_actualMultiClusterReveal_eq_induced_complement
   constructor
   · intro hxy
     have hxy' : G.Adj x y ∧ s(x,y) ∉ openEdges G (actualMultiClusterReveal G S A) := by
-      simpa [edgeRestriction] using hxy
+      simp_all [edgeRestriction]
     rcases hxy' with ⟨hAdj, hNot⟩
     have hnotConn :
         ¬ actualMultiClusterConnected G S A x ∧
@@ -119,56 +106,48 @@ theorem edgeRestriction_actualMultiClusterReveal_eq_induced_complement
       · intro hx
         apply hNot
         rcases hx with ⟨s, hs, hconn⟩
-        have hR : (⟨s(x,y), G.mem_edgeSet.mpr hAdj⟩ : G.edgeSet) ∈
-            actualMultiClusterReveal G S A := by
-          rw [actualMultiClusterReveal_mem_iff]
-          exact ⟨x, (Sym2.mem_iff').2 (Or.inl rfl), s, hs, hconn⟩
         have hOpen := (coe_mem_openEdges_iff G (actualMultiClusterReveal G S A)
-          ⟨s(x,y), G.mem_edgeSet.mpr hAdj⟩).mpr hR
-        simpa using hOpen
-      · intro hy
-        apply hNot
-        rcases hy with ⟨s, hs, hconn⟩
-        have hR : (⟨s(x,y), G.mem_edgeSet.mpr hAdj⟩ : G.edgeSet) ∈
-            actualMultiClusterReveal G S A := by
-          rw [actualMultiClusterReveal_mem_iff]
-          exact ⟨y, (Sym2.mem_iff').2 (Or.inr rfl), s, hs, hconn⟩
-        have hOpen := (coe_mem_openEdges_iff G (actualMultiClusterReveal G S A)
-          ⟨s(x,y), G.mem_edgeSet.mpr hAdj⟩).mpr hR
-        simpa using hOpen
-    apply (SimpleGraph.map_adj (actualMultiClusterComplementEmbedding G S A)
-      (G.induce (actualMultiClusterComplementSet G S A)) x y).2
+          ⟨s(x,y), G.mem_edgeSet.mpr hAdj⟩).mpr (by
+            grind [actualMultiClusterReveal_mem_iff])
+        assumption
+      intro hy
+      apply hNot
+      rcases hy with ⟨s, hs, hconn⟩
+      have hOpen := (coe_mem_openEdges_iff G (actualMultiClusterReveal G S A)
+        ⟨s(x,y), G.mem_edgeSet.mpr hAdj⟩).mpr (by
+          grind [actualMultiClusterReveal_mem_iff])
+      assumption
+    apply (SimpleGraph.map_adj _
+      _ x y).2
     refine ⟨⟨x, hnotConn.1⟩, ⟨y, hnotConn.2⟩, ?_, rfl, rfl⟩
-    exact SimpleGraph.induce_adj.mpr hAdj
-  · intro hxy
-    rcases (SimpleGraph.map_adj (actualMultiClusterComplementEmbedding G S A)
-      (G.induce (actualMultiClusterComplementSet G S A)) x y).1 hxy with
-      ⟨u, w, hAdjInduced, hux, hwy⟩
-    have hAdj : G.Adj u.val w.val := SimpleGraph.induce_adj.mp hAdjInduced
-    have hux' : u.val = x := hux
-    have hwy' : w.val = y := hwy
-    subst x
-    subst y
-    rw [edgeRestriction, SimpleGraph.deleteEdges_adj]
-    refine ⟨hAdj, ?_⟩
-    intro hmem
-    have hR : (⟨s(u,w), G.mem_edgeSet.mpr hAdj⟩ : G.edgeSet) ∈
-        actualMultiClusterReveal G S A := by
-      apply (coe_mem_openEdges_iff G (actualMultiClusterReveal G S A)
+    assumption
+  intro hxy
+  rcases (SimpleGraph.map_adj _
+    _ x y).1 hxy with
+    ⟨u, w, hAdjInduced, hux, hwy⟩
+  have hAdj  := SimpleGraph.induce_adj.mp hAdjInduced
+  have hux'  := hux
+  have hwy'  := hwy
+  subst x
+  subst y
+  rw [edgeRestriction, SimpleGraph.deleteEdges_adj]
+  refine ⟨hAdj, ?_⟩
+  intro hmem
+  rcases (actualMultiClusterReveal_mem_iff S A _).mp (by
+      apply (coe_mem_openEdges_iff G _
         ⟨s(u,w), G.mem_edgeSet.mpr hAdj⟩).mp
-      simpa [actualMultiClusterComplementEmbedding] using hmem
-    rcases (actualMultiClusterReveal_mem_iff S A _).mp hR with
-      ⟨z, hz, s, hs, hconn⟩
-    rcases (Sym2.mem_iff').mp hz with hzu | hzw
-    · exact u.2 ⟨s, hs, hzu ▸ hconn⟩
-    · exact w.2 ⟨s, hs, hzw ▸ hconn⟩
+      assumption) with
+    ⟨z, hz, s, hs, hconn⟩
+  rcases Sym2.mem_iff'.mp hz with hzu | hzw
+  · exact u.2 ⟨s, hs, hzu ▸ hconn⟩
+  exact w.2 ⟨s, hs, hzw ▸ hconn⟩
 
 theorem actualMultiClusterComplementGraph_le
     (S : Finset V) (A : Configuration G) :
     (G.induce (actualMultiClusterComplementSet G S A)).map
       (actualMultiClusterComplementEmbedding G S A) ≤ G := by
   rw [← edgeRestriction_actualMultiClusterReveal_eq_induced_complement]
-  exact edgeRestriction_le G (actualMultiClusterReveal G S A)
+  grind [edgeRestriction_le]
 
 theorem actualMultiClusterReveal_eq_subgraphRemovedEdges
     (S : Finset V) (A : Configuration G) :
@@ -180,11 +159,8 @@ theorem actualMultiClusterReveal_eq_subgraphRemovedEdges
   intro e
   rw [mem_subgraphRemovedEdges]
   have hgraph := congrArg SimpleGraph.edgeSet
-    (edgeRestriction_actualMultiClusterReveal_eq_induced_complement (G := G) S A)
-  rw [edgeRestriction_edgeSet] at hgraph
-  rw [← hgraph]
-  simp only [Set.mem_sdiff]
-  simp [e.property, coe_mem_openEdges_iff]
+    (edgeRestriction_actualMultiClusterReveal_eq_induced_complement  S A)
+  grind [edgeRestriction_edgeSet, coe_mem_openEdges_iff]
 
 /-- Conditioning on the union of actual clusters rooted at a finite seed set
 leaves the exact FK law on the induced complement graph. -/
@@ -212,40 +188,22 @@ theorem law_filter_actualMultiClusterRecord_map_complement
   let R := actualMultiClusterReveal G S A₀
   let K := revealRecordConfiguration G (actualMultiClusterReveal G S) A₀
   have hR : R = subgraphRemovedEdges H G := by
-    simpa [R, H, C, f] using
-      (actualMultiClusterReveal_eq_subgraphRemovedEdges (G := G) S A₀)
+    simpa [H, C] using
+      (by grind [actualMultiClusterReveal_eq_subgraphRemovedEdges])
   let K' : RemovedConfiguration G (subgraphRemovedEdges H G) := by
     refine ⟨K.val, ?_⟩
-    rw [← hR]
-    exact K.property
-  have hHG : H ≤ G := by
-    change (G.induce (actualMultiClusterComplementSet G S A₀)).map
-      (actualMultiClusterComplementEmbedding G S A₀) ≤ G
-    exact actualMultiClusterComplementGraph_le (G := G) S A₀
-  have hconditional := law_filter_frozen_map_embeddedRestriction
-    (G.induce C) G f hHG q ξ K'
+    grind
   have hevent : revealRecordEvent G (actualMultiClusterReveal G S) A₀ =
-      frozenStateEvent (subgraphRemovedEdges H G) K' := by
-    rw [revealRecordEvent_eq_frozenStateEvent G (actualMultiClusterReveal G S)
-      (actualMultiClusterReveal_consistent S) A₀]
-    ext C'
-    simp [frozenStateEvent, K', K, R, hR]
-  have hfiltered :
-      (law G q ξ).filter (revealRecordEvent G (actualMultiClusterReveal G S) A₀)
-        (by
-          rw [revealRecordEvent_eq_frozenStateEvent G (actualMultiClusterReveal G S)
-            (actualMultiClusterReveal_consistent S) A₀]
-          exact frozenStateEvent_support q ξ (actualMultiClusterReveal G S A₀)
-            (revealRecordConfiguration G (actualMultiClusterReveal G S) A₀)) =
-      (law G q ξ).filter (frozenStateEvent (subgraphRemovedEdges H G) K')
-        (frozenStateEvent_support q ξ (subgraphRemovedEdges H G) K') := by
-    ext C'
-    rw [PMF.filter_apply, PMF.filter_apply, hevent]
-  have hfilter := congrArg
-    (fun P : PMF (Configuration G) =>
-      PMF.map (embeddedConfigurationRestriction (G.induce C) G f hHG) P) hfiltered
+      frozenStateEvent _ K' := by
+    grind [revealRecordEvent_eq_frozenStateEvent, actualMultiClusterReveal_consistent, frozenStateEvent]
   simpa [H, f, K, R, C, K', isolatedExtensionPullbackBoundary, hR] using
-    hfilter.trans hconditional
+    (congrArg
+      _ (by
+      grind)).trans (law_filter_frozen_map_embeddedRestriction
+      _ G f (by
+      change (G.induce _).map
+        _ ≤ G
+      grind [actualMultiClusterComplementGraph_le]) q ξ K')
 
 end
 end PottsDiscontinuity.FK

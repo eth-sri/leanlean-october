@@ -44,23 +44,17 @@ noncomputable def torusRCTiltProbability (hN : Even N) (hM : Even M)
 private theorem torusRCWeight_eq_tilt_mul_net (hN : Even N) (hM : Even M)
     (q : Set.Ici (1 : ℝ)) (A : RCConfig N M) :
     torusRCWeight hN hM q A =
-      torusRCTiltWeight hN hM q A * q.val ^ rcNetIndicator hN hM A := by
+      torusRCTiltWeight hN hM q A * q.val ^ ribbonHandleCount hN hM A := by
   rw [torusRCTiltWeight_eq_standard_div_net]
-  have hq : q.val ^ rcNetIndicator hN hM A ≠ 0 :=
+  have hq : q.val ^ ribbonHandleCount hN hM A ≠ 0 :=
     (pow_pos (lt_of_lt_of_le zero_lt_one q.property) _).ne'
   field_simp [hq]
 
 private theorem netCorrection_bounds (hN : Even N) (hM : Even M)
     (q : Set.Ici (1 : ℝ)) (A : RCConfig N M) :
-    1 ≤ q.val ^ rcNetIndicator hN hM A ∧
-      q.val ^ rcNetIndicator hN hM A ≤ q.val := by
-  have hq : 1 ≤ q.val := q.property
-  have hnet : rcNetIndicator hN hM A = 0 ∨ rcNetIndicator hN hM A = 1 := by
-    unfold rcNetIndicator
-    split <;> simp
-  rcases hnet with hnet | hnet
-  · simp [hnet, hq]
-  · simp [hnet, hq]
+    1 ≤ q.val ^ ribbonHandleCount hN hM A ∧
+      q.val ^ ribbonHandleCount hN hM A ≤ q.val := by
+  exact ⟨one_le_pow₀ q.property, (pow_le_pow_right₀ q.property (ribbonHandleCount_le_one hN hM A)).trans_eq (pow_one _)⟩
 
 private theorem torusRCWeight_tilt_bounds (hN : Even N) (hM : Even M)
     (q : Set.Ici (1 : ℝ)) (A : RCConfig N M) :
@@ -71,10 +65,10 @@ private theorem torusRCWeight_tilt_bounds (hN : Even N) (hM : Even M)
   refine ⟨?_, ?_⟩
   · calc
       torusRCTiltWeight hN hM q A = torusRCTiltWeight hN hM q A * 1 := by ring
-      _ ≤ torusRCTiltWeight hN hM q A * q.val ^ rcNetIndicator hN hM A :=
+      _ ≤ torusRCTiltWeight hN hM q A * q.val ^ ribbonHandleCount hN hM A :=
         mul_le_mul_of_nonneg_left h.1 (tiltWeight_pos hN hM q A).le
   · calc
-      torusRCTiltWeight hN hM q A * q.val ^ rcNetIndicator hN hM A ≤
+      torusRCTiltWeight hN hM q A * q.val ^ ribbonHandleCount hN hM A ≤
           torusRCTiltWeight hN hM q A * q.val :=
         mul_le_mul_of_nonneg_left h.2 (tiltWeight_pos hN hM q A).le
       _ = q.val * torusRCTiltWeight hN hM q A := by ring

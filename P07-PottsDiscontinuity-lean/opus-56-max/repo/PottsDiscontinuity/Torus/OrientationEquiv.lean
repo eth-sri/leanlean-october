@@ -36,16 +36,8 @@ theorem dartOut_orientArrows (F : DirectedLoop ω₀ s h₀ → Bool) (d : Dart 
   | east => rfl
   | north => rfl
   | west =>
-    have hq : loopOfDart ω₀ s h₀ ((prv i, j), .east) =
-        loopOfDart ω₀ s h₀ ((i, j), .west) :=
-      loopOfDart_edgeReverse ω₀ s h₀ ((i, j), .west)
-    simp only [dartOut, localOut, ArrowConfig.left, orientArrows, hq]
     exact hb _ _
   | south =>
-    have hq : loopOfDart ω₀ s h₀ ((i, prv j), .north) =
-        loopOfDart ω₀ s h₀ ((i, j), .south) :=
-      loopOfDart_edgeReverse ω₀ s h₀ ((i, j), .south)
-    simp only [dartOut, localOut, ArrowConfig.below, orientArrows, hq]
     exact hb _ _
 
 /-- Independent loop reversals preserve every local in-to-out strand pairing. -/
@@ -59,10 +51,7 @@ theorem orientArrows_compatible (F : DirectedLoop ω₀ s h₀ → Bool) :
   intro p
   have hd : dartOut (orientArrows ω₀ s h₀ F) (strandReverse s (v, p)) =
       !dartOut (orientArrows ω₀ s h₀ F) (v, p) := by
-    rw [dartOut_orientArrows, dartOut_orientArrows,
-      loopOfDart_strandReverse, dartOut_strandReverse h₀]
-    have hb : ∀ a b : Bool, (if !a then b else !b) = Bool.not (if a then b else !b) := by decide
-    exact hb _ _
+    grind [dartOut_orientArrows, loopOfDart_strandReverse, dartOut_strandReverse]
   exact hd
 
 /-- Encoding recovers every prescribed loop orientation. -/
@@ -70,12 +59,10 @@ theorem loopOrientation_orientArrows (F : DirectedLoop ω₀ s h₀ → Bool) :
     loopOrientation ω₀ s h₀ (orientArrows ω₀ s h₀ F)
       (orientArrows_compatible ω₀ s h₀ F) = F := by
   funext q
-  refine Quotient.inductionOn q ?_
+  refine q.inductionOn ?_
   intro d
-  change dartOut (orientArrows ω₀ s h₀ F) d.val = F (directedLoopOf ω₀ s h₀ d)
-  rw [dartOut_orientArrows]
-  simp only [d.property, ite_true]
-  rw [loopOfDart_of_out ω₀ s h₀ d.val d.property]
+  change dartOut _ d.val = F (directedLoopOf ω₀ s h₀ d)
+  grind [dartOut_orientArrows, loopOfDart_of_out]
 
 /-- Decoding the orientation of a compatible arrow field recovers all of its arrows. -/
 theorem orientArrows_loopOrientation (ω : ArrowConfig N M) (h : CompatibleConfig ω s) :
@@ -83,8 +70,8 @@ theorem orientArrows_loopOrientation (ω : ArrowConfig N M) (h : CompatibleConfi
   apply ArrowConfig.ext
   · funext v
     exact (dartOut_eq_loopOrientation ω₀ s h₀ ω h (v, .east)).symm
-  · funext v
-    exact (dartOut_eq_loopOrientation ω₀ s h₀ ω h (v, .north)).symm
+  funext v
+  exact (dartOut_eq_loopOrientation ω₀ s h₀ ω h (v, .north)).symm
 
 /-- Compatible arrow fields are precisely independent Boolean orientations of the loops. -/
 def orientationEquiv : {ω : ArrowConfig N M // CompatibleConfig ω s} ≃

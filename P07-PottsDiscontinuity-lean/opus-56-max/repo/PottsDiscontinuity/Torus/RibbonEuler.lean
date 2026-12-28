@@ -34,8 +34,8 @@ Repeated indices do not attach an already present ribbon again. -/
 noncomputable def attachmentHandleCount (hN : Even N) (hM : Even M)
     (L : List (Fin N × Fin M)) : ℕ := by
   classical
-  exact L.rec 0 (fun v L g => g +
-    if v ∈ L then 0 else if IsHandleAttachment hN hM (configOfList L) v then 1 else 0)
+  exact L.rec 0 fun v L g => g +
+    if v ∈ L then 0 else if IsHandleAttachment hN hM (configOfList L) v then 1 else 0
 
 @[simp] theorem attachmentHandleCount_nil (hN : Even N) (hM : Even M) :
     attachmentHandleCount hN hM [] = 0 := rfl
@@ -57,38 +57,9 @@ theorem euler_attachmentHandleCount (hN : Even N) (hM : Even M)
   classical
   induction L with
   | nil =>
-    rw [configOfList_nil, clusterCount_closed, rcLoopCount_closed, attachmentHandleCount_nil]
-    simp only [List.length_nil]
-    omega
+    grind [configOfList_nil, clusterCount_closed, rcLoopCount_closed, attachmentHandleCount_nil]
   | cons v L ih =>
-    obtain ⟨hv, ht⟩ := List.nodup_cons.mp hL
-    have hi := ih ht
-    have hc : configOfList L v = false := by simp only [configOfList, hv, decide_false]
-    rw [configOfList_cons v L hv, List.length_cons]
-    by_cases hconn : RibbonConnected hN hM (configOfList L)
-        (ribbonEndEquiv hN hM (v, false)) (ribbonEndEquiv hN hM (v, true))
-    · have hk := clusterCount_toggle_of_connected hN hM (configOfList L) v hc hconn
-      by_cases hbound : (ribbonBoundary hN hM (configOfList L)).SameCycle
-          (ribbonEndEquiv hN hM (v, false)) (ribbonEndEquiv hN hM (v, true))
-      · have hl := rcLoopCount_toggle_split hN hM (configOfList L) v hbound
-        have hh : ¬IsHandleAttachment hN hM (configOfList L) v := fun h => h.2 hbound
-        rw [attachmentHandleCount_cons]
-        simp only [hv, ite_false, hh, add_zero]
-        omega
-      · have hl := rcLoopCount_toggle_join hN hM (configOfList L) v hbound
-        have hh : IsHandleAttachment hN hM (configOfList L) v := ⟨hconn, hbound⟩
-        rw [attachmentHandleCount_cons]
-        simp only [hv, ite_false, hh, ite_true]
-        omega
-    · have hk := clusterCount_toggle_of_not_connected hN hM (configOfList L) v hc hconn
-      have hbound : ¬(ribbonBoundary hN hM (configOfList L)).SameCycle
-          (ribbonEndEquiv hN hM (v, false)) (ribbonEndEquiv hN hM (v, true)) :=
-        fun h => hconn (ribbonConnected_of_boundary_sameCycle hN hM (configOfList L) h)
-      have hl := rcLoopCount_toggle_join hN hM (configOfList L) v hbound
-      have hh : ¬IsHandleAttachment hN hM (configOfList L) v := fun h => hconn h.1
-      rw [attachmentHandleCount_cons]
-      simp only [hv, ite_false, hh, add_zero]
-      omega
+    grind [configOfList, configOfList_cons, clusterCount_toggle_of_connected, rcLoopCount_toggle_split, IsHandleAttachment, attachmentHandleCount_cons, rcLoopCount_toggle_join, clusterCount_toggle_of_not_connected, ribbonConnected_of_boundary_sameCycle]
 
 /-- The handle count in the explicit coordinate order, rather than an Euler-defect definition. -/
 noncomputable def ribbonHandleCount (hN : Even N) (hM : Even M) (A : RCConfig N M) : ℕ :=
@@ -99,20 +70,14 @@ Identifying this count with the winding-defined net indicator is a separate obli
 theorem euler_ribbonHandleCount (hN : Even N) (hM : Even M) (A : RCConfig N M) :
     2 * clusterCount hN hM true A + openCount A =
       rcLoopCount hN hM A + N * M / 2 + 2 * ribbonHandleCount hN hM A := by
-  have he := euler_attachmentHandleCount hN hM (openEdgeList A) (openEdgeList_nodup A)
-  simpa only [configOfList_openEdgeList, length_openEdgeList, card_faceVertex hN,
-    ribbonHandleCount] using he
+  have he := euler_attachmentHandleCount hN hM _ (openEdgeList_nodup A)
+  simp_all [length_openEdgeList, card_faceVertex, ribbonHandleCount]
 
 /-- Handle counting is independent of the duplicate-free order of the same open edges. -/
 theorem attachmentHandleCount_order_independent (hN : Even N) (hM : Even M)
     (L K : List (Fin N × Fin M)) (hL : L.Nodup) (hK : K.Nodup)
     (h : configOfList L = configOfList K) :
     attachmentHandleCount hN hM L = attachmentHandleCount hN hM K := by
-  have hl := euler_attachmentHandleCount hN hM L hL
-  have hk := euler_attachmentHandleCount hN hM K hK
-  have hn : L.length = K.length := by
-    rw [← openCount_configOfList_of_nodup L hL, h, openCount_configOfList_of_nodup K hK]
-  rw [h, hn] at hl
-  omega
+  grind [euler_attachmentHandleCount, openCount_configOfList_of_nodup]
 
 end PottsDiscontinuity.Torus

@@ -43,8 +43,7 @@ def boxConfiguration (c : LatticeVertex) (r : ℕ) (A : Configuration (boxGraph 
 theorem boxConfiguration_open_iff (c : LatticeVertex) (r : ℕ)
     (A : Configuration (boxGraph c r)) (e : squareLattice.edgeSet) :
     boxConfiguration c r A e = true ↔ e ∈ A.map (boxEdgeEmbedding c r) := by
-  classical
-  simp only [boxConfiguration, decide_eq_true_eq]
+  grind [boxConfiguration]
 
 @[simp] theorem boxConfiguration_at (c : LatticeVertex) (r : ℕ)
     (A : Configuration (boxGraph c r)) (e : (boxGraph c r).edgeSet) :
@@ -52,19 +51,9 @@ theorem boxConfiguration_open_iff (c : LatticeVertex) (r : ℕ)
   classical
   simp [boxConfiguration]
 
-/-- No edge outside the original induced box edge set is artificially opened. -/
-theorem boxConfiguration_outside (c : LatticeVertex) (r : ℕ)
-    (A : Configuration (boxGraph c r)) (e : squareLattice.edgeSet)
-    (he : e ∉ Set.range (boxEdgeEmbedding c r)) : boxConfiguration c r A e = false := by
-  classical
-  simp only [boxConfiguration, decide_eq_false_iff_not]
-  intro h
-  obtain ⟨a, ha, hmap⟩ := Finset.mem_map.mp h
-  exact he ⟨a,hmap⟩
-
 /-- The actual free finite-box FK law, pushed to a common whole-lattice carrier. -/
 def boxLaw (q : Parameters) (c : LatticeVertex) (r : ℕ) : PMF LatticeConfiguration :=
-  (law (boxGraph c r) q (BoundaryCondition.free ∅)).map (boxConfiguration c r)
+  (law _ q (BoundaryCondition.free ∅)).map (boxConfiguration c r)
 
 end
 end PottsDiscontinuity.FK

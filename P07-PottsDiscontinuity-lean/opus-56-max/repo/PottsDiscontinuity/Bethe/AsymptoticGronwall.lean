@@ -16,25 +16,18 @@ theorem centered_anchor_bound {n N : ℕ} {C : ℝ} {u : ℕ → ℝ}
     (hstep : ∀ j < n, |u (j + 1) - u j| ≤ C / N * (|u j| + 1)) :
     |u (n / 2)| ≤ C / N := by
   have hNp : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  have hq : 0 ≤ C / N := div_nonneg hC hNp.le
-  have hq1 : C / N ≤ 1 := (div_le_one hNp).mpr hsmall
-  have hc : n / 2 ≤ n := Nat.div_le_self _ _
-  have hs := hsym (n / 2) hc
+  have hq  := div_nonneg hC hNp.le
+  have hq1  := (div_le_one hNp).mpr hsmall
+  have hs := hsym (n / 2) (Nat.div_le_self _ _)
   by_cases he : n % 2 = 0
   · have heq : n - n / 2 = n / 2 := by omega
-    rw [heq] at hs
-    have hz : u (n / 2) = 0 := by linarith
-    simpa [hz] using hq
+    grind
   · have heq : n - n / 2 = n / 2 + 1 := by omega
     rw [heq] at hs
     have hd := hstep (n / 2) (by omega)
-    rw [hs, show -u (n / 2) - u (n / 2) = -(2 * u (n / 2)) by ring,
-      abs_neg, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)] at hd
-    have hu : |u (n / 2)| ≤ 1 := by
-      have := mul_le_mul_of_nonneg_right hq1 (by positivity : 0 ≤ |u (n / 2)| + 1)
-      linarith
-    have := mul_le_mul_of_nonneg_left (show |u (n / 2)| + 1 ≤ 2 by linarith) hq
-    linarith
+    rw [hs, show -u _ - u _ = -(2 * u _) by ring,
+      abs_neg, abs_mul, abs_of_pos (by norm_num)] at hd
+    nlinarith
 
 theorem discrete_gronwall_right {n c : ℕ} {q : ℝ} {u : ℕ → ℝ}
     (hq : 0 ≤ q) (hanchor : |u c| ≤ 1)
@@ -42,35 +35,31 @@ theorem discrete_gronwall_right {n c : ℕ} {q : ℝ} {u : ℕ → ℝ}
     ∀ t, c + t ≤ n → |u (c + t)| + 1 ≤ 2 * (1 + q) ^ t := by
   intro t
   induction t with
-  | zero => intro _; simpa using (show |u c| + 1 ≤ 2 by linarith)
+  | zero => grind
   | succ t ih =>
     intro ht
     have hi := ih (by omega)
     have hd := hstep (c + t) (by omega)
     have ha := abs_add_le (u (c + t + 1) - u (c + t)) (u (c + t))
-    have hn : |u (c + t + 1)| + 1 ≤ (1 + q) * (|u (c + t)| + 1) := by
-      simp only [sub_add_cancel] at ha
-      nlinarith only [ha, hd]
     calc
-      |u (c + (t + 1))| + 1 = |u (c + t + 1)| + 1 := by rw [Nat.add_assoc]
-      _ ≤ (1 + q) * (|u (c + t)| + 1) := hn
+      |u _| + 1 = |u _| + 1 := by rfl
+      _ ≤ (1 + q) * (|u (c + t)| + 1) := by
+        grind
       _ ≤ (1 + q) * (2 * (1 + q) ^ t) :=
-        mul_le_mul_of_nonneg_left hi (by positivity)
-      _ = 2 * (1 + q) ^ (t + 1) := by rw [pow_succ]; ring
+        by gcongr
+      _ = 2 * (1 + q) ^ (t + 1) := by ring
 
 theorem one_add_div_pow_le_exp {N t : ℕ} {C : ℝ}
     (hN : 0 < N) (hC : 0 ≤ C) (ht : t ≤ N) :
-    (1 + C / N) ^ t ≤ Real.exp C := by
-  have hNp : (0 : ℝ) < N := Nat.cast_pos.mpr hN
+    (1 + C / N) ^ t ≤ C.exp := by
   have hb : 1 + C / N ≤ Real.exp (C / N) := by
-    simpa [add_comm] using Real.add_one_le_exp (C / N)
+    grind [Real.add_one_le_exp]
   calc
-    _ ≤ (Real.exp (C / N)) ^ t := pow_le_pow_left₀ (by positivity) hb _
-    _ = Real.exp ((t : ℝ) * (C / N)) := (Real.exp_nat_mul _ _).symm
-    _ ≤ Real.exp C := Real.exp_le_exp.mpr (by
-      have htc : (t : ℝ) ≤ N := Nat.cast_le.mpr ht
-      have := mul_le_mul_of_nonneg_right htc (div_nonneg hC hNp.le)
-      simpa [mul_div_cancel₀ C hNp.ne', mul_div_assoc, mul_comm (N : ℝ) C] using this)
+    _ ≤ (Real.exp _) ^ t := by gcongr
+    _ = Real.exp _ := (Real.exp_nat_mul _ _).symm
+    _ ≤ C.exp := Real.exp_le_exp.mpr (by
+      have := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr ht) (div_nonneg hC (Nat.cast_pos.mpr hN).le)
+      grind [mul_comm])
 
 /-- A centered local recurrence gives a uniform bound without any prior
 alignment estimate. The same bound then improves every increment to `O(1/N)`. -/
@@ -94,15 +83,15 @@ theorem centered_discrete_gronwall {n N : ℕ} {C : ℝ} {u : ℕ → ℝ}
   have hbound : ∀ j ≤ n, |u j| ≤ 2 * Real.exp C := by
     intro j hj
     by_cases hc : n / 2 ≤ j
-    · exact hright j hj hc
+    · grind
     · have hi := hright (n - j) (by omega) (by omega)
-      simpa [hsym j hj] using hi
+      grind
   refine ⟨hbound, ?_⟩
   intro j hj
   calc
     _ ≤ C / N * (|u j| + 1) := hstep j hj
     _ ≤ C / N * (2 * Real.exp C + 1) :=
-      mul_le_mul_of_nonneg_left (by have := hbound j (by omega); linarith)
+      mul_le_mul_of_nonneg_left (by grind)
         (div_nonneg hC hNp.le)
     _ = C * (2 * Real.exp C + 1) / N := by ring
 

@@ -33,9 +33,7 @@ theorem densityNorm_rootStepDensity_pointwise {Δ₀ Δ : ℝ} (hΔ₀ : Δ₀ <
     {x : ℝ} (hx : x ∈ Icc (-Real.pi) Real.pi) :
     |rootStepDensity N n p hp hn hs x - rho Δ x| ≤
       E / mXi := by
-  exact densityNorm_x_pointwise_le hΔ₀ hΔ
-    (fun y => rootStepDensity N n p hp hn hs y - rho Δ y)
-    hbdd E mXi hmXi (hXi Δ hΔ) hE hx
+  grind [densityNorm_x_pointwise_le]
 
 /-- If the density error is at most half the uniform lower bound for `ρ`,
 then the step density has a positive lower bound on every physical root cell. -/
@@ -58,16 +56,8 @@ theorem rootStepDensity_lower_of_densityNorm {Δ₀ Δ : ℝ} (hΔ₀ : Δ₀ < 
       mρ / 2 ≤ rootStepDensity N n p hp hn hs x := by
   have herr (x : ℝ) (hx : x ∈ Icc (-Real.pi) Real.pi) :
       |rootStepDensity N n p hp hn hs x - rho Δ x| ≤ E / mXi :=
-    densityNorm_x_pointwise_le hΔ₀ hΔ
-      (fun y => rootStepDensity N n p hp hn hs y - rho Δ y)
-      hbdd E mXi hmXi (hXi Δ hΔ) hE hx
-  have hsmall' : E / mXi ≤ mρ / 2 := hsmall
-  intro x hx
-  have hρx := hρ Δ hΔ x hx
-  have hxerr := herr x hx
-  rw [abs_sub_comm] at hxerr
-  have hupper := (abs_le.mp hxerr).2
-  linarith
+    by grind [densityNorm_x_pointwise_le]
+  grind
 
 /-- A norm error small compared with the uniform density lower bound forces
 an upper bound on every cyclic root gap. -/
@@ -88,13 +78,8 @@ theorem rootPartition_gap_upper_of_densityNorm {Δ₀ Δ : ℝ}
     (hsmall : E / mXi ≤ mρ / 2)
     (j : Fin (n + 1)) :
     rootPartitionPoint n p hn j.succ - rootPartitionPoint n p hn j.castSucc ≤
-      2 * rootGapMultiplicity N n hs j / (mρ * (N : ℝ)) := by
-  have hlower : ∀ x ∈ Icc (-Real.pi) Real.pi,
-      mρ / 2 ≤ rootStepDensity N n p hp hn hs x := by
-    apply rootStepDensity_lower_of_densityNorm hΔ₀ hΔ p hp hn hs hmXi hXi hbdd hE
-      mρ hmρ hρ
-    exact hsmall
-  exact rootPartition_gap_le_of_density_lower hp hn hs hmρ hlower j
+      2 * rootGapMultiplicity N n hs j / (mρ * N) := by
+  grind [rootStepDensity_lower_of_densityNorm, rootPartition_gap_le_of_density_lower]
 
 /-- The source's upper root-gap estimate, derived from a `K/N` density error.
 The explicit smallness condition is the finite-`N` requirement that the
@@ -114,19 +99,16 @@ theorem rootPartition_gap_upper_of_norm_le {Δ₀ Δ : ℝ}
     {K : ℝ}
     (hNorm : densityNorm Δ (lt_of_le_of_lt hΔ hΔ₀)
       (fun x => rootStepDensity N n p hp hn hs x - rho Δ x) hbdd ≤ K / N)
-    (hsmall : K / ((N : ℝ) * mXi) ≤ mρ / 2)
+    (hsmall : K / (N * mXi) ≤ mρ / 2)
     (j : Fin (n + 1)) :
     rootPartitionPoint n p hn j.succ - rootPartitionPoint n p hn j.castSucc ≤
-      2 * rootGapMultiplicity N n hs j / (mρ * (N : ℝ)) := by
+      2 * rootGapMultiplicity N n hs j / (mρ * N) := by
   have hNnat : 0 < N := by omega
-  have hN : (0 : ℝ) < N := by exact_mod_cast hNnat
-  have hsmall' : (K / (N : ℝ)) / mXi ≤ mρ / 2 := by
-    have heq : (K / (N : ℝ)) / mXi = K / ((N : ℝ) * mXi) := by
+  have hsmall' : (K / N) / mXi ≤ mρ / 2 := by
+    have heq : (K / N) / mXi = K / (N * mXi) := by
       field_simp
-    rw [heq]
-    exact hsmall
-  exact rootPartition_gap_upper_of_densityNorm hΔ₀ hΔ p hp hn hs
-    hmXi hXi hbdd hNorm mρ hmρ hρ hsmall' j
+    linarith
+  grind [rootPartition_gap_upper_of_densityNorm]
 
 /-- The same pointwise estimate gives an upper bound for the step density when
 the continuous density has a uniform upper bound. -/
@@ -145,11 +127,8 @@ theorem rootStepDensity_upper_of_densityNorm {Δ₀ Δ : ℝ}
     {x : ℝ} (hx : x ∈ Icc (-Real.pi) Real.pi) :
     rootStepDensity N n p hp hn hs x ≤ M + E / mXi := by
   have herr : |rootStepDensity N n p hp hn hs x - rho Δ x| ≤ E / mXi :=
-    densityNorm_rootStepDensity_pointwise hΔ₀ hΔ p hp hn hs hmXi hXi
-      hbdd hE hx
-  have hupper := (abs_le.mp herr).2
-  have hρx := hρ Δ hΔ x
-  linarith
+    by grind [densityNorm_rootStepDensity_pointwise]
+  grind
 
 /-- An upper bound on `ρ_p` gives a lower bound for each cyclic root gap. -/
 theorem rootPartition_gap_lower_of_densityNorm {Δ₀ Δ : ℝ}
@@ -166,27 +145,15 @@ theorem rootPartition_gap_lower_of_densityNorm {Δ₀ Δ : ℝ}
     (hρ : ∀ Δ' : ℝ, Δ' ≤ Δ₀ → ∀ x : ℝ, rho Δ' x ≤ M)
     (hbound : 0 < M + E / mXi) (j : Fin (n + 1)) :
     rootGapMultiplicity N n hs j /
-        ((N : ℝ) * (M + E / mXi)) ≤
+        (N * (M + E / mXi)) ≤
       rootPartitionPoint n p hn j.succ - rootPartitionPoint n p hn j.castSucc := by
-  have hNnat : 0 < N := by omega
-  have hN : (0 : ℝ) < N := by exact_mod_cast hNnat
-  have hgap : 0 < rootPartitionPoint n p hn j.succ -
-      rootPartitionPoint n p hn j.castSucc :=
-    rootPartition_gap_pos hp hn j
+  have hN : (0 : ℝ) < N := by exact_mod_cast (by omega)
   obtain ⟨x, hx, hcell⟩ := rootPartition_cell_meets_Icc hp hn j
   have hρp := rootStepDensity_upper_of_densityNorm hΔ₀ hΔ p hp hn hs
     hmXi hXi hbdd hE hρ hx
   rw [rootStepDensity_on_cell hp hn hs j hcell] at hρp
-  have hden : 0 < (N : ℝ) *
-      (rootPartitionPoint n p hn j.succ - rootPartitionPoint n p hn j.castSucc) :=
-    mul_pos hN hgap
-  have hmul := (div_le_iff₀ hden).mp hρp
+  have hmul := (div_le_iff₀ (by nlinarith)).mp hρp
   apply (div_le_iff₀ (mul_pos hN hbound)).2
-  calc
-    rootGapMultiplicity N n hs j ≤
-        (M + E / mXi) * ((N : ℝ) *
-          (rootPartitionPoint n p hn j.succ - rootPartitionPoint n p hn j.castSucc)) := hmul
-    _ = (rootPartitionPoint n p hn j.succ - rootPartitionPoint n p hn j.castSucc) *
-        ((N : ℝ) * (M + E / mXi)) := by ring
+  linarith
 
 end PottsDiscontinuity.Bethe

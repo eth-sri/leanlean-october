@@ -25,6 +25,6 @@ theorem cor34_identity_theorem_extension
     (hf : AnalyticOnNhd ℝ f I) (hg : AnalyticOnNhd ℝ g I)
     (hI : IsPreconnected I) (hV : IsOpen V) (hVne : V.Nonempty)
     (hVI : V ⊆ I) (hfg : EqOn f g V) : EqOn f g I :=
-  AnalyticTools.analytic_eqOn_of_eqOn_open_preconnected hf hg hI hV hVne hVI hfg
+  by grind [AnalyticTools.analytic_eqOn_of_eqOn_open_preconnected]
 
 end PottsDiscontinuity.SixVertex

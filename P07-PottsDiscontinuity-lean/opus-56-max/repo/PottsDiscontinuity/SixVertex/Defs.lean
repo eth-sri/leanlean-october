@@ -69,7 +69,7 @@ instance (N M : ℕ) : Fintype (ArrowConfig N M) :=
 
 instance (N M : ℕ) : DecidableEq (ArrowConfig N M) := fun ω ω' =>
   decidable_of_iff (ω.horiz = ω'.horiz ∧ ω.vert = ω'.vert)
-    ⟨fun h => ArrowConfig.ext h.1 h.2, fun h => h ▸ ⟨rfl, rfl⟩⟩
+    (by grind [ArrowConfig.ext])
 
 variable {N M : ℕ}
 
@@ -143,16 +143,12 @@ def w6V1 (c : ℝ) (ω : ArrowConfig N M) : ℝ := w6V 1 1 c ω
 
 /-- The number of up arrows among the vertical edges leaving row `j`. -/
 def ArrowConfig.rowUp (ω : ArrowConfig N M) (j : Fin M) : ℕ :=
-  (univ.filter fun i : Fin N => ω.vert (i, j) = true).card
+  (univ.filter fun i  => ω.vert (i, j) = true).card
 
 /-- `|ω|`: the number of up arrows on each row (the value on row `0`; it is the same on every row
 for configurations satisfying the ice rule, see `rowUp_eq_absUp`). -/
 def ArrowConfig.absUp (ω : ArrowConfig N M) : ℕ :=
   if h : 0 < M then ω.rowUp ⟨0, h⟩ else 0
-
-/-- `Z_6V(N, M) = ∑_ω w(ω)` over all arrow configurations of the torus `T_{N,M}` (weights
-`a = b = 1`, `c`). -/
-def Z6V (c : ℝ) (N M : ℕ) : ℝ := ∑ ω : ArrowConfig N M, w6V1 c ω
 
 /-- The part of `Z_6V(N,M)` with `n` up arrows per row: `∑_{ω : |ω| = n} w(ω)`. -/
 def Z6Vn (c : ℝ) (N M n : ℕ) : ℝ := ∑ ω : ArrowConfig N M with ω.absUp = n, w6V1 c ω

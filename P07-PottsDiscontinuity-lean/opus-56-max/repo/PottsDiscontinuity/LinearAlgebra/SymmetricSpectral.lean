@@ -32,10 +32,7 @@ noncomputable def eigvec (hA : A.IsHermitian) (i : ι) : ι → ℝ := ⇑(hA.ei
 theorem eigvec_dot (hA : A.IsHermitian) (i j : ι) :
     eigvec hA i ⬝ᵥ eigvec hA j = if i = j then 1 else 0 := by
   have := hA.eigenvectorBasis.orthonormal
-  rw [orthonormal_iff_ite] at this
-  have h := this i j
-  rw [EuclideanSpace.inner_eq_star_dotProduct] at h
-  simpa [eigvec, dotProduct_comm] using h
+  simp_all [orthonormal_iff_ite, EuclideanSpace.inner_eq_star_dotProduct, eigvec, dotProduct_comm]
 
 theorem mulVec_eigvec (hA : A.IsHermitian) (i : ι) :
     A *ᵥ eigvec hA i = hA.eigenvalues i • eigvec hA i :=
@@ -43,10 +40,8 @@ theorem mulVec_eigvec (hA : A.IsHermitian) (i : ι) :
 
 theorem expansion (hA : A.IsHermitian) (x : ι → ℝ) :
     x = ∑ i, (eigvec hA i ⬝ᵥ x) • eigvec hA i := by
-  have h := hA.eigenvectorBasis.sum_repr' (WithLp.toLp 2 x)
-  have := congrArg WithLp.ofLp h
-  simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, EuclideanSpace.inner_eq_star_dotProduct] at this
-  simp only [star_trivial] at this
+  have := congrArg WithLp.ofLp (hA.eigenvectorBasis.sum_repr' (WithLp.toLp 2 x))
+  simp  at this
   refine this.symm.trans ?_
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [dotProduct_comm]
@@ -63,8 +58,7 @@ theorem mulVec_pow_eigvec (hA : A.IsHermitian) (M : ℕ) (i : ι) :
 theorem dotProduct_pow_mulVec (hA : A.IsHermitian) (M : ℕ) (x y : ι → ℝ) :
     x ⬝ᵥ ((A ^ M) *ᵥ y) =
       ∑ i, hA.eigenvalues i ^ M * ((eigvec hA i ⬝ᵥ x) * (eigvec hA i ⬝ᵥ y)) := by
-  have hy := congrArg (fun z => x ⬝ᵥ ((A ^ M) *ᵥ z)) (expansion hA y)
-  rw [hy, mulVec_sum, dotProduct_sum]
+  rw [(congrArg (fun z => x ⬝ᵥ ((A ^ M) *ᵥ z)) (expansion hA y)), mulVec_sum, dotProduct_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [mulVec_smul, mulVec_pow_eigvec, dotProduct_smul, dotProduct_smul, dotProduct_comm x]
   ring
@@ -75,17 +69,17 @@ theorem trace_pow_eq_sum (hA : A.IsHermitian) (M : ℕ) :
   conv_lhs =>
     rw [hA.spectral_theorem, ← map_pow, Unitary.conjStarAlgAut_apply, trace_mul_comm,
       ← mul_assoc]
-  simp [diagonal_pow, trace_diagonal]
+  simp_all [diagonal_pow]
 
 theorem dotProduct_self_eq_sum (hA : A.IsHermitian) (x : ι → ℝ) :
     x ⬝ᵥ x = ∑ i, (eigvec hA i ⬝ᵥ x) ^ 2 := by
   have h := dotProduct_pow_mulVec hA 0 x x
-  simpa [sq] using h
+  simp_all [sq]
 
 theorem dotProduct_mulVec_eq_sum (hA : A.IsHermitian) (x : ι → ℝ) :
     x ⬝ᵥ (A *ᵥ x) = ∑ i, hA.eigenvalues i * (eigvec hA i ⬝ᵥ x) ^ 2 := by
   have h := dotProduct_pow_mulVec hA 1 x x
-  simpa [sq] using h
+  grind
 
 /-- Rayleigh bound: if `ρ` bounds the eigenvalues above then `x ⬝ᵥ A x ≤ ρ * (x ⬝ᵥ x)`. -/
 theorem dotProduct_mulVec_le (hA : A.IsHermitian) {ρ : ℝ} (hρ : ∀ i, hA.eigenvalues i ≤ ρ)
@@ -99,28 +93,19 @@ theorem mulVec_eq_of_dotProduct_mulVec_eq (hA : A.IsHermitian) {ρ : ℝ}
     (hx : x ⬝ᵥ (A *ᵥ x) = ρ * (x ⬝ᵥ x)) : A *ᵥ x = ρ • x := by
   rw [dotProduct_mulVec_eq_sum hA, dotProduct_self_eq_sum hA, Finset.mul_sum] at hx
   have h0 : ∑ i, (ρ * (eigvec hA i ⬝ᵥ x) ^ 2 - hA.eigenvalues i * (eigvec hA i ⬝ᵥ x) ^ 2) = 0 := by
-    rw [Finset.sum_sub_distrib]; linarith
-  have hnn : ∀ i ∈ Finset.univ, 0 ≤ ρ * (eigvec hA i ⬝ᵥ x) ^ 2
-      - hA.eigenvalues i * (eigvec hA i ⬝ᵥ x) ^ 2 := fun i _ => by
-    nlinarith [hρ i, sq_nonneg (eigvec hA i ⬝ᵥ x)]
-  have hz := (Finset.sum_eq_zero_iff_of_nonneg hnn).1 h0
+    simp_all
   have key : ∀ i, hA.eigenvalues i • (eigvec hA i ⬝ᵥ x) = ρ • (eigvec hA i ⬝ᵥ x) := by
     intro i
-    have := hz i (Finset.mem_univ i)
+    have := ((Finset.sum_eq_zero_iff_of_nonneg fun i _ => by
+        nlinarith [hρ i, sq_nonneg (eigvec hA i ⬝ᵥ x)]).1 h0) i (Finset.mem_univ i)
     have h2 : (ρ - hA.eigenvalues i) * (eigvec hA i ⬝ᵥ x) ^ 2 = 0 := by linarith
     rcases mul_eq_zero.1 h2 with h | h
-    · have : hA.eigenvalues i = ρ := by linarith
-      rw [this]
-    · have : eigvec hA i ⬝ᵥ x = 0 := pow_eq_zero_iff (two_ne_zero) |>.1 h
-      simp [this]
+    · grind
+    simp_all
   conv_lhs => rw [expansion hA x]
   rw [mulVec_sum]
   conv_rhs => rw [expansion hA x, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [mulVec_smul, mulVec_eigvec, smul_smul, smul_smul]
-  have := key i
-  rw [smul_eq_mul, smul_eq_mul] at this
-  rw [mul_comm (eigvec hA i ⬝ᵥ x), this]
+  grind [mulVec_smul, mulVec_eigvec, smul_smul, smul_eq_mul]
 
 /-! ### The largest eigenvalue -/
 
@@ -142,8 +127,7 @@ theorem eigenvalues_le_pfRoot [Nonempty ι] (hA : A.IsHermitian) (i : ι) :
 theorem exists_eigenvalues_eq_pfRoot [Nonempty ι] (hA : A.IsHermitian) :
     ∃ i, hA.eigenvalues i = pfRoot A := by
   have := (isGreatest_pfRoot hA).1
-  rw [hA.spectrum_real_eq_range_eigenvalues] at this
-  exact this
+  rwa [hA.spectrum_real_eq_range_eigenvalues] at this
 
 theorem dotProduct_mulVec_le_pfRoot [Nonempty ι] (hA : A.IsHermitian) (x : ι → ℝ) :
     x ⬝ᵥ (A *ᵥ x) ≤ pfRoot A * (x ⬝ᵥ x) :=
@@ -151,6 +135,6 @@ theorem dotProduct_mulVec_le_pfRoot [Nonempty ι] (hA : A.IsHermitian) (x : ι �
 
 theorem mulVec_eq_pfRoot_smul_of_dotProduct_mulVec_eq [Nonempty ι] (hA : A.IsHermitian)
     (x : ι → ℝ) (hx : x ⬝ᵥ (A *ᵥ x) = pfRoot A * (x ⬝ᵥ x)) : A *ᵥ x = pfRoot A • x :=
-  mulVec_eq_of_dotProduct_mulVec_eq hA (eigenvalues_le_pfRoot hA) x hx
+  by grind [mulVec_eq_of_dotProduct_mulVec_eq, eigenvalues_le_pfRoot]
 
 end PottsDiscontinuity.PerronFrobenius

@@ -21,8 +21,7 @@ variable {N M : ℕ}
 theorem sum_port (t : Port → ℚ) :
     ∑ p : Port, t p = t .west + t .east + t .south + t .north := by
   have hu : (univ : Finset Port) = {.west, .east, .south, .north} := by decide
-  rw [hu]
-  simp [add_assoc]
+  simp_all [add_assoc]
 
 /-- The zero-east-corner primitive of a four-component zero-sum flow. -/
 def cornerPrimitiveValue (t : Port → ℚ) : Port → ℚ
@@ -34,7 +33,7 @@ def cornerPrimitiveValue (t : Port → ℚ) : Port → ℚ
 theorem cornerPrimitiveValue_cw_sub (t : Port → ℚ) (ht : ∑ p : Port, t p = 0) (p : Port) :
     cornerPrimitiveValue t (cwPort p) - cornerPrimitiveValue t p = t p := by
   rw [sum_port] at ht
-  cases p <;> simp only [cwPort, cornerPrimitiveValue] <;> linarith
+  cases p <;> simp  [cwPort, cornerPrimitiveValue] <;> linarith
 
 theorem faceRotation_symm_corner (hN : Even N) (hM : Even M)
     (v : FaceVertex N M true) (p : Port) :
@@ -64,7 +63,6 @@ theorem ribbonCornerPrimitive_rotation_sub (hN : Even N) (hM : Even M) (A : RCCo
     ribbonCornerPrimitive hN hM A f ((faceRotation hN hM).symm d) -
       ribbonCornerPrimitive hN hM A f d = ribbonHalfFlow hN hM A f.val d := by
   obtain ⟨⟨v, p⟩, rfl⟩ := (ribbonCornerEquiv hN hM).surjective d
-  rw [faceRotation_symm_corner, ribbonCornerPrimitive_corner, ribbonCornerPrimitive_corner]
-  exact cornerPrimitiveValue_cw_sub _ (sum_ribbonHalfFlow_corners hN hM A f v) p
+  simp_all [faceRotation_symm_corner, cornerPrimitiveValue_cw_sub, sum_ribbonHalfFlow_corners]
 
 end PottsDiscontinuity.Torus

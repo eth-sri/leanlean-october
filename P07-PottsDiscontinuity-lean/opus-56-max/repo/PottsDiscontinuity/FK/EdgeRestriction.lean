@@ -43,11 +43,10 @@ def edgeRestrictionEdgeEquiv (R : Configuration G) :
     (edgeRestriction G R).edgeSet ≃ {e : G.edgeSet // e ∉ R} where
   toFun e := by
     have h : e.val ∈ G.edgeSet ∧ e.val ∉ openEdges G R := by
-      simpa only [edgeRestriction_edgeSet, Set.mem_sdiff] using e.property
+      grind [edgeRestriction_edgeSet]
     exact ⟨⟨e.val, h.1⟩, fun he => h.2 ((coe_mem_openEdges_iff G R _).mpr he)⟩
   invFun e := ⟨e.val.val, by
-    rw [edgeRestriction_edgeSet]
-    exact ⟨e.val.property, fun he => e.property ((coe_mem_openEdges_iff G R _).mp he)⟩⟩
+    grind [edgeRestriction_edgeSet, coe_mem_openEdges_iff]⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -56,36 +55,28 @@ def edgeRestrictionEdgeEmbedding (R : Configuration G) :
     (edgeRestriction G R).edgeSet ↪ G.edgeSet :=
   (edgeRestrictionEdgeEquiv G R).toEmbedding.trans (Function.Embedding.subtype _)
 
-@[simp] theorem edgeRestrictionEdgeEmbedding_coe (R : Configuration G)
-    (e : (edgeRestriction G R).edgeSet) :
-    (edgeRestrictionEdgeEmbedding G R e).val = e.val := rfl
-
 /-- The full configuration equivalence forgets only edge-membership proofs. -/
 def edgeRestrictionConfigurationEquiv (R : Configuration G) :
     Configuration (edgeRestriction G R) ≃ RemainingConfiguration G R :=
   (edgeRestrictionEdgeEquiv G R).finsetCongr |>.trans
-    ((Equiv.finsetSubtypeComm (fun e : G.edgeSet => e ∉ R)).trans
-      (Equiv.subtypeEquivRight (fun A => by
+    ((Equiv.finsetSubtypeComm _).trans
+      (Equiv.subtypeEquivRight fun A => by
         constructor
         · intro h
           exact Finset.disjoint_left.mpr h
-        · intro h e he
-          exact Finset.disjoint_left.mp h he)))
+        intro h e he
+        exact Finset.disjoint_left.mp h he))
 
 @[simp] theorem edgeRestrictionConfigurationEquiv_val (R : Configuration G)
     (A : Configuration (edgeRestriction G R)) :
-    (edgeRestrictionConfigurationEquiv G R A).val = A.map (edgeRestrictionEdgeEmbedding G R) := by
-  change (A.map (edgeRestrictionEdgeEquiv G R).toEmbedding).map
-    (Function.Embedding.subtype _) = _
-  exact Finset.map_map _ _ _
+    (edgeRestrictionConfigurationEquiv G R A).val = A.map (edgeRestrictionEdgeEmbedding G R) := Finset.map_map _ _ _
 
 /-- The actual sampled-edge order is preserved in both directions. -/
 theorem edgeRestrictionConfigurationEquiv_le_iff (R : Configuration G)
     (A B : Configuration (edgeRestriction G R)) :
     (edgeRestrictionConfigurationEquiv G R A).val ⊆
       (edgeRestrictionConfigurationEquiv G R B).val ↔ A ⊆ B := by
-  rw [edgeRestrictionConfigurationEquiv_val, edgeRestrictionConfigurationEquiv_val]
-  exact Finset.map_subset_map
+  simp
 
 /-- The configuration bijection is an order isomorphism for open-edge inclusion. -/
 def edgeRestrictionConfigurationOrderIso (R : Configuration G) :
@@ -98,7 +89,7 @@ theorem openEdges_edgeRestriction (R : Configuration G)
     (A : Configuration (edgeRestriction G R)) :
     openEdges (edgeRestriction G R) A =
       openEdges G (edgeRestrictionConfigurationEquiv G R A).val := by
-  simp only [openEdges, edgeRestrictionConfigurationEquiv_val, Finset.coe_map, Set.image_image]
+  simp_all [openEdges, Set.image_image]
   rfl
 
 /-- The two configurations have literally the same open graph on all original vertices. -/
@@ -106,24 +97,24 @@ theorem openGraph_edgeRestriction (R : Configuration G)
     (A : Configuration (edgeRestriction G R)) :
     openGraph (edgeRestriction G R) A =
       openGraph G (edgeRestrictionConfigurationEquiv G R A).val := by
-  rw [openGraph, openGraph, openEdges_edgeRestriction]
+  grind [openGraph, openEdges_edgeRestriction]
 
 theorem componentSetoid_edgeRestriction (ξ : BoundaryCondition V) (R : Configuration G)
     (A : Configuration (edgeRestriction G R)) :
     componentSetoid (edgeRestriction G R) ξ A =
       componentSetoid G ξ (edgeRestrictionConfigurationEquiv G R A).val := by
-  rw [componentSetoid, componentSetoid, openGraph_edgeRestriction]
+  grind [componentSetoid, openGraph_edgeRestriction]
 
 theorem componentCount_edgeRestriction [Finite V] (ξ : BoundaryCondition V)
     (R : Configuration G) (A : Configuration (edgeRestriction G R)) :
     componentCount (edgeRestriction G R) ξ A =
       componentCount G ξ (edgeRestrictionConfigurationEquiv G R A).val := by
-  rw [componentCount, componentCount, componentSetoid_edgeRestriction]
+  grind [componentCount, componentSetoid_edgeRestriction]
 
 @[simp] theorem card_edgeRestrictionConfigurationEquiv (R : Configuration G)
     (A : Configuration (edgeRestriction G R)) :
     (edgeRestrictionConfigurationEquiv G R A).val.card = A.card := by
-  rw [edgeRestrictionConfigurationEquiv_val, Finset.card_map]
+  simp
 
 /-- The exact number of genuinely sampled edges, on the same original vertex type. -/
 theorem edgeRestriction_card [Finite V] (R : Configuration G) :
@@ -157,9 +148,7 @@ theorem law_edgeRestriction_map (q : Parameters) (ξ : BoundaryCondition V)
     (R : Configuration G) :
     (law (edgeRestriction G R) q ξ).map (edgeRestrictionConfigurationEquiv G R) =
       remainingLaw G q ξ R := by
-  unfold law remainingLaw
-  exact FiniteProbability.pmf_map_equiv_of_weight_eq (edgeRestrictionConfigurationEquiv G R)
-    _ _ _ _ (weight_edgeRestriction G q ξ R)
+  grind [law, remainingLaw, FiniteProbability.pmf_map_equiv_of_weight_eq, weight_edgeRestriction]
 
 end Finite
 end

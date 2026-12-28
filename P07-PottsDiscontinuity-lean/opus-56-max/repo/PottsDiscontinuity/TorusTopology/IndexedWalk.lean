@@ -50,13 +50,11 @@ theorem chain_integral (p : IndexedWalk hN hM A u v) (e : OpenDiamondEdge A) :
   | forward d p ih =>
     obtain ⟨z,hz⟩ := ih
     refine ⟨(if e=d then 1 else 0)+z,?_⟩
-    simp only [chain,Pi.add_apply,Pi.single_apply,hz]
-    split_ifs <;> push_cast <;> rfl
+    simp_all [chain, Pi.single_apply]
   | backward d p ih =>
     obtain ⟨z,hz⟩ := ih
     refine ⟨-(if e=d then 1 else 0)+z,?_⟩
-    simp only [chain,Pi.add_apply,Pi.neg_apply,Pi.single_apply,hz]
-    split_ifs <;> push_cast <;> rfl
+    simp_all [chain, Pi.single_apply]
 
 /-- Boundary telescopes to terminal vertex minus initial vertex. -/
 theorem boundary_chain (p : IndexedWalk hN hM A u v) :
@@ -64,37 +62,29 @@ theorem boundary_chain (p : IndexedWalk hN hM A u v) :
   induction p with
   | nil => simp [chain]
   | forward e p ih =>
-    rw [chain,map_add,diamondBoundary_single,ih]
-    ext w
-    simp only [Pi.add_apply,Pi.sub_apply]
-    ring
+    grind [chain, diamondBoundary_single]
   | backward e p ih =>
-    rw [chain,map_add,map_neg,diamondBoundary_single,ih]
-    ext w
-    simp only [Pi.add_apply,Pi.sub_apply,Pi.neg_apply]
-    ring
+    grind [chain, diamondBoundary_single]
 
 /-- The rational seam functional is exactly the embedded integer walk winding. -/
 theorem winding_chain (p : IndexedWalk hN hM A u v) :
-    diamondWindingY A (chain p) = (winding p : ℚ) := by
+    diamondWindingY A (chain p) = (winding p) := by
   induction p with
   | nil => simp [chain,winding,diamondWindingY]
   | forward e p ih =>
-    change (∑ d, diamondSeamCrossY d.val * ((Pi.single e (1 : ℚ) : OpenDiamondEdge A → ℚ) d + chain p d)) = _
+    change (∑ d, diamondSeamCrossY d.val * ((Pi.single e 1 : OpenDiamondEdge A → ℚ) d + chain p d)) = _
     simp_rw [mul_add]
     rw [Finset.sum_add_distrib]
-    change (∑ d, diamondSeamCrossY d.val * (Pi.single e (1 : ℚ) : OpenDiamondEdge A → ℚ) d) +
-      diamondWindingY A (chain p) = _
-    rw [ih]
-    simp [Pi.single_apply,mul_ite,diamondSeamCrossY,winding]
+    change (∑ d, diamondSeamCrossY d.val * (Pi.single e 1 : OpenDiamondEdge A → ℚ) d) +
+      diamondWindingY A _ = _
+    simp_all [Pi.single_apply, diamondSeamCrossY, winding]
   | backward e p ih =>
-    change (∑ d, diamondSeamCrossY d.val * (-((Pi.single e (1 : ℚ) : OpenDiamondEdge A → ℚ) d) + chain p d)) = _
+    change (∑ d, diamondSeamCrossY d.val * (-((Pi.single e 1 : OpenDiamondEdge A → ℚ) d) + chain p d)) = _
     simp_rw [mul_add,mul_neg]
     rw [Finset.sum_add_distrib,Finset.sum_neg_distrib]
-    change -(∑ d, diamondSeamCrossY d.val * (Pi.single e (1 : ℚ) : OpenDiamondEdge A → ℚ) d) +
-      diamondWindingY A (chain p) = _
-    rw [ih]
-    simp [Pi.single_apply,mul_ite,diamondSeamCrossY,winding]
+    change -(∑ d, diamondSeamCrossY d.val * (Pi.single e 1 : OpenDiamondEdge A → ℚ) d) +
+      diamondWindingY A _ = _
+    simp_all [Pi.single_apply, diamondSeamCrossY, winding]
 
 /-- Every nonzero chain coefficient belongs to the initial vertex's cluster. -/
 theorem chain_supported (p : IndexedWalk hN hM A u v) :
@@ -110,17 +100,14 @@ theorem chain_supported (p : IndexedWalk hN hM A u v) :
     have hde : d ≠ e := by intro he; subst d; exact hd rfl
     have hdt : diamondEdgeCluster hN hM A d ≠
         (diamondOpenGraph hN hM true A).connectedComponentMk (faceEndpoint hN hM true e.val true) := by
-      rwa [← hcomp]
-    simp only [chain,Pi.add_apply,Pi.single_apply,hde,ite_false,zero_add,ih d hdt]
+      grind
+    simp_all [chain]
   | @backward e v p ih =>
     intro d hd
     have hcomp := SimpleGraph.ConnectedComponent.sound
       (diamond_endpoints_reachable hN hM A e.val e.property)
     have hde : d ≠ e := by intro he; subst d; exact hd hcomp
-    have hdf : diamondEdgeCluster hN hM A d ≠
-        (diamondOpenGraph hN hM true A).connectedComponentMk (faceEndpoint hN hM true e.val false) := by
-      rwa [hcomp]
-    simp only [chain,Pi.add_apply,Pi.neg_apply,Pi.single_apply,hde,ite_false,neg_zero,zero_add,ih d hdf]
+    simp_all [chain]
 
 end
 end IndexedWalk
@@ -138,6 +125,6 @@ theorem exists_indexedWalk_of_reachable (hN : Even N) (hM : Even M) (A : RCConfi
     obtain ⟨⟨e,he,hep⟩,_⟩ := hadj
     rcases Sym2.eq_iff.1 hep with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
     · exact ⟨.forward ⟨e,he⟩ p'⟩
-    · exact ⟨.backward ⟨e,he⟩ p'⟩
+    exact ⟨.backward ⟨e,he⟩ p'⟩
 
 end PottsDiscontinuity.TorusTopology

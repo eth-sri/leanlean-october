@@ -52,12 +52,7 @@ theorem loopMidpointPosition_succ_direction
   have hv : (horizontalIncrement e.val,verticalIncrement e.val) = portVector e.val.2 := by
     rcases e with ⟨⟨v,p⟩,he⟩
     cases p <;> rfl
-  rw [show (horizontalIncrement ((directedStep ω s h)^[n] d).val,
-    verticalIncrement ((directedStep ω s h)^[n] d).val) = portVector e.val.2 from hv]
-  rw [Function.iterate_succ_apply',directedStep_val]
-  change rotatedMidpoint (loopLiftPosition ω s h d n + portVector e.val.2)
-    (stepPerm s e.val).2 = _
-  rw [stepPerm_port]
+  rw [hv, Function.iterate_succ_apply',directedStep_val, stepPerm_port] 
   exact rotatedMidpoint_step _ _ _
 
 /-- Midpoint turning is the average of the two adjacent original strand turns. -/
@@ -65,10 +60,7 @@ lemma two_mul_midpointQuarterTurn (s : Smoothing N M) (d : Dart N M) :
     2 * midpointQuarterTurn s d =
       strandTurn (s (stepPerm s d).1) (stepPerm s d).2 +
       strandTurn (s (stepPerm s (stepPerm s d)).1) (stepPerm s (stepPerm s d)).2 := by
-  unfold midpointQuarterTurn midpointDirection
-  have ht := midpointTurn_table d.2 (s (stepPerm s d).1) (s (stepPerm s (stepPerm s d)).1)
-  rw [stepPerm_port s (stepPerm s d),stepPerm_port s d]
-  exact ht
+  grind [midpointQuarterTurn, midpointDirection, midpointTurn_table, stepPerm_port]
 
 /-- Summing the transported turns over the genuine cycle gives the exact
 quarter-turn sum `Torus.loopTurn`, including its sign. -/
@@ -81,15 +73,8 @@ theorem loopSum_midpointQuarterTurn_eq_loopTurn
       loopSum ω s h (fun d => strandTurn (s (stepPerm s d).1) (stepPerm s d).2) q +
       loopSum ω s h (fun d => strandTurn (s (stepPerm s (stepPerm s d)).1)
         (stepPerm s (stepPerm s d)).2) q := by
-    unfold loopSum
-    rw [Finset.mul_sum,← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl (fun d _ => two_mul_midpointQuarterTurn s d.val)
-  have hs₁ := loopSum_step ω s h (fun d => strandTurn (s d.1) d.2) q
-  have hs₂ := loopSum_step ω s h
-    (fun d => strandTurn (s (stepPerm s d).1) (stepPerm s d).2) q
-  rw [hs₂,hs₁] at he
-  change 2 * loopSum ω s h (midpointQuarterTurn s) q = loopTurn ω s h q + loopTurn ω s h q at he
-  omega
+    simp [loopSum, Finset.mul_sum, Finset.sum_add_distrib, two_mul_midpointQuarterTurn]
+  grind [loopSum_step, loopTurn]
 
 /-- The ordered polygon's total turn is exactly four times the requested
 rotation number on the original quotient carrier. -/
@@ -100,6 +85,6 @@ theorem sum_period_midpointQuarterTurn_eq_four_mul_rotationNumber
       ((directedStep ω s h)^[k] d).val) =
       4 * loopRotationNumber ω s h (directedLoopOf ω s h d) := by
   rw [← loopSum_eq_sum_period,loopSum_midpointQuarterTurn_eq_loopTurn]
-  exact loopTurn_eq_four_mul_rotationNumber ω s h _
+  grind [loopTurn_eq_four_mul_rotationNumber]
 
 end PottsDiscontinuity.TorusTopology

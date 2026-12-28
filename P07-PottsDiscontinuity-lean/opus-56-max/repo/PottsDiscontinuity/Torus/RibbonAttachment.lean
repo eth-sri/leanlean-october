@@ -28,14 +28,6 @@ def toggleEdge (A : RCConfig N M) (v : Fin N × Fin M) : RCConfig N M :=
 theorem toggleEdge_away (A : RCConfig N M) {v w : Fin N × Fin M} (h : w ≠ v) :
     toggleEdge A v w = A w := Function.update_of_ne h _ _
 
-@[simp] theorem toggleEdge_toggleEdge (A : RCConfig N M) (v : Fin N × Fin M) :
-    toggleEdge (toggleEdge A v) v = A := by
-  funext w
-  by_cases hw : w = v
-  · subst w
-    simp only [toggleEdge_at, Bool.not_not]
-  · rw [toggleEdge_away _ hw, toggleEdge_away _ hw]
-
 /-- The transposition of the two distinct slots of one indexed ribbon. -/
 def ribbonEndSwap (hN : Even N) (hM : Even M) (v : Fin N × Fin M) :
     Equiv.Perm (DirectedDart (checkerArrows N M)) :=

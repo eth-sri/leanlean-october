@@ -18,7 +18,7 @@ The original state of an edge between unexplored vertices is immaterial. -/
 def unexploredCylinderConfig (hN : Even N) (hM : Even M) (A : RCConfig N M)
     (u : FaceVertex N M true) : RCConfig N M := fun e =>
   decide (e.2.val ≠ 0 ∧ ∀ b : Bool,
-    (diamondOpenGraph hN hM true (TorusRC.torusRCSeamClosed A)).connectedComponentMk
+    (diamondOpenGraph hN hM true _).connectedComponentMk
       (faceEndpoint hN hM true e b) ≠
     (diamondOpenGraph hN hM true (TorusRC.torusRCSeamClosed A)).connectedComponentMk u)
 
@@ -34,9 +34,7 @@ theorem unexploredCylinder_integerPotential (hN : Even N) (hM : Even M)
           F (faceEndpoint hN hM true e.val false) = integerSeamCrossX e.val := by
   apply exists_int_horizontalPotential
   intro g
-  apply cylinderExterior_windingX_zero hN hM hNp hMlarge hu hv hp _ _ g
-  intro e
-  simpa only [unexploredCylinderConfig,decide_eq_true_eq] using e.property
+  grind [cylinderExterior_windingX_zero, unexploredCylinderConfig]
 
 end
 end PottsDiscontinuity.TorusExploration

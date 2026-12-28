@@ -26,15 +26,14 @@ theorem verticalMass_even (hN : Even N) (ω : ArrowConfig N M) (s : Smoothing N 
     (h : CompatibleConfig ω s) (j : Fin M) : Even (verticalMass ω s h j) := by
   apply ZMod.natCast_eq_zero_iff_even.mp
   calc
-    (verticalMass ω s h j : ZMod 2) =
+    (verticalMass ω s h j) =
         ((∑ q : DirectedLoop ω s h, loopVertical ω s h j q : ℤ) : ZMod 2) := by
-      simp only [verticalMass, Nat.cast_sum, Int.cast_sum, ZMod.natAbs_mod_two]
-    _ = ((2 * (ω.absUp : ℤ) - N : ℤ) : ZMod 2) := by rw [sum_loopVertical]
+      simp_all [verticalMass]
+    _ = (2 * ω.absUp - N : ℤ) := by rw [sum_loopVertical]
     _ = 0 := by
-      have hn : (N : ZMod 2) = 0 := hN.natCast_zmod_two
+      have hn  := hN.natCast_zmod_two
       have htwo : (2 : ZMod 2) = 0 := by decide
-      push_cast
-      rw [htwo, zero_mul, hn, sub_self]
+      simp_all
 
 /-- Half the actual absolute vertical displacement winding, for a directed loop partition. -/
 noncomputable def verticalWindingCount (ω : ArrowConfig N M) (s : Smoothing N M)
@@ -42,16 +41,14 @@ noncomputable def verticalWindingCount (ω : ArrowConfig N M) (s : Smoothing N M
 
 theorem two_mul_verticalWindingCount (hN : Even N) (ω : ArrowConfig N M)
     (s : Smoothing N M) (h : CompatibleConfig ω s) (j : Fin M) :
-    2 * verticalWindingCount ω s h j = verticalMass ω s h j := by
-  exact Nat.mul_div_cancel' (verticalMass_even hN ω s h j).two_dvd
+    2 * verticalWindingCount ω s h j = verticalMass ω s h j := Nat.mul_div_cancel' (verticalMass_even hN ω s h j).two_dvd
 
 /-- The up-arrow sector forces at least r pairs of absolute vertical windings. -/
 theorem sector_le_verticalWindingCount (hN : Even N) (ω : ArrowConfig N M)
     (s : Smoothing N M) (h : CompatibleConfig ω s) (j : Fin M) {r : ℕ}
     (hr : ω.absUp + r = N / 2) : r ≤ verticalWindingCount ω s h j := by
   have hb := two_mul_sector_le_verticalMass hN ω s h j hr
-  have he := two_mul_verticalWindingCount hN ω s h j
-  omega
+  grind [two_mul_verticalWindingCount]
 
 /-- The RC loop-count statistic ell, using the canonical orientation of its smoothing. -/
 noncomputable def rcLoopCount (hN : Even N) (hM : Even M) (A : RCConfig N M) : ℕ :=
@@ -61,7 +58,7 @@ noncomputable def rcLoopCount (hN : Even N) (hM : Even M) (A : RCConfig N M) : �
 The row is an explicit nonempty reference-line index; there is no empty-torus fallback. -/
 noncomputable def rcVerticalWinding (hN : Even N) (hM : Even M) (j : Fin M)
     (A : RCConfig N M) : ℕ :=
-  verticalWindingCount (checkerArrows N M) (rcSmoothing A)
+  verticalWindingCount _ _
     (checkerArrows_compatible hN hM (rcSmoothing A)) j
 
 end PottsDiscontinuity.Torus

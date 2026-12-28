@@ -25,9 +25,7 @@ theorem weight_isolatedExtension_boundary_pullback (G : SimpleGraph V) (f : V �
     weight (G.map f) q ξ (isolatedExtensionConfigurationEquiv G f A) =
       weight G q (isolatedExtensionPullbackBoundary f ξ) A *
         q.val ^ Nat.card (isolatedExtensionExteriorBoundaryClasses f ξ) := by
-  rw [weight, weight, card_isolatedExtensionConfigurationEquiv, isolatedExtension_edge_card,
-    componentCount_isolatedExtension_boundary_pullback G f ξ A, pow_add]
-  simp only [mul_assoc]
+  grind [weight, card_isolatedExtensionConfigurationEquiv, isolatedExtension_edge_card, componentCount_isolatedExtension_boundary_pullback]
 
 theorem partitionFunction_isolatedExtension_boundary_pullback
     (G : SimpleGraph V) (f : V ↪ W) (q : Parameters) (ξ : BoundaryCondition W) :
@@ -37,19 +35,14 @@ theorem partitionFunction_isolatedExtension_boundary_pullback
   classical
   unfold partitionFunction FiniteProbability.partition
   rw [← (isolatedExtensionConfigurationEquiv G f).sum_comp]
-  simp_rw [weight_isolatedExtension_boundary_pullback]
-  rw [Finset.sum_mul]
+  grind [weight_isolatedExtension_boundary_pullback, Finset.sum_mul]
 
 theorem configurationProbability_isolatedExtension_boundary_pullback
     (G : SimpleGraph V) (f : V ↪ W) (q : Parameters) (ξ : BoundaryCondition W)
     (A : Configuration G) :
     configurationProbability (G.map f) q ξ (isolatedExtensionConfigurationEquiv G f A) =
       configurationProbability G q (isolatedExtensionPullbackBoundary f ξ) A := by
-  rw [configurationProbability, configurationProbability,
-    weight_isolatedExtension_boundary_pullback,
-    partitionFunction_isolatedExtension_boundary_pullback]
-  exact mul_div_mul_right _ _
-    (pow_ne_zero _ (ne_of_gt (clusterWeight_pos q)))
+  grind [configurationProbability, weight_isolatedExtension_boundary_pullback, partitionFunction_isolatedExtension_boundary_pullback, pow_ne_zero, clusterWeight_pos]
 
 theorem law_isolatedExtension_map_boundary_pullback
     (G : SimpleGraph V) (f : V ↪ W) (q : Parameters) (ξ : BoundaryCondition W) :
@@ -59,8 +52,7 @@ theorem law_isolatedExtension_map_boundary_pullback
   classical
   ext A
   obtain ⟨A, rfl⟩ := (isolatedExtensionConfigurationEquiv G f).surjective A
-  rw [FiniteProbability.map_equiv_apply, Equiv.symm_apply_apply, law_apply, law_apply,
-    configurationProbability_isolatedExtension_boundary_pullback]
+  grind [FiniteProbability.map_equiv_apply, law_apply, configurationProbability_isolatedExtension_boundary_pullback]
 
 end
 end PottsDiscontinuity.FK

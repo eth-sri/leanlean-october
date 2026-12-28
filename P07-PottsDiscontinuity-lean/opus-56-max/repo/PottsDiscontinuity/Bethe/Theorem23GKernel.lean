@@ -15,10 +15,8 @@ namespace PottsDiscontinuity.Bethe
 theorem thetaPartialSecond_eq_neg_d1Theta {Δ : ℝ} (hΔ : Δ < -1) (x y : ℝ) :
     thetaPartialSecond Δ x y = -d1Theta Δ y x := by
   have heq : (fun t => theta Δ x t) = fun t => -theta Δ t x :=
-    funext fun t => theta_swap Δ t x
-  unfold thetaPartialSecond d1Theta
-  rw [heq]
-  exact ((analyticAt_theta_left hΔ y x).differentiableAt.hasDerivAt.neg).deriv
+    by grind [theta_swap]
+  simp_all [thetaPartialSecond, d1Theta]
 
 /-- Bounds and a modulus of continuity for the derivative of `G`, uniform in
 the entire antiferroelectric parameter range. -/
@@ -34,22 +32,17 @@ theorem exists_uniform_discreteBetheG_deriv_bounds {Δ₀ : ℝ} (hΔ₀ : Δ₀
   refine ⟨2 * C, by positivity, fun Δ hΔ => ?_⟩
   have hvalid := lt_of_le_of_lt hΔ hΔ₀
   have hneg {x : ℝ} (hx : x ∈ Icc (-Real.pi) Real.pi) :
-      -x ∈ Icc (-Real.pi) Real.pi := ⟨by linarith [hx.2], by linarith [hx.1]⟩
+      -x ∈ Icc (-Real.pi) Real.pi := by grind
   have heq (x y : ℝ) : deriv (fun t => discreteBetheG Δ x t) y =
       -d1Theta Δ y x + d1Theta Δ y (-x) := by
-    rw [deriv_discreteBetheG_right hvalid,
-      thetaPartialSecond_eq_neg_d1Theta hvalid,
-      thetaPartialSecond_eq_neg_d1Theta hvalid]
-    ring
+    simp_all [deriv_discreteBetheG_right, thetaPartialSecond_eq_neg_d1Theta]
   constructor
   · intro x hx y hy
     rw [heq]
     calc
       _ ≤ |-d1Theta Δ y x| + |d1Theta Δ y (-x)| := abs_add_le _ _
       _ ≤ C + C := by
-        rw [abs_neg]
-        exact add_le_add ((hb Δ hΔ).1 y hy x hx).1
-          ((hb Δ hΔ).1 y hy (-x) (hneg hx)).1
+        grind [abs_neg]
       _ = _ := by ring
   · intro x hx y hy z hz
     rw [heq, heq]
@@ -58,10 +51,10 @@ theorem exists_uniform_discreteBetheG_deriv_bounds {Δ₀ : ℝ} (hΔ₀ : Δ₀
     simp only [sub_self, abs_zero, max_eq_left (abs_nonneg (y - z))] at h₁ h₂
     calc
       _ = |-(d1Theta Δ y x - d1Theta Δ z x) +
-          (d1Theta Δ y (-x) - d1Theta Δ z (-x))| := by congr 1; ring
+          (d1Theta Δ y (-x) - d1Theta Δ z (-x))| := by ring
       _ ≤ |-(d1Theta Δ y x - d1Theta Δ z x)| +
           |d1Theta Δ y (-x) - d1Theta Δ z (-x)| := abs_add_le _ _
-      _ ≤ C * |y-z| + C * |y-z| := by rw [abs_neg]; exact add_le_add h₁ h₂
+      _ ≤ C * |y-z| + C * |y-z| := by grind
       _ = _ := by ring
 
 end PottsDiscontinuity.Bethe

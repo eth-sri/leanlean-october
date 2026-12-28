@@ -41,11 +41,11 @@ theorem remainingLaw_le_original_marginal (q : Parameters) (ξ : BoundaryConditi
     (R : Configuration G) (f : RemainingConfiguration G R → ℝ)
     (hf0 : ∀ A, 0 ≤ f A) (hf : Monotone f) :
     expectation (remainingLaw G q ξ R) f ≤
-      expectation ((law G q ξ).map (fun C => (configurationSplitEquiv G R C).1)) f := by
+      expectation ((law G q ξ).map fun C => (configurationSplitEquiv G R C).1) f := by
   rw [law_map_remaining_eq_bind_frozen]
   apply le_expectation_bind
   intro H
-  exact remainingLaw_boundary_comparison G q ξ (frozenBoundary ξ H.val)
+  exact remainingLaw_boundary_comparison G q ξ _
     (boundary_le_frozenBoundary ξ H.val) R f hf0 hf
 
 /-- The comparison expressed directly as an observable of the full original
@@ -54,8 +54,8 @@ theorem remainingLaw_le_original_expectation (q : Parameters) (ξ : BoundaryCond
     (R : Configuration G) (f : RemainingConfiguration G R → ℝ)
     (hf0 : ∀ A, 0 ≤ f A) (hf : Monotone f) :
     expectation (remainingLaw G q ξ R) f ≤
-      expectation (law G q ξ) (fun C => f (configurationSplitEquiv G R C).1) := by
-  simpa only [expectation_map] using remainingLaw_le_original_marginal q ξ R f hf0 hf
+      expectation (law G q ξ) fun C => f (configurationSplitEquiv G R C).1 := by
+  grind [expectation_map, remainingLaw_le_original_marginal]
 
 end
 end PottsDiscontinuity.FK

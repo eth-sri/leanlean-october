@@ -17,7 +17,7 @@ noncomputable section
 /-- The original whole-lattice edge represented by an edge of a finite induced domain. -/
 def frozenEdgeEmbedding (S : Finset (ℤ × ℤ)) :
     (squareLattice.induce (S : Set (ℤ × ℤ))).edgeSet ↪ squareLattice.edgeSet :=
-  (show squareLattice.induce (S : Set (ℤ × ℤ)) ↪g squareLattice from
+  (show squareLattice.induce S ↪g squareLattice from
     { toFun := Subtype.val, inj' := Subtype.val_injective, map_rel_iff' := Iff.rfl }).mapEdgeSet
 
 /-- A finite prescribed pattern on the original lattice edges. -/
@@ -30,14 +30,13 @@ theorem patternCylinder_isClopen (A : Finset squareLattice.edgeSet)
     (ξ : squareLattice.edgeSet → Bool) : IsClopen (patternCylinder A ξ) := by
   classical
   induction A using Finset.induction_on with
-  | empty => simpa [patternCylinder] using isClopen_univ (X := LatticeConfiguration)
+  | empty => grind [patternCylinder, isClopen_univ]
   | insert e A he ih =>
       have h : patternCylinder (insert e A) ξ =
           {ω : LatticeConfiguration | ω e = ξ e} ∩ patternCylinder A ξ := by
-        ext ω
-        simp [patternCylinder]
+        grind [patternCylinder]
       rw [h]
-      exact ((isClopen_discrete ({ξ e} : Set Bool)).preimage (continuous_apply e)).inter ih
+      exact ((isClopen_discrete ({ξ e})).preimage (continuous_apply e)).inter ih
 
 /-- The exact frozen finite law, mapped by any chosen whole-lattice extension. -/
 def frozenExtendedProbabilityMeasure (θ : Parameters) (S : Finset (ℤ × ℤ)) (i : Fin 2)
@@ -62,45 +61,37 @@ theorem frozenExtendedProbabilityMeasure_pattern (θ : Parameters)
             Sym2.map Subtype.val f.1 = e.1 ∧ ω f = ξ e
         then rcProb S θ.toP θ.toQ i ω else 0 := by
   classical
-  have hpoint (ω : (squareLattice.induce (S : Set (ℤ × ℤ))).edgeSet → Bool) :
+  have hpoint (ω : (squareLattice.induce _).edgeSet → Bool) :
       ext (boolConfigurationEquiv _ ω) ∈ patternCylinder A ξ ↔
-        ∀ e ∈ A, ∃ f : (squareLattice.induce (S : Set (ℤ × ℤ))).edgeSet,
+        ∀ e ∈ A, ∃ f : (squareLattice.induce _).edgeSet,
           Sym2.map Subtype.val f.1 = e.1 ∧ ω f = ξ e := by
-    have hvalue (f : (squareLattice.induce (S : Set (ℤ × ℤ))).edgeSet) :
+    have hvalue (f : (squareLattice.induce _).edgeSet) :
         ext (boolConfigurationEquiv _ ω) (frozenEdgeEmbedding S f) = ω f := by
-      rw [hExt]
-      simp only [mem_boolConfigurationEquiv]
-      cases ω f <;> rfl
+      grind [mem_boolConfigurationEquiv]
     constructor
     · intro h e he
       obtain ⟨f, hf⟩ := hA e he
       refine ⟨f, congrArg Subtype.val hf, ?_⟩
       rw [← hvalue, hf]
       exact h e he
-    · intro h e he
-      obtain ⟨f, hf, hω⟩ := h e he
-      have hf' : frozenEdgeEmbedding S f = e := Subtype.ext hf
-      rw [← hf', hvalue]
-      simpa only [hf'] using hω
-  change (((law _ θ (frozenBoundaryCondition S i)).map ext).toMeasure
-    (patternCylinder A ξ)).toReal = _
+    intro h e he
+    obtain ⟨f, hf, hω⟩ := h e he
+    have hf' : frozenEdgeEmbedding S f = e := Subtype.ext hf
+    grind
+  change (((law _ θ _).map ext).toMeasure
+    _).toReal = _
   rw [PMF.toMeasure_map_apply _ _ _ measurable_from_top
     (patternCylinder_isClopen A ξ).isOpen.measurableSet]
-  change (measure _ θ (frozenBoundaryCondition S i) (ext ⁻¹' patternCylinder A ξ)).toReal = _
+  change (measure _ θ _ _).toReal = _
   rw [measure_toReal_eq_indicator_sum]
   symm
   refine Finset.sum_bij (fun ω _ => boolConfigurationEquiv _ ω) ?_ ?_ ?_ ?_
-  · intro ω _
-    simp only [Finset.mem_univ]
-  · intro ω _ η _ h
-    exact (boolConfigurationEquiv _).injective h
+  · simp
+  · simp
   · intro C _
     exact ⟨(boolConfigurationEquiv _).symm C, Finset.mem_univ _,
-      (boolConfigurationEquiv _).apply_symm_apply C⟩
-  · intro ω _
-    rw [configurationProbability_eq_rcProb]
-    simp only [Set.indicator, Set.mem_preimage, hpoint]
-    split <;> simp
+      by simp⟩
+  grind [configurationProbability_eq_rcProb, Set.indicator]
 
 open Classical in
 /-- Weak convergence of extensions preserving sampled edges implies the exact frozen cylinder limit. -/
@@ -111,36 +102,26 @@ theorem isRCInfiniteVolumeLimit_of_extended_tendsto (θ : Parameters) (i : Fin 2
     (μ : ProbabilityMeasure LatticeConfiguration)
     (hμ : Tendsto (fun n => frozenExtendedProbabilityMeasure θ (S n) i (ext n))
       atTop (𝓝 μ)) : IsRCInfiniteVolumeLimit θ.toP θ.toQ i μ.toMeasure := by
-  have hS' : S = box := funext hS
+  have hS'  := funext hS
   subst S
   constructor
   · exact μ.prop
-  · intro A ξ
-    have hconv := ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto hμ
-      (patternCylinder_isClopen A ξ)
-    have hreal : Tendsto
-        (fun n => (frozenExtendedProbabilityMeasure θ (box n) i (ext n)).toMeasure.real
-          (patternCylinder A ξ)) atTop (𝓝 (μ.toMeasure.real (patternCylinder A ξ))) := by
-      simpa only [ProbabilityMeasure.measureReal_eq_coe_coeFn, Function.comp_def] using
-        NNReal.continuous_coe.continuousAt.tendsto.comp hconv
-    refine hreal.congr' ?_
-    have hsupp : ∀ᶠ n : ℕ in atTop, ∀ e ∈ A,
-        ∃ f : (squareLattice.induce (box n : Set (ℤ × ℤ))).edgeSet,
-          Sym2.map Subtype.val f.1 = e.1 :=
-      (eventually_all_finset A).2 fun e _ => eventually_edge_lift_box e
-    filter_upwards [hsupp] with n hn
-    have hA : ∀ e ∈ A, ∃ f, frozenEdgeEmbedding (box n) f = e := by
+  intro A ξ
+  have hreal : Tendsto
+      (fun n => (frozenExtendedProbabilityMeasure θ _ i (ext n)).toMeasure.real
+        (patternCylinder A ξ)) atTop (𝓝 (μ.toMeasure.real (patternCylinder A ξ))) := by
+    simpa  [ProbabilityMeasure.measureReal_eq_coe_coeFn, Function.comp_def] using
+      NNReal.continuous_coe.continuousAt.tendsto.comp (ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto hμ
+        (patternCylinder_isClopen A ξ))
+  refine hreal.congr' ?_
+  filter_upwards [((eventually_all_finset A).2 fun e _ => eventually_edge_lift_box e)] with n hn
+  rw [(frozenExtendedProbabilityMeasure_pattern θ _ i _
+      (hExt n) A ξ (by
       intro e he
       obtain ⟨f, hf⟩ := hn e he
-      exact ⟨f, Subtype.ext hf⟩
-    have h := frozenExtendedProbabilityMeasure_pattern θ (box n) i (ext n)
-      (hExt n) A ξ hA
-    rw [h]
-    refine Finset.sum_congr ?_ ?_
-    · ext ω
-      simp only [Finset.mem_univ]
-    · intro ω _
-      split_ifs <;> rfl
+      exact ⟨f, Subtype.ext hf⟩))]
+  refine Finset.sum_congr ?_ ?_
+  all_goals grind
 
 end
 end PottsDiscontinuity.FK

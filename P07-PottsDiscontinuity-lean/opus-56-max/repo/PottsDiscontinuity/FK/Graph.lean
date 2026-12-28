@@ -39,14 +39,12 @@ def openGraph (G : SimpleGraph V) (A : Configuration G) : SimpleGraph V :=
   SimpleGraph.fromEdgeSet (openEdges G A)
 
 theorem openGraph_adj (G : SimpleGraph V) (A : Configuration G) (u v : V) :
-    (openGraph G A).Adj u v ↔ s(u, v) ∈ openEdges G A := by
-  rw [openGraph, SimpleGraph.fromEdgeSet_adj]
-  exact ⟨And.left, fun h => ⟨h, (G.mem_edgeSet.mp (openEdges_subset G A h)).ne⟩⟩
+    (openGraph G A).Adj u v ↔ s(u, v) ∈ openEdges G A := ⟨And.left, fun h => ⟨h, (G.mem_edgeSet.mp (openEdges_subset G A h)).ne⟩⟩
 
 theorem openGraph_le (G : SimpleGraph V) (A : Configuration G) :
     openGraph G A ≤ G := by
   intro u v huv
-  exact G.mem_edgeSet.mp (openEdges_subset G A ((openGraph_adj G A u v).mp huv))
+  exact G.mem_edgeSet.mp (by grind [openEdges_subset, openGraph_adj])
 
 theorem openGraph_edgeSet (G : SimpleGraph V) (A : Configuration G) :
     (openGraph G A).edgeSet = openEdges G A := by
@@ -54,8 +52,8 @@ theorem openGraph_edgeSet (G : SimpleGraph V) (A : Configuration G) :
   ext e
   constructor
   · exact And.left
-  · intro h
-    exact ⟨h, G.not_isDiag_of_mem_edgeSet (openEdges_subset G A h)⟩
+  intro h
+  exact ⟨h, G.not_isDiag_of_mem_edgeSet (openEdges_subset G A h)⟩
 
 @[simp] theorem openGraph_empty (G : SimpleGraph V) : openGraph G ∅ = ⊥ := by
   simp only [openGraph, openEdges, Finset.coe_empty, Set.image_empty,
@@ -64,9 +62,6 @@ theorem openGraph_edgeSet (G : SimpleGraph V) (A : Configuration G) :
 /-- Connectivity by actual open edges. Boundary identifications add no paths. -/
 def ActualConnected (G : SimpleGraph V) (A : Configuration G) (u v : V) : Prop :=
   (openGraph G A).Reachable u v
-
-theorem actualConnected_iff_walk (G : SimpleGraph V) (A : Configuration G) (u v : V) :
-    ActualConnected G A u v ↔ Nonempty ((openGraph G A).Walk u v) := Iff.rfl
 
 @[simp] theorem actualConnected_empty (G : SimpleGraph V) (u v : V) :
     ActualConnected G ∅ u v ↔ u = v := by
@@ -100,15 +95,9 @@ def wired (W : Set V) : BoundaryCondition V where
       iseqv :=
         { refl := fun _ => Or.inl rfl
           symm := by
-            rintro u v (h | ⟨hu, hv⟩)
-            · exact Or.inl h.symm
-            · exact Or.inr ⟨hv, hu⟩
+            grind
           trans := by
-            rintro u v w (rfl | ⟨hu, hv⟩) hvw
-            · exact hvw
-            · rcases hvw with rfl | ⟨_, hw⟩
-              · exact Or.inr ⟨hu, hv⟩
-              · exact Or.inr ⟨hu, hw⟩ } }
+            grind } }
   supported := fun h => h
 
 @[simp] theorem wired_rel (W : Set V) (u v : V) :
@@ -136,7 +125,7 @@ theorem componentSetoid_le (G : SimpleGraph V) (ξ : BoundaryCondition V)
     (A : Configuration G) (s : Setoid V)
     (hopen : ∀ {u v}, ActualConnected G A u v → s.r u v)
     (hboundary : ξ.partition ≤ s) : componentSetoid G ξ A ≤ s :=
-  sup_le (fun _ _ h => hopen h) hboundary
+  sup_le (by assumption) hboundary
 
 theorem componentSetoid_rel_iff (G : SimpleGraph V) (ξ : BoundaryCondition V)
     (A : Configuration G) (u v : V) :
@@ -152,7 +141,7 @@ theorem componentSetoid_rel_iff (G : SimpleGraph V) (ξ : BoundaryCondition V)
 
 @[simp] theorem componentSetoid_empty (G : SimpleGraph V) (ξ : BoundaryCondition V) :
     componentSetoid G ξ ∅ = ξ.partition := by
-  have hbot : (⊥ : SimpleGraph V).reachableSetoid = (⊥ : Setoid V) := by
+  have hbot : (⊥ : SimpleGraph V).reachableSetoid = (⊥) := by
     ext u v
     exact SimpleGraph.reachable_bot
   rw [componentSetoid, openGraph_empty, hbot, bot_sup_eq]
@@ -162,15 +151,5 @@ isolated vertices. Finiteness prevents `Nat.card`'s infinite-type convention. -/
 noncomputable def componentCount [Finite V] (G : SimpleGraph V)
     (ξ : BoundaryCondition V) (A : Configuration G) : ℕ :=
   Nat.card (Quotient (componentSetoid G ξ A))
-
-@[simp] theorem componentCount_empty [Finite V] (G : SimpleGraph V)
-    (ξ : BoundaryCondition V) : componentCount G ξ ∅ = Nat.card (Quotient ξ.partition) := by
-  rw [componentCount, componentSetoid_empty]
-
-/-- With no open edges and no wiring, each vertex is its own component. -/
-@[simp] theorem componentCount_free_empty [Finite V] (G : SimpleGraph V) (B : Set V) :
-    componentCount G (BoundaryCondition.free B) ∅ = Nat.card V := by
-  rw [componentCount_empty]
-  exact Nat.card_congr Setoid.quotientBotEquiv
 
 end PottsDiscontinuity.FK

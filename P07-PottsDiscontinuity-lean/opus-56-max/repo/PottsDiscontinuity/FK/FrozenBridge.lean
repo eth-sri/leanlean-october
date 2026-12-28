@@ -38,61 +38,52 @@ def frozenBoundaryCondition (S : Finset (ℤ × ℤ)) (i : Fin 2) :
 
 theorem componentCount_wired_eq_rcWiredClusterCount (S : Finset (ℤ × ℤ))
     (ω : (PottsDiscontinuity.squareLattice.induce
-      (S : Set (ℤ × ℤ))).edgeSet → Bool) :
+      S).edgeSet → Bool) :
     componentCount _ (BoundaryCondition.wired (frozenVertexBoundary S))
       (boolConfigurationEquiv _ ω) = rcWiredClusterCount S ω := by
   classical
   rw [componentCount_wired_eq_boundary_avoiding, rcOpenGraph_eq]
-  unfold rcWiredClusterCount
   congr 1
   exact @ite_cond_congr ℕ _ _ _ _ 1 0 rfl
 
 theorem componentCount_frozenBoundaryCondition (S : Finset (ℤ × ℤ)) (i : Fin 2)
     (ω : (PottsDiscontinuity.squareLattice.induce
-      (S : Set (ℤ × ℤ))).edgeSet → Bool) :
+      S).edgeSet → Bool) :
     componentCount _ (frozenBoundaryCondition S i) (boolConfigurationEquiv _ ω) =
       if i = 0 then rcFreeClusterCount S ω else rcWiredClusterCount S ω := by
-  unfold frozenBoundaryCondition
-  split
-  · exact componentCount_free_eq_rcFreeClusterCount S _ ω
-  · exact componentCount_wired_eq_rcWiredClusterCount S ω
+  grind [frozenBoundaryCondition, componentCount_free_eq_rcFreeClusterCount, componentCount_wired_eq_rcWiredClusterCount]
 
 /-- The ported weight is exactly the frozen weight on the corresponding configuration. -/
 theorem weight_eq_rcWeight (θ : Parameters) (S : Finset (ℤ × ℤ)) (i : Fin 2)
     (ω : (PottsDiscontinuity.squareLattice.induce
-      (S : Set (ℤ × ℤ))).edgeSet → Bool) :
+      S).edgeSet → Bool) :
     weight _ θ (frozenBoundaryCondition S i) (boolConfigurationEquiv _ ω) =
       rcWeight S (edgeParameter θ) θ.val i ω := by
   unfold weight rcWeight
-  rw [componentCount_frozenBoundaryCondition,
-    ← closed_card_boolConfigurationEquiv, card_boolConfigurationEquiv]
+  grind [componentCount_frozenBoundaryCondition, closed_card_boolConfigurationEquiv, card_boolConfigurationEquiv]
 
 open Classical in
 /-- The two finite partition functions are equal, without any normalization factor. -/
 theorem partitionFunction_eq_rcPartition (θ : Parameters) (S : Finset (ℤ × ℤ))
     (i : Fin 2) :
     partitionFunction (PottsDiscontinuity.squareLattice.induce
-      (S : Set (ℤ × ℤ))) θ (frozenBoundaryCondition S i) =
+      S) θ (frozenBoundaryCondition S i) =
       ∑ ω, rcWeight S (edgeParameter θ) θ.val i ω := by
-  unfold partitionFunction FiniteProbability.partition
   symm
   refine Finset.sum_bij (fun ω _ => boolConfigurationEquiv _ ω) ?_ ?_ ?_ ?_
-  · intro ω _
-    simp only [Finset.mem_univ]
-  · intro ω _ η _ h
-    exact (boolConfigurationEquiv _).injective h
+  · simp
+  · simp
   · intro A _
     refine ⟨(boolConfigurationEquiv _).symm A, ?_,
-      (boolConfigurationEquiv _).apply_symm_apply A⟩
-    simp only [Finset.mem_univ]
-  · intro ω _
-    exact (weight_eq_rcWeight θ S i ω).symm
+      by simp⟩
+    simp
+  grind [weight_eq_rcWeight]
 
 /-- Exact normalized probability bridge for arbitrary finite induced domains. -/
 theorem configurationProbability_eq_rcProb (θ : Parameters) (S : Finset (ℤ × ℤ))
     (i : Fin 2)
     (ω : (PottsDiscontinuity.squareLattice.induce
-      (S : Set (ℤ × ℤ))).edgeSet → Bool) :
+      S).edgeSet → Bool) :
     configurationProbability _ θ (frozenBoundaryCondition S i)
       (boolConfigurationEquiv _ ω) = rcProb S θ.toP θ.toQ i ω := by
   unfold configurationProbability rcProb

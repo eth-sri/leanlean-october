@@ -1,6 +1,16 @@
 module
 
-public import PottsDiscontinuity.FK.LimitTranslation
+public import PottsDiscontinuity.FK.BoxLimits
+public import PottsDiscontinuity.FK.FreeBoxLimitV1
+public import PottsDiscontinuity.FK.BoxCompactness
+public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import Mathlib.Combinatorics.SetFamily.FourFunctions
+public import PottsDiscontinuity.FK.ComponentSupermodular
+public import PottsDiscontinuity.FK.ProbabilityProduct
+public import PottsDiscontinuity.FK.WiredBoxLimits
+public import PottsDiscontinuity.FK.WiredBoxLaw
+public import PottsDiscontinuity.FK.BoundaryPartitionLaw
+public import PottsDiscontinuity.Infra.CylinderUniqueness
 
 @[expose] public section
 
@@ -73,17 +83,6 @@ theorem wired_box_exhaustion
   change Tendsto (fun n => wiredBoxProbabilityMeasure θ (c n) (r n)) atTop (𝓝 ν)
   rw [hprob]
   exact hν₀ c r hnest hexhaust
-
-/-- Translation invariance for every frozen limit, re-exported in the
-infinite-volume random-cluster namespace. -/
-theorem translation_invariant
-    (p : Set.Icc (0 : ℝ) 1) (q : Set.Ioi (0 : ℝ)) (hq : 1 ≤ (q : ℝ))
-    (i : Fin 2) (μ : Measure LatticeConfiguration)
-    (hμ : PottsDiscontinuity.IsRCInfiniteVolumeLimit p q i μ)
-    (a : LatticeVertex) :
-    μ.map (latticeConfigurationTranslate a) = μ :=
-  PottsDiscontinuity.FK.isRCInfiniteVolumeLimit_translation_invariant
-    p q hq i μ hμ a
 
 end
 end PottsDiscontinuity.RCInfinite

@@ -106,15 +106,6 @@ theorem rotatedLattice_adj_iff_square (x y : RotatedVertex) :
   rw [int_abs_eq_one_iff, int_abs_eq_one_iff]
   omega
 
-/-- The graph isomorphism from the rotated lattice to the square lattice. -/
-def rotatedLatticeIso : rotatedLattice ≃g PottsDiscontinuity.FK.squareLattice where
-  toEquiv := rotatedVertexEquiv
-  map_rel_iff' := by
-    intro x y
-    change PottsDiscontinuity.FK.squareLattice.Adj
-      (rotatedToSquareVertex x) (rotatedToSquareVertex y) ↔ rotatedLattice.Adj x y
-    exact (rotatedLattice_adj_iff_square x y).symm
-
 @[simp] theorem diagonalSite_even (m : ℕ) :
     PottsDiscontinuity.diagonalSite (2 * m) = ((m : ℤ), (m : ℤ)) := by
   simp [PottsDiscontinuity.diagonalSite]
@@ -123,10 +114,5 @@ def rotatedLatticeIso : rotatedLattice ≃g PottsDiscontinuity.FK.squareLattice 
     PottsDiscontinuity.diagonalSite (2 * m + 1) = ((m : ℤ), (m : ℤ)) := by
   simp [PottsDiscontinuity.diagonalSite]
   omega
-
-@[simp] theorem rotatedVertexEquiv_apply_origin_to_even_site (m : ℕ) :
-    rotatedVertexEquiv ⟨(0, 2 * (m : ℤ)), ⟨(m : ℤ), by ring⟩⟩ =
-      ((m : ℤ), (m : ℤ)) := by
-  simp [rotatedVertexEquiv, rotatedToSquareVertex]
 
 end PottsDiscontinuity.CorrLength

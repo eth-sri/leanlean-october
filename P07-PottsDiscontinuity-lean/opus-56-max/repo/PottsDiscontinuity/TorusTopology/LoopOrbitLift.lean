@@ -95,28 +95,4 @@ lemma loopSum_eq_sum_period (ω : ArrowConfig N M) (s : Smoothing N M)
   rw [← sum_period_eq_sum_cycle (directedStep ω s h) d (fun e => f e.val)]
   exact Fin.sum_univ_eq_sum_range (fun k => f ((directedStep ω s h)^[k] d).val) _
 
-/-- One lifted period has precisely the two signed seam displacements. -/
-theorem loopLiftPosition_period (ω : ArrowConfig N M) (s : Smoothing N M)
-    (h : CompatibleConfig ω s) (d : DirectedDart ω) (i : Fin N) (j : Fin M) :
-    loopLiftPosition ω s h d (loopPeriod ω s h d) =
-      ((d.val.1.1.val : ℤ) + (N : ℤ) * loopSum ω s h (horizontalCross i) (directedLoopOf ω s h d),
-       (d.val.1.2.val : ℤ) + (M : ℤ) * loopVertical ω s h j (directedLoopOf ω s h d)) := by
-  have hx := loop_horizontal_displacement ω s h i (directedLoopOf ω s h d)
-  have hy := loop_vertical_displacement ω s h j (directedLoopOf ω s h d)
-  rw [loopSum_eq_sum_period] at hx hy
-  exact Prod.ext (congrArg ((d.val.1.1.val : ℤ) + ·) hx)
-    (congrArg ((d.val.1.2.val : ℤ) + ·) hy)
-
-/-- Zero seam winding is exactly closure of the actual integer lift. -/
-theorem loopLiftPosition_period_eq_start_iff (ω : ArrowConfig N M) (s : Smoothing N M)
-    (h : CompatibleConfig ω s) (d : DirectedDart ω) (i : Fin N) (j : Fin M) :
-    loopLiftPosition ω s h d (loopPeriod ω s h d) = loopLiftPosition ω s h d 0 ↔
-      loopVertical ω s h j (directedLoopOf ω s h d) = 0 ∧
-      loopSum ω s h (horizontalCross i) (directedLoopOf ω s h d) = 0 := by
-  rw [loopLiftPosition_period ω s h d i j,loopLiftPosition_zero,Prod.mk.injEq]
-  have hn : (N : ℤ) ≠ 0 := by exact_mod_cast (Fin.pos i).ne'
-  have hm : (M : ℤ) ≠ 0 := by exact_mod_cast (Fin.pos j).ne'
-  simp only [add_eq_left,mul_eq_zero,hn,hm,false_or]
-  exact and_comm
-
 end PottsDiscontinuity.TorusTopology

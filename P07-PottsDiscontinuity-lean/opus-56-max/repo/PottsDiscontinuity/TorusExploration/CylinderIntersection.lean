@@ -25,9 +25,7 @@ lemma full_halfFlow_corner (hN : Even N) (hM : Even M)
       | .north => fullFlowAt f (nxt v.val.1,v.val.2)
       | .west => -fullFlowAt f (nxt v.val.1,nxt v.val.2)
       | .south => -fullFlowAt f (v.val.1,nxt v.val.2) := by
-  cases p <;> simp only [ribbonHalfFlow_raw,ribbonCornerEquiv_val,faceCorner,
-    ribbonEndSide,extendDiamondChain,openRCConfig,fullFlowAt,
-    Bool.false_eq_true,ite_true,ite_false] <;> rfl
+  grind [ribbonHalfFlow_raw, ribbonCornerEquiv_val, faceCorner, ribbonEndSide, extendDiamondChain, openRCConfig, fullFlowAt]
 
 lemma full_primitive_raw (hN : Even N) (hM : Even M)
     (f : diamondCycleSpace hN hM (openRCConfig N M))
@@ -43,7 +41,7 @@ lemma full_primitive_raw (hN : Even N) (hM : Even M)
   rw [ribbonCornerPrimitive_corner]
   simp_rw [full_halfFlow_corner]
   cases p <;> simp only [cornerPrimitiveValue,ribbonCornerEquiv_val,faceCorner,leftFace,
-    nxt,prv,Equiv.symm_apply_apply,sub_neg_eq_add]
+    Equiv.symm_apply_apply,sub_neg_eq_add]
 
 /-- The coefficient only samples the indexed edge immediately below e. -/
 theorem full_intersectionCoefficient_eq_below (hN : Even N) (hM : Even M)

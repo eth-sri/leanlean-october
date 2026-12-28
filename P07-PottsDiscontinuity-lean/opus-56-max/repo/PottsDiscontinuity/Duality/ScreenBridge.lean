@@ -1,30 +1,18 @@
 module
 
-public import Mathlib.Topology.MetricSpace.Bounded
-public import Mathlib.Analysis.LocallyConvex.WithSeminorms
-public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-public import Mathlib.Topology.Homotopy.Lifting
-public import Mathlib.Topology.Homotopy.Path
-public import PottsDiscontinuity.Duality.BondStates
+public import PottsDiscontinuity.FK.BoxLaw
 public import PottsDiscontinuity.Frozen.Defs.RCInfiniteOpenGraph
 
-/-! The copied whole-plane geometry uses the exact frozen open graph. -/
+/-! Adjacency in the open subgraph of an infinite-volume configuration. -/
 
 @[expose] public section
 
-namespace PottsDiscontinuity.Duality
+namespace PottsDiscontinuity
 
-open FK FK.Medial
-
-/-- Equality of the literal edge-state graph and the frozen open graph. -/
-theorem wholePlaneOpenPrimalGraph_eq_rcInfiniteOpenGraph (ω : LatticeConfiguration) :
-    wholePlaneOpenPrimalGraph ω = rcInfiniteOpenGraph ω := by
-  ext u v
+theorem rcInfiniteOpenGraph_adj (ω : FK.LatticeConfiguration) (x y : ℤ × ℤ) :
+    (rcInfiniteOpenGraph ω).Adj x y ↔
+      ∃ h : s(x, y) ∈ squareLattice.edgeSet, ω ⟨s(x, y), h⟩ = true := by
   rw [rcInfiniteOpenGraph, SimpleGraph.fromEdgeSet_adj]
-  constructor
-  · rintro ⟨hadj, hopen⟩
-    exact ⟨⟨squareLattice.mem_edgeSet.mpr hadj, hopen⟩, hadj.ne⟩
-  · rintro ⟨⟨he, hopen⟩, _⟩
-    exact ⟨squareLattice.mem_edgeSet.mp he, hopen⟩
+  exact and_iff_left_of_imp fun ⟨h, _⟩ ↦ (squareLattice.mem_edgeSet.mp h).ne
 
-end PottsDiscontinuity.Duality
+end PottsDiscontinuity

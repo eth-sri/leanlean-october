@@ -38,29 +38,27 @@ theorem componentSetoid_mono (ξ : BoundaryCondition V) {A B : Configuration G}
   apply componentSetoid_le
   · intro u v h
     exact actualConnected_component G ξ B (actualConnected_mono hAB h)
-  · intro u v h
-    exact boundary_component G ξ B h
+  intro u v h
+  simp_all [boundary_component]
 
 /-- Adding open edges cannot increase the number of wired components. -/
 theorem componentCount_antitone [Finite V] (ξ : BoundaryCondition V)
     {A B : Configuration G} (hAB : A ⊆ B) :
     componentCount G ξ B ≤ componentCount G ξ A := by
-  let f : Quotient (componentSetoid G ξ A) → Quotient (componentSetoid G ξ B) :=
+  let f : Quotient _ → Quotient _ :=
     Setoid.map_of_le (componentSetoid_mono ξ hAB)
-  have hf : Function.Surjective f := by
-    intro q
-    refine Quotient.inductionOn q ?_
-    intro v
-    exact ⟨Quotient.mk _ v, rfl⟩
-  exact Nat.card_le_card_of_surjective f hf
+  exact Nat.card_le_card_of_surjective f (by
+      intro q
+      refine q.inductionOn ?_
+      intro v
+      exact ⟨Quotient.mk _ v, rfl⟩)
 
 /-- A vertex equivalence containing every graph edge contains every open walk. -/
 theorem reachableSetoid_le_of_adj (H : SimpleGraph V) (s : Setoid V)
     (hadj : ∀ {u v}, H.Adj u v → s.r u v) : H.reachableSetoid ≤ s := by
-  intro u v h
-  obtain ⟨p⟩ := h
+  rintro u v ⟨p⟩
   induction p with
-  | nil => exact s.refl _
+  | nil => rfl
   | cons h _ ih => exact s.trans (hadj h) ih
 
 section Insertion
@@ -83,29 +81,21 @@ theorem componentSetoid_insert_eq_of_related (ξ : BoundaryCondition V)
       · subst e
         rcases Sym2.eq_iff.mp hexy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         · exact hrelated
-        · exact (componentSetoid G ξ A).symm hrelated
-      · apply actualConnected_component G ξ A
-        apply actualConnected_of_adj
-        rw [openGraph_adj]
-        exact ⟨e, he, hexy⟩
-    · intro x y hxy
-      exact boundary_component G ξ A hxy
-  · exact componentSetoid_mono ξ (Finset.subset_insert _ _)
+        simp_all [symm]
+      apply actualConnected_component G ξ A
+      apply actualConnected_of_adj
+      rw [openGraph_adj]
+      exact ⟨e, he, hexy⟩
+    intro x y hxy
+    simp_all [boundary_component]
+  grind [componentSetoid_mono]
 
 theorem componentCount_insert_eq_of_related [Finite V] (ξ : BoundaryCondition V)
     (A : Configuration G) {u v : V} (huv : G.Adj u v)
     (hrelated : (componentSetoid G ξ A).r u v) :
     componentCount G ξ (insert ⟨s(u, v), G.mem_edgeSet.mpr huv⟩ A) =
       componentCount G ξ A := by
-  rw [componentCount, componentCount, componentSetoid_insert_eq_of_related ξ A huv hrelated]
-
-/-- Boundary identification alone suffices for insertion invariance. -/
-theorem componentSetoid_insert_eq_of_boundary (ξ : BoundaryCondition V)
-    (A : Configuration G) {u v : V} (huv : G.Adj u v)
-    (hboundary : ξ.partition.r u v) :
-    componentSetoid G ξ (insert ⟨s(u, v), G.mem_edgeSet.mpr huv⟩ A) =
-      componentSetoid G ξ A :=
-  componentSetoid_insert_eq_of_related ξ A huv (boundary_component G ξ A hboundary)
+  grind [componentCount, componentSetoid_insert_eq_of_related]
 
 end Insertion
 

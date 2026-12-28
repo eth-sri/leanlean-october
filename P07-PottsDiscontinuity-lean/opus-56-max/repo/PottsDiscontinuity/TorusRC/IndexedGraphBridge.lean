@@ -1,6 +1,7 @@
 module
 
-public import PottsDiscontinuity.FK.PositiveAssociation
+public import Mathlib.Combinatorics.SetFamily.FourFunctions
+public import PottsDiscontinuity.FK.ComponentSupermodular
 public import PottsDiscontinuity.SixVertex.InfinityEndpointOrder
 public import PottsDiscontinuity.TorusLoops.FiniteEnergy
 public import PottsDiscontinuity.TorusRC.IndexedFK

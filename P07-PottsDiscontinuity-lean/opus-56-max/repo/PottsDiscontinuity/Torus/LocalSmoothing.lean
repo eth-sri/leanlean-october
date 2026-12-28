@@ -43,26 +43,23 @@ theorem exists_compatible_iff (l r d u : Bool) :
 /-- Every compatible local smoothing obeys the ice rule. -/
 theorem Compatible.iceRule {s l r d u : Bool} (h : Compatible s l r d u) :
     inDegree l r d u = 2 :=
-  (exists_compatible_iff l r d u).1 ⟨s, h⟩
+  by grind [exists_compatible_iff]
 
 /-- The local exponential turn factor, with zero weight for incompatible smoothings. -/
 noncomputable def turnWeight (lam : ℝ) (s l r d u : Bool) : ℝ :=
-  if Compatible s l r d u then Real.exp (lam / 4 * (quarterTurn s l r : ℝ)) else 0
+  if Compatible s l r d u then Real.exp (lam / 4 * (quarterTurn s l r)) else 0
 
 theorem turnWeight_nonneg (lam : ℝ) (s l r d u : Bool) :
     0 ≤ turnWeight lam s l r d u := by
-  unfold turnWeight
-  split_ifs
-  · exact (Real.exp_pos _).le
-  · exact le_rfl
+  grind [turnWeight, Real.exp_pos]
 
 /-- The sum of the two local turn factors is exactly the existing six-vertex local weight.
 This is the local algebra behind Lemma 3.12, without any global turning-number input. -/
 theorem sum_turnWeight (lam : ℝ) (l r d u : Bool) :
     ∑ s : Bool, turnWeight lam s l r d u =
       localWeight 1 1 (Real.exp (lam / 2) + Real.exp (-lam / 2)) l r d u := by
-  have hp : lam / 4 * (2 : ℝ) = lam / 2 := by ring
-  have hn : lam / 4 * (-2 : ℝ) = -lam / 2 := by ring
+  have hp : lam / 4 * 2 = lam / 2 := by ring
+  have hn : lam / 4 * (-2) = -lam / 2 := by ring
   cases l <;> cases r <;> cases d <;> cases u <;>
     simp [turnWeight, Compatible, quarterTurn,
       localWeight, vertexType?, vertexWeight, hp, hn, add_comm]

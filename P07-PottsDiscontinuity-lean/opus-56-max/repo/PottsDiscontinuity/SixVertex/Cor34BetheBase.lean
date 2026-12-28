@@ -27,36 +27,29 @@ noncomputable def cor34_baseCoordinateMatrix {N n : ℕ} :
 
 /-- The half-angle root whose square is the source's `ζ=e^(2πi/(N-n))`. -/
 noncomputable def cor34_halfRoot (m : ℕ) : ℂ :=
-  Complex.exp (Real.pi * I / (m : ℂ))
+  Complex.exp (Real.pi * I / m)
 
 /-- The discrete base momentum phase is the centered half-root power, including the even
 particle-number half-integer shift. -/
 theorem cor34_base_z_eq_halfRoot_zpow {N n : ℕ} (hnN : n < N) (j : Fin n) :
     BetheAnsatz.z (Bethe.discreteBaseSolution N n j) =
-      cor34_halfRoot (N - n) ^ (2 * (j.val : ℤ) + 1 - (n : ℤ)) := by
-  have hmNat : 0 < N - n := Nat.sub_pos_of_lt hnN
-  have hm : ((N - n : ℕ) : ℝ) ≠ 0 := by
-    exact_mod_cast (Nat.ne_of_gt hmNat)
+      cor34_halfRoot (N - n) ^ (2 * j.val + 1 - (n : ℤ)) := by
   have hp : Bethe.discreteBaseSolution N n j =
-      Real.pi * ((2 * (j.val : ℤ) + 1 - (n : ℤ) : ℤ) : ℝ) /
-        ((N - n : ℕ) : ℝ) := by
-    dsimp [Bethe.discreteBaseSolution, Bethe.discreteBetheIndex]
-    push_cast
-    field_simp [hm]
-    ring
-  have harg : I * (Bethe.discreteBaseSolution N n j : ℂ) =
-      ((2 * (j.val : ℤ) + 1 - (n : ℤ) : ℤ) : ℂ) *
-        (Real.pi * I / ((N - n : ℕ) : ℂ)) := by
+      Real.pi * (2 * j.val + 1 - n) /
+        (N - n : ℕ) := by
+    grind [Bethe.discreteBaseSolution, Bethe.discreteBetheIndex]
+  have harg : I * (Bethe.discreteBaseSolution N n j) =
+      (2 * j.val + 1 - n : ℤ) *
+        (Real.pi * I / (N - n : ℕ)) := by
     rw [hp]
     push_cast
-    field_simp [hm]
+    ring
   unfold BetheAnsatz.z cor34_halfRoot
   rw [harg, Complex.exp_int_mul]
 
 private theorem cor34_z_nat_power (x : ℝ) (k : ℕ) :
-    Complex.exp (I * (x : ℂ) * (k : ℂ)) = BetheAnsatz.z x ^ k := by
+    Complex.exp (I * x * k) = BetheAnsatz.z x ^ k := by
   rw [BetheAnsatz.z, ← Complex.exp_nat_mul]
-  congr 1
   ring
 
 /-- The limiting normalized coordinate at the source tuple is a determinant. -/
@@ -65,29 +58,24 @@ theorem cor34_coordinate_infinity_eq_det {N n : ℕ} :
       cor34_sourceEvenPositions = (cor34_baseCoordinateMatrix (N := N) (n := n)).det := by
   classical
   let z : Fin n → ℂ := fun j => BetheAnsatz.z (Bethe.discreteBaseSolution N n j)
-  have hcoef (σ : Equiv.Perm (Fin n)) :
+  have hcoef (σ : Equiv.Perm _) :
       (∏ k : Fin n, ∏ l ∈ Finset.Ioi k, z (σ k)) =
         ∏ k : Fin n, z (σ k) ^ (n - 1 - k.val) := by
-    apply Finset.prod_congr rfl
-    intro k hk
     simp
-  have hplane (σ : Equiv.Perm (Fin n)) :
+  have hplane (σ : Equiv.Perm _) :
       BetheAnsatz.planeWave (Bethe.discreteBaseSolution N n) σ
           cor34_sourceEvenPositions =
         ∏ k : Fin n, z (σ k) ^ (2 * (k.val + 1)) := by
-    unfold BetheAnsatz.planeWave cor34_sourceEvenPositions
     apply Finset.prod_congr rfl
     intro k hk
-    change Complex.exp (I * (Bethe.discreteBaseSolution N n (σ k) : ℂ) *
-        ((2 * (k.val + 1) : ℕ) : ℂ)) = _
     exact cor34_z_nat_power _ _
-  have hterm (σ : Equiv.Perm (Fin n)) :
+  have hterm (σ : Equiv.Perm _) :
       cor34_normalizedAmplitude 0 (Bethe.discreteBaseSolution N n) σ *
           BetheAnsatz.planeWave (Bethe.discreteBaseSolution N n) σ
             cor34_sourceEvenPositions =
-        (Equiv.Perm.sign σ : ℂ) *
+        (Equiv.Perm.sign σ) *
           ∏ k : Fin n, z (σ k) ^ (n + k.val + 1) := by
-    rw [cor34_normalizedAmplitude_zero, hcoef, hplane]
+    rw [cor34_normalizedAmplitude_zero, hcoef]
     have hprod :
         (∏ k : Fin n, z (σ k) ^ (n - 1 - k.val)) *
           ∏ k : Fin n, z (σ k) ^ (2 * (k.val + 1)) =
@@ -96,22 +84,11 @@ theorem cor34_coordinate_infinity_eq_det {N n : ℕ} :
       apply Finset.prod_congr rfl
       intro k hk
       rw [← pow_add]
-      congr 1
-      omega
-    calc
-      (((Equiv.Perm.sign σ : ℤ) : ℂ) *
-          ∏ k : Fin n, z (σ k) ^ (n - 1 - k.val)) *
-          ∏ k : Fin n, z (σ k) ^ (2 * (k.val + 1)) =
-        ((Equiv.Perm.sign σ : ℤ) : ℂ) *
-          ((∏ k : Fin n, z (σ k) ^ (n - 1 - k.val)) *
-            ∏ k : Fin n, z (σ k) ^ (2 * (k.val + 1))) := by ring
-      _ = ((Equiv.Perm.sign σ : ℤ) : ℂ) *
-          ∏ k : Fin n, z (σ k) ^ (n + k.val + 1) := by rw [hprod]
-  rw [Matrix.det_apply' (cor34_baseCoordinateMatrix (N := N) (n := n))]
+      grind
+    grind
+  rw [Matrix.det_apply' _]
   unfold cor34_normalizedCoordinate
-  apply Finset.sum_congr rfl
-  intro σ hσ
-  simpa [cor34_baseCoordinateMatrix, z] using hterm σ
+  grind [cor34_baseCoordinateMatrix]
 
 /-- The determinant at the source coordinate is a nonzero Vandermonde: the base momenta are
 strictly ordered in `(-π,π)`, so their phases are distinct. -/
@@ -122,32 +99,27 @@ theorem cor34_coordinate_infinity_nonzero {N n : ℕ}
   classical
   let z : Fin n → ℂ := fun j => BetheAnsatz.z (Bethe.discreteBaseSolution N n j)
   have hpS := Bethe.discreteBaseSolution_mem_S_n hN hn
-  have hZinj : Function.Injective z := by
-    intro i j hij
-    have hi := hpS.1 i
-    have hj := hpS.1 j
-    have hexp : Complex.exp (I * (Bethe.discreteBaseSolution N n i : ℂ)) =
-        Complex.exp (I * (Bethe.discreteBaseSolution N n j : ℂ)) := by
-      simpa [z, BetheAnsatz.z] using hij
-    have hargs := Complex.exp_inj_of_neg_pi_lt_of_le_pi
-      (by simpa using hi.1) (by simpa using hi.2.le)
-      (by simpa using hj.1) (by simpa using hj.2.le) hexp
-    have hreal : Bethe.discreteBaseSolution N n i =
-        Bethe.discreteBaseSolution N n j := by
-      have h := congrArg Complex.im hargs
-      simpa using h
-    exact hpS.2.1.injective hreal
-  have hfactor : cor34_baseCoordinateMatrix (N := N) (n := n) =
-      Matrix.diagonal (fun i : Fin n => z i ^ (n + 1)) * Matrix.vandermonde z := by
+  have hfactor : cor34_baseCoordinateMatrix (N := N)  =
+      Matrix.diagonal (fun i  => z i ^ (n + 1)) * Matrix.vandermonde z := by
     ext i j
     simp [cor34_baseCoordinateMatrix, Matrix.mul_apply, Matrix.diagonal,
-      Matrix.vandermonde, z, pow_add]; ring
+      pow_add]; ring
   rw [cor34_coordinate_infinity_eq_det, hfactor, Matrix.det_mul, Matrix.det_diagonal]
   apply mul_ne_zero
   · apply Finset.prod_ne_zero_iff.mpr
-    intro i hi
-    exact pow_ne_zero _ (BetheAnsatz.z_ne_zero _)
-  · exact Matrix.det_vandermonde_ne_zero_iff.mpr hZinj
+    grind [pow_ne_zero, BetheAnsatz.z_ne_zero]
+  exact Matrix.det_vandermonde_ne_zero_iff.mpr (by
+      intro i j hij
+      have hi := hpS.1 i
+      have hj := hpS.1 j
+      have hexp : Complex.exp (I * (Bethe.discreteBaseSolution N n i)) =
+          Complex.exp (I * (Bethe.discreteBaseSolution N n j)) := by
+        assumption
+      have hargs := Complex.exp_inj_of_neg_pi_lt_of_le_pi
+        (by simp_all) (by simpa using hi.2.le)
+        (by simp_all) (by simpa using hj.2.le) hexp
+      exact hpS.2.1.injective (by
+          simp_all))
 
 /-- A continuous normalized Bethe wave is nonzero near `ε=0`, because its source coordinate has
 the nonzero Vandermonde limit. -/
@@ -159,9 +131,7 @@ theorem cor34_eventually_normalizedCoordinate_ne_zero {N n : ℕ}
       cor34_normalizedCoordinate ε (p ε) cor34_sourceEvenPositions ≠ 0 := by
   have hlim := cor34_normalizedCoordinate_tendsto hp cor34_sourceEvenPositions
   rw [hp0, cor34_coordinate_infinity_eq_det] at hlim
-  have hne : (cor34_baseCoordinateMatrix (N := N) (n := n)).det ≠ 0 := by
-    rw [← cor34_coordinate_infinity_eq_det]
-    exact cor34_coordinate_infinity_nonzero hN hn
-  exact hlim.eventually_ne hne
+  exact hlim.eventually_ne (by
+      grind [cor34_coordinate_infinity_eq_det, cor34_coordinate_infinity_nonzero])
 
 end PottsDiscontinuity.SixVertex

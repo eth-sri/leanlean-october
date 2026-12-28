@@ -24,12 +24,10 @@ theorem diamondPotential_eq_of_adj (hN : Even N) (hM : Even M) (A : RCConfig N M
     (h : (diamondOpenGraph hN hM true A).Adj u v) : f.val u = f.val v := by
   rw [diamondOpenGraph, SimpleGraph.fromEdgeSet_adj] at h
   obtain ⟨⟨w, hw, he⟩, _⟩ := h
-  have hd := congrFun f.property (⟨w, hw⟩ : OpenDiamondEdge A)
-  change f.val (faceEndpoint hN hM true w true) -
-    f.val (faceEndpoint hN hM true w false) = 0 at hd
-  rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · exact (sub_eq_zero.mp hd).symm
-  · exact sub_eq_zero.mp hd
+  have hd := congrFun f.property ⟨w, hw⟩
+  change f.val _ -
+    f.val _ = 0 at hd
+  grind
 
 theorem diamondPotential_eq_of_reachable (hN : Even N) (hM : Even M) (A : RCConfig N M)
     (f : LinearMap.ker (diamondCoboundary hN hM A)) {u v : FaceVertex N M true}
@@ -37,7 +35,7 @@ theorem diamondPotential_eq_of_reachable (hN : Even N) (hM : Even M) (A : RCConf
   rw [SimpleGraph.reachable_iff_reflTransGen] at h
   induction h with
   | refl => rfl
-  | tail _ ha ih => exact ih.trans (diamondPotential_eq_of_adj hN hM A f ha)
+  | tail _ ha ih => grind [diamondPotential_eq_of_adj]
 
 /-- Zero-difference potentials are precisely functions on the actual open clusters. -/
 def diamondPotentialEquiv (hN : Even N) (hM : Even M) (A : RCConfig N M) :
@@ -47,13 +45,11 @@ def diamondPotentialEquiv (hN : Even N) (hM : Even M) (A : RCConfig N M) :
     apply funext
     intro e
     apply sub_eq_zero.mpr
-    apply congrArg f
-    exact (SimpleGraph.ConnectedComponent.sound
-      (diamond_endpoints_reachable hN hM A e.val e.property)).symm⟩
-  invFun f := Quot.lift f.val (fun _ _ h => diamondPotential_eq_of_reachable hN hM A f h)
+    grind [SimpleGraph.ConnectedComponent.sound, diamond_endpoints_reachable]⟩
+  invFun f := Quot.lift f.val (by grind [diamondPotential_eq_of_reachable])
   left_inv f := by
     funext q
-    exact Quot.inductionOn q (fun _ => rfl)
+    exact q.inductionOn fun _ => rfl
   right_inv _ := Subtype.ext rfl
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
@@ -69,10 +65,9 @@ theorem diamondCoboundary_eq_transpose (hN : Even N) (hM : Even M) (A : RCConfig
   apply LinearMap.ext
   intro f
   funext e
-  change f (faceEndpoint hN hM true e.val true) - f (faceEndpoint hN hM true e.val false) =
+  change f _ - f _ =
     ∑ u, diamondIncidence hN hM A u e * f u
-  simp only [diamondIncidence, sub_mul, Finset.sum_sub_distrib, ite_mul, one_mul,
-    zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  simp_all [diamondIncidence, sub_mul]
 
 theorem finrank_range_diamondBoundary_eq_coboundary (hN : Even N) (hM : Even M)
     (A : RCConfig N M) :
@@ -80,7 +75,7 @@ theorem finrank_range_diamondBoundary_eq_coboundary (hN : Even N) (hM : Even M)
       finrank ℚ (LinearMap.range (diamondCoboundary hN hM A)) := by
   rw [diamondCoboundary_eq_transpose]
   change (diamondIncidence hN hM A).rank = (diamondIncidence hN hM A).transpose.rank
-  exact (Matrix.rank_transpose _).symm
+  simp
 
 /-- The cycle-rank identity counts indexed edges, not distinct endpoint pairs. -/
 theorem finrank_diamondCycleSpace (hN : Even N) (hM : Even M) (A : RCConfig N M) :

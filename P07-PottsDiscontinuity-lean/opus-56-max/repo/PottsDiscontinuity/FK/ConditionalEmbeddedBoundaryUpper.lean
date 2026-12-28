@@ -40,16 +40,13 @@ theorem filteredConditionalEmbeddedEvent_measure_le_boundary
     G H f hGH q ξ K
   have hmeasure :
       (PMF.toMeasure (((law H q ξ).filter
-        (frozenStateEvent (subgraphRemovedEdges (G.map f) H) K)
-        (frozenStateEvent_support q ξ (subgraphRemovedEdges (G.map f) H) K)).map
+        (frozenStateEvent _ K)
+        (by grind)).map
           (embeddedConfigurationRestriction G H f hGH)) S).toReal =
         (measure G q
           (isolatedExtensionPullbackBoundary f (frozenBoundary ξ K.val)) S).toReal := by
-    simpa [measure] using congrArg
-      (fun μ : PMF (Configuration G) => (μ.toMeasure S).toReal) hconditional
-  rw [hmeasure]
-  exact measure_boundary_comparison q
-    (isolatedExtensionPullbackBoundary f (frozenBoundary ξ K.val)) η hpart S hS
+    grind [measure]
+  grind [measure_boundary_comparison]
 
 end
 end PottsDiscontinuity.FK

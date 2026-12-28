@@ -34,19 +34,17 @@ lemma inducedRestriction_open_adj (T : Set V) (A : Configuration G) (u v : T) :
     refine ⟨embeddedEdgeEmbedding _ _ _ _ e,
       (mem_embeddedConfigurationRestriction _ _ _ _ _ _).1 he,?_⟩
     change Sym2.map Subtype.val e.val=s(u.val,v.val)
-    rw [hep]
-    rfl
-  · rintro ⟨e,he,hep⟩
-    have hg : G.Adj u.val v.val := G.mem_edgeSet.1 (hep ▸ e.property)
-    let d : (G.induce T).edgeSet := ⟨s(u,v),hg⟩
-    refine ⟨d,?_,rfl⟩
-    apply (mem_embeddedConfigurationRestriction (G.induce T) G (inducedVertexEmbedding T)
-      (inducedVertexGraph_le G T) A d).2
-    have hed : embeddedEdgeEmbedding (G.induce T) G (inducedVertexEmbedding T)
-        (inducedVertexGraph_le G T) d=e := by
-      apply Subtype.ext
-      exact hep.symm
-    rwa [hed]
+    simp_all
+  rintro ⟨e,he,hep⟩
+  let d : (G.induce T).edgeSet := ⟨s(u,v),G.mem_edgeSet.1 (hep ▸ e.property)⟩
+  refine ⟨d,?_,rfl⟩
+  apply (mem_embeddedConfigurationRestriction _ G _
+    (inducedVertexGraph_le G T) A d).2
+  have hed : embeddedEdgeEmbedding _ G _
+      (inducedVertexGraph_le G T) d=e := by
+    apply Subtype.ext
+    exact hep.symm
+  grind
 
 omit [Finite V] in
 /-- If the vertex set is closed under actual open steps, every actual path
@@ -58,17 +56,17 @@ theorem actualConnected_inducedRestriction (T : Set V) (A : Configuration G)
         ActualConnected G A u.val v.val := by
   constructor
   · rintro ⟨p⟩
-    exact ⟨p.map {toFun := Subtype.val,map_rel' := fun h => (inducedRestriction_open_adj G T A _ _).1 h}⟩
-  · rintro ⟨p⟩
-    have lift {a b : V} (p : (openGraph G A).Walk a b) (ha : a ∈ T) (hb : b ∈ T) :
-        (openGraph (G.induce T) (embeddedConfigurationRestriction (G.induce T) G
-          (inducedVertexEmbedding T) (inducedVertexGraph_le G T) A)).Reachable ⟨a,ha⟩ ⟨b,hb⟩ := by
-      induction p with
-      | nil => exact SimpleGraph.Reachable.refl _
-      | @cons a b c hab p ih =>
-        have hb' := hT a ha b hab
-        exact ((inducedRestriction_open_adj G T A ⟨a,ha⟩ ⟨b,hb'⟩).2 hab).reachable.trans (ih hb' hb)
-    exact lift p u.property v.property
+    exact ⟨p.map {toFun := Subtype.val,map_rel' := (by grind [inducedRestriction_open_adj])}⟩
+  rintro ⟨p⟩
+  have lift {a b : V} (p : (openGraph G A).Walk a b) (ha : a ∈ T) (hb : b ∈ T) :
+      (openGraph _ (embeddedConfigurationRestriction _ G
+        _ (inducedVertexGraph_le G T) A)).Reachable ⟨a,ha⟩ ⟨b,hb⟩ := by
+    induction p with
+    | nil => rfl
+    | @cons a b c hab p ih =>
+      have hb' := hT a ha b hab
+      exact ((inducedRestriction_open_adj G T A ⟨a,ha⟩ ⟨b,hb'⟩).2 hab).reachable.trans (ih hb' hb)
+  exact lift p u.property v.property
 
 end
 end PottsDiscontinuity.TorusExploration

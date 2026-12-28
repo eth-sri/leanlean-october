@@ -32,15 +32,14 @@ theorem multiComplement_embedding (hN : Even N) (hM : Even M)
     (hs : s ∈ S) (hsbottom : s.val.2.val=0) (httop : t.val.2.val+1=M)
     (hst : ActualConnected G C s t) :
     ∃ f : actualMultiClusterComplementSet G S C ↪ RotatedVertex,
-      (∀ w, (f w).val.2 = (w.val.val.2.val : ℤ)) ∧
+      (∀ w, (f w).val.2 = w.val.val.2.val) ∧
       (G.induce (actualMultiClusterComplementSet G S C)).map f ≤ rotatedLattice := by
-  have hst' : (diamondOpenGraph hN hM true (TorusRC.torusRCSeamClosed A)).Reachable s t := by
-    rwa [← hopen]
-  obtain ⟨f,hfy,hf⟩ := exists_unexploredCylinder_embedding hN hM hNp hMlarge hsbottom httop hst'
+  obtain ⟨f,hfy,hf⟩ := exists_unexploredCylinder_embedding hN hM hNp hMlarge hsbottom httop (by
+      rwa [← hopen])
   let g := (actualMultiClusterComplementEmbedding G S C).trans f
   refine ⟨g,fun w => hfy w.val,?_⟩
   have hn (w : actualMultiClusterComplementSet G S C) :
-      (diamondOpenGraph hN hM true (TorusRC.torusRCSeamClosed A)).connectedComponentMk w.val ≠
+      (diamondOpenGraph hN hM true _).connectedComponentMk w.val ≠
         (diamondOpenGraph hN hM true (TorusRC.torusRCSeamClosed A)).connectedComponentMk s := by
     intro he
     apply w.property
@@ -53,30 +52,20 @@ theorem multiComplement_embedding (hN : Even N) (hM : Even M)
   have hfull := hG huv
   rw [fullCylinderGraph,diamondOpenGraph,SimpleGraph.fromEdgeSet_adj] at hfull
   obtain ⟨⟨e,he,hep⟩,hne⟩ := hfull
-  have hrow : e.2.val ≠ 0 := by
-    intro hz
-    simp [TorusRC.torusRCSeamClosed,hz] at he
-  have hend : ∀ b : Bool,
-      (diamondOpenGraph hN hM true (TorusRC.torusRCSeamClosed A)).connectedComponentMk
-        (faceEndpoint hN hM true e b) ≠
-      (diamondOpenGraph hN hM true (TorusRC.torusRCSeamClosed A)).connectedComponentMk s := by
-    rcases Sym2.eq_iff.1 hep with ⟨he0,he1⟩ | ⟨he0,he1⟩
-    · change u.val = faceEndpoint hN hM true e false at he0
-      change v.val = faceEndpoint hN hM true e true at he1
-      intro b
-      cases b
-      · rw [← he0]; exact hn u
-      · rw [← he1]; exact hn v
-    · change u.val = faceEndpoint hN hM true e true at he0
-      change v.val = faceEndpoint hN hM true e false at he1
-      intro b
-      cases b
-      · rw [← he1]; exact hn v
-      · rw [← he0]; exact hn u
-  have hd : unexploredCylinderConfig hN hM A s e=true := by
-    exact decide_eq_true ⟨hrow,hend⟩
-  rw [diamondOpenGraph,SimpleGraph.fromEdgeSet_adj]
-  exact ⟨⟨e,hd,hep⟩,hne⟩
+  exact ⟨⟨e,by
+      exact decide_eq_true ⟨by
+          grind [TorusRC.torusRCSeamClosed],by
+          rcases Sym2.eq_iff.1 hep with ⟨he0,he1⟩ | ⟨he0,he1⟩
+          · change u.val = faceEndpoint hN hM true e false at he0
+            change v.val = faceEndpoint hN hM true e true at he1
+            intro b
+            cases b
+            all_goals grind
+          change u.val = faceEndpoint hN hM true e true at he0
+          change v.val = faceEndpoint hN hM true e false at he1
+          intro b
+          cases b
+          all_goals grind⟩,hep⟩,hne⟩
 
 end
 end PottsDiscontinuity.TorusExploration

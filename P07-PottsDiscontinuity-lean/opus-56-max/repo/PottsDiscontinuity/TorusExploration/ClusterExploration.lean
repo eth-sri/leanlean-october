@@ -24,7 +24,7 @@ local instance clusterExplorationEdgeDecidableEq : DecidableEq G.edgeSet := Clas
 closed edges on its boundary. -/
 def actualClusterReveal (v : V) (A : Configuration G) : Configuration G := by
   classical
-  exact Finset.univ.filter fun e : G.edgeSet =>
+  exact Finset.univ.filter fun e  =>
     ∃ u : V, u ∈ e.1 ∧ ActualConnected G A v u
 
 theorem actualClusterReveal_mem_iff (v : V) (A : Configuration G)
@@ -37,11 +37,7 @@ omit [Finite V] in
 private theorem openGraph_adj_to_config_mem (A : Configuration G) {u w : V}
     (h : (openGraph G A).Adj u w) :
     (⟨s(u,w), G.mem_edgeSet.mpr ((openGraph_le G A) h)⟩ : G.edgeSet) ∈ A := by
-  have hmem : s(u,w) ∈ openEdges G A := (openGraph_adj G A u w).mp h
-  rcases hmem with ⟨e, heA, heq⟩
-  have he : e = ⟨s(u,w), G.mem_edgeSet.mpr ((openGraph_le G A) h)⟩ :=
-    Subtype.ext heq
-  simpa [he] using heA
+  grind [openEdges, openGraph_adj]
 
 omit [Finite V] in
 private theorem config_mem_to_openGraph_adj (A : Configuration G) {u w : V}
@@ -57,7 +53,7 @@ private theorem revealed_edge_state_iff
     {e : G.edgeSet} (he : e ∈ actualClusterReveal G v A) :
     e ∈ B ↔ e ∈ A := by
   have h := Finset.ext_iff.mp hagree e
-  simpa [Finset.mem_inter, he] using h
+  grind
 
 private theorem actualConnected_mono_reveal
     (v : V) (A B : Configuration G)
@@ -72,18 +68,9 @@ private theorem actualConnected_mono_reveal
   | @tail y z hprefix hedge ih =>
       have hyA : ActualConnected G A v y := by
         change (openGraph G A).Reachable v y
-        rw [SimpleGraph.reachable_iff_reflTransGen]
-        exact hprefix
-      have hG : G.Adj y z := (openGraph_le G A) hedge
-      let e : G.edgeSet := ⟨s(y,z), G.mem_edgeSet.mpr hG⟩
-      have heA : e ∈ A := openGraph_adj_to_config_mem G A hedge
-      have heR : e ∈ actualClusterReveal G v A := by
-        rw [actualClusterReveal_mem_iff]
-        exact ⟨y, (Sym2.mem_iff').2 (Or.inl rfl), hyA⟩
-      have heB : e ∈ B := (revealed_edge_state_iff G v A B hagree heR).mpr heA
-      have hedgeB : (openGraph G B).Adj y z := by
-        exact config_mem_to_openGraph_adj G B hG (by simpa [e] using heB)
-      exact Relation.ReflTransGen.tail ih hedgeB
+        grind [SimpleGraph.reachable_iff_reflTransGen]
+      have hG  := (openGraph_le G A) hedge
+      grind [openGraph_adj_to_config_mem, actualClusterReveal, revealed_edge_state_iff, config_mem_to_openGraph_adj]
 
 private theorem actualConnected_antitone_reveal
     (v : V) (A B : Configuration G)
@@ -98,18 +85,9 @@ private theorem actualConnected_antitone_reveal
   | @tail y z hprefix hedge ih =>
       have hyA : ActualConnected G A v y := by
         change (openGraph G A).Reachable v y
-        rw [SimpleGraph.reachable_iff_reflTransGen]
-        exact ih
-      have hG : G.Adj y z := (openGraph_le G B) hedge
-      let e : G.edgeSet := ⟨s(y,z), G.mem_edgeSet.mpr hG⟩
-      have heR : e ∈ actualClusterReveal G v A := by
-        rw [actualClusterReveal_mem_iff]
-        exact ⟨y, (Sym2.mem_iff').2 (Or.inl rfl), hyA⟩
-      have heB : e ∈ B := openGraph_adj_to_config_mem G B hedge
-      have heA : e ∈ A := (revealed_edge_state_iff G v A B hagree heR).mp heB
-      have hedgeA : (openGraph G A).Adj y z := by
-        exact config_mem_to_openGraph_adj G A hG (by simpa [e] using heA)
-      exact Relation.ReflTransGen.tail ih hedgeA
+        grind [SimpleGraph.reachable_iff_reflTransGen]
+      have hG  := (openGraph_le G B) hedge
+      grind [actualClusterReveal, openGraph_adj_to_config_mem, revealed_edge_state_iff, config_mem_to_openGraph_adj]
 
 /-- Agreement on every edge incident to the seed's actual open cluster makes the
 actual open cluster itself identical. -/
@@ -118,9 +96,7 @@ theorem actualConnected_iff_of_reveal_agreement
     (hagree : B ∩ actualClusterReveal G v A = A ∩ actualClusterReveal G v A)
     (u : V) :
     ActualConnected G B v u ↔ ActualConnected G A v u := by
-  constructor
-  · exact actualConnected_antitone_reveal G v A B hagree
-  · exact actualConnected_mono_reveal G v A B hagree
+  grind [actualConnected_antitone_reveal, actualConnected_mono_reveal]
 
 end
 

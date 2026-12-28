@@ -4,7 +4,8 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Data.Fintype.Sum
-public import PottsDiscontinuity.FK.PositiveAssociation
+public import Mathlib.Combinatorics.SetFamily.FourFunctions
+public import PottsDiscontinuity.FK.ComponentSupermodular
 public import PottsDiscontinuity.FK.ProbabilityProduct
 
 /-!
@@ -108,9 +109,6 @@ def isolatedExtensionEdgeEquiv : G.edgeSet ≃ (G.map f).edgeSet :=
       rw [SimpleGraph.edgeSet_map] at he
       obtain ⟨a, ha, rfl⟩ := he
       exact ⟨⟨a, ha⟩, rfl⟩)
-
-@[simp] theorem isolatedExtensionEdgeEquiv_coe (e : G.edgeSet) :
-    (isolatedExtensionEdgeEquiv G f e).val = f.sym2Map e.val := rfl
 
 /-- Transport precisely the sampled original edges, not the added vertices. -/
 def isolatedExtensionConfigurationEquiv : Configuration G ≃ Configuration (G.map f) :=

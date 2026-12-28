@@ -29,13 +29,12 @@ theorem sum_ribbonHalfFlow_corners_eq_neg_boundary (hN : Even N) (hM : Even M)
     (∑ p : Port, ribbonHalfFlow hN hM A f (ribbonCornerEquiv hN hM (v, p))) =
       -diamondBoundary hN hM A f v := by
   classical
-  have he := sum_ribbonHalfFlow_pairing hN hM A f (fun w => if v = w then 1 else 0)
+  have he := sum_ribbonHalfFlow_pairing hN hM A f fun w => if v = w then 1 else 0
   rw [← (ribbonCornerEquiv hN hM).sum_comp, Fintype.sum_prod_type] at he
   have hx : ∀ (w : FaceVertex N M true) (p : Port),
       ribbonFace hN hM (ribbonCornerEquiv hN hM (w, p)) = w :=
     fun w p => Subtype.ext (leftFace_faceCorner w.val p)
-  simpa only [hx, ite_mul, one_mul, zero_mul, Finset.sum_ite_irrel,
-    Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true] using he
+  simp_all
 
 theorem diamondCycleSpace_mem_iff_corners (hN : Even N) (hM : Even M)
     (A : RCConfig N M) (f : OpenDiamondEdge A → ℚ) :
@@ -45,13 +44,9 @@ theorem diamondCycleSpace_mem_iff_corners (hN : Even N) (hM : Even M)
   constructor
   · intro hf v
     exact sum_ribbonHalfFlow_corners hN hM A ⟨f, hf⟩ v
-  · intro h
-    change diamondBoundary hN hM A f = 0
-    funext v
-    have he := sum_ribbonHalfFlow_corners_eq_neg_boundary hN hM A f v
-    rw [h v] at he
-    simp only [Pi.zero_apply]
-    linarith
+  intro h
+  funext v
+  simp_all [sum_ribbonHalfFlow_corners_eq_neg_boundary]
 
 /-- The indexed flow pointing downward on every oriented primal edge. -/
 def verticalDiamondFlow (N M : ℕ) : OpenDiamondEdge (openRCConfig N M) → ℚ := fun _ => 1
@@ -72,7 +67,7 @@ theorem verticalDiamondFlow_corner (hN : Even N) (hM : Even M)
     (v : FaceVertex N M true) (p : Port) :
     ribbonHalfFlow hN hM (openRCConfig N M) (verticalDiamondFlow N M)
       (ribbonCornerEquiv hN hM (v, p)) = verticalCornerFlow p := by
-  cases p <;> simp only [ribbonHalfFlow_raw, ribbonCornerEquiv_val, faceCorner,
+  cases p <;> simp  [ribbonHalfFlow_raw, ribbonCornerEquiv_val, faceCorner,
     ribbonEndSide, extendDiamondChain, openRCConfig, verticalDiamondFlow,
     Bool.false_eq_true, ite_false, ite_true, verticalCornerFlow]
   all_goals rfl
@@ -89,17 +84,11 @@ theorem horizontalDiamondFlow_corner (hN : Even N) (hM : Even M)
 
 theorem verticalDiamondFlow_mem (hN : Even N) (hM : Even M) :
     verticalDiamondFlow N M ∈ diamondCycleSpace hN hM (openRCConfig N M) := by
-  rw [diamondCycleSpace_mem_iff_corners]
-  intro v
-  simp only [verticalDiamondFlow_corner, sum_port, verticalCornerFlow]
-  norm_num
+  grind [diamondCycleSpace_mem_iff_corners, verticalDiamondFlow_corner, sum_port, verticalCornerFlow]
 
 theorem horizontalDiamondFlow_mem (hN : Even N) (hM : Even M) :
     horizontalDiamondFlow N M ∈ diamondCycleSpace hN hM (openRCConfig N M) := by
-  rw [diamondCycleSpace_mem_iff_corners]
-  intro v
-  simp only [horizontalDiamondFlow_corner, sum_port, horizontalCornerFlow]
-  norm_num
+  grind [diamondCycleSpace_mem_iff_corners, horizontalDiamondFlow_corner, sum_port, horizontalCornerFlow]
 
 def verticalDiamondCycle (hN : Even N) (hM : Even M) :
     diamondCycleSpace hN hM (openRCConfig N M) :=

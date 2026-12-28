@@ -12,23 +12,18 @@ open scoped BigOperators
 namespace PottsDiscontinuity.Bethe
 
 theorem fderiv_theta_apply {Δ : ℝ} (hΔ : Δ < -1) (x y a b : ℝ) :
-    fderiv ℝ (fun z : ℝ × ℝ => theta Δ z.1 z.2) (x, y) (a, b) =
+    fderiv ℝ (fun z  => theta Δ z.1 z.2) (x, y) (a, b) =
       d1Theta Δ x y * a + d2Theta Δ x y * b := by
   let F : ℝ × ℝ → ℝ := fun z => theta Δ z.1 z.2
-  have hf : DifferentiableAt ℝ F (x, y) := (analyticAt_theta_xy hΔ x y).differentiableAt
+  have hf  := (analyticAt_theta_xy hΔ x y).differentiableAt
   have h₁ : fderiv ℝ F (x, y) (1, 0) = d1Theta Δ x y := by
     have h := (hf.hasFDerivAt.comp x (hasFDerivAt_prodMk_left x y)).hasDerivAt.deriv
-    simpa only [d1Theta, F, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.inl_apply, Function.comp_def] using h.symm
+    grind [d1Theta, ContinuousLinearMap.inl_apply, Function.comp_def]
   have h₂ : fderiv ℝ F (x, y) (0, 1) = d2Theta Δ x y := by
     have h := (hf.hasFDerivAt.comp y (hasFDerivAt_prodMk_right x y)).hasDerivAt.deriv
-    simpa only [d2Theta, F, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.inr_apply, Function.comp_def] using h.symm
-  have he : (a, b) = a • ((1, 0) : ℝ × ℝ) + b • ((0, 1) : ℝ × ℝ) := by ext <;> simp
-  change fderiv ℝ F (x, y) (a, b) = _
-  rw [he, map_add, map_smul, map_smul, h₁, h₂]
-  simp only [smul_eq_mul]
-  ring
+    grind [d2Theta, ContinuousLinearMap.inr_apply, Function.comp_def]
+  have he : (a, b) = a • (1, 0) + b • (0, 1) := by simp
+  grind [map_smul, smul_eq_mul]
 
 theorem theta_linearized_remainder {Δ : ℝ} (hΔ : Δ < -1) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ x ∈ Icc (-Real.pi) Real.pi,
@@ -40,9 +35,7 @@ theorem theta_linearized_remainder {Δ : ℝ} (hΔ : Δ < -1) :
   refine ⟨K, hK, ?_⟩
   intro x hx y hy u hu v hv
   have hi := hb (x, y) ⟨hx, hy⟩ (u, v) ⟨hu, hv⟩
-  rw [show (u, v) - (x, y) = (u - x, v - y) from rfl,
-    fderiv_theta_apply hΔ] at hi
-  simpa only [Prod.norm_def, Real.norm_eq_abs, sub_add_eq_sub_sub] using hi
+  simp_all [fderiv_theta_apply, sub_add_eq_sub_sub]
 
 /-- Summing the uniform second-order errors over at most `N` roots gives
 the `O(1/N)` remainder required in the source's offset expansion. -/
@@ -58,13 +51,12 @@ theorem theta_sum_linearized_remainder {Δ : ℝ} (hΔ : Δ < -1) :
   obtain ⟨K, hK, hb⟩ := theta_linearized_remainder hΔ
   refine ⟨K, hK, ?_⟩
   intro N n hN hn x u y v hx hu hy hv B hB hux hvy
-  have hNp : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   have heq : (∑ j, (theta Δ u (v j) - theta Δ x (y j))) -
       (∑ j, d1Theta Δ x (y j)) * (u - x) -
       ∑ j, d2Theta Δ x (y j) * (v j - y j) =
       ∑ j, (theta Δ u (v j) - theta Δ x (y j) - d1Theta Δ x (y j) * (u - x) -
         d2Theta Δ x (y j) * (v j - y j)) := by
-    simp only [Finset.sum_sub_distrib, Finset.sum_mul]
+    simp_all [Finset.sum_mul]
   rw [heq]
   calc
     _ ≤ ∑ j : Fin n, |theta Δ u (v j) - theta Δ x (y j) - d1Theta Δ x (y j) * (u - x) -
@@ -74,11 +66,10 @@ theorem theta_sum_linearized_remainder {Δ : ℝ} (hΔ : Δ < -1) :
       intro j _
       apply (hb x hx (y j) (hy j) u hu (v j) (hv j)).trans
       apply mul_le_mul_of_nonneg_left _ hK
-      exact pow_le_pow_left₀ (le_trans (abs_nonneg _) (le_max_left _ _))
-        (max_le hux (hvy j)) 2
+      grind [pow_le_pow_left₀, le_trans, abs_nonneg, le_max_left, max_le]
     _ = (n : ℝ) * (K * (B / N) ^ 2) := by simp
     _ ≤ (N : ℝ) * (K * (B / N) ^ 2) :=
-      mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hn) (by positivity)
+      by gcongr
     _ = K * B ^ 2 / N := by field_simp
 
 end PottsDiscontinuity.Bethe

@@ -36,7 +36,7 @@ def weight (q : Parameters) (ξ : BoundaryCondition V) (A : Configuration G) : �
 theorem weight_pos (q : Parameters) (ξ : BoundaryCondition V) (A : Configuration G) :
     0 < weight G q ξ A :=
   mul_pos
-    (mul_pos (pow_pos (edgeParameter_pos q) _) (pow_pos (one_sub_edgeParameter_pos q) _))
+    (by grind [mul_pos, pow_pos, edgeParameter_pos, one_sub_edgeParameter_pos])
     (pow_pos (clusterWeight_pos q) _)
 
 /-- The finite partition function from equation (1.2). -/
@@ -45,7 +45,7 @@ def partitionFunction (q : Parameters) (ξ : BoundaryCondition V) : ℝ :=
 
 theorem partitionFunction_pos (q : Parameters) (ξ : BoundaryCondition V) :
     0 < partitionFunction G q ξ :=
-  FiniteProbability.partition_pos (weight G q ξ) (weight_pos G q ξ)
+  FiniteProbability.partition_pos _ (weight_pos G q ξ)
 
 /-- The real probability of a single edge configuration in the finite FK law. -/
 def configurationProbability (q : Parameters) (ξ : BoundaryCondition V)
@@ -58,18 +58,18 @@ theorem configurationProbability_pos (q : Parameters) (ξ : BoundaryCondition V)
 
 theorem sum_configurationProbability (q : Parameters) (ξ : BoundaryCondition V) :
     ∑ A : Configuration G, configurationProbability G q ξ A = 1 :=
-  FiniteProbability.sum_probability (weight G q ξ) (weight_pos G q ξ)
+  FiniteProbability.sum_probability _ (weight_pos G q ξ)
 
 /-- The finite FK law as a genuine probability mass function. -/
 def law (q : Parameters) (ξ : BoundaryCondition V) : PMF (Configuration G) :=
-  FiniteProbability.pmf (weight G q ξ) (weight_pos G q ξ)
+  FiniteProbability.pmf _ (weight_pos G q ξ)
 
 theorem law_apply (q : Parameters) (ξ : BoundaryCondition V) (A : Configuration G) :
     law G q ξ A = ENNReal.ofReal (configurationProbability G q ξ A) := rfl
 
 theorem law_pos (q : Parameters) (ξ : BoundaryCondition V) (A : Configuration G) :
     0 < law G q ξ A :=
-  FiniteProbability.pmf_pos (weight G q ξ) (weight_pos G q ξ) A
+  FiniteProbability.pmf_pos _ (weight_pos G q ξ) A
 
 /-- Every subset of the finite configuration space is measurable. -/
 abbrev configurationMeasurableSpace : MeasurableSpace (Configuration G) := ⊤
@@ -77,7 +77,7 @@ abbrev configurationMeasurableSpace : MeasurableSpace (Configuration G) := ⊤
 attribute [local instance] configurationMeasurableSpace
 
 local instance modelConfigurationDiscreteMeasurable : DiscreteMeasurableSpace (Configuration G) :=
-  ⟨fun _ => MeasurableSpace.measurableSet_top⟩
+  ⟨by simp⟩
 
 /-- The measure on the full power-set sigma algebra of finite configurations. -/
 def measure (q : Parameters) (ξ : BoundaryCondition V) :

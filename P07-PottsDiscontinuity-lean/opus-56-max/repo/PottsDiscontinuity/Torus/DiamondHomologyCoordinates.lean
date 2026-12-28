@@ -23,21 +23,19 @@ variable {N M : ℕ}
 /-- The full-torus displacement map, expressed by its two intersection coordinates. -/
 def fullDiamondDisplacementMap (hN : Even N) (hM : Even M) :
     diamondCycleSpace hN hM (openRCConfig N M) →ₗ[ℚ] (ℚ × ℚ) where
-  toFun f := (ribbonIntersection hN hM (openRCConfig N M) (verticalDiamondCycle hN hM) f,
-    -ribbonIntersection hN hM (openRCConfig N M) (horizontalDiamondCycle hN hM) f)
+  toFun f := (ribbonIntersection hN hM _ (verticalDiamondCycle hN hM) f,
+    -ribbonIntersection hN hM _ (horizontalDiamondCycle hN hM) f)
   map_add' f g := by
     apply Prod.ext
-    · exact ribbonIntersection_add_right hN hM _ _ f g
-    · change -ribbonIntersection hN hM _ _ (f + g) =
-        -ribbonIntersection hN hM _ _ f + -ribbonIntersection hN hM _ _ g
-      rw [ribbonIntersection_add_right]
-      ring
+    · simp_all [ribbonIntersection_add_right]
+    change -ribbonIntersection hN hM _ _ _ =
+      -ribbonIntersection hN hM _ _ f + -ribbonIntersection hN hM _ _ g
+    grind [ribbonIntersection_add_right]
   map_smul' c f := by
     apply Prod.ext
-    · exact ribbonIntersection_smul_right hN hM _ _ f c
-    · change -ribbonIntersection hN hM _ _ (c • f) = c * -ribbonIntersection hN hM _ _ f
-      rw [ribbonIntersection_smul_right]
-      ring
+    · simp_all [ribbonIntersection_smul_right]
+    change -ribbonIntersection hN hM _ _ _ = c * -ribbonIntersection hN hM _ _ f
+    grind [ribbonIntersection_smul_right]
 
 theorem fullDiamondDisplacementMap_apply (hN : Even N) (hM : Even M)
     (f : diamondCycleSpace hN hM (openRCConfig N M)) :
@@ -46,8 +44,8 @@ theorem fullDiamondDisplacementMap_apply (hN : Even N) (hM : Even M)
         diamondVerticalDisplacement (openRCConfig N M) f.val) := by
   apply Prod.ext
   · exact ribbonIntersection_vertical_eq_displacement hN hM f
-  · change -ribbonIntersection hN hM _ _ f = _
-    rw [ribbonIntersection_horizontal_eq_displacement, neg_neg]
+  change -ribbonIntersection hN hM _ _ f = _
+  grind [ribbonIntersection_horizontal_eq_displacement]
 
 theorem fullDiamondDisplacementMap_vertical (hN : Even N) (hM : Even M) :
     fullDiamondDisplacementMap hN hM (verticalDiamondCycle hN hM) = (0, -(N * M : ℚ)) := by
@@ -62,19 +60,16 @@ theorem fullDiamondDisplacementMap_horizontal (hN : Even N) (hM : Even M) :
 theorem ribbonBoundarySpace_le_ker_displacement (hN : Even N) (hM : Even M) :
     ribbonBoundarySpace hN hM (openRCConfig N M) ≤ LinearMap.ker (fullDiamondDisplacementMap hN hM) := by
   intro f hf
-  change fullDiamondDisplacementMap hN hM f = 0
   apply Prod.ext
   · change ribbonIntersection hN hM _ _ f = 0
-    rw [ribbonIntersection_antisymm,
-      ribbonIntersection_zero_of_mem_boundary hN hM _ f _ hf, neg_zero]
-  · change -ribbonIntersection hN hM _ _ f = 0
-    rw [ribbonIntersection_antisymm,
-      ribbonIntersection_zero_of_mem_boundary hN hM _ f _ hf, neg_zero, neg_zero]
+    grind [ribbonIntersection_antisymm, ribbonIntersection_zero_of_mem_boundary]
+  change -ribbonIntersection hN hM _ _ f = 0
+  grind [ribbonIntersection_antisymm, ribbonIntersection_zero_of_mem_boundary]
 
 /-- Actual displacement descends through the full torus cellular boundary subspace. -/
 def fullHomologyDisplacementMap (hN : Even N) (hM : Even M) :
     CappedRibbonHomology hN hM (openRCConfig N M) →ₗ[ℚ] (ℚ × ℚ) :=
-  (ribbonBoundarySpace hN hM (openRCConfig N M)).liftQ (fullDiamondDisplacementMap hN hM)
+  (ribbonBoundarySpace hN hM _).liftQ _
     (ribbonBoundarySpace_le_ker_displacement hN hM)
 
 @[simp] theorem fullHomologyDisplacementMap_mk (hN : Even N) (hM : Even M)
@@ -84,21 +79,17 @@ def fullHomologyDisplacementMap (hN : Even N) (hM : Even M) :
 
 theorem fullHomologyDisplacementMap_surjective (hN : Even N) (hM : Even M)
     (hNp : 0 < N) (hMp : 0 < M) : Function.Surjective (fullHomologyDisplacementMap hN hM) := by
-  have hn : (N * M : ℚ) ≠ 0 := by positivity
+  have hn : (N * M) ≠ 0 := by positivity
   rintro ⟨x, y⟩
-  refine ⟨(ribbonBoundarySpace hN hM (openRCConfig N M)).mkQ
-    ((-y / (N * M : ℚ)) • verticalDiamondCycle hN hM +
-      (-x / (N * M : ℚ)) • horizontalDiamondCycle hN hM), ?_⟩
+  refine ⟨(ribbonBoundarySpace hN hM _).mkQ
+    ((-y / (N * M)) • verticalDiamondCycle hN hM +
+      (-x / (N * M)) • horizontalDiamondCycle hN hM), ?_⟩
   rw [fullHomologyDisplacementMap_mk, map_add, map_smul, map_smul,
     fullDiamondDisplacementMap_vertical, fullDiamondDisplacementMap_horizontal]
-  apply Prod.ext <;> simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst,
-    Prod.smul_snd, smul_eq_mul, mul_zero, zero_add, add_zero] <;> field_simp
+  simp_all
 
 theorem fullHomologyDisplacementMap_injective (hN : Even N) (hM : Even M)
     (hNp : 0 < N) (hMp : 0 < M) : Function.Injective (fullHomologyDisplacementMap hN hM) := by
-  have hd : finrank ℚ (CappedRibbonHomology hN hM (openRCConfig N M)) = finrank ℚ (ℚ × ℚ) := by
-    rw [finrank_cappedRibbonHomology_open hN hM hNp hMp, Module.finrank_prod, finrank_self]
-  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hd).mpr
-    (fullHomologyDisplacementMap_surjective hN hM hNp hMp)
+  simp_all [finrank_cappedRibbonHomology_open, LinearMap.injective_iff_surjective_of_finrank_eq_finrank, fullHomologyDisplacementMap_surjective]
 
 end PottsDiscontinuity.Torus

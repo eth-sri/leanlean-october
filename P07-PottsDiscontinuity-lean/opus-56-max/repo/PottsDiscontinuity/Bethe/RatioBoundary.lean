@@ -22,21 +22,20 @@ theorem ratio_z_neg_pi : z (-Real.pi) = -1 := by
   rw [z, Complex.ofReal_neg, mul_neg, Complex.exp_neg, mul_comm I, Complex.exp_pi_mul_I]
   norm_num
 
-theorem ratio_M_neg_pi (c : ℝ) : M c (z (-Real.pi)) = (anisotropy c : ℂ) := by
+theorem ratio_M_neg_pi (c : ℝ) : M c (z (-Real.pi)) = (anisotropy c) := by
   rw [ratio_z_neg_pi]
-  simp only [M, sub_neg_eq_add, one_add_one_eq_two]
+  simp  [M, sub_neg_eq_add, one_add_one_eq_two]
   unfold anisotropy
   push_cast
   ring
 
 theorem ratio_continuousAt_M {x : ℝ} (hx : z x ≠ 1) (c : ℝ) :
     ContinuousAt (fun y => M c (z y)) x := by
-  have hz : Continuous (z : ℝ → ℂ) := by
+  have hz : Continuous z := by
     unfold z
     fun_prop
-  unfold M
   exact continuousAt_const.sub (continuousAt_const.div
-    (continuousAt_const.sub hz.continuousAt) (sub_ne_zero.mpr (Ne.symm hx)))
+    (continuousAt_const.sub hz.continuousAt) (by grind))
 
 /-- An eventual mesh estimate suffices for endpoint convergence. -/
 theorem ratio_tendsto_root_left_of_eventual_mesh {ι : Type*} {f : Filter ι}
@@ -48,17 +47,17 @@ theorem ratio_tendsto_root_left_of_eventual_mesh {ι : Type*} {f : Filter ι}
         rootPartitionPoint (n i) (p i) (hn i) j.castSucc ≤ d i)
     (j : ∀ i, Fin (n i)) (J : ℕ) (hrank : ∀ i, (j i).val ≤ J) :
     Tendsto (fun i => p i (j i)) f (𝓝 (-Real.pi)) := by
-  have hb : Tendsto (fun i => ((J : ℝ) + 1) * d i) f (𝓝 0) := by
-    simpa only [mul_zero] using hd.const_mul ((J : ℝ) + 1)
+  have hb : Tendsto (fun i => (J + 1) * d i) f (𝓝 0) := by
+    simpa  using hd.const_mul _
   apply Metric.tendsto_nhds.mpr
   intro ε hε
   filter_upwards [hmesh, hb.eventually (gt_mem_nhds hε)] with i hi hbi
   rw [Real.dist_eq, sub_neg_eq_add,
     abs_of_nonneg (by have := ((hp i).1 (j i)).1; linarith)]
   have he := (root_distance_from_boundary (hp i) (hn i) hi (j i)).1
-  have hr : ((j i).val : ℝ) + 1 ≤ (J : ℝ) + 1 := by
-    exact_mod_cast Nat.add_le_add_right (hrank i) 1
-  exact he.trans_lt ((mul_le_mul_of_nonneg_right hr (hdnonneg i)).trans_lt hbi)
+  have hr : (j i).val + 1 ≤ (J : ℝ) + 1 := by
+    simp_all
+  nlinarith
 
 /-- Fixed-rank roots under the source density-convergence hypotheses. -/
 theorem ratio_tendsto_root_left {ι : Type*} {f : Filter ι} {Δ : ℝ} (hΔ : Δ < -1)
@@ -74,20 +73,18 @@ theorem ratio_tendsto_root_left {ι : Type*} {f : Filter ι} {Δ : ℝ} (hΔ : �
     (j : ∀ i, Fin (n i)) (J : ℕ) (hrank : ∀ i, (j i).val ≤ J) :
     Tendsto (fun i => p i (j i)) f (𝓝 (-Real.pi)) := by
   obtain ⟨m, hm, hmesh⟩ := eventually_rootPartition_gap_le hΔ r N n p hp hn hs hcount hb hlim
-  let d := fun i => 2 * (2 * r + 1 : ℝ) / (m * (N i : ℝ))
-  have hd : Tendsto d f (𝓝 0) := by
-    have ht := (tendsto_inv_atTop_zero.comp hNlim).const_mul (2 * (2 * r + 1 : ℝ) / m)
-    simpa only [d, div_mul_eq_div_mul_one_div, one_div, mul_zero, Function.comp_def] using ht
-  exact ratio_tendsto_root_left_of_eventual_mesh n hn p hp d hd (fun i => by dsimp [d]; positivity)
+  let d := fun i => 2 * (2 * r + 1) / (m * (N i))
+  exact ratio_tendsto_root_left_of_eventual_mesh n hn p hp d (by
+      have ht := (tendsto_inv_atTop_zero.comp hNlim).const_mul (2 * (2 * r + 1) / m)
+      grind) (fun i => by positivity)
     hmesh j J hrank
 
 /-- Continuity of the spectral modulus at the endpoint. -/
 theorem ratio_modulus_tendsto_endpoint {ι : Type*} {f : Filter ι} {x : ι → ℝ}
     (hx : Tendsto x f (𝓝 (-Real.pi))) (c : ℝ) :
     Tendsto (fun i => ‖M c (z (x i))‖) f (𝓝 |anisotropy c|) := by
-  have hz : z (-Real.pi) ≠ 1 := by rw [ratio_z_neg_pi]; norm_num
-  have ht := ((ratio_continuousAt_M hz c).norm.tendsto).comp hx
-  simpa only [ratio_M_neg_pi, Complex.norm_real, Real.norm_eq_abs, Function.comp_def] using ht
+  have ht := (ratio_continuousAt_M (by grind [ratio_z_neg_pi]) c).norm.tendsto.comp hx
+  simp_all [ratio_M_neg_pi, Function.comp_def]
 
 /-- The even source term (2), once the fixed-rank endpoint limits are known. -/
 theorem ratio_even_boundary_tendsto {ι : Type*} {f : Filter ι} {c : ℝ}
@@ -95,32 +92,10 @@ theorem ratio_even_boundary_tendsto {ι : Type*} {f : Filter ι} {c : ℝ}
     (hx : ∀ j, Tendsto (fun i => x i j) f (𝓝 (-Real.pi))) :
     Tendsto (fun i => ((∏ j, ‖M c (z (x i j))‖) ^ 2)⁻¹) f
       (𝓝 ((|anisotropy c| ^ s) ^ 2)⁻¹) := by
-  have ht := tendsto_finsetProd univ (fun j _ => ratio_modulus_tendsto_endpoint (hx j) c)
-  simp only [prod_const, card_univ, Fintype.card_fin] at ht
+  have ht := tendsto_finsetProd univ fun j _ => ratio_modulus_tendsto_endpoint (hx j) c
+  simp  at ht
   have hΔ := anisotropy_lt_neg_one hc
-  have hn : ((|anisotropy c| ^ s) ^ 2) ≠ 0 := by
-    apply pow_ne_zero
-    apply pow_ne_zero
-    exact abs_ne_zero.mpr (by linarith)
-  simpa only [prod_const, card_univ, Fintype.card_fin] using (ht.pow 2).inv₀ hn
-
-/-- The odd source term (2), with one unpaired endpoint factor. -/
-theorem ratio_odd_boundary_tendsto {ι : Type*} {f : Filter ι} {c : ℝ}
-    (hc : 2 < c) (s : ℕ) (x : ι → Fin s → ℝ) (y : ι → ℝ)
-    (hx : ∀ j, Tendsto (fun i => x i j) f (𝓝 (-Real.pi)))
-    (hy : Tendsto y f (𝓝 (-Real.pi))) :
-    Tendsto (fun i => (‖M c (z (y i))‖ * (∏ j, ‖M c (z (x i j))‖) ^ 2)⁻¹) f
-      (𝓝 (|anisotropy c| ^ (2 * s + 1))⁻¹) := by
-  have ht := tendsto_finsetProd univ (fun j _ => ratio_modulus_tendsto_endpoint (hx j) c)
-  simp only [prod_const, card_univ, Fintype.card_fin] at ht
-  have he : |anisotropy c| * (|anisotropy c| ^ s) ^ 2 =
-      |anisotropy c| ^ (2 * s + 1) := by
-    rw [show 2 * s + 1 = s * 2 + 1 by omega, pow_add, pow_mul]
-    ring
-  have hlim := (ratio_modulus_tendsto_endpoint hy c).mul (ht.pow 2)
-  rw [he] at hlim
-  apply hlim.inv₀
-  apply pow_ne_zero
-  exact abs_ne_zero.mpr (by have := anisotropy_lt_neg_one hc; linarith)
+  simpa  using (ht.pow 2).inv₀ (by
+      grind [pow_ne_zero])
 
 end PottsDiscontinuity.Bethe

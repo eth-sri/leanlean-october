@@ -15,7 +15,7 @@ open Torus PottsDiscontinuity.SixVertex
 
 variable {N M : ℕ}
 
-private theorem translatedDualConfig_apply_nxt (A : RCConfig N M)
+theorem translatedDualConfig_apply_nxt (A : RCConfig N M)
     (v : Fin N × Fin M) :
     translatedDualConfig A (nxt v.1, v.2) = Bool.not (A v) := by
   rw [translatedDualConfig, shiftRCConfig_nxt]

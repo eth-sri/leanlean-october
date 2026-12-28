@@ -28,32 +28,18 @@ theorem wiredBoxConfiguration_open_iff (c : LatticeVertex) (r : ℕ)
     (A : Configuration (boxGraph c r)) (e : squareLattice.edgeSet) :
     wiredBoxConfiguration c r A e = true ↔
       ∀ f, boxEdgeEmbedding c r f = e → f ∈ A := by
-  classical
-  simp only [wiredBoxConfiguration, decide_eq_true_eq]
+  grind [wiredBoxConfiguration]
 
 /-- Open extension preserves every edge state sampled in the finite graph. -/
 @[simp] theorem wiredBoxConfiguration_at (c : LatticeVertex) (r : ℕ)
     (A : Configuration (boxGraph c r)) (e : (boxGraph c r).edgeSet) :
     wiredBoxConfiguration c r A (boxEdgeEmbedding c r e) = decide (e ∈ A) := by
   classical
-  have h : (∀ f, boxEdgeEmbedding c r f = boxEdgeEmbedding c r e → f ∈ A) ↔ e ∈ A := by
-    constructor
-    · exact fun h => h e rfl
-    · intro he f hf
-      exact (boxEdgeEmbedding c r).injective hf ▸ he
-  simp only [wiredBoxConfiguration, h]
-
-theorem wiredBoxConfiguration_outside (c : LatticeVertex) (r : ℕ)
-    (A : Configuration (boxGraph c r)) (e : squareLattice.edgeSet)
-    (he : e ∉ Set.range (boxEdgeEmbedding c r)) :
-    wiredBoxConfiguration c r A e = true := by
-  rw [wiredBoxConfiguration_open_iff]
-  intro f hf
-  exact (he ⟨f, hf⟩).elim
+  simp  [wiredBoxConfiguration]
 
 /-- The exact finite wired law, followed by the open exterior extension. -/
 def wiredBoxLaw (θ : Parameters) (c : LatticeVertex) (r : ℕ) : PMF LatticeConfiguration :=
-  (law (boxGraph c r) θ (BoundaryCondition.wired (boxVertexBoundary c r))).map
+  (law _ θ (BoundaryCondition.wired (boxVertexBoundary c r))).map
     (wiredBoxConfiguration c r)
 
 /-- The wired box law as a probability measure on the natural product space. -/
@@ -75,8 +61,7 @@ theorem wiredBoxConfiguration_mem_allOpen (c : LatticeVertex) (r : ℕ)
     (A : Configuration (boxGraph c r)) (F : Finset squareLattice.edgeSet) :
     wiredBoxConfiguration c r A ∈ LatticeConfiguration.allOpen F ↔
       A ∈ wiredBoxCylinderEvent c r F := by
-  simp only [LatticeConfiguration.allOpen, wiredBoxCylinderEvent, Set.mem_ofPred_eq,
-    wiredBoxConfiguration_open_iff]
+  grind [LatticeConfiguration.allOpen, wiredBoxCylinderEvent, wiredBoxConfiguration_open_iff]
 
 attribute [local instance] configurationMeasurableSpace
 
@@ -87,13 +72,12 @@ theorem wiredBoxProbabilityMeasure_allOpen (θ : Parameters) (c : LatticeVertex)
         (LatticeConfiguration.allOpen F) =
       measure (boxGraph c r) θ (BoundaryCondition.wired (boxVertexBoundary c r))
         (wiredBoxCylinderEvent c r F) := by
-  change ((law (boxGraph c r) θ (BoundaryCondition.wired (boxVertexBoundary c r))).map
-    (wiredBoxConfiguration c r)).toMeasure _ = _
+  change ((law _ θ _).map
+    _).toMeasure _ = _
   rw [PMF.toMeasure_map_apply _ _ _ measurable_from_top
     (LatticeConfiguration.allOpen_isClopen F).isOpen.measurableSet]
   congr 1
-  ext A
-  exact wiredBoxConfiguration_mem_allOpen c r A F
+  grind [wiredBoxConfiguration_mem_allOpen]
 
 end
 end PottsDiscontinuity.FK

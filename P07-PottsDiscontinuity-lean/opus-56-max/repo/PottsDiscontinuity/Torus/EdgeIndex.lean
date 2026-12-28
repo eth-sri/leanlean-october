@@ -50,7 +50,7 @@ theorem dartEdge_arrowDart (ω : ArrowConfig N M) (e : MedialEdge N M) :
     dartEdge (arrowDart ω e) = e := by
   rcases e with ⟨⟨i, j⟩, b⟩
   cases b <;> simp only [arrowDart] <;> split_ifs <;>
-    simp only [dartEdge, prv, nxt, Equiv.symm_apply_apply]
+    simp only [dartEdge, Equiv.symm_apply_apply]
 
 theorem arrowDart_dartEdge (ω : ArrowConfig N M) (d : DirectedDart ω) :
     arrowDart ω (dartEdge d.val) = d.val := by
@@ -59,7 +59,7 @@ theorem arrowDart_dartEdge (ω : ArrowConfig N M) (d : DirectedDart ω) :
     simp only [dartOut, localOut, ArrowConfig.left, ArrowConfig.right,
       ArrowConfig.below, ArrowConfig.above, Bool.not_eq_true'] at hd <;>
     simp only [dartEdge, arrowDart, hd, Bool.false_eq_true, ↓reduceIte,
-      prv, nxt, Equiv.apply_symm_apply]
+      Equiv.apply_symm_apply]
 
 /-- The arrow field selects exactly one directed dart for each indexed edge. -/
 def edgeDirectedEquiv (ω : ArrowConfig N M) : MedialEdge N M ≃ DirectedDart ω where

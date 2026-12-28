@@ -16,12 +16,7 @@ theorem boundary_fullChainExtension (hN : Even N) (hM : Even M)
     (A : RCConfig N M) (f : OpenDiamondEdge A → ℚ) :
     diamondBoundary hN hM (openRCConfig N M) (fullDiamondChainExtension A f) =
       diamondBoundary hN hM A f := by
-  funext v
-  have h := sum_ribbonHalfFlow_corners_eq_neg_boundary hN hM (openRCConfig N M)
-    (fullDiamondChainExtension A f) v
-  simp_rw [ribbonHalfFlow_fullExtension] at h
-  rw [sum_ribbonHalfFlow_corners_eq_neg_boundary] at h
-  exact neg_injective h.symm
+  grind [sum_ribbonHalfFlow_corners_eq_neg_boundary, ribbonHalfFlow_fullExtension]
 
 /-- A path and any reverse-endpoint path, in possibly different edge sets,
 produce a genuine conserved full-torus chain. -/
@@ -30,12 +25,8 @@ noncomputable def closedWalkPair (hN : Even N) (hM : Even M)
     (p : IndexedWalk hN hM A u v) (s : IndexedWalk hN hM B v u) :
     diamondCycleSpace hN hM (openRCConfig N M) :=
   ⟨fullDiamondChainExtension A p.chain + fullDiamondChainExtension B s.chain, by
-    change diamondBoundary hN hM (openRCConfig N M) _ = 0
-    rw [map_add,boundary_fullChainExtension,boundary_fullChainExtension,
-      IndexedWalk.boundary_chain,IndexedWalk.boundary_chain]
-    ext w
-    simp only [Pi.add_apply,Pi.sub_apply,Pi.zero_apply]
-    ring⟩
+    change diamondBoundary hN hM _ _ = 0
+    grind [boundary_fullChainExtension, IndexedWalk.boundary_chain]⟩
 
 /-- Every bottom-to-top cylinder path admits a conserved closure using only
 seam edges for its return. -/

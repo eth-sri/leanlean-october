@@ -23,12 +23,7 @@ theorem strandTurn_pairedPort (s : Bool) (p : Port) :
 theorem strandTurn_edgeReverse_eq_neg_step (s : Smoothing N M) (d : Dart N M) :
     strandTurn (s (edgeReverse d).1) (edgeReverse d).2 =
       -strandTurn (s (stepPerm s d).1) (stepPerm s d).2 := by
-  rw [stepPerm_apply, strandReverse]
-  change strandTurn (s (edgeReverse d).1) (edgeReverse d).2 =
-    -strandTurn (s (edgeReverse d).1)
-      (pairedPort (s (edgeReverse d).1) (edgeReverse d).2)
-  rw [strandTurn_pairedPort]
-  ring
+  simp_all [strandReverse, strandTurn_pairedPort]
 
 /-- Reindexing by one orbit step shows that the turn sum on the reversed loop is negative. -/
 theorem loopSum_edgeReverse_turn (ω : ArrowConfig N M) (s : Smoothing N M)
@@ -39,32 +34,16 @@ theorem loopSum_edgeReverse_turn (ω : ArrowConfig N M) (s : Smoothing N M)
   have hsum :
       loopSum ω s h (fun d => strandTurn (s (edgeReverse d).1) (edgeReverse d).2) q =
         -loopSum ω s h (fun d => strandTurn (s (stepPerm s d).1) (stepPerm s d).2) q := by
-    unfold loopSum
-    simp only [Finset.sum_filter]
-    rw [← Finset.sum_neg_distrib]
-    apply Finset.sum_congr rfl
-    intro d _
-    by_cases hq : directedLoopOf ω s h d = q
-    · simp [hq, strandTurn_edgeReverse_eq_neg_step]
-    · simp [hq]
-  unfold loopTurn
-  calc
-    _ = -loopSum ω s h (fun d => strandTurn (s (stepPerm s d).1)
-        (stepPerm s d).2) q := hsum
-    _ = -loopSum ω s h (fun d => strandTurn (s d.1) d.2) q := by
-      congr 1
-      exact loopSum_step ω s h (fun d => strandTurn (s d.1) d.2) q
+    simp_all [loopSum, strandTurn_edgeReverse_eq_neg_step]
+  grind [loopTurn, loopSum_step]
 
 private theorem arrowDart_eq_dart_if_direction (ω : ArrowConfig N M) (d : Dart N M) :
     arrowDart ω (dartEdge d) = if dartOut ω d then d else edgeReverse d := by
   by_cases hd : dartOut ω d = true
   · simpa [hd] using arrowDart_dartEdge ω ⟨d, hd⟩
-  · have hdF : dartOut ω d = false := Bool.eq_false_iff.mpr hd
-    have hr : dartOut ω (edgeReverse d) = true := by
-      simp [dartOut_edgeReverse, hdF]
-    have h := arrowDart_dartEdge ω ⟨edgeReverse d, hr⟩
-    rw [dartEdge_edgeReverse] at h
-    simpa [hdF] using h
+  have h := arrowDart_dartEdge ω ⟨edgeReverse d, by
+      simp_all⟩
+  simp_all
 
 /-- A compatible arrow orientation preserves a loop turn, while reversing that loop negates it. -/
 theorem loopTurn_reorient (ω₀ ω₁ : ArrowConfig N M) (s : Smoothing N M)
@@ -83,10 +62,7 @@ theorem loopTurn_reorient (ω₀ ω₁ : ArrowConfig N M) (s : Smoothing N M)
           (arrowDart ω₁ (dartEdge d.val)).2 =
         if b then strandTurn (s d.val.1) d.val.2
         else strandTurn (s (edgeReverse d.val).1) (edgeReverse d.val).2 := by
-    have horient : dartOut ω₁ d.val = b := by
-      rw [← loopOrientation_apply ω₀ s h₀ ω₁ h₁ d, hd]
-    rw [arrowDart_eq_dart_if_direction ω₁ d.val, horient]
-    cases b <;> rfl
+    grind [loopOrientation_apply, arrowDart_eq_dart_if_direction]
   have hsum :
       loopSum ω₀ s h₀
           (fun d => strandTurn (s (arrowDart ω₁ (dartEdge d)).1)
@@ -94,13 +70,10 @@ theorem loopTurn_reorient (ω₀ ω₁ : ArrowConfig N M) (s : Smoothing N M)
         loopSum ω₀ s h₀
           (fun d => if b then strandTurn (s d.1) d.2
             else strandTurn (s (edgeReverse d).1) (edgeReverse d).2) q := by
-    unfold loopSum
-    apply Finset.sum_congr rfl
-    intro d hd
-    exact hpoint d (Finset.mem_filter.mp hd).2
+    grind [loopSum, Finset.sum_congr]
   rw [hsum]
   by_cases hb : b
-  · simp [hb, b]
-  · simp [hb, b, loopTurn, loopSum_edgeReverse_turn]
+  · grind
+  simp [hb, b, loopTurn, loopSum_edgeReverse_turn]
 
 end PottsDiscontinuity.Torus

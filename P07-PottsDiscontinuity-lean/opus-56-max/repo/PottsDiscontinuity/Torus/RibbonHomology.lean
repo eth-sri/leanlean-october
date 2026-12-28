@@ -23,7 +23,7 @@ variable {N M : ℕ}
 /-- Capped face boundaries, with the proved zero divergence recorded in the codomain. -/
 def ribbonFaceCycleBoundary (hN : Even N) (hM : Even M) (A : RCConfig N M) :
     (RibbonBoundaryComponent hN hM A → ℚ) →ₗ[ℚ] diamondCycleSpace hN hM A :=
-  (ribbonFaceBoundary hN hM A).codRestrict (diamondCycleSpace hN hM A)
+  (ribbonFaceBoundary hN hM A).codRestrict _
     (ribbonFaceBoundary_mem_cycleSpace hN hM A)
 
 /-- The actual cellular boundary subspace inside conserved flows. -/
@@ -42,8 +42,8 @@ theorem finrank_ribbonBoundarySpace (hN : Even N) (hM : Even M) (A : RCConfig N 
       LinearMap.range (ribbonFaceBoundary hN hM A) := by
     rw [ribbonBoundarySpace, ← LinearMap.range_comp]
     rfl
-  rw [← Submodule.finrank_map_subtype_eq (diamondCycleSpace hN hM A)
-    (ribbonBoundarySpace hN hM A), hm]
+  rw [← Submodule.finrank_map_subtype_eq _
+    _, hm]
 
 /-- Cellular Euler homology: the first capped Betti number is twice the handle count. -/
 theorem finrank_cappedRibbonHomology (hN : Even N) (hM : Even M) (A : RCConfig N M) :
@@ -53,14 +53,11 @@ theorem finrank_cappedRibbonHomology (hN : Even N) (hM : Even M) (A : RCConfig N
   have hc := finrank_diamondCycleSpace hN hM A
   have he := euler_ribbonHandleCount hN hM A
   rw [finrank_ribbonBoundarySpace] at hq
-  change finrank ℚ (CappedRibbonHomology hN hM A) +
-    finrank ℚ (LinearMap.range (ribbonFaceBoundary hN hM A)) =
-      finrank ℚ (diamondCycleSpace hN hM A) at hq
-  omega
+  linarith
 
 theorem finrank_cappedRibbonHomology_open (hN : Even N) (hM : Even M)
     (hNp : 0 < N) (hMp : 0 < M) :
     finrank ℚ (CappedRibbonHomology hN hM (openRCConfig N M)) = 2 := by
-  rw [finrank_cappedRibbonHomology, ribbonHandleCount_open hN hM hNp hMp]
+  simp_all [finrank_cappedRibbonHomology, ribbonHandleCount_open]
 
 end PottsDiscontinuity.Torus

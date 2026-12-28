@@ -64,26 +64,20 @@ theorem exists_ribbonFaceFunction_of_intersection_potential (hN : Even N) (hM : 
   apply exists_ribbonFaceFunction_of_primitive hN hM A f D
   · intro d
     have he := ribbonCornerPrimitive_rotation_sub hN hM A f d
-    have hf : ribbonFace hN hM ((faceRotation hN hM).symm d) = ribbonFace hN hM d :=
+    have hf : ribbonFace hN hM _ = ribbonFace hN hM d :=
       Subtype.ext ((sameCycle_faceRotation hN hM _ _).mp
-        (Equiv.Perm.SameCycle.rfl.symm_apply_left))
-    dsimp [D]
-    rw [hf]
-    linarith
-  · intro d
-    obtain ⟨⟨v, b⟩, rfl⟩ := (ribbonEndEquiv hN hM).surjective d
-    rw [ribbonEdgePairing_end, ribbonHalfFlow_end]
-    cases ha : A v
-    · simp only [Bool.false_xor, extendDiamondChain_closed A f.val v ha,
-        neg_zero, ite_self, sub_self]
-    · have he := congrFun hg (⟨v, ha⟩ : OpenDiamondEdge A)
-      change g (faceEndpoint hN hM true v true) - g (faceEndpoint hN hM true v false) =
-        ribbonCornerPrimitive hN hM A f (ribbonEndEquiv hN hM (v, true)) -
-          ribbonCornerPrimitive hN hM A f (ribbonEndEquiv hN hM (v, false)) - f.val ⟨v, ha⟩ at he
-      rw [extendDiamondChain_open A f.val v ha]
-      cases b <;> simp only [Bool.true_xor, Bool.not_false, Bool.not_true,
-        Bool.false_eq_true, ite_false, ite_true]
-      all_goals dsimp [D]; simp only [ribbonFace_end]; linarith
+        Equiv.Perm.SameCycle.rfl.symm_apply_left)
+    grind
+  intro d
+  obtain ⟨⟨v, b⟩, rfl⟩ := (ribbonEndEquiv hN hM).surjective d
+  rw [ribbonEdgePairing_end, ribbonHalfFlow_end]
+  cases ha : A v
+  · simp_all
+  have he := congrFun hg ⟨v, ha⟩
+  change g _ - g _ =
+    ribbonCornerPrimitive hN hM A f _ -
+      ribbonCornerPrimitive hN hM A f _ - f.val ⟨v, ha⟩ at he
+  grind [extendDiamondChain_open, ribbonFace_end]
 
 /-- The radical of the intersection pairing is contained in the actual cellular boundaries. -/
 theorem mem_ribbonBoundarySpace_of_intersection_zero (hN : Even N) (hM : Even M)
@@ -91,7 +85,7 @@ theorem mem_ribbonBoundarySpace_of_intersection_zero (hN : Even N) (hM : Even M)
     (h : ∀ g : diamondCycleSpace hN hM A, ribbonIntersection hN hM A f g = 0) :
     f ∈ ribbonBoundarySpace hN hM A := by
   obtain ⟨g, hg⟩ := exists_diamondPotential_of_cycle_annihilator hN hM A
-    (ribbonIntersectionCoefficient hN hM A f) h
+    _ h
   obtain ⟨F, hF⟩ := exists_ribbonFaceFunction_of_intersection_potential hN hM A f g hg
   exact ⟨F, Subtype.ext hF⟩
 

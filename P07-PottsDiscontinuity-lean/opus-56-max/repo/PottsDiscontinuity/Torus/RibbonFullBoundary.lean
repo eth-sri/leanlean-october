@@ -28,23 +28,16 @@ def openRCConfig (N M : ℕ) : RCConfig N M := fun _ => true
 def whiteCornerEquiv (hN : Even N) (hM : Even M) :
     FaceVertex N M false × Port ≃ DirectedDart (checkerArrows N M) where
   toFun x := ⟨edgeReverse (faceCorner x.1.val x.2), by
-    rw [dartOut_edgeReverse, dartOut_checker_eq_leftFace hN hM,
-      leftFace_faceCorner, x.1.property]
-    rfl⟩
+    grind [dartOut_edgeReverse, dartOut_checker_eq_leftFace, leftFace_faceCorner]⟩
   invFun d := (⟨leftFace (edgeReverse d.val), by
     rw [← dartOut_checker_eq_leftFace hN hM, dartOut_edgeReverse, d.property]
     rfl⟩, (edgeReverse d.val).2)
   left_inv x := by
     apply Prod.ext
-    · apply Subtype.ext
-      change leftFace (edgeReverse (edgeReverse (faceCorner x.1.val x.2))) = x.1.val
-      rw [edgeReverse_twice, leftFace_faceCorner]
-    · change (edgeReverse (edgeReverse (faceCorner x.1.val x.2))).2 = x.2
-      rw [edgeReverse_twice]
-      cases x.2 <;> rfl
-  right_inv d := Subtype.ext (by
-    change edgeReverse (faceCorner (leftFace (edgeReverse d.val)) (edgeReverse d.val).2) = d.val
-    rw [faceCorner_leftFace, edgeReverse_twice])
+    · simp
+    change (edgeReverse (edgeReverse _)).2 = x.2
+    cases x.2 <;> rfl
+  right_inv d := (by simp)
 
 @[simp] theorem whiteCornerEquiv_val (hN : Even N) (hM : Even M)
     (v : FaceVertex N M false) (p : Port) :
@@ -56,9 +49,8 @@ theorem ribbonBoundary_open_corner (hN : Even N) (hM : Even M)
       whiteCornerEquiv hN hM (v, cwPort p) := by
   rw [ribbonBoundary_eq_directedStep]
   apply Subtype.ext
-  change strandReverse (rcSmoothing (openRCConfig N M))
-    (edgeReverse (edgeReverse (faceCorner v.val p))) = edgeReverse (faceCorner v.val (cwPort p))
-  rw [edgeReverse_involutive]
+  change strandReverse _
+    (edgeReverse (edgeReverse _)) = edgeReverse _
   rcases v with ⟨⟨i, j⟩, hv⟩
   cases p <;> simp only [faceCorner, strandReverse, rcSmoothing, openRCConfig,
     Bool.xor_true, checker_nxt_x hN, checker_nxt_y hM, hv, Bool.not_false,
@@ -80,41 +72,34 @@ theorem sameCycle_ribbonBoundary_open (hN : Even N) (hM : Even M)
     (ribbonBoundary hN hM (openRCConfig N M)).SameCycle d e ↔
       leftFace (edgeReverse d.val) = leftFace (edgeReverse e.val) := by
   constructor
-  · apply sameCycle_invariant (ribbonBoundary hN hM (openRCConfig N M))
-      (fun d : DirectedDart (checkerArrows N M) => leftFace (edgeReverse d.val))
+  · apply sameCycle_invariant _
+      _
     intro x
     obtain ⟨⟨v, p⟩, rfl⟩ := (whiteCornerEquiv hN hM).surjective x
-    rw [ribbonBoundary_open_corner]
-    simp only [whiteCornerEquiv_val, edgeReverse_twice, leftFace_faceCorner]
-  · intro hde
-    obtain ⟨⟨v, p⟩, rfl⟩ := (whiteCornerEquiv hN hM).surjective d
-    obtain ⟨⟨w, q⟩, rfl⟩ := (whiteCornerEquiv hN hM).surjective e
-    have hvw : v = w := Subtype.ext (by
-      simpa only [whiteCornerEquiv_val, edgeReverse_twice, leftFace_faceCorner] using hde)
-    subst w
-    have hc : ∀ p q : Port, ∃ n : Fin 4, (ccwPortPerm.symm ^ n.val) p = q := by decide
-    obtain ⟨n, hn⟩ := hc p q
-    refine ⟨(n.val : ℤ), ?_⟩
-    rw [zpow_natCast, ribbonBoundary_open_pow_corner, hn]
+    simp_all [ribbonBoundary_open_corner]
+  intro hde
+  obtain ⟨⟨v, p⟩, rfl⟩ := (whiteCornerEquiv hN hM).surjective d
+  obtain ⟨⟨w, q⟩, rfl⟩ := (whiteCornerEquiv hN hM).surjective e
+  have hvw : v = w := by grind [whiteCornerEquiv_val, edgeReverse_twice, leftFace_faceCorner]
+  have hc : ∀ p q : Port, ∃ n : Fin 4, (ccwPortPerm.symm ^ n.val) p = q := by decide
+  obtain ⟨n, hn⟩ := hc p q
+  refine ⟨n.val, ?_⟩
+  simp_all [ribbonBoundary_open_pow_corner]
 
 /-- Each full-primal boundary component is a specific white face. -/
 def openBoundaryFaceEquiv (hN : Even N) (hM : Even M) :
     RibbonBoundaryComponent hN hM (openRCConfig N M) ≃ FaceVertex N M false where
-  toFun := Quotient.lift (fun d => ⟨leftFace (edgeReverse d.val), by
+  toFun := Quotient.lift (fun d => ⟨leftFace _, by
     rw [← dartOut_checker_eq_leftFace hN hM, dartOut_edgeReverse, d.property]
-    rfl⟩) (fun _ _ h => Subtype.ext ((sameCycle_ribbonBoundary_open hN hM _ _).mp h))
+    rfl⟩) fun _ _ h => Subtype.ext ((sameCycle_ribbonBoundary_open hN hM _ _).mp h)
   invFun v := Quotient.mk _ (whiteCornerEquiv hN hM (v, .east))
   left_inv x := by
-    refine Quotient.inductionOn x ?_
+    refine x.inductionOn ?_
     intro d
     apply Quotient.sound
     apply (sameCycle_ribbonBoundary_open hN hM _ _).mpr
-    change leftFace (edgeReverse (edgeReverse
-      (faceCorner (leftFace (edgeReverse d.val)) .east))) = leftFace (edgeReverse d.val)
-    rw [edgeReverse_twice, leftFace_faceCorner]
-  right_inv v := Subtype.ext (by
-    change leftFace (edgeReverse (edgeReverse (faceCorner v.val .east))) = v.val
-    rw [edgeReverse_twice, leftFace_faceCorner])
+    simp
+  right_inv v := (by simp)
 
 theorem rcLoopCount_open (hN : Even N) (hM : Even M) :
     rcLoopCount hN hM (openRCConfig N M) = N * M / 2 := by

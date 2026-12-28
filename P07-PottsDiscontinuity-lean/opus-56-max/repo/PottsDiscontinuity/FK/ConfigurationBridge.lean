@@ -24,17 +24,12 @@ local instance configurationBridgeEdgeFintype : Fintype G.edgeSet := Fintype.ofF
 def boolConfigurationEquiv : (G.edgeSet → Bool) ≃ Configuration G := by
   classical
   exact
-    { toFun := fun ω => Finset.univ.filter (fun e => ω e = true)
+    { toFun := fun ω => Finset.univ.filter fun e => ω e = true
       invFun := fun A e => decide (e ∈ A)
       left_inv := by
-        intro ω
-        funext e
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        cases ω e <;> rfl
+        grind
       right_inv := by
-        intro A
-        ext e
-        simp }
+        grind }
 
 @[simp] theorem mem_boolConfigurationEquiv (ω : G.edgeSet → Bool) (e : G.edgeSet) :
     e ∈ boolConfigurationEquiv G ω ↔ ω e = true := by
@@ -60,9 +55,9 @@ theorem openEdges_boolConfigurationEquiv (ω : G.edgeSet → Bool) :
   ext e
   constructor
   · rintro ⟨f, hf, rfl⟩
-    exact ⟨f.property, (mem_boolConfigurationEquiv G ω f).mp hf⟩
-  · rintro ⟨h, hω⟩
-    exact ⟨⟨e, h⟩, (mem_boolConfigurationEquiv G ω ⟨e, h⟩).mpr hω, rfl⟩
+    simp_all
+  rintro ⟨h, hω⟩
+  exact ⟨⟨e, h⟩, by simp_all, rfl⟩
 
 theorem openGraph_boolConfigurationEquiv (ω : G.edgeSet → Bool) :
     openGraph G (boolConfigurationEquiv G ω) =
@@ -72,7 +67,7 @@ theorem openGraph_boolConfigurationEquiv (ω : G.edgeSet → Bool) :
 /-- The two configuration carriers give exactly the same frozen open graph. -/
 theorem rcOpenGraph_eq (S : Finset (ℤ × ℤ))
     (ω : (PottsDiscontinuity.squareLattice.induce
-      (S : Set (ℤ × ℤ))).edgeSet → Bool) :
+      S).edgeSet → Bool) :
     openGraph _ (boolConfigurationEquiv _ ω) = rcOpenGraph S ω :=
   openGraph_boolConfigurationEquiv _ ω
 
@@ -81,7 +76,7 @@ isolated vertices. -/
 theorem componentCount_free_eq_rcFreeClusterCount (S : Finset (ℤ × ℤ))
     (B : Set (S : Set (ℤ × ℤ)))
     (ω : (PottsDiscontinuity.squareLattice.induce
-      (S : Set (ℤ × ℤ))).edgeSet → Bool) :
+      S).edgeSet → Bool) :
     componentCount _ (BoundaryCondition.free B) (boolConfigurationEquiv _ ω) =
       rcFreeClusterCount S ω := by
   rw [componentCount, componentSetoid_free, rcOpenGraph_eq]

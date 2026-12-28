@@ -23,9 +23,9 @@ lemma full_eastFlow_eq_bottomPotential
       fullFlowAt f (faceCorner v.val p).1=0) :
     fullFlowAt f v.val=bottomSeamPotential f v := by
   by_cases hy : v.val.2.val=0
-  · simp [bottomSeamPotential,hy]
-  · have hh := hf .east hy
-    simpa [bottomSeamPotential,hy,faceCorner] using hh
+  · grind [bottomSeamPotential]
+  have hh := hf .east hy
+  grind [bottomSeamPotential, faceCorner]
 
 lemma full_northFlow_eq_neg_bottomPotential (hN : Even N) (hM : Even M)
     (f : diamondCycleSpace hN hM (openRCConfig N M)) (v : FaceVertex N M true)
@@ -36,17 +36,14 @@ lemma full_northFlow_eq_neg_bottomPotential (hN : Even N) (hM : Even M)
   by_cases hy : v.val.2.val=0
   · have hw := hf .west hnxt
     have hs := hf .south hnxt
-    have hc := sum_ribbonHalfFlow_corners hN hM (openRCConfig N M) f v
+    have hc := sum_ribbonHalfFlow_corners hN hM _ f v
     rw [sum_port] at hc
     simp only [full_halfFlow_corner] at hc
     change fullFlowAt f.val (nxt v.val.1,nxt v.val.2)=0 at hw
     change fullFlowAt f.val (v.val.1,nxt v.val.2)=0 at hs
-    rw [hw,hs] at hc
-    simp only [bottomSeamPotential,hy,ite_true]
-    linarith
-  · have hh := hf .north hy
-    simp only [faceCorner] at hh
-    simp only [bottomSeamPotential,hy,ite_false,hh,neg_zero]
+    grind [bottomSeamPotential]
+  have hh := hf .north hy
+  grind [faceCorner, bottomSeamPotential]
 
 lemma full_intersectionCoefficient_eq_bottomCoboundary
     (hN : Even N) (hM : Even M)
@@ -58,23 +55,12 @@ lemma full_intersectionCoefficient_eq_bottomCoboundary
     ribbonIntersectionCoefficient hN hM (openRCConfig N M) f e =
       diamondCoboundary hN hM (openRCConfig N M) (bottomSeamPotential f.val) e := by
   have hyf : (faceEndpoint hN hM true e.val false).val.2.val ≠ 0 := by
-    cases hc : checker e.val <;>
-      simpa only [faceEndpoint,faceEndpointRaw,hc,Bool.false_eq_true,ite_true,ite_false] using he
+    grind [faceEndpoint, faceEndpointRaw]
   have hyt : nxt (faceEndpoint hN hM true e.val true).val.2=e.val.2 := by
-    cases hc : checker e.val <;>
-      simp only [faceEndpoint,faceEndpointRaw,hc,Bool.false_eq_true,ite_true,ite_false,
-        nxt,prv,Equiv.apply_symm_apply]
+    grind [faceEndpoint, faceEndpointRaw]
   have hn := full_northFlow_eq_neg_bottomPotential hN hM f
-    (faceEndpoint hN hM true e.val true) (hf true) (by simpa only [hyt] using he)
-  have hx := full_eastFlow_eq_bottomPotential f.val
-    (faceEndpoint hN hM true e.val true) (hf true)
-  rw [full_intersectionCoefficient_eq_below,diamondCoboundary_apply]
-  simp only [bottomSeamPotential,hyf,ite_false,sub_zero]
-  cases hc : checker e.val
-  · simpa only [bottomSeamPotential,hc,ite_false,one_mul,faceEndpoint,faceEndpointRaw,hc,
-      Bool.false_eq_true,ite_true,ite_false] using hx
-  · simpa only [bottomSeamPotential,hc,ite_true,neg_one_mul,faceEndpoint,faceEndpointRaw,hc,
-      Bool.false_eq_true,ite_true,ite_false,nxt,prv,Equiv.apply_symm_apply] using hn
+    _ (hf true) (by simpa  [hyt] using he)
+  grind [full_eastFlow_eq_bottomPotential, full_intersectionCoefficient_eq_below, diamondCoboundary_apply, bottomSeamPotential, faceEndpoint, faceEndpointRaw]
 
 /-- A conserved cylinder cycle outside the nonseam support of f has zero
 intersection with f, even if the seam return touches boundary vertices. -/
@@ -86,16 +72,14 @@ theorem cylinder_exterior_intersection_zero
         (faceCorner (faceEndpoint hN hM true e.val b).val p).1.2.val ≠ 0 →
         fullFlowAt f.val (faceCorner (faceEndpoint hN hM true e.val b).val p).1=0) :
     ribbonIntersection hN hM (openRCConfig N M) f g=0 := by
-  have heq : ribbonIntersection hN hM (openRCConfig N M) f g =
-      ∑ e, diamondCoboundary hN hM (openRCConfig N M) (bottomSeamPotential f.val) e*g.val e := by
+  have heq : ribbonIntersection hN hM _ f g =
+      ∑ e, diamondCoboundary hN hM _ (bottomSeamPotential f.val) e*g.val e := by
     apply Finset.sum_congr rfl
     intro e he
-    by_cases hz : g.val e=0
-    · simp [hz]
-    · rw [full_intersectionCoefficient_eq_bottomCoboundary hN hM f e (hg e hz).1 (hg e hz).2]
+    grind [full_intersectionCoefficient_eq_bottomCoboundary]
   rw [heq]
-  have hp := diamondBoundary_pairing hN hM (openRCConfig N M) (bottomSeamPotential f.val) g.val
+  have hp := diamondBoundary_pairing hN hM _ (bottomSeamPotential f.val) g.val
   rw [g.property] at hp
-  simpa only [Pi.zero_apply,mul_zero,Finset.sum_const_zero] using hp.symm
+  simpa  using hp.symm
 
 end PottsDiscontinuity.TorusExploration

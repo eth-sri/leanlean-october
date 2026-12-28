@@ -29,16 +29,15 @@ def ribbonBoundaryOf (hN : Even N) (hM : Even M) (A : RCConfig N M)
 
 @[simp] theorem ribbonBoundaryOf_step (hN : Even N) (hM : Even M) (A : RCConfig N M)
     (d : DirectedDart (checkerArrows N M)) :
-    ribbonBoundaryOf hN hM A (ribbonBoundary hN hM A d) = ribbonBoundaryOf hN hM A d := by
-  exact Quotient.sound (Equiv.Perm.SameCycle.rfl.apply_left)
+    ribbonBoundaryOf hN hM A (ribbonBoundary hN hM A d) = ribbonBoundaryOf hN hM A d := Quotient.sound Equiv.Perm.SameCycle.rfl.apply_left
 
 /-- Signed boundary chains of the capped ribbon faces, on the indexed open edges. -/
 def ribbonFaceBoundary (hN : Even N) (hM : Even M) (A : RCConfig N M) :
     (RibbonBoundaryComponent hN hM A → ℚ) →ₗ[ℚ] (OpenDiamondEdge A → ℚ) where
   toFun f e := f (ribbonBoundaryOf hN hM A (ribbonEndEquiv hN hM (e.val, true))) -
     f (ribbonBoundaryOf hN hM A (ribbonEndEquiv hN hM (e.val, false)))
-  map_add' f g := by ext e; simp only [Pi.add_apply]; ring
-  map_smul' c f := by ext e; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring
+  map_add' f g := by grind [Pi.add_apply]
+  map_smul' c f := by grind [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
 
 theorem ribbonFaceBoundary_kernel_pairing (hN : Even N) (hM : Even M) (A : RCConfig N M)
     (f : LinearMap.ker (ribbonFaceBoundary hN hM A))
@@ -48,13 +47,12 @@ theorem ribbonFaceBoundary_kernel_pairing (hN : Even N) (hM : Even M) (A : RCCon
   obtain ⟨⟨v, b⟩, rfl⟩ := (ribbonEndEquiv hN hM).surjective d
   rw [ribbonEdgePairing_end]
   cases ha : A v
-  · rw [Bool.false_xor]
-  · have he := congrFun f.property (⟨v, ha⟩ : OpenDiamondEdge A)
-    change f.val (ribbonBoundaryOf hN hM A (ribbonEndEquiv hN hM (v, true))) -
-      f.val (ribbonBoundaryOf hN hM A (ribbonEndEquiv hN hM (v, false))) = 0 at he
-    cases b
-    · exact sub_eq_zero.mp he
-    · exact (sub_eq_zero.mp he).symm
+  · simp
+  have he := congrFun f.property ⟨v, ha⟩
+  change f.val _ -
+    f.val _ = 0 at he
+  cases b
+  all_goals grind
 
 /-- Zero face boundaries are precisely functions on the connected ribbon components. -/
 def ribbonFaceBoundaryKernelEquiv (hN : Even N) (hM : Even M) (A : RCConfig N M) :
@@ -63,15 +61,15 @@ def ribbonFaceBoundaryKernelEquiv (hN : Even N) (hM : Even M) (A : RCConfig N M)
     constructor
     · intro d
       calc
-        f.val (ribbonBoundaryOf hN hM A (faceRotation hN hM d)) =
+        f.val _ =
             f.val (ribbonBoundaryOf hN hM A
-              (ribbonEdgePairing hN hM A (faceRotation hN hM d))) :=
-          (ribbonFaceBoundary_kernel_pairing hN hM A f _).symm
-        _ = f.val (ribbonBoundaryOf hN hM A d) :=
+              (ribbonEdgePairing hN hM A _)) :=
+          by grind [ribbonFaceBoundary_kernel_pairing]
+        _ = f.val _ :=
           congrArg f.val (ribbonBoundaryOf_step hN hM A d)
-    · exact ribbonFaceBoundary_kernel_pairing hN hM A f⟩
-  invFun f := ⟨Quotient.lift f.val (fun _ _ h => ribbonFunctions_invariant hN hM A f
-    (ribbonConnected_of_boundary_sameCycle hN hM A h)), by
+    exact ribbonFaceBoundary_kernel_pairing hN hM A f⟩
+  invFun f := ⟨Quotient.lift f.val fun _ _ h => ribbonFunctions_invariant hN hM A f
+    (ribbonConnected_of_boundary_sameCycle hN hM A h), by
     funext e
     have he := f.property.2 (ribbonEndEquiv hN hM (e.val, false))
     rw [ribbonEdgePairing_end, e.property] at he
@@ -79,7 +77,7 @@ def ribbonFaceBoundaryKernelEquiv (hN : Even N) (hM : Even M) (A : RCConfig N M)
   left_inv f := by
     apply Subtype.ext
     funext q
-    exact Quotient.inductionOn q (fun _ => rfl)
+    exact q.inductionOn fun _ => rfl
   right_inv _ := Subtype.ext rfl
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
@@ -94,8 +92,6 @@ theorem finrank_range_ribbonFaceBoundary (hN : Even N) (hM : Even M) (A : RCConf
       rcLoopCount hN hM A := by
   let : Fintype (RibbonBoundaryComponent hN hM A) := Fintype.ofFinite _
   have he := LinearMap.finrank_range_add_finrank_ker (ribbonFaceBoundary hN hM A)
-  rw [finrank_ker_ribbonFaceBoundary, Module.finrank_pi,
-    ← Nat.card_eq_fintype_card, card_ribbonBoundaryComponent] at he
-  exact he
+  grind [finrank_ker_ribbonFaceBoundary, Module.finrank_pi, Nat.card_eq_fintype_card, card_ribbonBoundaryComponent]
 
 end PottsDiscontinuity.Torus

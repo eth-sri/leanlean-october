@@ -21,7 +21,7 @@ variable {N M : ℕ}
 /-- The primal vertex incident to a canonical corner. -/
 def ribbonFace (hN : Even N) (hM : Even M)
     (d : DirectedDart (checkerArrows N M)) : FaceVertex N M true :=
-  ⟨leftFace d.val, by rw [← dartOut_checker_eq_leftFace hN hM]; exact d.property⟩
+  ⟨leftFace d.val, by grind [dartOut_checker_eq_leftFace]⟩
 
 @[simp] theorem ribbonFace_end (hN : Even N) (hM : Even M)
     (v : Fin N × Fin M) (b : Bool) :
@@ -49,10 +49,8 @@ theorem diamond_endpoints_reachable (hN : Even N) (hM : Even M)
     (diamondOpenGraph hN hM true A).Reachable
       (faceEndpoint hN hM true v false) (faceEndpoint hN hM true v true) := by
   by_cases he : faceEndpoint hN hM true v false = faceEndpoint hN hM true v true
-  · rw [he]
-  · apply SimpleGraph.Adj.reachable
-    rw [diamondOpenGraph, SimpleGraph.fromEdgeSet_adj]
-    exact ⟨⟨v, hv, rfl⟩, he⟩
+  · simp_all
+  grind [SimpleGraph.Adj.reachable, diamondOpenGraph, SimpleGraph.fromEdgeSet_adj]
 
 theorem ribbonEdgePairing_reachable (hN : Even N) (hM : Even M)
     (A : RCConfig N M) (d : DirectedDart (checkerArrows N M)) :
@@ -61,11 +59,10 @@ theorem ribbonEdgePairing_reachable (hN : Even N) (hM : Even M)
   obtain ⟨⟨v, b⟩, rfl⟩ := (ribbonEndEquiv hN hM).surjective d
   rw [ribbonEdgePairing_end, ribbonFace_end, ribbonFace_end]
   cases ha : A v
-  · simp only [Bool.false_xor]
-    exact SimpleGraph.Reachable.refl _
-  · cases b
-    · exact diamond_endpoints_reachable hN hM A v ha
-    · exact (diamond_endpoints_reachable hN hM A v ha).symm
+  · simp
+  cases b
+  · grind [diamond_endpoints_reachable]
+  exact (diamond_endpoints_reachable hN hM A v ha).symm
 
 theorem ribbonConnected_reachable (hN : Even N) (hM : Even M) (A : RCConfig N M)
     {d e : DirectedDart (checkerArrows N M)} (h : RibbonConnected hN hM A d e) :
@@ -74,11 +71,9 @@ theorem ribbonConnected_reachable (hN : Even N) (hM : Even M) (A : RCConfig N M)
   induction h with
   | rel d e h =>
     rcases h with h | rfl
-    · have he : ribbonFace hN hM d = ribbonFace hN hM e :=
-        Subtype.ext ((sameCycle_faceRotation hN hM d e).mp h)
-      rw [he]
-    · exact ribbonEdgePairing_reachable hN hM A d
-  | refl d => exact SimpleGraph.Reachable.refl _
+    · simp_all [ribbonFace, sameCycle_faceRotation]
+    grind [ribbonEdgePairing_reachable]
+  | refl d => rfl
   | symm d e _ ih => exact ih.symm
   | trans d e f _ _ ih₁ ih₂ => exact ih₁.trans ih₂
 
@@ -88,7 +83,7 @@ def ribbonVertexDart (hN : Even N) (hM : Even M) (v : FaceVertex N M true) :
 
 @[simp] theorem ribbonFace_vertexDart (hN : Even N) (hM : Even M)
     (v : FaceVertex N M true) : ribbonFace hN hM (ribbonVertexDart hN hM v) = v :=
-  Subtype.ext (leftFace_faceCorner v.val .east)
+  by rfl
 
 theorem ribbonConnected_endpoints (hN : Even N) (hM : Even M)
     (A : RCConfig N M) (v : Fin N × Fin M) (hv : A v = true) :
@@ -99,8 +94,7 @@ theorem ribbonConnected_endpoints (hN : Even N) (hM : Even M)
       (ribbonEndEquiv hN hM (v, false)) (ribbonEndEquiv hN hM (v, true)) := by
     apply Relation.EqvGen.rel
     right
-    rw [ribbonEdgePairing_end, hv]
-    rfl
+    grind [ribbonEdgePairing_end]
   exact Relation.EqvGen.trans _ _ _
     (ribbonConnected_of_face_eq hN hM A (by simp))
     (Relation.EqvGen.trans _ _ _ he (ribbonConnected_of_face_eq hN hM A (by simp)))
@@ -112,8 +106,8 @@ theorem ribbonConnected_vertices_of_adj (hN : Even N) (hM : Even M)
   rw [diamondOpenGraph, SimpleGraph.fromEdgeSet_adj] at h
   obtain ⟨⟨w, hw, he⟩, _⟩ := h
   rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · exact ribbonConnected_endpoints hN hM A w hw
-  · exact Relation.EqvGen.symm _ _ (ribbonConnected_endpoints hN hM A w hw)
+  · grind [ribbonConnected_endpoints]
+  exact Relation.EqvGen.symm _ _ (ribbonConnected_endpoints hN hM A w hw)
 
 theorem ribbonConnected_vertices_of_reachable (hN : Even N) (hM : Even M)
     (A : RCConfig N M) {u v : FaceVertex N M true}
@@ -132,12 +126,12 @@ theorem ribbonConnected_iff_reachable (hN : Even N) (hM : Even M) (A : RCConfig 
       (diamondOpenGraph hN hM true A).Reachable (ribbonFace hN hM d)
         (ribbonFace hN hM e) := by
   constructor
-  · exact ribbonConnected_reachable hN hM A
-  · intro h
-    exact Relation.EqvGen.trans _ _ _
-      (ribbonConnected_of_face_eq hN hM A (by simp))
-      (Relation.EqvGen.trans _ _ _ (ribbonConnected_vertices_of_reachable hN hM A h)
-        (ribbonConnected_of_face_eq hN hM A (by simp)))
+  · grind [ribbonConnected_reachable]
+  intro h
+  exact Relation.EqvGen.trans _ _ _
+    (ribbonConnected_of_face_eq hN hM A (by simp))
+    (Relation.EqvGen.trans _ _ _ (ribbonConnected_vertices_of_reachable hN hM A h)
+      (ribbonConnected_of_face_eq hN hM A (by simp)))
 
 /-- Components of the primal ribbon subgraph, defined from its generating permutations. -/
 abbrev RibbonComponent (hN : Even N) (hM : Even M) (A : RCConfig N M) :=
@@ -146,23 +140,19 @@ abbrev RibbonComponent (hN : Even N) (hM : Even M) (A : RCConfig N M) :=
 /-- The cellular ribbon components and the actual open clusters are canonically equivalent. -/
 def ribbonComponentEquiv (hN : Even N) (hM : Even M) (A : RCConfig N M) :
     RibbonComponent hN hM A ≃ (diamondOpenGraph hN hM true A).ConnectedComponent where
-  toFun := Quotient.lift (fun d =>
-    (diamondOpenGraph hN hM true A).connectedComponentMk (ribbonFace hN hM d))
-    (fun _ _ h => SimpleGraph.ConnectedComponent.sound (ribbonConnected_reachable hN hM A h))
-  invFun := Quot.lift (fun v => Quotient.mk _ (ribbonVertexDart hN hM v))
-    (fun _ _ h => Quotient.sound (ribbonConnected_vertices_of_reachable hN hM A h))
+  toFun := Quotient.lift _
+    fun _ _ h => SimpleGraph.ConnectedComponent.sound (ribbonConnected_reachable hN hM A h)
+  invFun := Quot.lift _
+    fun _ _ h => Quotient.sound (ribbonConnected_vertices_of_reachable hN hM A h)
   left_inv := by
     intro x
-    refine Quotient.inductionOn x ?_
+    refine x.inductionOn ?_
     intro d
     exact Quotient.sound (ribbonConnected_of_face_eq hN hM A (by simp))
   right_inv := by
     intro x
     refine Quot.inductionOn x ?_
     intro v
-    change (diamondOpenGraph hN hM true A).connectedComponentMk
-      (ribbonFace hN hM (ribbonVertexDart hN hM v)) = _
-    rw [ribbonFace_vertexDart]
     rfl
 
 theorem card_ribbonComponent (hN : Even N) (hM : Even M) (A : RCConfig N M) :

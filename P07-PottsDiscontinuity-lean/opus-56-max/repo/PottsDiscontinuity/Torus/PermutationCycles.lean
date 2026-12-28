@@ -34,50 +34,36 @@ theorem permutationCycleTag_eq_iff (p : Perm α) (x y : α) :
   by_cases hx : p x = x
   · have hs : p.SameCycle x y ↔ x = y :=
       ⟨fun h => h.eq_of_left hx, fun h => h.sameCycle p⟩
-    by_cases hy : p y = y
-    · simpa only [permutationCycleTag, hx, hy, dite_true, Sum.inl.injEq,
-        Subtype.ext_iff] using hs.symm
-    · simp only [permutationCycleTag, hx, hy, dite_true, dite_false, Sum.inl_ne_inr,
-        false_iff, hs]
-      intro he
-      exact hy (he ▸ hx)
-  · by_cases hy : p y = y
-    · have hs : ¬p.SameCycle x y := by
-        intro h
-        exact hx ((h.apply_eq_self_iff).mpr hy)
-      simp only [permutationCycleTag, hx, hy, dite_true, dite_false,
-        Sum.inr_ne_inl, hs]
-    · simpa only [permutationCycleTag, hx, hy, dite_false, Sum.inr.injEq,
-        Subtype.mk.injEq] using
-        (sameCycle_iff_cycleOf_eq_of_mem_support (mem_support.mpr hx)
-          (mem_support.mpr hy)).symm
+    grind [permutationCycleTag]
+  by_cases hy : p y = y
+  · have hs : ¬p.SameCycle x y := by
+      intro h
+      exact hx (h.apply_eq_self_iff.mpr hy)
+    grind [permutationCycleTag]
+  simp_all [permutationCycleTag, sameCycle_iff_cycleOf_eq_of_mem_support]
 
 theorem permutationCycleTag_surjective (p : Perm α) :
     Function.Surjective (permutationCycleTag p) := by
-  intro z
-  rcases z with x | ⟨c, hc⟩
+  rintro  (x | ⟨c, hc⟩)
   · have hx : p x.val = x.val := x.property
-    exact ⟨x.val, by simp only [permutationCycleTag, hx, dite_true]⟩
-  · obtain ⟨x, hx⟩ := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_support
-    have hpx : p x ≠ x := mem_support.mp (mem_cycleFactorsFinset_support_le hc hx)
-    refine ⟨x, ?_⟩
-    simp only [permutationCycleTag, hpx, dite_false, Sum.inr.injEq, Subtype.mk.injEq]
-    exact (cycle_is_cycleOf hx hc).symm
+    exact ⟨x.val, by grind [permutationCycleTag]⟩
+  obtain ⟨x, hx⟩ := (mem_cycleFactorsFinset_iff.mp hc).1.nonempty_support
+  have hpx  := mem_support.mp (mem_cycleFactorsFinset_support_le hc hx)
+  refine ⟨x, ?_⟩
+  grind [permutationCycleTag, cycle_is_cycleOf]
 
 /-- The inverse is unique at the level of cyclic orbits; no cycle representative is selected. -/
 noncomputable def permutationCycleEquiv (p : Perm α) :
     PermutationCycle p ≃ Function.fixedPoints p ⊕ {c // c ∈ p.cycleFactorsFinset} :=
   Equiv.ofBijective
-    (Quotient.lift (permutationCycleTag p)
-      (fun x y h => (permutationCycleTag_eq_iff p x y).mpr h)) (by
+    (Quotient.lift _
+      fun x y h => (permutationCycleTag_eq_iff p x y).mpr h) (by
     constructor
     · intro x y h
       induction x using Quotient.inductionOn
       induction y using Quotient.inductionOn
       exact Quotient.sound ((permutationCycleTag_eq_iff p _ _).mp h)
-    · intro z
-      obtain ⟨x, hx⟩ := permutationCycleTag_surjective p z
-      exact ⟨Quotient.mk _ x, hx⟩)
+    simp_all [permutationCycleTag_surjective])
 
 theorem permutationCycleCount_eq (p : Perm α) :
     permutationCycleCount p = Fintype.card (Function.fixedPoints p) +
@@ -87,9 +73,9 @@ theorem permutationCycleCount_eq (p : Perm α) :
 
 /-- Sign parity for the complete cycle count, with singleton cycles included. -/
 theorem sign_eq_pow_permutationCycleCount (p : Perm α) :
-    p.sign = (-1 : ℤˣ) ^ (Fintype.card α + permutationCycleCount p) := by
+    p.sign = (-1) ^ (Fintype.card α + permutationCycleCount p) := by
   have hc : p.cycleType.card = p.cycleFactorsFinset.card := by
-    simp only [cycleType_def, Multiset.card_map, Finset.card_def]
+    grind [cycleType_def, Multiset.card_map, Finset.card_def]
   have hf := card_fixedPoints p
   have hn := sum_cycleType_le p
   rw [permutationCycleCount_eq]
@@ -97,8 +83,6 @@ theorem sign_eq_pow_permutationCycleCount (p : Perm α) :
       (Fintype.card (Function.fixedPoints p) + p.cycleFactorsFinset.card) =
       (p.cycleType.sum + p.cycleType.card) +
         2 * Fintype.card (Function.fixedPoints p) := by omega
-  rw [he, pow_add, pow_mul]
-  norm_num only [neg_one_sq, one_pow, mul_one]
-  exact sign_of_cycleType p
+  simp_all [pow_add, sign_of_cycleType]
 
 end PottsDiscontinuity.Torus

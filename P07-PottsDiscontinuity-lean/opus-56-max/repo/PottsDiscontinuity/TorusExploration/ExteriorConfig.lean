@@ -20,12 +20,10 @@ lemma corner_edgeCluster (hN : Even N) (hM : Even M) (A : RCConfig N M)
   let d := ribbonCornerEquiv hN hM (v,p)
   obtain ⟨⟨w,b⟩,hd⟩ := (ribbonEndEquiv hN hM).surjective d
   have hw : w = (faceCorner v.val p).1 := by
-    have hh := congrArg (fun x : DirectedDart (checkerArrows N M) => x.val.1) hd
-    simpa only [d,ribbonEndEquiv_val,ribbonEnd,ribbonCornerEquiv_val] using hh
+    grind [ribbonEndEquiv_val, ribbonEnd, ribbonCornerEquiv_val]
   subst w
   have hh := ribbonCornerCluster_end hN hM A ⟨(faceCorner v.val p).1,he⟩ b
-  rw [hd] at hh
-  exact hh.symm.trans (ribbonCornerCluster_corner hN hM A v p)
+  grind [ribbonCornerCluster_corner]
 
 /-- An indexed path's extended chain vanishes on every corner at a vertex
 outside its starting cluster. -/
@@ -37,11 +35,11 @@ lemma path_extension_zero_at_exterior (hN : Even N) (hM : Even M)
     fullDiamondChainExtension A p.chain ⟨(faceCorner w.val c).1,rfl⟩ = 0 := by
   change extendDiamondChain A p.chain _ = 0
   cases he : A (faceCorner w.val c).1 with
-  | false => exact extendDiamondChain_closed A _ _ he
+  | false => simp_all
   | true =>
     rw [extendDiamondChain_open A _ _ he]
     apply p.chain_supported
-    rwa [corner_edgeCluster hN hM A w c he]
+    grind [corner_edgeCluster]
 
 end
 end PottsDiscontinuity.TorusExploration

@@ -17,29 +17,22 @@ variable {N n : ℕ}
 
 /-- Embed the existing even-position state into a sufficiently long row. -/
 def embeddedEvenState (hN : 2 * n ≤ N) : State N n :=
-  ⟨(evenState n).1.map (Fin.castLEEmb hN), by rw [card_map, (evenState n).2]⟩
+  ⟨(evenState n).1.map (Fin.castLEEmb hN), by grind⟩
 
 theorem mem_embeddedEvenState (hN : 2 * n ≤ N) (i : Fin N) :
     i ∈ (embeddedEvenState hN).1 ↔ i.val % 2 = 0 ∧ i.val < 2 * n := by
   constructor
   · intro hi
     obtain ⟨j, hj, he⟩ := mem_map.mp hi
-    have hv := congrArg Fin.val he
-    have hp := (mem_evenState j).mp hj
-    simp only [Fin.castLEEmb_apply, Fin.val_castLE] at hv
-    exact ⟨hv ▸ hp, hv ▸ j.isLt⟩
-  · rintro ⟨he, hi⟩
-    refine mem_map.mpr ⟨⟨i.val, hi⟩, (mem_evenState _).mpr he, ?_⟩
-    exact Fin.ext rfl
+    grind [mem_evenState, Fin.castLEEmb_apply]
+  rintro ⟨he, hi⟩
+  refine mem_map.mpr ⟨⟨i.val, hi⟩, (mem_evenState _).mpr he, ?_⟩
+  rfl
 
 def independentPacked (hN : 2 * n ≤ N) : IndependentState N n :=
   ⟨embeddedEvenState hN, by
     intro i hi hni
-    obtain ⟨he, hi⟩ := (mem_embeddedEvenState hN i).mp hi
-    have hnext : (nxt i).val = i.val + 1 := nxt_val_of_lt i (by omega)
-    have hne := ((mem_embeddedEvenState hN (nxt i)).mp hni).1
-    rw [hnext] at hne
-    omega⟩
+    grind [mem_embeddedEvenState, nxt_val_of_lt]⟩
 
 /-- PF positivity, a positive eigenvector, and algebraic simplicity on the genuine support. -/
 theorem infinityRestriction_perronFrobenius (hn : 0 < n) (hN : 2 * n ≤ N) :
@@ -48,10 +41,8 @@ theorem infinityRestriction_perronFrobenius (hn : 0 < n) (hN : 2 * n ≤ N) :
       infinityRestriction N n *ᵥ v = pfRoot (infinityRestriction N n) • v) ∧
     (infinityRestriction N n).charpoly.rootMultiplicity
       (pfRoot (infinityRestriction N n)) = 1 := by
-  have : Nonempty (IndependentState N n) := ⟨independentPacked hN⟩
-  obtain ⟨hp, _, _, hv, _, _, hm, _, _⟩ := perronFrobenius_irreducible
-    (infinityRestriction_isHermitian (N := N) (n := n)) (infinityRestriction_isIrreducible hn)
-  exact ⟨hp, hv, hm⟩
+  have : Nonempty _ := ⟨independentPacked hN⟩
+  grind [perronFrobenius_irreducible, infinityRestriction_isHermitian, infinityRestriction_isIrreducible]
 
 /-- Restriction of a coordinate vector to the independent states. -/
 def restrictIndependent (v : State N n → ℝ) : IndependentState N n → ℝ := fun x => v x.1
@@ -71,13 +62,11 @@ theorem restrictIndependent_mulVec (hn : 0 < n) (v : State N n → ℝ) :
       infinityRestriction N n *ᵥ restrictIndependent v := by
   funext x
   have hs := Fintype.sum_subtype_add_sum_subtype
-    (fun y : State N n => NoConsecutiveUp y.1)
-    (fun y => infinityBlock N n x.1 y * v y)
+    (fun y  => NoConsecutiveUp y.1)
+    fun y => infinityBlock N n x.1 y * v y
   have hz : (∑ y : {y : State N n // ¬ NoConsecutiveUp y.1},
       infinityBlock N n x.1 y.1 * v y.1) = 0 := by
-    apply sum_eq_zero
-    intro y _
-    rw [infinityBlock_symm, infinityBlock_eq_zero_of_not_noConsecutiveUp hn _ _ y.2, zero_mul]
+    grind [sum_eq_zero, infinityBlock_symm, infinityBlock_eq_zero_of_not_noConsecutiveUp]
   rw [hz, add_zero] at hs
   exact hs.symm
 
@@ -85,8 +74,7 @@ theorem infinityBlock_eigenvector_supported (hn : 0 < n) {μ : ℝ} (hμ : μ �
     {v : State N n → ℝ} (hv : infinityBlock N n *ᵥ v = μ • v)
     (x : State N n) (hx : ¬ NoConsecutiveUp x.1) : v x = 0 := by
   have hh := congrFun hv x
-  rw [infinityBlock_mulVec_supported hn v x hx] at hh
-  exact (mul_eq_zero.mp hh.symm).resolve_left hμ
+  simp_all [infinityBlock_mulVec_supported]
 
 /-- Extension lifts eigenvectors from the support to the full matrix. -/
 theorem extendIndependent_eigenvector (hn : 0 < n) {μ : ℝ}
@@ -95,63 +83,50 @@ theorem extendIndependent_eigenvector (hn : 0 < n) {μ : ℝ}
   funext x
   by_cases hx : NoConsecutiveUp x.1
   · have hh := congrFun (restrictIndependent_mulVec hn (extendIndependent v)) ⟨x, hx⟩
-    rw [restrictIndependent_extend, hv] at hh
-    simpa only [restrictIndependent, extendIndependent, dite_eq_left hx, Pi.smul_apply] using hh
-  · rw [infinityBlock_mulVec_supported hn _ x hx]
-    simp only [Pi.smul_apply, extendIndependent, dite_eq_right hx, smul_eq_mul, mul_zero]
+    simp_all [restrictIndependent, extendIndependent]
+  simp_all [infinityBlock_mulVec_supported, extendIndependent]
 
 private theorem mem_spectrum_of_eigenvector {S : Type*} [Fintype S] [DecidableEq S]
     {A : Matrix S S ℝ} {μ : ℝ} {v : S → ℝ} (hv0 : v ≠ 0) (hv : A *ᵥ v = μ • v) :
     μ ∈ spectrum ℝ A := by
-  have he : Module.End.HasEigenvector (Matrix.toLin' A) μ v :=
-    ⟨by rwa [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply], hv0⟩
+  have he : Module.End.HasEigenvector A.toLin' μ v :=
+    ⟨by simp_all, hv0⟩
   have hm := (Module.End.hasEigenvalue_of_hasEigenvector he).mem_spectrum
-  simpa only [Matrix.spectrum_toLin'] using hm
+  simp_all
 
 /-- The support restriction and the full block have the same largest eigenvalue. -/
 theorem pfRoot_infinityBlock_eq_restriction (hn : 0 < n) (hN : 2 * n ≤ N) :
     pfRoot (infinityBlock N n) = pfRoot (infinityRestriction N n) := by
-  have : Nonempty (IndependentState N n) := ⟨independentPacked hN⟩
-  have : Nonempty (State N n) := ⟨(independentPacked hN).1⟩
+  have : Nonempty _ := ⟨independentPacked hN⟩
+  have : Nonempty _ := ⟨(independentPacked hN).1⟩
   obtain ⟨hp, ⟨v, hv, he⟩, _⟩ := infinityRestriction_perronFrobenius hn hN
-  have hv0 : extendIndependent v ≠ 0 := by
-    intro hz
-    have hzero := congrFun (congrArg restrictIndependent hz) (independentPacked hN)
-    rw [restrictIndependent_extend] at hzero
-    have : v (independentPacked hN) = 0 := hzero
-    exact (hv _).ne' this
-  have hle : pfRoot (infinityRestriction N n) ≤ pfRoot (infinityBlock N n) :=
+  have hle  :=
     (isGreatest_pfRoot infinityBlock_isHermitian).2
-      (mem_spectrum_of_eigenvector hv0 (extendIndependent_eigenvector hn he))
-  have hfullpos : 0 < pfRoot (infinityBlock N n) := hp.trans_le hle
+      (mem_spectrum_of_eigenvector (by
+      intro hz
+      have hzero := congrFun (congrArg restrictIndependent hz) (independentPacked hN)
+      rw [restrictIndependent_extend] at hzero
+      have : v _ = 0 := hzero
+      grind) (extendIndependent_eigenvector hn he))
   have hA := infinityBlock_isHermitian (N := N) (n := n)
   obtain ⟨i, hi⟩ := exists_eigenvalues_eq_pfRoot hA
   let w := eigvec hA i
   have hw : infinityBlock N n *ᵥ w = pfRoot (infinityBlock N n) • w := by
-    rw [show w = eigvec hA i from rfl, mulVec_eigvec, hi]
+    grind [mulVec_eigvec]
   have hw0 : restrictIndependent w ≠ 0 := by
     intro hz
     have hzero : w = 0 := by
       funext x
       by_cases hx : NoConsecutiveUp x.1
       · exact congrFun hz ⟨x, hx⟩
-      · exact infinityBlock_eigenvector_supported hn hfullpos.ne' hw x hx
+      exact infinityBlock_eigenvector_supported hn (hp.trans_le hle).ne' hw x hx
     have hh := eigvec_dot hA i i
     change w ⬝ᵥ w = _ at hh
-    rw [hzero] at hh
-    simp at hh
-  have hw' : infinityRestriction N n *ᵥ restrictIndependent w =
-      pfRoot (infinityBlock N n) • restrictIndependent w := by
-    rw [← restrictIndependent_mulVec hn, hw]
-    rfl
+    simp_all
   exact le_antisymm ((isGreatest_pfRoot infinityRestriction_isHermitian).2
-    (mem_spectrum_of_eigenvector hw0 hw')) hle
-
-/-- The full block has a positive largest eigenvalue in the source's range. -/
-theorem pfRoot_infinityBlock_pos (hn : 0 < n) (hN : 2 * n ≤ N) :
-    0 < pfRoot (infinityBlock N n) := by
-  rw [pfRoot_infinityBlock_eq_restriction hn hN]
-  exact (infinityRestriction_perronFrobenius hn hN).1
+    (mem_spectrum_of_eigenvector hw0 (by
+      rw [← restrictIndependent_mulVec hn, hw]
+      rfl))) hle
 
 /-- Every eigenvector at the full block's largest eigenvalue lies on one fixed line. -/
 theorem infinityBlock_pfRoot_eigenvector_line (hn : 0 < n) (hN : 2 * n ≤ N) :
@@ -160,36 +135,31 @@ theorem infinityBlock_pfRoot_eigenvector_line (hn : 0 < n) (hN : 2 * n ≤ N) :
       ∀ w : State N n → ℝ,
         infinityBlock N n *ᵥ w = pfRoot (infinityBlock N n) • w →
         ∃ c : ℝ, w = c • u := by
-  have : Nonempty (IndependentState N n) := ⟨independentPacked hN⟩
+  have : Nonempty _ := ⟨independentPacked hN⟩
   obtain ⟨_, ⟨v, hv, he⟩, _⟩ := infinityRestriction_perronFrobenius hn hN
   have hroot := pfRoot_infinityBlock_eq_restriction hn hN
-  have hpos := pfRoot_infinityBlock_pos hn hN
   refine ⟨extendIndependent v, ?_, ?_, ?_⟩
   · intro hz
     have hh := congrFun (congrArg restrictIndependent hz) (independentPacked hN)
     rw [restrictIndependent_extend] at hh
     exact (hv _).ne' hh
-  · rw [hroot]
-    exact extendIndependent_eigenvector hn he
-  · intro w hw
-    have hw' : infinityRestriction N n *ᵥ restrictIndependent w =
-        pfRoot (infinityRestriction N n) • restrictIndependent w := by
+  · grind [extendIndependent_eigenvector]
+  intro w hw
+  obtain ⟨c, hc⟩ := eigenspace_pfRoot_eq infinityRestriction_nonneg
+    (infinityRestriction_exists_pow_pos hn) infinityRestriction_isHermitian hv he (by
       rw [← restrictIndependent_mulVec hn, hw, hroot]
-      rfl
-    obtain ⟨c, hc⟩ := eigenspace_pfRoot_eq infinityRestriction_nonneg
-      (infinityRestriction_exists_pow_pos hn) infinityRestriction_isHermitian hv he hw'
-    refine ⟨c, ?_⟩
-    funext x
-    by_cases hx : NoConsecutiveUp x.1
-    · have hh := congrFun hc ⟨x, hx⟩
-      simpa only [restrictIndependent, Pi.smul_apply, extendIndependent, dite_eq_left hx] using hh
-    · rw [infinityBlock_eigenvector_supported hn hpos.ne' hw x hx]
-      simp only [Pi.smul_apply, extendIndependent, dite_eq_right hx, smul_eq_mul, mul_zero]
+      rfl)
+  refine ⟨c, ?_⟩
+  funext x
+  by_cases hx : NoConsecutiveUp x.1
+  · have hh := congrFun hc ⟨x, hx⟩
+    simp_all [restrictIndependent, extendIndependent]
+  grind [infinityBlock_eigenvector_supported, Pi.smul_apply, extendIndependent, smul_eq_mul]
 
 /-- The largest eigenvalue of the full limiting block is algebraically simple. -/
 theorem rootMultiplicity_infinityBlock_pfRoot (hn : 0 < n) (hN : 2 * n ≤ N) :
     (infinityBlock N n).charpoly.rootMultiplicity (pfRoot (infinityBlock N n)) = 1 := by
-  have : Nonempty (State N n) := ⟨(independentPacked hN).1⟩
+  have : Nonempty _ := ⟨(independentPacked hN).1⟩
   have hA := infinityBlock_isHermitian (N := N) (n := n)
   obtain ⟨u, _, _, hu⟩ := infinityBlock_pfRoot_eigenvector_line hn hN
   have huniq : ∀ i j, hA.eigenvalues i = pfRoot (infinityBlock N n) →
@@ -197,35 +167,18 @@ theorem rootMultiplicity_infinityBlock_pfRoot (hn : 0 < n) (hN : 2 * n ≤ N) :
     intro i j hi hj
     by_contra hij
     have hvi : infinityBlock N n *ᵥ eigvec hA i = pfRoot (infinityBlock N n) • eigvec hA i := by
-      rw [mulVec_eigvec, hi]
+      grind [mulVec_eigvec]
     have hvj : infinityBlock N n *ᵥ eigvec hA j = pfRoot (infinityBlock N n) • eigvec hA j := by
-      rw [mulVec_eigvec, hj]
+      grind [mulVec_eigvec]
     obtain ⟨c, hc⟩ := hu _ hvi
     obtain ⟨d, hd⟩ := hu _ hvj
     have hii := eigvec_dot hA i i
     have hjj := eigvec_dot hA j j
     have hij' := eigvec_dot hA i j
-    simp only [↓reduceIte] at hii hjj
-    simp only [hij, ↓reduceIte] at hij'
-    have hc0 : c ≠ 0 := by
-      intro hz
-      rw [hc, hz, zero_smul] at hii
-      simp at hii
-    have hd0 : d ≠ 0 := by
-      intro hz
-      rw [hd, hz, zero_smul] at hjj
-      simp at hjj
-    have huu : u ⬝ᵥ u ≠ 0 := by
-      intro hz
-      rw [hc, smul_dotProduct, dotProduct_smul, hz] at hii
-      simp at hii
-    rw [hc, hd, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at hij'
-    exact (mul_ne_zero hc0 (mul_ne_zero hd0 huu)) hij'
+    grind [smul_dotProduct, smul_eq_mul]
   rw [rootMultiplicity_charpoly_eq_card hA, card_eq_one]
   obtain ⟨i, hi⟩ := exists_eigenvalues_eq_pfRoot hA
   refine ⟨i, ?_⟩
-  ext j
-  simp only [mem_filter, mem_univ, true_and, mem_singleton]
-  exact ⟨fun hj => huniq j i hj hi, fun hj => hj ▸ hi⟩
+  grind
 
 end PottsDiscontinuity.SixVertex

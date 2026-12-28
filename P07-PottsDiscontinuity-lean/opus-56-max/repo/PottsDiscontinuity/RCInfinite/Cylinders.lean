@@ -19,47 +19,12 @@ def DependsOn (E : Set Edge) (A : Set LatticeConfiguration) : Prop :=
 def IsCylinder (A : Set LatticeConfiguration) : Prop :=
   ∃ F : Finset Edge, DependsOn (F : Set Edge) A
 
-theorem DependsOn.mono {E F : Set Edge} {A : Set LatticeConfiguration}
-    (h : DependsOn E A) (hEF : E ⊆ F) : DependsOn F A :=
-  fun ω η hω => h ω η (fun e he => hω e (hEF he))
-
-theorem DependsOn.compl {E : Set Edge} {A : Set LatticeConfiguration}
-    (h : DependsOn E A) : DependsOn E Aᶜ := by
-  intro ω η hω
-  exact not_congr (h ω η hω)
-
-theorem DependsOn.inter {E F : Set Edge} {A B : Set LatticeConfiguration}
-    (hA : DependsOn E A) (hB : DependsOn F B) : DependsOn (E ∪ F) (A ∩ B) := by
-  intro ω η hω
-  exact and_congr (hA ω η (fun e he => hω e (Or.inl he)))
-    (hB ω η (fun e he => hω e (Or.inr he)))
-
-theorem IsCylinder.compl {A : Set LatticeConfiguration} (h : IsCylinder A) :
-    IsCylinder Aᶜ := by
-  obtain ⟨F, hF⟩ := h
-  exact ⟨F, hF.compl⟩
-
-theorem IsCylinder.inter {A B : Set LatticeConfiguration}
-    (hA : IsCylinder A) (hB : IsCylinder B) : IsCylinder (A ∩ B) := by
-  obtain ⟨E, hE⟩ := hA
-  obtain ⟨F, hF⟩ := hB
-  exact ⟨E ∪ F, by simpa using hE.inter hF⟩
-
 theorem isCylinder_coordinate (e : Edge) (b : Bool) :
     IsCylinder {ω : LatticeConfiguration | ω e = b} := by
   refine ⟨{e}, ?_⟩
   intro ω η hω
   change ω e = b ↔ η e = b
   rw [hω e (by simp)]
-
-theorem isCylinder_allOpen (F : Finset Edge) :
-    IsCylinder (LatticeConfiguration.allOpen F) := by
-  refine ⟨F, ?_⟩
-  intro ω η hω
-  change (∀ e ∈ F, ω e = true) ↔ (∀ e ∈ F, η e = true)
-  constructor <;> intro h e he
-  · rw [← hω e he]; exact h e he
-  · rw [hω e he]; exact h e he
 
 theorem IsCylinder.isClopen {A : Set LatticeConfiguration} (hA : IsCylinder A) :
     IsClopen A := by
