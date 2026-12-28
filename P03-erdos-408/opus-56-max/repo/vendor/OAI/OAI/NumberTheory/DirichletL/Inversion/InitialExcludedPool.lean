@@ -3,35 +3,41 @@ module
 public import OAI.NumberTheory.DirichletL.Inversion.InitialCompletePool
 public import OAI.NumberTheory.DirichletL.Inversion.InitialExcludedPolynomial
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open CanonicalQuadraticSieve ConcretePrimeRowBridge
 
-open scoped BigOperators Classical
-open ActualEisensteinCubic CanonicalQuadraticSieve ConcretePrimeRowBridge UniqueFactorizationMonoid
+open scoped Classical
+
 namespace SevenEighths.InverseInitialExcludedPool
-open InverseInitialOverlap InverseInitialCommonTuples InverseInitialCompletePool InverseInitialPoissonBridge
+
+open InverseInitialOverlap InverseInitialCommonTuples InverseInitialPoissonBridge
+
 local notation "O"=>ActualEisensteinCubic.O
 
-def outside (E:Finset (Ideal O))(I:Ideal O):Prop:=∀P∈E,¬P∣I
+def outside (E:Finset (Ideal O))(I) :=∀P∈E,¬P∣I
 
-def originalOutside (A E:Finset (Ideal O)):Finset (Ideal O):=A.filter (outside E)
+section
+variable (A E : Finset (Ideal O))
 
-theorem column_outside (A E:Finset (Ideal O)){P j c:Ideal O}
+def originalOutside :=A.filter (outside E)
+
+theorem column_outside{P j c:Ideal O}
     (hE:∀Q∈E,Prime Q)(hj:j∣P)(hP:outside E P)
     (hA:∀n∈A,outside E n)(hc:c∈columns A P j):outside E c := by
   obtain ⟨n,hn,rfl⟩:=Finset.mem_image.mp hc
   obtain ⟨hnA,hns,hg⟩:=mem_original.mp hn
-  have hjn:j∣n:=hg ▸ GCDMonoid.gcd_dvd_left n P
   intro Q hQ hd
   rcases (hE Q hQ).dvd_mul.mp hd with hn|hpr
-  · exact hA n hnA Q hQ (hn.trans (idealQuotient_dvd hjn))
+  · exact hA n hnA Q hQ (hn.trans (idealQuotient_dvd (hg ▸ GCDMonoid.gcd_dvd_left n P)))
   · exact hP Q hQ (hpr.trans (idealQuotient_dvd hj))
 
-theorem admissible_mem_excluded_complete (E:Finset (Ideal O)){I:Ideal O}
-    (hI:Admissible I)(hout:outside E I)(D:ℕ)(hD:I.absNorm≤D):
+end
+
+theorem admissible_mem_excluded_complete (E){I:Ideal O}
+    (hI:Admissible I)(hout:outside E I)(D)(hD:I.absNorm≤D):
     I∈InitialMeanSquare.outsideSquarefreeIdeals E D := by
   apply Finset.mem_filter.mpr
   refine ⟨mem_outsideIdealsUpTo.mpr ⟨?_,hD,hout⟩,hI.2.1⟩
@@ -58,16 +64,22 @@ theorem exists_excluded_complete_pool {κ:Type*}(A E:Finset (Ideal O))(T:Finset 
       (columns_admissible A (hP k hk) (hj k hk) hA hcA)
       (column_outside _ E hE (hj k hk) (hPE k hk)
         (fun n hn=>(Finset.mem_filter.mp hn).2) hc)
-    exact (original_column_norm_bound A (hP k hk) (hj k hk) hcA).trans
+    exact (show c.absNorm≤A.sup Ideal.absNorm*(P k).absNorm by
+        have hP := (hP k hk)
+        have hj := (hj k hk)
+        obtain ⟨hcs,hcj,hres,hnS⟩ := (mem_columns hP.2.1 hj).mp hcA
+        have hn := norm_reconstruct hres
+        have hj0 := (admissible_of_dvd hP hj).1
+        have hjpos : 1≤j.absNorm := Nat.one_le_iff_ne_zero.mpr
+          (fun h=>hj0 (Ideal.absNorm_eq_zero_iff.mp h))
+        have hnn : (reconstruct (P k) j c).absNorm≤A.sup Ideal.absNorm := Finset.le_sup hnS
+        have hPN : (residual (P k) j).absNorm≤(P k).absNorm := Nat.le_of_dvd
+          (Nat.pos_of_ne_zero (fun h=>hP.1 (Ideal.absNorm_eq_zero_iff.mp h)))
+          (map_dvd Ideal.absNorm (idealQuotient_dvd hj))
+        nlinarith).trans
       ((Nat.mul_le_mul_left (A.sup Ideal.absNorm)
         (Finset.le_sup (f:=fun k=>(P k).absNorm) hk)).trans (le_max_left _ _))
   · intro b X hb0 hbb hX0 hXX
     apply (mul_le_mul hbb hXX hX0 hb).trans
     exact (Nat.le_ceil (bmax*Xmax)).trans (by exact_mod_cast (le_max_right
       (A.sup Ideal.absNorm*T.sup (fun k=>(P k).absNorm)) ⌈bmax*Xmax⌉₊))
-
-end SevenEighths.InverseInitialExcludedPool
-
-end
-
-end OAI

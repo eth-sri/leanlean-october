@@ -2,16 +2,18 @@ module
 
 public import OAI.NumberTheory.DirichletL.Detector.PhysicalRows
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
 open scoped Classical
+
 namespace SevenEighths.ProbePhysical
-open ProbeCompleted ProbeRow CompletedGauss CanonicalQuadraticSieve CanonicalRowCompletion
-open RayFourExpansion CanonicalCoefficientClass
+
+open ProbeRow CompletedGauss CanonicalQuadraticSieve CanonicalRowCompletion RayFourExpansion
+
 local notation "O" => ActualEisensteinCubic.O
+
 local notation "Id" => Ideal O
 
 abbrev PhysicalRayElement := {s : O // Supported (Ideal.span {s})}
@@ -22,60 +24,37 @@ def physicalRayRepresentative (σ : RayRing) : PhysicalRayElement :=
   if h : ∃s : PhysicalRayElement,physicalRay s.val=σ then Classical.choose h
   else ⟨1,by
     simp [Supported,Ideal.span_singleton_one,←Ideal.one_eq_top]
-    change (1:Id)≠0
-    exact one_ne_zero⟩
+    positivity⟩
 
 lemma physicalRayRepresentative_spec (s : PhysicalRayElement) :
     physicalRay (physicalRayRepresentative (physicalRay s.val)).val=physicalRay s.val := by
-  have hh : ∃r : PhysicalRayElement,physicalRay r.val=physicalRay s.val := ⟨s,rfl⟩
+  have hh : ∃r : PhysicalRayElement,physicalRay r.val=physicalRay s.val := by simp
   simp only [physicalRayRepresentative,dite_eq_left hh]
   exact Classical.choose_spec hh
 
-lemma rowCoefficient_congr_ray (η : HeckeFamily.Character) (Xi : O→*ℂ)
-    (s r : PhysicalRayElement) (h : physicalRay s.val=physicalRay r.val) (m : O) :
-    rowCoefficient η Xi s.val s.property m=rowCoefficient η Xi r.val r.property m := by
-  apply MonoidHom.ext
-  intro n
-  rw [rowCoefficient_apply,rowCoefficient_apply]
-  have hd : (4:O)∣s.val-r.val := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp h)
-  have he : sexticReciprocityPhase s.val n=sexticReciprocityPhase r.val n := by
-    unfold sexticReciprocityPhase
-    rw [QuadraticGaussRay.residue_eq_of_four_dvd_sub s.val r.val hd]
-  rw [he]
-
-def physicalRayRowMonoid (η : HeckeFamily.Character) (C : CalibrationData)
-    (σ : RayRing) (m : O) : O→*ℂ :=
+def physicalRayRowMonoid (η) (C : CalibrationData)
+    (σ) (m)  :=
   rowCoefficient η C.Xi (physicalRayRepresentative σ).val (physicalRayRepresentative σ).property m
 
-def physicalIdealRay (s : {I : Id // Supported I}) : RayRing := physicalRay (primaryGenerator s.val)
+def physicalIdealRay (s : {I : Id // Supported I})  := physicalRay (primaryGenerator s.val)
 
-lemma physicalRowMonoid_eq_ray (η : HeckeFamily.Character) (C : CalibrationData) (r : PhysicalRowIndex) :
+variable (η : HeckeFamily.Character)
+
+lemma physicalRowMonoid_eq_ray (C) (r) :
     physicalRowMonoid η C r=physicalRayRowMonoid η C (physicalIdealRay r.1) r.2 := by
   let s : PhysicalRayElement :=
     ⟨primaryGenerator r.1.val,(supported_span_primaryGenerator_iff r.1.val).mpr r.1.property⟩
-  exact rowCoefficient_congr_ray η C.Xi s (physicalRayRepresentative (physicalRay s.val))
-    (physicalRayRepresentative_spec s).symm r.2
+  exact show rowCoefficient η C.Xi s.val s.property r.2=rowCoefficient η C.Xi (OAI.SevenEighths.ProbePhysical.physicalRayRepresentative (OAI.SevenEighths.ProbePhysical.physicalRay ↑s)).val (OAI.SevenEighths.ProbePhysical.physicalRayRepresentative (OAI.SevenEighths.ProbePhysical.physicalRay ↑s)).property r.2 by
+      apply MonoidHom.ext
+      intro n
+      rw [rowCoefficient_apply,rowCoefficient_apply]
+      have he : sexticReciprocityPhase s.val n=sexticReciprocityPhase (OAI.SevenEighths.ProbePhysical.physicalRayRepresentative (OAI.SevenEighths.ProbePhysical.physicalRay ↑s)).val n := by
+        unfold sexticReciprocityPhase
+        rw [QuadraticGaussRay.residue_eq_of_four_dvd_sub s.val (OAI.SevenEighths.ProbePhysical.physicalRayRepresentative (OAI.SevenEighths.ProbePhysical.physicalRay ↑s)).val (Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp ((physicalRayRepresentative_spec s).symm)))]
+      grind
 
-def physicalRayPeriodicBase (η : HeckeFamily.Character) (S : Finset Id)
-    (hS : ∀P∈S,P.IsMaximal) (σ : RayRing) (χ : RayCharacter) : O→*ℂ :=
+def physicalRayPeriodicBase (S : Finset Id)
+    (hS : ∀P∈S,P.IsMaximal) (σ) (χ)  :=
   lowPeriodicBase η (calibrationForSet S hS) (calibrationForSet S hS).generator
     (calibrationLowData S hS) (physicalRayRepresentative σ).val
       (physicalRayRepresentative σ).property χ
-
-theorem physicalRayRow_eq_periodic_inverse (η : HeckeFamily.Character)
-    (S : Finset Id) (hS : ∀P∈S,P.IsMaximal) (hbad : fixedBadPrimes⊆S)
-    (σ : RayRing) (m : O) (D : Id) (W : ℝ→ℂ) (hW : HasCompactSupport W)
-    (T : ℝ) (hT : 0<T) :
-    correctedCompletedT S D (physicalRayRowMonoid η (calibrationForSet S hS) σ m) W T=
-      ∑χ : RayCharacter,correctionCoeff χ*
-        InverseMoment.markedCompletedT
-          (rowTwist (physicalRayPeriodicBase η S hS σ χ) (calibrationForSet S hS).generator 1 m)
-          W T (fun A=>if D∣A then (1:ℂ) else 0) :=
-  correctedPhysicalRow_eq_periodic_inverse η S hS hbad
-    (physicalRayRepresentative σ).val (physicalRayRepresentative σ).property m D W hW T hT
-      (calibrationLowData S hS)
-
-end SevenEighths.ProbePhysical
-end
-
-end OAI

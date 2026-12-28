@@ -2,99 +2,22 @@ module
 
 public import OAI.NumberTheory.DirichletL.Hecke.MobiusEulerCorrection
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open MulChar AddChar Filter Finset Complex ActualEisensteinCubic ShortDraftLatticeCount ConcreteTraceCRT Ideal NumberField RingOfIntegers Set
 
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
-open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
-open scoped BigOperators
-open scoped BigOperators
-open scoped BigOperators Classical SchwartzMap
-open scoped BigOperators Classical
+open scoped Topology Classical ContDiff
 
-open scoped BigOperators Classical ContDiff Topology
-namespace CanonicalRowCompletion
-open ActualEisensteinCubic
-open ConcretePrimeRowBridge hiding O
-open ShortDraftHeckeBridge
-open CanonicalQuadraticSieve hiding O
-open SecondPassArithmetic hiding O
-open SixthPowerAverage CompactMellinBridge InitialMeanSquare
-
-end CanonicalRowCompletion
-
-open scoped BigOperators Classical
 namespace QuadraticAllOddCRT
 
 section
-open ActualEisensteinCubic
+
 open QuadraticGaussRay hiding O
+
 open ActualEisensteinCoordinates hiding O omega
+
 open CanonicalQuadraticSieve hiding O
 
 local instance : (Ideal.span {lambda} : Ideal ActualEisensteinCubic.O).IsMaximal:=lambdaIdeal_maximal
@@ -103,11 +26,10 @@ lemma lambda_odd : ringChar (ActualEisensteinCubic.O⧸Ideal.span {lambda})≠2:
   ActualEisensteinSieve.lambda_residue_odd
 
 lemma lambda_residue : residue lambda=((3:ZMod 4),(1:ZMod 4)) := by
-  have h : lambda=eval (-1) 1 := by
-    change (ActualEisensteinCubic.omega-1:ActualEisensteinCubic.O)=((-1:ℤ):ActualEisensteinCubic.O)+((1:ℤ):ActualEisensteinCubic.O)*ActualEisensteinCubic.omega
-    push_cast
-    ring
-  rw [h,residue_eval]
+  rw [show lambda=eval (-1) 1 by
+      change (ActualEisensteinCubic.omega-1)=(-1:ℤ)+1*ActualEisensteinCubic.omega
+      push_cast
+      ring,residue_eval]
   decide
 
 lemma lambda_quadratic_ray_ne_zero : quadraticRayValue (residue lambda)≠0 := by
@@ -117,10 +39,10 @@ lemma lambda_quadratic_ray_ne_zero : quadraticRayValue (residue lambda)≠0 := b
 
 lemma character_lambda_primary (p : ActualEisensteinCubic.O) (hp : lambda^2∣p-1) :
     character (Ideal.span {lambda}) (Ideal.Quotient.mk (Ideal.span {lambda}) p)=1 := by
-  have hm : Ideal.Quotient.mk (Ideal.span {lambda}) p=Ideal.Quotient.mk (Ideal.span {lambda}) (1:ActualEisensteinCubic.O) :=
+  have hm : Ideal.Quotient.mk (Ideal.span {lambda}) p=Ideal.Quotient.mk (Ideal.span {lambda}) 1 :=
     Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr
-      ((dvd_pow_self lambda (by decide : (2:ℕ)≠0)).trans hp))
-  rw [hm,map_one,map_one]
+      ((dvd_pow_self lambda (by decide)).trans hp))
+  grind
 
 def lambdaQuadraticRay (r : EisensteinEPrimaryPhase.Coord) : ℂ:=
   quadraticRayValue (EisensteinEPrimaryPhase.mul (residue lambda) r)/
@@ -131,35 +53,31 @@ theorem character_lambda_eq_ray (p : ActualEisensteinCubic.O) (hp : p≠0) [(Ide
     (hprimary : lambda^2∣p-1) :
     character (Ideal.span {p}) (Ideal.Quotient.mk (Ideal.span {p}) lambda)=
       lambdaQuadraticRay (residue p) := by
-  have hcop : IsCoprime (Ideal.span {lambda} : Ideal ActualEisensteinCubic.O) (Ideal.span {p}) := by
-    apply Ideal.isCoprime_of_isMaximal
-    intro he
-    apply hg
-    rw [←he]
-    exact Ideal.subset_span (by simp)
-  have h:=quadratic_ray_cross lambda p PrimaryIdealUnitReindex.lambda_prime_actual.ne_zero hp hcop lambda_odd hc
+  have h:=quadratic_ray_cross lambda p PrimaryIdealUnitReindex.lambda_prime_actual.ne_zero hp (by
+      apply Ideal.isCoprime_of_isMaximal
+      intro he
+      apply hg
+      rw [←he]
+      simp) lambda_odd hc
   rw [character_lambda_primary p hprimary,one_mul] at h
-  have hodd : EisensteinEPrimaryPhase.odd (residue p) := by
-    have hn : ‖quadraticRayValue (residue p)‖=1 := by
-      let pp : Unit→ActualEisensteinCubic.O:=fun _=>p
-      have hpp : ∀i,pp i≠0:=fun _=>hp
-      have hcp : Pairwise (Function.onFun IsCoprime (fun i=>Ideal.span {pp i})):=by
-        intro i j hij
-        exact False.elim (hij (Subsingleton.elim _ _))
-      have hh:=FiniteGaussPhase.norm_canonicalProductGauss pp hpp hcp (fun _=>hg) (fun _=>hc)
-        (fun _=>3) (by intro i;decide) (by intro i;decide)
-      rw [QuadraticGaussRay.canonicalProductGauss_three_eq_rayValue pp hpp hcp (fun _=>hg) (fun _=>hc)] at hh
-      simpa [pp] using hh
-    exact QuadraticUnitInvariance.odd_of_quadraticRayValue_norm_eq_one _ hn
   unfold lambdaQuadraticRay
   rw [←residue_mul]
-  apply (eq_div_iff (mul_ne_zero lambda_quadratic_ray_ne_zero (quadraticRayValue_ne_zero_of_odd _ hodd))).mpr
-  simpa only [mul_assoc] using h.symm
+  apply (eq_div_iff (mul_ne_zero lambda_quadratic_ray_ne_zero (quadraticRayValue_ne_zero_of_odd _ (by
+      exact QuadraticUnitInvariance.odd_of_quadraticRayValue_norm_eq_one _ (by
+          let pp : Unit→ActualEisensteinCubic.O:=fun _=>p
+          have hpp : ∀i,pp i≠0:=fun _=>hp
+          have hcp : Pairwise (Function.onFun IsCoprime (fun i=>Ideal.span {pp i})):=by
+            simp
+          have hh:=FiniteGaussPhase.norm_canonicalProductGauss pp hpp hcp (fun _=>hg) (fun _=>hc)
+            (fun _=>3) (by simp) (by simp)
+          rw [QuadraticGaussRay.canonicalProductGauss_three_eq_rayValue pp hpp hcp (fun _=>hg) (fun _=>hc)] at hh
+          simpa [pp] using hh))))).mpr
+  grind
 
 end
 
-open ActualEisensteinCubic
 open QuadraticGaussRay hiding O
+
 open ActualEisensteinCoordinates hiding O omega
 
 def lambdaQuadraticTable (r : EisensteinEPrimaryPhase.Coord) : ℤ :=
@@ -173,14 +91,13 @@ lemma lambdaQuadraticTable_mul (r s : EisensteinEPrimaryPhase.Coord) :
   have h : ∀r s : EisensteinEPrimaryPhase.Coord,
       lambdaQuadraticTable (EisensteinEPrimaryPhase.mul r s)=
         lambdaQuadraticTable r*lambdaQuadraticTable s := by decide
-  exact h r s
+  grind
 
 lemma lambdaQuadraticTable_eq_ray (r : EisensteinEPrimaryPhase.Coord)
     (hr : EisensteinEPrimaryPhase.odd r) :
     (lambdaQuadraticTable r:ℂ)=lambdaQuadraticRay r := by
   have hcmp (a b : ZMod 4) : (a=b) ↔ (a.val=b.val) :=
     (ZMod.val_injective 4).eq_iff.symm
-  have hn3 : (-3 : ZMod 4) = 1 := by decide
   rcases r with ⟨a,b⟩
   have hcases : ∀ x : ZMod 4, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 := by decide
   rcases hcases a with rfl | rfl | rfl | rfl <;>
@@ -188,16 +105,16 @@ lemma lambdaQuadraticTable_eq_ray (r : EisensteinEPrimaryPhase.Coord)
     norm_num [EisensteinEPrimaryPhase.odd,ZMod.val_zero,ZMod.val_one_eq_one_mod,ZMod.val_ofNat] at hr <;>
     norm_num [lambdaQuadraticTable,lambdaQuadraticRay,lambda_residue,EisensteinEPrimaryPhase.mul,
       EisensteinEPrimaryPhase.odd,quadraticRayValue,breveGaussianFourTerms_formula,
-      Prod.mk.injEq,hcmp,hn3,ZMod.val_zero,ZMod.val_one_eq_one_mod,ZMod.val_ofNat,
+      Prod.mk.injEq,hcmp,show (-3 : ZMod 4) = 1 by decide,ZMod.val_zero,ZMod.val_one_eq_one_mod,ZMod.val_ofNat,
       ZMod.val_neg_one,ZMod.val_mul,ZMod.val_add,ZMod.val_sub,
       Complex.I_sq,Complex.I_pow_three,Complex.inv_I,zpow_neg] <;>
     ring_nf <;> norm_num [Complex.I_sq,Complex.I_pow_three]
   all_goals
     field_simp [Complex.I_ne_zero]
-    change (-2 : ℂ) = Complex.I * (Complex.I ^ (1 : ℤ) + Complex.I ^ (2 - 1 : ℤ))
+    change (-2) = Complex.I * (Complex.I ^ 1 + Complex.I ^ (2 - 1))
     norm_num [Complex.I_sq]
     ring_nf
-    norm_num [Complex.I_sq]
+    simp
 
 def lambdaQuadraticCharacter : ActualEisensteinCubic.O→*ℂ where
   toFun n:=(lambdaQuadraticTable (residue n):ℂ)
@@ -215,28 +132,29 @@ def lambdaQuadraticCharacter : ActualEisensteinCubic.O→*ℂ where
 
 lemma lambdaQuadraticCharacter_periodic (x y : ActualEisensteinCubic.O) (h : (4:ActualEisensteinCubic.O)∣x-y) :
     lambdaQuadraticCharacter x=lambdaQuadraticCharacter y := by
-  change (lambdaQuadraticTable (residue x):ℂ)=(lambdaQuadraticTable (residue y):ℂ)
+  change (lambdaQuadraticTable (residue x):ℂ)=(lambdaQuadraticTable (residue y))
   rw [QuadraticGaussRay.residue_eq_of_four_dvd_sub x y h]
 
 end QuadraticAllOddCRT
 
-open scoped BigOperators Classical
 namespace CanonicalRowCompletion
-open ActualEisensteinCubic
+
 open CompletedGauss hiding O
+
 open CubicJacobiGlobal hiding O
+
 open QuadraticAllOddCRT
+
 open CanonicalQuadraticSieve hiding O
+
 open ConcreteTraceCRT (eisEmbedding)
-open UniqueFactorizationMonoid
 
 lemma localRowValue_square (x : ActualEisensteinCubic.O) (P : Ideal ActualEisensteinCubic.O) :
     localRowValue x P^2=eisEmbedding (primeValue P x) := by
   unfold localRowValue primeValue
   split_ifs with h
   · let : P.IsMaximal:=h.1
-    change (actualSextic P h.2 (Ideal.Quotient.mk P x))^2=_
-    rw [←MulChar.pow_apply' _ (by decide : (2:ℕ)≠0),canonicalSextic_pow_two]
+    rw [←MulChar.pow_apply' _ (by decide),canonicalSextic_pow_two]
     rfl
   · simp
 
@@ -252,8 +170,7 @@ theorem idealRowHom_square (x : ActualEisensteinCubic.O) (I : Ideal ActualEisens
   · subst I
     simp only [map_zero,idealSymbol_zero,zero_pow (by decide : (2:ℕ)≠0)]
   · change (if I=0 then 0 else _)^2=eisEmbedding (if I=0 then 0 else _)
-    simp only [ite_eq_right hI]
-    exact hm _
+    grind
 
 lemma actualSextic_cube_quadratic (P : Ideal ActualEisensteinCubic.O) [P.IsMaximal] (hg : lambda∉P) :
     actualSextic P hg^3=character P := by
@@ -265,25 +182,18 @@ lemma actualSextic_cube_quadratic (P : Ideal ActualEisensteinCubic.O) [P.IsMaxim
     ⟨_,rfl,(sexticChar_powers P hg).2.1⟩
   rw [hχ,MulChar.ringHomComp_pow,hχ3]
   ext x
-  change eisEmbedding ((quadraticChar (ActualEisensteinCubic.O⧸P) x:ℤ):ActualEisensteinCubic.O)=((quadraticChar (ActualEisensteinCubic.O⧸P) x:ℤ):ℂ)
+  change eisEmbedding (quadraticChar (ActualEisensteinCubic.O⧸P) x)=(quadraticChar (ActualEisensteinCubic.O⧸P) x)
   simp
 
 lemma idealRowHom_lambda_prime_cube (p : ActualEisensteinCubic.O) (hp : Prime p)
     (hprimary : lambda^2∣p-1) (hs : Supported (Ideal.span {p})) :
     idealRowHom lambda (Ideal.span {p})^3=lambdaQuadraticCharacter p := by
   let : (Ideal.span {p}).IsMaximal:=PrincipalIdealRing.isMaximal_of_irreducible hp.irreducible
-  have hmem : Ideal.span {p}∈normalizedFactors (Ideal.span {p}) :=
-    (Ideal.mem_normalizedFactors_iff hs.1).mpr ⟨inferInstance,le_rfl⟩
-  obtain ⟨hg,hc⟩:=hs.2 _ hmem
+  obtain ⟨hg,hc⟩:=hs.2 _ ((Ideal.mem_normalizedFactors_iff hs.1).mpr ⟨inferInstance,le_rfl⟩)
   rw [idealRowHom_prime lambda _ hg]
-  change (actualSextic _ hg (Ideal.Quotient.mk _ lambda))^3=_
-  rw [←MulChar.pow_apply' _ (by decide : (3:ℕ)≠0),actualSextic_cube_quadratic]
-  have he:=character_lambda_eq_ray p hp.ne_zero hg hc hprimary
-  have ho:=ActualEisensteinCoordinates.odd_residue_iff_not_two_dvd p
-  have hs' := (supported_span_iff p).mp hs
-  change character _ (Ideal.Quotient.mk _ lambda)=_
-  rw [he]
-  exact (lambdaQuadraticTable_eq_ray _ (ho.mpr hs'.2)).symm
+  rw [←MulChar.pow_apply' _ (by decide),actualSextic_cube_quadratic]
+  rw [character_lambda_eq_ray p hp.ne_zero hg hc hprimary]
+  exact (lambdaQuadraticTable_eq_ray _ ((ActualEisensteinCoordinates.odd_residue_iff_not_two_dvd p).mpr ((supported_span_iff p).mp hs).2)).symm
 
 theorem idealRowHom_lambda_cube (y : ActualEisensteinCubic.O) (hy : lambda^2∣y-1)
     (hs : Supported (Ideal.span {y})) :
@@ -301,7 +211,7 @@ theorem idealRowHom_lambda_cube (y : ActualEisensteinCubic.O) (hy : lambda^2∣y
   | @cons p s ih=>
     have hp:=hfactors p (Multiset.mem_cons_self _ _)
     have htail : ∀q∈s,Prime q ∧ lambda^2∣q-1:=
-      fun q hq=>hfactors q (Multiset.mem_cons_of_mem hq)
+      by grind
     have hsplit : Supported (Ideal.span {p}) ∧ Supported (Ideal.span {s.prod}) := by
       simpa only [Multiset.prod_cons,←Ideal.span_singleton_mul_span_singleton,supported_mul_iff] using hs
     rw [Multiset.prod_cons,←Ideal.span_singleton_mul_span_singleton,map_mul,mul_pow,
@@ -317,20 +227,10 @@ theorem idealRowHom_lambda_formula (y : ActualEisensteinCubic.O) (hy : lambda^2�
   have hthree:=idealRowHom_lambda_cube y hy hs
   have hq : lambdaQuadraticCharacter y^2=1 := by
     change (lambdaQuadraticTable (ActualEisensteinCoordinates.residue y):ℂ)^2=1
-    have ho := ActualEisensteinCoordinates.odd_residue_iff_not_two_dvd y |>.mpr ((supported_span_iff y).mp hs).2
     unfold lambdaQuadraticTable
-    rw [ite_eq_right (not_not.mpr ho)]
+    rw [ite_eq_right (not_not.mpr (ActualEisensteinCoordinates.odd_residue_iff_not_two_dvd y |>.mpr ((supported_span_iff y).mp hs).2))]
     split_ifs <;> norm_num
-  have hsix : idealRowHom lambda (Ideal.span {y})^6=1 := by
-    calc
-      _ = (idealRowHom lambda (Ideal.span {y})^3)^2:=by ring
-      _ = 1:=by rw [hthree,hq]
-  calc
-    _ = (idealRowHom lambda (Ideal.span {y})^2)^2*(idealRowHom lambda (Ideal.span {y})^3):=by
-      calc
-        _ = idealRowHom lambda (Ideal.span {y})*idealRowHom lambda (Ideal.span {y})^6:=by rw [hsix,mul_one]
-        _ = _:=by ring
-    _ = _:=by rw [htwo,hthree]
+  grind
 
 theorem idealRowHom_lambda_mod_thirty_six (x y : ActualEisensteinCubic.O)
     (hx : lambda^2∣x-1) (hy : lambda^2∣y-1)
@@ -346,11 +246,8 @@ end CanonicalRowCompletion
 namespace CubicEisenstein
 
 section
-open Filter MeasureTheory
-open scoped BigOperators Classical Topology ContDiff MatrixGroups
 
-open ActualEisensteinCubic ConcreteTraceCRT
-local notation "O" => ActualEisensteinCubic.O
+open scoped MatrixGroups
 
 lemma cuspRemainder_absolute_chart (a b : ℝ) (ha : 1≤a) (hab : a<b)
     (s : ℂ) (hs : 4<s.re) (M : SL(2,ActualEisensteinCubic.O)) (z : ℂ) (hz : ‖z‖≤1)
@@ -372,7 +269,7 @@ lemma cuspRemainder_absolute_chart (a b : ℝ) (ha : 1≤a) (hab : a<b)
   have hr : Summable R := (hg.comp_injective hi).of_nonneg_of_le (fun _ => norm_nonneg _) hb
   refine ⟨hr,?_⟩
   have hsum : (∑'r,R r)≤∑'n,G n :=
-    Summable.tsum_le_tsum_of_inj f hi (fun _ _ => by dsimp [G]; positivity) hb hr hg
+    Summable.tsum_le_tsum_of_inj f hi (fun _ _ => by positivity) hb hr hg
   simpa only [G,tsum_mul_left,eisensteinRemainderBound] using hsum
 
 theorem cuspRemainder_absolute_bound (a b : ℝ) (ha : 1≤a) (hab : a<b)
@@ -380,17 +277,13 @@ theorem cuspRemainder_absolute_bound (a b : ℝ) (ha : 1≤a) (hab : a<b)
     Summable (fun r : CuspCosets => ‖cuspRemainderProfile a b s (cosetHeight r w)‖) ∧
     (∑'r : CuspCosets,‖cuspRemainderProfile a b s (cosetHeight r w)‖)≤eisensteinRemainderBound b s := by
   obtain ⟨M,z,v,hv,hMw,hz,hfloor⟩ := bianchi_reduction_height_floor w
-  have hz1 : ‖z‖≤1 := by
-    rw [Complex.normSq_eq_norm_sq] at hz
-    nlinarith [norm_nonneg z]
-  have hv1 : 1/2≤v := by
-    have hh := Real.sq_sqrt (by norm_num : (0:ℝ)≤2/3)
-    have hh0 := Real.sqrt_nonneg (2/3 : ℝ)
-    nlinarith
-  have hw : w=integralComplexMatrix M⁻¹ • upperPoint z v hv := by
-    rw [←hMw,map_inv,inv_smul_smul]
-  rw [hw]
-  exact cuspRemainder_absolute_chart a b ha hab s hs M⁻¹ z hz1 v hv1 hv
+  rw [show w=integralComplexMatrix M⁻¹ • upperPoint z v hv by rw [←hMw,map_inv,inv_smul_smul]]
+  exact cuspRemainder_absolute_chart a b ha hab s hs M⁻¹ z (by
+      rw [Complex.normSq_eq_norm_sq] at hz
+      nlinarith) v (show 1/2≤v by
+          have hh := Real.sq_sqrt (by norm_num : (0:ℝ)≤2/3)
+          have hh0 := Real.sqrt_nonneg (2/3)
+          nlinarith) hv
 
 lemma cuspRemainder_aux_norm (b : ℝ) (s : ℂ) (v : ℝ) (hv : 0<v) (hvb : v≤b) :
     ‖cuspRemainderProfile (b+1) (b+2) s v‖=v^s.re := by
@@ -406,16 +299,12 @@ lemma cuspRemainder_row_scaled_deriv_aux_bound (a b : ℝ) (hab : a<b) (s : ℂ)
   by_cases hb : rowHeight u p≤b
   · rw [cuspRemainder_aux_norm b s _ hh hb]
     exact cuspRemainder_row_scaled_deriv_bound a b s C hC u hu p hp j
-  · have hd := (rowProfile_axis_derivatives (cuspRemainderProfile a b s)
-      (cuspRemainderProfile_contDiffAt a b s) u hu p hp j).1
-    rw [hd.deriv,cuspRemainderProfile_deriv_zero a b s _ hab hh (lt_of_not_ge hb)]
+  · rw [((rowProfile_axis_derivatives (cuspRemainderProfile a b s)
+            (cuspRemainderProfile_contDiffAt a b s) u hu p hp j).1).deriv,cuspRemainderProfile_deriv_zero a b s _ hab hh (lt_of_not_ge hb)]
     simp only [zero_mul,mul_zero,norm_zero]
-    exact mul_nonneg (add_nonneg (norm_nonneg s) hC0) (norm_nonneg _)
+    positivity
 
 end
-
-open Filter
-open scoped BigOperators Classical Topology ContDiff
 
 def weightedHeightProfile (F : ℝ→ℂ) (r : CuspCosets) (p : SpatialCoordinates) : ℂ :=
   (cosetCharacter r)⁻¹*F (rowHeight (embeddedRow r) p)
@@ -438,43 +327,36 @@ lemma heightPoincare_axis_termwise (F : ℝ→ℂ) (hzero : ∀v≤1,F v=0)
       ((continuous_axis_update p j).continuousAt (x := p j))
   have hn : ∀ᶠt in 𝓝 (p j),Function.update p j t∈U := ht (hU.mem_nhds hpU)
   have hz (r : CuspCosets) (hr : r∉S) :
-      deriv (axisSlice (weightedHeightProfile F r) p j) (p j)=0 := by
-    have he : axisSlice (weightedHeightProfile F r) p j=ᶠ[𝓝 (p j)] (fun _ => 0) := by
-      filter_upwards [hn] with t ht
-      change (cosetCharacter r)⁻¹*F (rowHeight (embeddedRow r) (Function.update p j t))=0
-      rw [hzero _ ((hrows _ ht).2 r hr).le,mul_zero]
-    exact he.deriv_eq.trans (deriv_const _ _)
+      deriv (axisSlice (weightedHeightProfile F r) p j) (p j)=0 := (show axisSlice (weightedHeightProfile F r) p j=ᶠ[𝓝 (p j)] (fun _ => 0) by
+        filter_upwards [hn] with t ht
+        change (cosetCharacter r)⁻¹*F _=0
+        grind).deriv_eq.trans (deriv_const _ _)
   refine ⟨summable_of_ne_finset_zero hz,?_⟩
   rw [tsum_eq_sum hz]
-  have hd := HasDerivAt.sum (u := S) (fun r hr =>
-    (weightedHeightProfile_axis_differentiable F hF r p hp j).hasDerivAt)
-  apply hd.congr_of_eventuallyEq
+  apply (HasDerivAt.sum (u := S) (fun r hr =>
+        (weightedHeightProfile_axis_differentiable F hF r p hp j).hasDerivAt)).congr_of_eventuallyEq
   filter_upwards [hn] with t ht
   simp only [Finset.sum_apply]
   change (∑'r,weightedHeightProfile F r (Function.update p j t))=
     ∑r∈S,weightedHeightProfile F r (Function.update p j t)
   apply tsum_eq_sum
   intro r hr
-  change (cosetCharacter r)⁻¹*F (rowHeight (embeddedRow r) (Function.update p j t))=0
-  rw [hzero _ ((hrows _ ht).2 r hr).le,mul_zero]
+  change (cosetCharacter r)⁻¹*F _=0
+  grind
 
 lemma weightedRemainder_axis_deriv (a b : ℝ) (s : ℂ) (r : CuspCosets)
     (p : SpatialCoordinates) (hp : 0<p 2) (j : Fin 3) :
     deriv (axisSlice (weightedHeightProfile (cuspRemainderProfile a b s) r) p j) (p j)=
       deriv (axisSlice (smoothSummand s r) p j) (p j)-
         deriv (axisSlice (weightedHeightProfile (cuspSeedProfile a b s) r) p j) (p j) := by
-  have hn : ∀ᶠt in 𝓝 (p j),0<(Function.update p j t) 2 := by
-    apply ((continuous_apply 2).comp (continuous_axis_update p j)).continuousAt.eventually_const_lt
-    simpa only [Function.comp_apply,Function.update_eq_self] using hp
-  have he : axisSlice (weightedHeightProfile (cuspRemainderProfile a b s) r) p j=ᶠ[𝓝 (p j)]
-      (fun t => axisSlice (smoothSummand s r) p j t-
-        axisSlice (weightedHeightProfile (cuspSeedProfile a b s) r) p j t) := by
-    filter_upwards [hn] with t ht
-    simp only [axisSlice,weightedHeightProfile,cuspRemainderProfile,smoothSummand]
-    rw [rowSmoothPower_eq_height s _ (embeddedRow_ne_zero r) _ ht,
-      positiveHeightPower_eq_cpow s _ (rowHeight_pos _ (embeddedRow_ne_zero r) _ ht)]
-    ring
-  rw [he.deriv_eq]
+  rw [(show axisSlice (weightedHeightProfile (cuspRemainderProfile a b s) r) p j=ᶠ[𝓝 (p j)] (fun t => axisSlice (smoothSummand s r) p j t- axisSlice (weightedHeightProfile (cuspSeedProfile a b s) r) p j t) by
+      filter_upwards [(show ∀ᶠt in 𝓝 (p j),0<(Function.update p j t) 2 by
+          apply ((continuous_apply 2).comp (continuous_axis_update p j)).continuousAt.eventually_const_lt
+          grind)] with t ht
+      simp only [axisSlice,weightedHeightProfile,cuspRemainderProfile,smoothSummand]
+      rw [rowSmoothPower_eq_height s _ (embeddedRow_ne_zero r) _ ht,
+        positiveHeightPower_eq_cpow s _ (rowHeight_pos _ (embeddedRow_ne_zero r) _ ht)]
+      ring).deriv_eq]
   exact deriv_sub (smooth_axis_differentiable s r p hp j)
     (weightedHeightProfile_axis_differentiable _ (cuspSeedProfile_contDiffAt a b s) r p hp j)
 
@@ -490,26 +372,21 @@ theorem eisensteinRemainder_axis_termwise (a b : ℝ) (ha : 1<a) (hab : a<b)
   have hS := heightPoincare_axis_termwise (cuspSeedProfile a b s)
     (fun v hv => cuspSeedProfile_zero a b s v hab (hv.trans ha.le))
     (cuspSeedProfile_contDiffAt a b s) p hp j
-  have hcoeff : (∑'r,deriv (axisSlice (weightedHeightProfile (cuspRemainderProfile a b s) r) p j) (p j))=
-      (∑'r,deriv (axisSlice (smoothSummand s r) p j) (p j))-
-        ∑'r,deriv (axisSlice (weightedHeightProfile (cuspSeedProfile a b s) r) p j) (p j) := by
-    simp_rw [weightedRemainder_axis_deriv a b s _ p hp j]
-    exact hE.1.tsum_sub hS.1
   refine ⟨(hE.1.sub hS.1).congr (fun r => (weightedRemainder_axis_deriv a b s r p hp j).symm),?_⟩
-  rw [hcoeff]
+  rw [show (∑'r,deriv (axisSlice (weightedHeightProfile (cuspRemainderProfile a b s) r) p j) (p j))= (∑'r,deriv (axisSlice (smoothSummand s r) p j) (p j))- ∑'r,deriv (axisSlice (weightedHeightProfile (cuspSeedProfile a b s) r) p j) (p j) by
+      simp_rw [weightedRemainder_axis_deriv a b s _ p hp j]
+      exact hE.1.tsum_sub hS.1]
   apply (hE.2.2.1.sub hS.2).congr_of_eventuallyEq
-  have hn : ∀ᶠt in 𝓝 (p j),0<(Function.update p j t) 2 := by
-    apply ((continuous_apply 2).comp (continuous_axis_update p j)).continuousAt.eventually_const_lt
-    simpa only [Function.comp_apply,Function.update_eq_self] using hp
-  filter_upwards [hn] with t ht
+  filter_upwards [(show ∀ᶠt in 𝓝 (p j),0<(Function.update p j t) 2 by
+      apply ((continuous_apply 2).comp (continuous_axis_update p j)).continuousAt.eventually_const_lt
+      grind)] with t ht
   change smoothEisenstein s _-smoothCuspSeedField a b s _=
     smoothEisenstein s _-heightPoincareField (cuspSeedProfile a b s) _
   rw [smoothCuspSeedField_eq a b s ha hab _ ht]
 
 end CubicEisenstein
 
-open Filter MeasureTheory
-open scoped BigOperators Classical Topology ContDiff Manifold
+open scoped Manifold
 
 namespace CubicEisenstein
 
@@ -519,18 +396,13 @@ lemma weightedRemainder_scaled_deriv_bound (a b : ℝ) (hab : a<b) (s : ℂ)
     ‖(p 2:ℂ)*deriv (axisSlice (weightedHeightProfile (cuspRemainderProfile a b s) r) p j) (p j)‖≤
       (‖s‖+C)*‖cuspRemainderProfile (b+1) (b+2) s (rowHeight (embeddedRow r) p)‖ := by
   let g : SpatialCoordinates→ℂ:=fun q => cuspRemainderProfile a b s (rowHeight (embeddedRow r) q)
-  have hd := (rowProfile_axis_derivatives (cuspRemainderProfile a b s)
-    (cuspRemainderProfile_contDiffAt a b s) (embeddedRow r) (embeddedRow_ne_zero r) p hp j).1
-  have hw := hd.const_mul (cosetCharacter r)⁻¹
-  have he : deriv (axisSlice (weightedHeightProfile (cuspRemainderProfile a b s) r) p j) (p j)=
-      (cosetCharacter r)⁻¹*deriv (axisSlice g p j) (p j) := by
-    change deriv (fun t => (cosetCharacter r)⁻¹*axisSlice g p j t) (p j)=_
-    rw [hw.deriv,hd.deriv]
-  rw [he]
+  rw [show deriv (axisSlice (weightedHeightProfile (cuspRemainderProfile a b s) r) p j) (p j)= (cosetCharacter r)⁻¹*deriv (axisSlice g p j) (p j) by
+      change deriv (fun t => (cosetCharacter r)⁻¹*axisSlice g p j t) (p j)=_
+      simp]
   calc
-    ‖(p 2:ℂ)*((cosetCharacter r)⁻¹*deriv (axisSlice g p j) (p j))‖
-      = ‖(cosetCharacter r)⁻¹*((p 2:ℂ)*deriv (axisSlice g p j) (p j))‖ := by congr 1; ring
-    _ = ‖(p 2:ℂ)*deriv (axisSlice g p j) (p j)‖ := by
+    _
+      = ‖(cosetCharacter r)⁻¹*((p 2)*deriv (axisSlice g p j) (p j))‖ := by ring
+    _ = ‖(p 2)*deriv (axisSlice g p j) (p j)‖ := by
       rw [norm_mul,norm_inv,norm_cosetCharacter,inv_one,one_mul]
     _ ≤ _ := cuspRemainder_row_scaled_deriv_aux_bound a b hab s C hC0 hC _ (embeddedRow_ne_zero r) p hp j
 
@@ -548,13 +420,12 @@ theorem eisensteinRemainder_scaled_axis_bound (a b : ℝ) (ha : 1<a) (hab : a<b)
         eisensteinRemainderBound (b+2) s := by
     simpa only [cosetHeight_upperPoint_rowHeight] using
       cuspRemainder_absolute_bound (b+1) (b+2) (by linarith) (by linarith) s hs
-        (upperPoint ((p 0:ℂ)+(p 1:ℂ)*Complex.I) (p 2) hp)
+        (upperPoint ((p 0)+(p 1)*Complex.I) (p 2) hp)
   have hB := hA.1.mul_left (‖s‖+C)
   have hb (r : CuspCosets) := weightedRemainder_scaled_deriv_bound a b hab s C hC0 hC r p hp j
   have hnorm := hB.of_nonneg_of_le (fun r => norm_nonneg
-    ((p 2:ℂ)*deriv (axisSlice (weightedHeightProfile (cuspRemainderProfile a b s) r) p j) (p j))) hb
-  have ht := eisensteinRemainder_axis_termwise a b ha hab s (by linarith) p hp j
-  rw [ht.2.deriv,←tsum_mul_left]
+    ((p 2)*deriv (axisSlice (weightedHeightProfile (cuspRemainderProfile a b s) r) p j) (p j))) hb
+  rw [(eisensteinRemainder_axis_termwise a b ha hab s (by linarith) p hp j).2.deriv,←tsum_mul_left]
   apply (norm_tsum_le_tsum_norm hnorm).trans
   apply (Summable.tsum_le_tsum hb hnorm hB).trans
   rw [tsum_mul_left]
@@ -594,17 +465,5 @@ theorem kernelEisensteinRemainder_scaled_fderiv_bound (a b : ℝ) (ha : 1<a) (ha
   refine ⟨B,hB,?_⟩
   intro p hp j
   let f : EuclideanSpatial→ℂ:=fun q => kernelEisensteinRemainder a b s (by linarith) (kernelEuclideanProjection q)
-  have hf : ∀q,0<q 2→ContDiffAt ℝ ∞ f q := kernelEisensteinRemainder_euclidean_smooth a b ha hab s (by linarith)
-  have he : ∀q : SpatialCoordinates,0<q 2→f (WithLp.toLp 2 q)=eisensteinRemainderField a b s q := by
-    intro q hq
-    exact kernelEisensteinRemainder_euclidean_eq a b s (by linarith) (WithLp.toLp 2 q) hq
-  have heq := axisSlice_eventuallyEq_of_positive _ _ he p.ofLp hp j
-  change ‖(p 2:ℂ)*fderiv ℝ f p (euclideanCoordinateVector j)‖≤B
-  rw [←(euclideanAxisSlice_derivatives f hf p hp j).1,heq.deriv_eq]
-  exact hbound p.ofLp hp j
-
-end CubicEisenstein
-
-end
-
-end OAI
+  rw [←(euclideanAxisSlice_derivatives f (kernelEisensteinRemainder_euclidean_smooth a b ha hab s _) p hp j).1,(axisSlice_eventuallyEq_of_positive _ _ (show ∀q : SpatialCoordinates,0<q 2→f (WithLp.toLp 2 q)=eisensteinRemainderField a b s q by grind [kernelEisensteinRemainder_euclidean_eq]) p.ofLp hp j).deriv_eq]
+  grind

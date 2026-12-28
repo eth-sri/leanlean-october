@@ -3,26 +3,26 @@ module
 public import OAI.NumberTheory.DirichletL.Moments.AmplificationChildInput
 public import OAI.NumberTheory.DirichletL.Moments.OriginalCommonHarmonic
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped Classical
 
 namespace SevenEighths.CenteredMomentSourceInputReindex
-open HeckeFamily CanonicalQuadraticSieve
-open CenteredMomentCommonRadialData CenteredMomentAmplificationChildInput
-open CenteredMomentFirstAmplificationChoice CenteredMomentOriginalChildEnergy
-open CenteredMomentSourceMass CenteredMomentSourceProfileMass CenteredMomentAddedZeroUniform
-open CenteredMomentCommonAllocationSum CenteredMomentCommonProfile
+
+open CenteredMomentCommonRadialData CenteredMomentAmplificationChildInput CenteredMomentFirstAmplificationChoice CenteredMomentSourceProfileMass CenteredMomentAddedZeroUniform
+
 local notation "O" => HeckeFamily.O
+
 variable {α β : Type*} [Fintype α] [Fintype β]
-local instance {κ : Type*} : DecidableEq κ := Classical.decEq _
-local instance : DecidableEq (α⊕Fin 2) := Classical.decEq _
+
 local instance : DecidableEq (β⊕Fin 2) := Classical.decEq _
 
-def reindex (e : α≃β) (s : Input α) : Input β where
+section
+variable (e : α≃β)
+
+def reindex (s : Input α) : Input β where
   η := s.η
   m := s.m
   A := s.A
@@ -72,16 +72,14 @@ def reindex (e : α≃β) (s : Input α) : Input β where
   lower_le := fun i=>s.lower_le (e.symm i)
   upper_ge := fun i=>s.upper_ge (e.symm i)
 
-def tupleMap (e : α≃β) : Tuple α≃Tuple β :=
+def tupleMap : Tuple α≃Tuple β :=
   (e.sumCongr (Equiv.refl (Fin 2))).arrowCongr (Equiv.refl (Ideal O))
 
-omit [Fintype α] [Fintype β] in
-lemma tupleMap_apply (e : α≃β) (v : Tuple α) (j : β⊕Fin 2) :
-    tupleMap e v j = v ((e.sumCongr (Equiv.refl (Fin 2))).symm j) := rfl
-
-lemma tupleMap_product (e : α≃β) (v : Tuple α) :
+lemma tupleMap_product (v) :
     finiteTupleProduct (tupleMap e v)=finiteTupleProduct v :=
   (e.sumCongr (Equiv.refl (Fin 2))).symm.prod_comp v
+
+end
 
 lemma pools_map (e : α≃β) (s : Input α) :
     (Fintype.piFinset s.pools).image (tupleMap e) = Fintype.piFinset (reindex e s).pools := by
@@ -97,39 +95,19 @@ lemma pools_map (e : α≃β) (s : Input α) :
     intro j
     cases j with
     | inl i => simpa [tupleMap,Input.pools,reindex] using hv (Sum.inl (e i))
-    | inr i => exact hv (Sum.inr i)
+    | inr i => exact hv _
 
-lemma profile_map (e : α≃β) (s : Input α) (R seed : Ideal O) (v : Tuple α) :
+variable (e : α≃β) (s : Input α)
+
+lemma profile_map (R seed) (v) :
     (original (reindex e s) R seed).profile (tupleMap e v) =
       (original s R seed).profile v := by
   simp only [OriginalData.profile,original,reindex,profileCoefficient,tupleMap_product,
-    tupleMap_apply,Equiv.sumCongr_symm,Equiv.sumCongr_apply,Equiv.refl_symm,
+    fun α β e v j => rfl,Equiv.sumCongr_symm,Equiv.sumCongr_apply,Equiv.refl_symm,
     Equiv.refl_apply,Sum.map_inl,Sum.map_inr]
   congr 3
-  exact e.symm.prod_comp (fun i=>s.ν i (v (Sum.inl i))*
-    s.W i ((Ideal.absNorm (v (Sum.inl i)):ℝ)/s.P i))
+  exact e.symm.prod_comp (fun i=>s.ν i (v _)*
+    s.W i (Ideal.absNorm (v _) /s.P i))
 
-lemma coefficient_map (e : α≃β) (s : Input α) (R seed : Ideal O) :
-    (original (reindex e s) R seed).beta=(original s R seed).beta := by
-  funext I
-  unfold OriginalData.beta finiteColumnCoefficient
-  change (∑v∈(Fintype.piFinset (reindex e s).pools).filter (fun v=>finiteTupleProduct v=I),
-    (original (reindex e s) R seed).profile v)=_
-  rw [←pools_map,Finset.filter_image]
-  rw [Finset.sum_image (fun v _ w _ h => (tupleMap e).injective h)]
-  simp only [tupleMap_product,profile_map]
-  rfl
-
-lemma volume_map (e : α≃β) (s : Input α) : volume (reindex e s)=volume s := by
+lemma volume_map : volume (reindex e s)=volume s := by
   simp only [volume,reindex,e.symm.prod_comp]
-
-lemma sourceRadius_map (e : α≃β) (s : Input α) :
-    CenteredMomentOriginalCommonHarmonic.sourceRadius (reindex e s)=
-      CenteredMomentOriginalCommonHarmonic.sourceRadius s := by
-  simp only [CenteredMomentOriginalCommonHarmonic.sourceRadius,reindex,e.symm.prod_comp]
-
-end SevenEighths.CenteredMomentSourceInputReindex
-
-end
-
-end OAI

@@ -5,32 +5,35 @@ public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.LinearCombination
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbeLocal
 
-namespace SevenEighths.ProbeLocal
-noncomputable section
+def localFactor (V W Pstar : ℂ)  := 1 / (1 - V) + W / (1 - W) + Pstar
 
-def localFactor (V W Pstar : ℂ) : ℂ := 1 / (1 - V) + W / (1 - W) + Pstar
+section
+variable (V W D Pstar : ℂ)
 
-def localCorrection (V W D Pstar : ℂ) : ℂ :=
+def localCorrection  :=
   localFactor V W Pstar * ((1 - V) * (1 - W)) / (1 - D)
 
-def continuedCorrection (V W D Pstar : ℂ) : ℂ :=
+def continuedCorrection  :=
   (1 - V * W + (1 - V) * (1 - W) * Pstar) / (1 - D)
 
-theorem continuedCorrection_eq_raw (V W D Pstar : ℂ)
+theorem continuedCorrection_eq_raw
     (hV : 1 - V ≠ 0) (hW : 1 - W ≠ 0) (hD : 1 - D ≠ 0) :
     continuedCorrection V W D Pstar = localCorrection V W D Pstar := by
   unfold continuedCorrection localCorrection localFactor
   field_simp
   ring
 
-def compensatedReplacement (V W D Pstar B q : ℂ) : ℂ :=
+section
+variable (B q : ℂ)
+
+def compensatedReplacement  :=
   ((B - q) * (1 - V) * (1 - W) * Pstar - q * (1 - V * W)) / (1 - D)
 
-theorem compensatedReplacement_eq_raw (V W D Pstar B q : ℂ)
+theorem compensatedReplacement_eq_raw
     (hV : 1 - V ≠ 0) (hW : 1 - W ≠ 0) (hD : 1 - D ≠ 0)
     (hP : localFactor V W Pstar ≠ 0) :
     compensatedReplacement V W D Pstar B q =
@@ -41,15 +44,7 @@ theorem compensatedReplacement_eq_raw (V W D Pstar B q : ℂ)
   field_simp
   ring
 
-theorem continuedCorrection_defect (V W D Pstar : ℂ) (hD : 1 - D ≠ 0) :
-    continuedCorrection V W D Pstar - 1 =
-      (D * (V + W - V * W) - V * W +
-        (1 - V) * (1 - W) * (Pstar + D)) / (1 - D) := by
-  unfold continuedCorrection
-  field_simp
-  ring
-
-theorem continued_normalized_cancellation (V W D Pstar B q vInv : ℂ)
+theorem continued_normalized_cancellation (vInv)
     (hV : 1 - V ≠ 0) (hD : 1 - D ≠ 0)
     (hBD : B * D = vInv) (hvW : vInv * W = q) :
     compensatedReplacement V W D Pstar B q +
@@ -58,17 +53,15 @@ theorem continued_normalized_cancellation (V W D Pstar B q vInv : ℂ)
         ((vInv - q) * (V / (1 - V) - D) +
           (B + vInv - q) * (Pstar + D)) := by
   unfold compensatedReplacement continuedCorrection
-  field_simp
-  linear_combination -(1 - V) * (1 - W) * hBD + (1 - V) * hvW
+  grind
 
-theorem continued_ramified_compensation (V Pstar B q : ℂ) :
+end
+
+end
+
+theorem continued_ramified_compensation (V Pstar B q) :
     compensatedReplacement V 0 0 Pstar B q =
       B * (1 - V) * Pstar - q * continuedCorrection V 0 0 Pstar := by
   simp only [compensatedReplacement, continuedCorrection, mul_zero, sub_zero,
     mul_one, div_one]
   ring
-
-end
-end SevenEighths.ProbeLocal
-
-end OAI

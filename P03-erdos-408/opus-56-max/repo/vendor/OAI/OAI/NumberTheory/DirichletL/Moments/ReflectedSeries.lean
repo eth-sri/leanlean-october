@@ -3,44 +3,22 @@ module
 public import OAI.NumberTheory.DirichletL.Moments.ReflectedAnnuli
 public import OAI.NumberTheory.DirichletL.Moments.ReflectionDeletion
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentReflectedSeries
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
-namespace SevenEighths.CenteredMomentReflectedSeries
-open HeckeFamily CenteredMomentSectorLocalization CenteredMomentReflectedAnnuli
-open CenteredMomentComparisonReflection CenteredMomentReflectionDeletion
-open EisensteinSchwartzPoisson
+open HeckeFamily CenteredMomentSectorLocalization
+
 local notation "NI" => UnrestrictedIdealReindex.NonzeroIdeal
 
-def dyadicIdealTerm (η : Character) (F : ℝ→ℂ) (Y : ℝ) (I : NI) (n : ℤ) : ℂ :=
-  idealCoeff η I.val*(dyadicWeight n ((I.val.absNorm:ℝ)/Y):ℂ)*F ((I.val.absNorm:ℝ)/Y)
+variable (η : Character) (F : ℝ→ℂ) (Y : ℝ) (I : NI) (n : ℤ)
 
-lemma dyadicIdealTerm_norm (η : Character) (F : ℝ→ℂ) (Y : ℝ) (I : NI) (n : ℤ) :
+def dyadicIdealTerm  :=
+  idealCoeff η I.val* dyadicWeight n (I.val.absNorm /Y) *F (I.val.absNorm /Y)
+
+lemma dyadicIdealTerm_norm :
     ‖dyadicIdealTerm η F Y I n‖=
-      dyadicWeight n ((I.val.absNorm:ℝ)/Y)*‖idealCoeff η I.val*F ((I.val.absNorm:ℝ)/Y)‖ := by
+      dyadicWeight n (I.val.absNorm /Y)*‖idealCoeff η I.val*F (I.val.absNorm /Y)‖ := by
   unfold dyadicIdealTerm
   rw [norm_mul,norm_mul,Complex.norm_real,Real.norm_of_nonneg (dyadicWeight_bounds _ _).1,norm_mul]
   ring
-
-lemma dyadic_ideal_absolute (η : Character) (F : ℝ→ℂ) (hF : DecayTwo F)
-    (Y : ℝ) (hY : 0<Y) :
-    Summable (fun p : NI×ℤ=>‖dyadicIdealTerm η F Y p.1 p.2‖) := by
-  apply (summable_prod_of_nonneg (fun _=>norm_nonneg _)).mpr
-  simp_rw [dyadicIdealTerm_norm]
-  constructor
-  · intro I
-    exact (dyadicWeight_summable _).mul_right _
-  · simp_rw [tsum_mul_right]
-    have he (I : NI) : (∑'n : ℤ,dyadicWeight n ((I.val.absNorm:ℝ)/Y))=1 :=
-      dyadicWeight_partition _ (div_pos (HeckeDyadic.norm_pos I) hY)
-    simp_rw [he,one_mul]
-    exact (plain_summable η F hF Y hY).norm
-
-end SevenEighths.CenteredMomentReflectedSeries
-
-end
-
-end OAI

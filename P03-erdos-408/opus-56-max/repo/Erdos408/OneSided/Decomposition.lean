@@ -28,17 +28,17 @@ collision probabilities, `Bound` assembles them at one `x`, and `Eventually` sup
 growth facts.
 -/
 
-@[expose] public section
+public section
 
 namespace Erdos408.OneSided
 
-open Filter Finset Real
+open Filter Finset
 
 variable {K : ℕ}
 
 /-- Lemma 4.1 with the shared-label and pad-collision bounds: `Q_Y - Q_Y^maj` is the sum
 of `d₀⁻¹ ⟨f, 𝒯 f⟩` over the pad dyads, up to `O(X Y L^{-D'})` for every `D'`. -/
-theorem eventually_square_decomposition {C CX alo ahi g : ℝ} (hCX : 1 ≤ CX)
+theorem eventually_square_decomposition {C CX alo ahi g } (hCX : 1 ≤ CX)
     (halo : 1 / 10 < alo) (hahi : ahi < 1 / 5) (hg : 0 < g) (q A₀ D' : ℝ) :
     ∃ C₀ : ℝ, ∀ᶠ x : ℝ in atTop, ∀ d : Data K, Admissible C CX alo ahi g x d → ∀ j : ℕ,
       ‖cauchySquare x d (2 ^ j) - majorSquare A₀ x d (2 ^ j) -
@@ -51,8 +51,95 @@ theorem eventually_square_decomposition {C CX alo ahi g : ℝ} (hCX : 1 ≤ CX)
   refine ⟨1, ?_⟩
   filter_upwards [eventually_band_disjoint hg, eventually_not_dvd_of_isRough hahi,
     eventually_harmonicMass_band halo.le, eventually_two_le_rpow,
-    eventually_five_mul_exp_le_roughLevel K, eventually_rpow_mul_exp_le hCX K,
-    eventually_exp_lt_two_pow K,
+    show ∀ᶠ x : ℝ in atTop, 5 * Real.exp (2 * K * Real.log x ^ (1 / 5 : ℝ)) ≤ roughLevel x by
+        filter_upwards [eventually_le_rpow_log (by norm_num : (0 : ℝ) < 1 / 25) (2 * K + 2),
+          Real.tendsto_log_atTop.eventually_ge_atTop 1] with x hx hL
+        have h5 := Real.one_le_rpow hL (by norm_num : (0 : ℝ) ≤ 1 / 5)
+        have hlog5 : Real.log 5 < 2 := by
+          rw [Real.log_lt_iff_lt_exp (by norm_num)]
+          have := Real.exp_one_gt_d9
+          have : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
+          nlinarith
+        unfold roughLevel
+        rw [show 5 * Real.exp (2 * K * Real.log x ^ (1 / 5 : ℝ)) = Real.exp (Real.log 5 + 2 * K * Real.log x ^ (1 / 5 : ℝ)) by rw [Real.exp_add, Real.exp_log (by norm_num)], show Real.log x ^ (0.24 : ℝ) = Real.log x ^ (1 / 5 : ℝ) * Real.log x ^ (1 / 25 : ℝ) by
+            rw [← Real.rpow_add (by linarith)]
+            norm_num]
+        refine Real.exp_le_exp.2 ?_
+        nlinarith, show ∀ᶠ x : ℝ in atTop, ∀ X : ℝ, x / CX ≤ X → (17 * X) ^ (3 / 4 : ℝ) * Real.exp (2 * K * Real.log x ^ (1 / 5 : ℝ)) ≤ X by
+        filter_upwards [eventually_le_rpow_log (by norm_num : (0 : ℝ) < 4 / 5) (16 * K + 1),
+          Real.tendsto_log_atTop.eventually_ge_atTop (2 * (4 * Real.log 17 + Real.log CX) + 1),
+          eventually_gt_atTop CX] with x hx hL hxC X hX
+        have hL1 : 1 ≤ Real.log x := by
+          have := Real.log_nonneg hCX
+          have := Real.log_nonneg (show 1 ≤ 17 by norm_num)
+          linarith
+        have hC0 : 0 < CX := by linarith
+        have hxC0 : 0 < x / CX := div_pos (by linarith) hC0
+        have hX0 := hxC0.trans_le hX
+        have h5 := Real.one_le_rpow hL1 (by norm_num : (0 : ℝ) ≤ 1 / 5)
+        have hLsplit : Real.log x = Real.log x ^ (1 / 5 : ℝ) * Real.log x ^ (4 / 5 : ℝ) := by
+          rw [← Real.rpow_add (by linarith)]
+          norm_num
+        have hKL : 16 * K * Real.log x ^ (1 / 5 : ℝ) ≤ Real.log x := by
+          nlinarith
+        have hquarter : 17 * Real.exp (2 * K * Real.log x ^ (1 / 5 : ℝ)) ≤ X ^ (1 / 4 : ℝ) := by
+          calc _
+              = Real.exp (Real.log 17 + 2 * K * Real.log x ^ (1 / 5 : ℝ)) := by
+                rw [Real.exp_add, Real.exp_log (by norm_num)]
+            _ ≤ Real.exp (Real.log (x / CX) * (1 / 4)) := by
+                refine Real.exp_le_exp.2 ?_
+                rw [Real.log_div (by linarith) hC0.ne']
+                nlinarith
+            _ = _ := (Real.rpow_def_of_pos hxC0 _).symm
+            _ ≤ X ^ (1 / 4 : ℝ) := Real.rpow_le_rpow hxC0.le hX (by norm_num)
+        rw [Real.mul_rpow (by norm_num) hX0.le]
+        calc _
+            = 17 ^ (3 / 4) * (X ^ (3 / 4 : ℝ) * Real.exp (2 * K * Real.log x ^ (1 / 5 : ℝ))) := by
+              ring
+          _ ≤ _ :=
+              mul_le_mul_of_nonneg_right (show (17 : ℝ) ^ (3 / 4 : ℝ) ≤ 17 by
+                  calc _ ≤ 17 ^ 1 :=
+                        Real.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
+                    _ = 17 := Real.rpow_one 17) (by positivity)
+          _ = X ^ (3 / 4 : ℝ) * (17 * Real.exp (2 * K * Real.log x ^ (1 / 5 : ℝ))) := by ring
+          _ ≤ _ := by
+              gcongr
+          _ = X := (show X = X ^ (3 / 4 : ℝ) * X ^ (1 / 4 : ℝ) by
+              rw [← Real.rpow_add hX0]
+              norm_num).symm,
+    by
+        filter_upwards [eventually_le_rpow_log (by norm_num : (0 : ℝ) < 79 / 100) (4 * K + 1),
+          Real.tendsto_log_atTop.eventually_ge_atTop 1] with x hx hL
+        set L := Real.log x
+        have hJ : (padCount x : ℝ) ≤ L ^ (1 / 100 : ℝ) := Nat.floor_le (by positivity)
+        have hsplit : L = L ^ (21 / 100 : ℝ) * L ^ (79 / 100 : ℝ) := by
+          rw [← Real.rpow_add (by linarith)]
+          norm_num
+        have h21 : L ^ (1 / 100 : ℝ) * L ^ (1 / 5 : ℝ) = L ^ (21 / 100 : ℝ) := by
+          rw [← Real.rpow_add (by linarith)]
+          norm_num
+        have h21' := Real.one_le_rpow hL (by norm_num : (0 : ℝ) ≤ 21 / 100)
+        have hle : 2 * K * padCount x * L ^ (1 / 5 : ℝ) ≤ L / 2 := by
+          calc _ ≤ 2 * K * L ^ (1 / 100 : ℝ) * L ^ (1 / 5 : ℝ) := by
+                gcongr
+            _ = 2 * K * L ^ (21 / 100 : ℝ) := by grind
+            _ ≤ L ^ (21 / 100 : ℝ) * L ^ (79 / 100 : ℝ) / 2 := by
+                nlinarith
+            _ = _ := by grind
+        have hlog2 : 1 / 2 < Real.log 2 := by
+          have := Real.log_two_gt_d9
+          linarith
+        have hfl : L < (⌊L⌋₊ + 1 : ℕ) := by
+          push_cast
+          exact Nat.lt_floor_add_one L
+        calc Real.exp (2 * K * padCount x * L ^ (1 / 5 : ℝ))
+            < Real.exp ((⌊L⌋₊ + 1 : ℕ) * Real.log 2) := by
+              refine Real.exp_lt_exp.2 ?_
+              have : L * Real.log 2 < (⌊L⌋₊ + 1 : ℕ) * Real.log 2 :=
+                by gcongr
+              nlinarith
+          _ = 2 ^ (⌊L⌋₊ + 1) := by
+              rw [Real.exp_nat_mul, Real.exp_log (by norm_num)],
     eventually_mul_rpow_mul_exp_le (show 0 < alo by linarith) c₁ E D',
     Real.tendsto_log_atTop.eventually_ge_atTop (1 + Real.log (17 * CX)),
     eventually_ge_atTop CX] with x hdisj hrough hmass h2 h5W h34 hpad hdecay hL hxC d hd j
@@ -98,8 +185,7 @@ theorem eventually_square_decomposition {C CX alo ahi g : ℝ} (hCX : 1 ≤ CX)
     have : ∑ i, L ^ d.a i ≤ ∑ _i : Fin K, L ^ (1 / 5 : ℝ) := sum_le_sum fun i _ => hle15 i
     rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at this
     linarith
-  have hYW : ∀ p ∈ d.labels x, Y < (∏ i, p i : ℕ) → 5 * Y ≤ roughLevel x := fun p hp hpY =>
-    by linarith [hlab p hp]
+  have hYW : ∀ p ∈ d.labels x, Y < (∏ i, p i : ℕ) → 5 * Y ≤ roughLevel x := by grind
   -- pad products are below `2^{⌊L⌋ + 1}`
   have hN : ∀ z ∈ padSet x d J, ∏ c, z c < 2 ^ (⌊L⌋₊ + 1) := by
     intro z hz
@@ -108,7 +194,7 @@ theorem eventually_square_decomposition {C CX alo ahi g : ℝ} (hCX : 1 ≤ CX)
         _ ≤ ∏ _c : Fin K × Fin J, Real.exp (2 * L ^ (1 / 5 : ℝ)) :=
             prod_le_prod₀ (fun c _ => Nat.cast_nonneg _) fun c _ =>
               (le_exp_of_mem_band (mem_band_of_mem_padSet hz c)).trans
-                (Real.exp_le_exp.2 (by linarith [hle15 c.1]))
+                (Real.exp_le_exp.2 (by grind))
         _ = Real.exp (2 * K * J * L ^ (1 / 5 : ℝ)) := by
             rw [prod_const, card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin,
               ← Real.exp_nat_mul]
@@ -163,7 +249,7 @@ theorem eventually_square_decomposition {C CX alo ahi g : ℝ} (hCX : 1 ≤ CX)
       _ = L := Real.rpow_one L
   have hA : 160 + 1408 * L ^ (3 * A₀) ≤ 1568 * L ^ (3 * |A₀|) := by
     have h₁ : L ^ (3 * A₀) ≤ L ^ (3 * |A₀|) :=
-      Real.rpow_le_rpow_of_exponent_le hL1 (by linarith [le_abs_self A₀])
+      Real.rpow_le_rpow_of_exponent_le hL1 (by grind)
     have h₂ : 1 ≤ L ^ (3 * |A₀|) := Real.one_le_rpow hL1 (by positivity)
     linarith
   have hKJ : (K : ℝ) ^ 2 + (((K * J : ℕ) : ℝ) ^ 2 + 2 * (K * J : ℕ)) ≤
@@ -185,22 +271,18 @@ theorem eventually_square_decomposition {C CX alo ahi g : ℝ} (hCX : 1 ≤ CX)
     refine le_trans ?_ hdecay
     rw [hLE]
     have hL4 : 0 ≤ L ^ (4 * C) * L ^ 3 := by positivity
-    have hexp : 0 ≤ Real.exp (-L ^ alo) := (Real.exp_pos _).le
+    have hexp : 0 ≤ Real.exp (-L ^ alo) := by positivity
     calc 16 * (L ^ (4 * C) * L ^ 3 * (160 + 1408 * L ^ (3 * A₀))) *
           ((K : ℝ) ^ 2 + (((K * J : ℕ) : ℝ) ^ 2 + 2 * (K * J : ℕ))) * ε
         ≤ 16 * (L ^ (4 * C) * L ^ 3 * (1568 * L ^ (3 * |A₀|))) *
           (4 * ((K : ℝ) + 1) ^ 2 * L ^ 2) * ε := by
           gcongr
       _ = c₁ * (L ^ (4 * C) * L ^ 3 * L ^ (3 * |A₀|) * L ^ 2) * Real.exp (-L ^ alo) := by
-          simp only [c₁, ε]
           ring
   calc 16 * Y ^ 2 * B * ((K : ℝ) ^ 2 + (((K * J : ℕ) : ℝ) ^ 2 + 2 * (K * J : ℕ))) * ε
       = d.X * Y * (16 * (L ^ (4 * C) * L ^ 3 * (160 + 1408 * L ^ (3 * A₀))) *
           ((K : ℝ) ^ 2 + (((K * J : ℕ) : ℝ) ^ 2 + 2 * (K * J : ℕ))) * ε) := by
-        simp only [B]
-        field_simp
+        grind
     _ ≤ d.X * Y * L ^ (-D') := by
         gcongr
     _ = 1 * d.X * 2 ^ j * L ^ (-D') := by ring
-
-end Erdos408.OneSided

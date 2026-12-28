@@ -14,7 +14,7 @@ is bounded in mean square (E10.1), and the model part pointwise,
 (E10.3), and on the high range only over the exceptional unit intervals `𝒥` (E10.4).
 -/
 
-@[expose] public section
+public section
 
 namespace Erdos408.TwoSided.ConstHigh
 
@@ -25,13 +25,13 @@ open MeasureTheory
 the times `|t| > X` with `|A(t)| > θ` lie in the unit intervals `[j, j + 1]`, `j ∈ 𝒥`, and
 `∫_a^b |B₁|² ≤ M_E`, then
 `∫_a^b |A (B₀ + B₁)|² ≤ Ord + 2 A_max² (Λ² (2304/c + 4ε²X) + #𝒥 (Λ (24/X + ε))² + M_E)`. -/
-theorem integral_piece_le {a b c θ X Λ ε Amax Ord ME : ℝ} (hab : a ≤ b) (hc : 0 < c)
+theorem integral_piece_le {a b c θ X Λ ε Amax Ord ME } (hab : a ≤ b) (hc : 0 < c)
     (hca : ∀ t ∈ Set.Icc a b, c ≤ |t|) (hX : 0 < X) (hΛ : 0 ≤ Λ)
     {A B₀ B₁ : ℝ → ℂ} (hA : Continuous A) (hB₀ : Continuous B₀) (hB₁ : Continuous B₁)
     (hAmax : ∀ t, ‖A t‖ ≤ Amax) (hB₀pt : ∀ t ∈ Set.Icc a b, ‖B₀ t‖ ≤ Λ * (24 / |t| + ε))
     (hord : ∫ t in {t ∈ Set.Ioc a b | ‖A t‖ ≤ θ}, ‖A t * (B₀ t + B₁ t)‖ ^ 2 ≤ Ord)
     (𝒥 : Finset ℤ)
-    (hbad : ∀ t ∈ Set.Ioc a b, θ < ‖A t‖ → X < |t| → ∃ j ∈ 𝒥, (j : ℝ) ≤ t ∧ t ≤ j + 1)
+    (hbad : ∀ t ∈ Set.Ioc a b, θ < ‖A t‖ → X < |t| → ∃ j ∈ 𝒥, j ≤ t ∧ t ≤ j + 1)
     (hME : ∫ t in a..b, ‖B₁ t‖ ^ 2 ≤ ME) :
     ∫ t in a..b, ‖A t * (B₀ t + B₁ t)‖ ^ 2 ≤
       Ord + 2 * Amax ^ 2 * (Λ ^ 2 * (2304 / c + 4 * ε ^ 2 * X) +
@@ -41,16 +41,13 @@ theorem integral_piece_le {a b c θ X Λ ε Amax Ord ME : ℝ} (hab : a ≤ b) (
   set Ms : Set ℝ := {t | |t| ≤ X} with hMsdef
   set BH : Set ℝ := {t | θ < ‖A t‖} ∩ {t | X < |t|} with hBHdef
   set G : ℝ := (Λ * (24 / X + ε)) ^ 2 with hGdef
-  have hfc : Continuous f := (hA.mul (hB₀.add hB₁)).norm.pow 2
+  have hfc : Continuous f := by fun_prop
   have hOm : MeasurableSet O := measurableSet_le hA.norm.measurable measurable_const
   have hMm : MeasurableSet Ms := measurableSet_le continuous_abs.measurable measurable_const
   have hBHm : MeasurableSet BH := (measurableSet_lt measurable_const hA.norm.measurable).inter
     (measurableSet_lt measurable_const continuous_abs.measurable)
   have hAm0 : 0 ≤ Amax := (norm_nonneg _).trans (hAmax 0)
-  have hne : ∀ t ∈ Set.Icc a b, t ≠ 0 := fun t ht h0 => by
-    have := hca t ht
-    rw [h0, abs_zero] at this
-    linarith
+  have hne : ∀ t ∈ Set.Icc a b, t ≠ 0 := by grind
   -- the pointwise bound
   have hpt : ∀ t ∈ Set.Ioc a b, f t ≤ O.indicator f t + 2 * Amax ^ 2 *
       (1152 * Λ ^ 2 * (t ^ 2)⁻¹ + Ms.indicator (fun _ => 2 * Λ ^ 2 * ε ^ 2) t +
@@ -60,7 +57,7 @@ theorem integral_piece_le {a b c θ X Λ ε Amax Ord ME : ℝ} (hab : a ≤ b) (
     have ht0 := hne t htI
     have hct := hca t htI
     have hat : 0 < |t| := abs_pos.2 ht0
-    have hsq : (t ^ 2)⁻¹ = (|t|⁻¹) ^ 2 := by rw [inv_pow, sq_abs]
+    have hsq : (t ^ 2)⁻¹ = |t|⁻¹ ^ 2 := by simp
     have hi1 : 0 ≤ Ms.indicator (fun _ => 2 * Λ ^ 2 * ε ^ 2) t :=
       Set.indicator_nonneg (fun _ _ => by positivity) t
     have hi2 : 0 ≤ BH.indicator (fun _ => G) t := Set.indicator_nonneg (fun _ _ => by positivity) t
@@ -81,10 +78,10 @@ theorem integral_piece_le {a b c θ X Λ ε Amax Ord ME : ℝ} (hab : a ≤ b) (
       by_cases hM : t ∈ Ms
       · rw [Set.indicator_of_mem hM]
         have hsq' : ‖B₀ t‖ ^ 2 ≤ (Λ * (24 / |t| + ε)) ^ 2 :=
-          pow_le_pow_left₀ (norm_nonneg _) hb 2
+          by gcongr
         have h24 : (Λ * (24 / |t| + ε)) ^ 2 ≤ 1152 * Λ ^ 2 * (t ^ 2)⁻¹ + 2 * Λ ^ 2 * ε ^ 2 := by
           rw [hsq, div_eq_mul_inv]
-          nlinarith [sq_nonneg (24 * |t|⁻¹ - ε), sq_nonneg Λ]
+          nlinarith [sq_nonneg (24 * |t|⁻¹ - ε)]
         linarith
       · have hXt : X < |t| := lt_of_not_ge hM
         rw [Set.indicator_of_mem (show t ∈ BH from ⟨hAθ, hXt⟩)]
@@ -96,14 +93,13 @@ theorem integral_piece_le {a b c θ X Λ ε Amax Ord ME : ℝ} (hab : a ≤ b) (
     have hA2 : ‖A t‖ ^ 2 ≤ Amax ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hAmax t) 2
     have hadd : ‖B₀ t + B₁ t‖ ^ 2 ≤ 2 * (‖B₀ t‖ ^ 2 + ‖B₁ t‖ ^ 2) := by
       have := norm_add_le (B₀ t) (B₁ t)
-      nlinarith [sq_nonneg (‖B₀ t‖ - ‖B₁ t‖), norm_nonneg (B₀ t + B₁ t),
-        pow_le_pow_left₀ (norm_nonneg _) this 2]
+      nlinarith [sq_nonneg (‖B₀ t‖ - ‖B₁ t‖), norm_nonneg (B₀ t + B₁ t)]
     calc f t = ‖A t‖ ^ 2 * ‖B₀ t + B₁ t‖ ^ 2 := by rw [hfdef]; simp only; rw [norm_mul, mul_pow]
       _ ≤ Amax ^ 2 * (2 * (‖B₀ t‖ ^ 2 + ‖B₁ t‖ ^ 2)) :=
           mul_le_mul hA2 hadd (by positivity) (by positivity)
       _ ≤ 2 * Amax ^ 2 * (1152 * Λ ^ 2 * (t ^ 2)⁻¹ +
           Ms.indicator (fun _ => 2 * Λ ^ 2 * ε ^ 2) t + BH.indicator (fun _ => G) t +
-          ‖B₁ t‖ ^ 2) := by nlinarith [sq_nonneg Amax]
+          ‖B₁ t‖ ^ 2) := by nlinarith
   -- integrability on `(a, b]`
   have hIoc : MeasurableSet (Set.Ioc a b) := measurableSet_Ioc
   have hint : ∀ g : ℝ → ℝ, Continuous g → IntegrableOn g (Set.Ioc a b) :=
@@ -129,9 +125,9 @@ theorem integral_piece_le {a b c θ X Λ ε Amax Ord ME : ℝ} (hab : a ≤ b) (
   have hg : IntegrableOn (fun t : ℝ => 2 * Amax ^ 2 * (1152 * Λ ^ 2 * (t ^ 2)⁻¹ +
       Ms.indicator (fun _ => 2 * Λ ^ 2 * ε ^ 2) t + BH.indicator (fun _ => G) t +
       ‖B₁ t‖ ^ 2)) (Set.Ioc a b) := h2345.const_mul _
-  have hmono : ∫ t in Set.Ioc a b, f t ≤ ∫ t in Set.Ioc a b, (O.indicator f t + 2 * Amax ^ 2 *
+  have hmono : ∫ t in Set.Ioc a b, f t ≤ ∫ t in Set.Ioc a b, O.indicator f t + 2 * Amax ^ 2 *
       (1152 * Λ ^ 2 * (t ^ 2)⁻¹ + Ms.indicator (fun _ => 2 * Λ ^ 2 * ε ^ 2) t +
-        BH.indicator (fun _ => G) t + ‖B₁ t‖ ^ 2)) :=
+        BH.indicator (fun _ => G) t + ‖B₁ t‖ ^ 2) :=
     setIntegral_mono_on (hint f hfc) (h1.add hg) hIoc hpt
   rw [integral_add h1 hg, integral_const_mul, integral_add h234 h5, integral_add h23 h4,
     integral_add h2 h3, setIntegral_indicator hOm, setIntegral_indicator hMm,
@@ -142,11 +138,28 @@ theorem integral_piece_le {a b c θ X Λ ε Amax Ord ME : ℝ} (hab : a ≤ b) (
   have hO' : ∫ t in Set.Ioc a b ∩ O, f t ≤ Ord := hord
   have hinv : ∫ t in Set.Ioc a b, (t ^ 2)⁻¹ ≤ 2 / c := by
     rw [← intervalIntegral.integral_of_le hab]
-    exact integral_inv_sq_le hab hc hca
+    have hne : ∀ t ∈ Set.uIcc a b, t ≠ 0 := by
+      intro t ht h0
+      rw [Set.uIcc_of_le hab] at ht
+      grind
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (show ∀ t ∈ Set.uIcc a b, HasDerivAt (fun y => -y⁻¹) ((t ^ 2)⁻¹) t by
+        intro t ht
+        have h1 := (hasDerivAt_inv (hne t ht)).neg
+        rwa [neg_neg] at h1) (ContinuousOn.intervalIntegrable fun t ht =>
+          ((continuous_pow 2).continuousAt.inv₀ (pow_ne_zero 2 (hne t ht))).continuousWithinAt)]
+    have hb := hca b ⟨hab, le_rfl⟩
+    have hia : |a⁻¹| ≤ 1 / c := by
+      rw [abs_inv, ← one_div]
+      exact one_div_le_one_div_of_le hc (hca a ⟨le_rfl, hab⟩)
+    have hib : |b⁻¹| ≤ 1 / c := by
+      rw [abs_inv, ← one_div]
+      gcongr
+    calc _ ≤ |b⁻¹| + |a⁻¹| := by linarith [neg_abs_le b⁻¹, le_abs_self a⁻¹]
+      _ ≤ _ := by rw [show 2 / c = 1 / c + 1 / c by ring]; linarith
   have hMvol : volume.real (Set.Ioc a b ∩ Ms) ≤ 2 * X := by
     calc volume.real (Set.Ioc a b ∩ Ms) ≤ volume.real (Set.Icc (-X) X) :=
           measureReal_mono (fun t ht => abs_le.1 ht.2)
-            (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)
+            (by simp)
       _ = 2 * X := by rw [Real.volume_real_Icc_of_le (by linarith)]; ring
   have hBHvol : volume.real (Set.Ioc a b ∩ BH) ≤ 𝒥.card := by
     have hsub : Set.Ioc a b ∩ BH ⊆ ⋃ j ∈ 𝒥, Set.Icc (j : ℝ) (j + 1) := by
@@ -157,7 +170,7 @@ theorem integral_piece_le {a b c θ X Λ ε Amax Ord ME : ℝ} (hab : a ≤ b) (
       calc volume (Set.Ioc a b ∩ BH) ≤ volume (⋃ j ∈ 𝒥, Set.Icc (j : ℝ) (j + 1)) :=
             measure_mono hsub
         _ ≤ ∑ j ∈ 𝒥, volume (Set.Icc (j : ℝ) (j + 1)) := measure_biUnion_finset_le _ _
-        _ = 𝒥.card := by simp [Real.volume_Icc]
+        _ = 𝒥.card := by simp
     rw [measureReal_def]
     exact ENNReal.toReal_le_of_le_ofReal (by positivity) (by simpa using hle)
   have hB1' : ∫ t in Set.Ioc a b, ‖B₁ t‖ ^ 2 ≤ ME := by
@@ -173,16 +186,12 @@ theorem integral_piece_le {a b c θ X Λ ε Amax Ord ME : ℝ} (hab : a ≤ b) (
       volume.real (Set.Ioc a b ∩ Ms) * (2 * Λ ^ 2 * ε ^ 2) +
       volume.real (Set.Ioc a b ∩ BH) * G + ∫ t in Set.Ioc a b, ‖B₁ t‖ ^ 2 ≤
       Λ ^ 2 * (2304 / c + 4 * ε ^ 2 * X) + 𝒥.card * G + ME := by
-    have e1 : 1152 * Λ ^ 2 * (∫ t in Set.Ioc a b, (t ^ 2)⁻¹) ≤ 1152 * Λ ^ 2 * (2 / c) :=
+    have e1 : 1152 * Λ ^ 2 * ∫ t in Set.Ioc a b, (t ^ 2)⁻¹ ≤ 1152 * Λ ^ 2 * (2 / c) :=
       mul_le_mul_of_nonneg_left hinv hm2
     have e2 : volume.real (Set.Ioc a b ∩ Ms) * (2 * Λ ^ 2 * ε ^ 2) ≤
         2 * X * (2 * Λ ^ 2 * ε ^ 2) := mul_le_mul_of_nonneg_right hMvol hm1
     have e3 : volume.real (Set.Ioc a b ∩ BH) * G ≤ 𝒥.card * G :=
       mul_le_mul_of_nonneg_right hBHvol hG0
-    have e4 : 1152 * Λ ^ 2 * (2 / c) + 2 * X * (2 * Λ ^ 2 * ε ^ 2) =
-        Λ ^ 2 * (2304 / c + 4 * ε ^ 2 * X) := by ring
-    linarith
+    grind
   have := mul_le_mul_of_nonneg_left key hA2
   linarith
-
-end Erdos408.TwoSided.ConstHigh

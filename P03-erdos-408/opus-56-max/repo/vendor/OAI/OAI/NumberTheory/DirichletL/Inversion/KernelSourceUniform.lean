@@ -4,77 +4,25 @@ public import OAI.NumberTheory.DirichletL.Foundation
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseKernelSourceUniform
 
-namespace SevenEighths.InverseKernelSourceUniform
-
-open scoped BigOperators Classical ContDiff SchwartzMap FourierTransform
 open MeasureTheory LocalLogFourier
+
+open scoped ContDiff SchwartzMap FourierTransform
+
 noncomputable section
 
-def smallScalar (R : ℝ) : ℝ := min 1 (R ^ (1/4 : ℝ))
+def smallScalar (R : ℝ)  := min 1 (R ^ (1/4 : ℝ))
 
-lemma smallScalar_pos {R : ℝ} (hR : 0 < R) : 0 < smallScalar R :=
+lemma smallScalar_pos {R } (hR : 0 < R) : 0 < smallScalar R :=
   lt_min zero_lt_one (Real.rpow_pos_of_pos hR _)
 
-def canonicalDensity (U : ℝ → ℂ) (V : 𝓢(ℝ, ℂ)) (R t : ℝ) : ℂ :=
-  ((smallScalar R : ℝ) : ℂ)⁻¹ *
-    (𝓕 (fun s : ℝ => U s * CubicReflectionKernel.paperKernel V (R * Real.exp s))) t
-
-theorem paperKernel_window_source_bound (a b : ℝ) (ha : 0 < a) (K : ℕ) (L : ℝ) :
-    ∃ (S : Finset (ℕ × ℕ)) (C : ℝ), 0 < C ∧
-      ∀ V : 𝓢(ℝ, ℂ), Function.support (V : ℝ → ℂ) ⊆ Set.Icc a b →
-      ∀ R : ℝ, 0 < R → ∀ j ≤ K, ∀ s : ℝ, |s| ≤ L →
-      ‖eulerDeriv (CubicReflectionKernel.paperKernel V) j (R * Real.exp s)‖ ≤
-        C * S.sup (schwartzSeminormFamily ℝ ℝ ℂ) V * smallScalar R := by
-  choose orders c hc hb using fun j : Fin (K+1) =>
-    CubicReflectionKernel.paperKernel_euler_source_power_decay a b ha 0 j.val
-  let S := Finset.univ.biUnion orders
-  let D := (∑ j : Fin (K+1), c j) + 1
-  let E := (Real.exp L) ^ (1/4 : ℝ)
-  have hD : 0 < D := by
-    have hh := Finset.sum_nonneg (fun j (_ : j ∈ (Finset.univ : Finset (Fin (K+1)))) => (hc j).le)
-    dsimp only [D]
-    linarith
-  have hE : 0 < E := Real.rpow_pos_of_pos (Real.exp_pos _) _
-  have hcD (j : Fin (K+1)) : c j ≤ D := by
-    have hh := Finset.single_le_sum
-      (fun q (_ : q ∈ (Finset.univ : Finset (Fin (K+1)))) => (hc q).le) (Finset.mem_univ j)
-    dsimp only [D]
-    linarith
-  refine ⟨S, D*(1+E), by positivity, ?_⟩
-  intro V hV R hR j hj s hs
-  let Q := S.sup (schwartzSeminormFamily ℝ ℝ ℂ) V
-  have hQ : 0 ≤ Q := by dsimp only [Q]; positivity
-  let q : Fin (K+1) := ⟨j, Nat.lt_succ_iff.mpr hj⟩
-  have hsource : c q * (orders q).sup (schwartzSeminormFamily ℝ ℝ ℂ) V ≤ D*Q := by
-    have hsub : orders q ⊆ S := Finset.subset_biUnion_of_mem orders (Finset.mem_univ q)
-    exact mul_le_mul (hcD q) (Seminorm.le_def.mp (Finset.sup_mono hsub) V)
-      (by positivity) hD.le
-  have hsmall := (hb q V hV (R*Real.exp s) (mul_pos hR (Real.exp_pos _))).1
-  have hlarge := (hb q V hV (R*Real.exp s) (mul_pos hR (Real.exp_pos _))).2
-  have hsmall' : ‖eulerDeriv (CubicReflectionKernel.paperKernel V) j (R*Real.exp s)‖ ≤
-      D*(1+E)*Q * R^(1/4 : ℝ) := by
-    have he : (Real.exp s)^(1/4 : ℝ) ≤ E :=
-      Real.rpow_le_rpow (by positivity) (Real.exp_le_exp.mpr ((le_abs_self s).trans hs)) (by norm_num)
-    rw [Real.mul_rpow hR.le (Real.exp_pos _).le] at hsmall
-    calc
-      _ ≤ (c q * (orders q).sup (schwartzSeminormFamily ℝ ℝ ℂ) V) *
-          (R^(1/4 : ℝ) * (Real.exp s)^(1/4 : ℝ)) := hsmall
-      _ ≤ (D*Q) * (R^(1/4 : ℝ) * E) := mul_le_mul hsource
-          (mul_le_mul_of_nonneg_left he (Real.rpow_nonneg hR.le _)) (by positivity) (by positivity)
-      _ ≤ _ := by nlinarith [mul_nonneg hQ (Real.rpow_nonneg hR.le (1/4 : ℝ))]
-  have hlarge' : ‖eulerDeriv (CubicReflectionKernel.paperKernel V) j (R*Real.exp s)‖ ≤ D*(1+E)*Q := by
-    have hh : ‖eulerDeriv (CubicReflectionKernel.paperKernel V) j (R*Real.exp s)‖ ≤ D*Q := by
-      apply (le_trans ?_ hsource)
-      simpa only [Nat.cast_zero, neg_zero, Real.rpow_zero, mul_one] using hlarge
-    exact hh.trans (by nlinarith [mul_nonneg (mul_nonneg hD.le hE.le) hQ])
-  change _ ≤ D*(1+E)*Q * min 1 (R^(1/4 : ℝ))
-  rw [mul_min_of_nonneg _ _ (by positivity : 0 ≤ D*(1+E)*Q), mul_one]
-  exact le_min hlarge' hsmall'
+def canonicalDensity (U : ℝ → ℂ) (V : 𝓢(ℝ, ℂ)) (R t)  :=
+  (smallScalar R : ℂ)⁻¹ *
+    (𝓕 (fun s => U s * CubicReflectionKernel.paperKernel V (R * Real.exp s))) t
 
 private theorem localized_source_seminorm
-    (V F : ℝ → ℂ) (R L CW CF : ℝ) (n k : ℕ)
+    (V F) (R L CW CF) (n k)
     (hVc : HasCompactSupport V) (hVs : ContDiff ℝ ∞ V)
     (hF : ContDiffOn ℝ ∞ F (Set.Ioi 0)) (hR : 0 < R)
     (hL : 0 ≤ L) (hCW : 0 ≤ CW) (hCF : 0 ≤ CF)
@@ -89,7 +37,7 @@ private theorem localized_source_seminorm
     apply hF.comp_contDiff (by fun_prop)
     intro z
     exact mul_pos hR (Real.exp_pos _)
-  have hgeq : (g : ℝ → ℂ) = fun z => V z * G z := by
+  have hgeq : g = fun z => V z * G z := by
     funext z
     exact positiveLogProfile_apply V F R z hVc hVs hF hR
   have hD : 0 ≤ derivativeConstant n CW CF := derivativeConstant_nonneg _ _ _ hCW hCF
@@ -104,58 +52,79 @@ private theorem localized_source_seminorm
       unfold derivativeConstant
       apply Finset.sum_le_sum
       intro i hi
-      have hi' : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+      have hi' : i ≤ n := by grind
       have hGi : ‖iteratedFDeriv ℝ (n - i) G s‖ ≤ CF := by
         rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, show (G : ℝ → ℂ) = fun z => F (R * Real.exp z) from rfl,
           iteratedDeriv_log_eq_euler]
-        exact hEuler (n - i) (Nat.sub_le _ _) s hwindow'
+        grind
       gcongr
-      exact hVderiv i hi' s
-    have hsk : ‖s‖ ^ k ≤ L ^ k := by simpa only [Real.norm_eq_abs] using pow_le_pow_left₀ (abs_nonneg s) hwindow' k
-    exact mul_le_mul hsk hraw (norm_nonneg _) (pow_nonneg hL _)
-  · have hz (i : ℕ) (hi : i ≤ n) : ‖iteratedFDeriv ℝ i V s‖ = 0 := by
-      by_contra hne
-      exact hs ⟨i, hi, hne⟩
-    have hsum : (∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * ‖iteratedFDeriv ℝ i V s‖ *
-        ‖iteratedFDeriv ℝ (n - i) G s‖) = 0 := by
-      apply Finset.sum_eq_zero
-      intro i hi
-      rw [hz i (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi))]
-      ring
-    have hgzero : ‖iteratedDeriv n g s‖ = 0 := by
-      rw [hgeq, ← norm_iteratedFDeriv_eq_norm_iteratedDeriv]
-      exact le_antisymm (hprod.trans_eq hsum) (norm_nonneg _)
-    rw [hgzero, mul_zero]
+      grind
+    gcongr
+  · rw [show ‖iteratedDeriv n g s‖ = 0 by
+        rw [hgeq, ← norm_iteratedFDeriv_eq_norm_iteratedDeriv]
+        exact le_antisymm (hprod.trans_eq (by
+            apply Finset.sum_eq_zero
+            grind)) (norm_nonneg _), mul_zero]
     positivity
 
-theorem source_uniform_separation {ι : Type*} [Fintype ι]
-    (a b : ℝ) (ha : 0 < a)
+theorem source_uniform_separation {ι } [Fintype ι]
+    (a b) (ha : 0 < a)
     (windows : ι → ℝ → ℂ) (slope M : ι → ℝ)
     (hM : ∀ i, 0 ≤ M i) (hwindows : ∀ i y, windows i y ≠ 0 → |y| ≤ M i)
-    (J : ℕ) :
+    (J) :
     ∃ (U : ℝ → ℂ) (S : Finset (ℕ × ℕ)) (C : ℝ),
       0 ≤ C ∧ HasCompactSupport U ∧ ContDiff ℝ ∞ U ∧
-      ∀ V : 𝓢(ℝ, ℂ), Function.support (V : ℝ → ℂ) ⊆ Set.Icc a b →
+      ∀ V : 𝓢(ℝ, ℂ), Function.support V ⊆ Set.Icc a b →
       ∀ R : ℝ, 0 < R →
       (∀ y : ι → ℝ,
         (∏ i, windows i (y i)) * CubicReflectionKernel.paperKernel V
           (R * Real.exp (∑ i, slope i * y i)) =
-        (smallScalar R : ℂ) * ∫ t : ℝ,
+        smallScalar R * ∫ t : ℝ,
           (∏ i, windows i (y i) * FourierBridge.logPhase t (slope i * y i)) *
             canonicalDensity U V R t) ∧
       Integrable (fun t : ℝ => (1 + ‖t‖)^J * ‖canonicalDensity U V R t‖) ∧
-      (∫ t : ℝ, (1 + ‖t‖)^J * ‖canonicalDensity U V R t‖) ≤
+      ∫ t : ℝ, (1 + ‖t‖)^J * ‖canonicalDensity U V R t‖ ≤
         C * S.sup (schwartzSeminormFamily ℝ ℝ ℂ) V ∧
-      (∀ t : ℝ, (1 + ‖t‖)^J * ‖canonicalDensity U V R t‖ ≤
-        C * S.sup (schwartzSeminormFamily ℝ ℝ ℂ) V) := by
+      ∀ t : ℝ, (1 + ‖t‖)^J * ‖canonicalDensity U V R t‖ ≤
+        C * S.sup (schwartzSeminormFamily ℝ ℝ ℂ) V := by
   let T := ∑ i, |slope i| * M i
   have hT : 0 ≤ T := Finset.sum_nonneg (fun i _ => mul_nonneg (abs_nonneg _) (hM i))
   let K := J + (volume : Measure ℝ).integrablePower
   let L := T+1
-  have hL : 0 ≤ L := by dsimp only [L]; linarith
+  have hL : 0 ≤ L := by positivity
   obtain ⟨U, CW, hUc, hUs, hUone, hCW, hUderiv, hwindow⟩ :=
     FourierBridge.exists_complex_smooth_cutoff_with_derivative_bounds T K hT
-  obtain ⟨S, CF, hCF, hkernel⟩ := paperKernel_window_source_bound a b ha K L
+  obtain ⟨S, CF, hCF, hkernel⟩ := show ∃ (S : Finset (ℕ × ℕ)) (C : ℝ), 0 < C ∧ ∀ V : 𝓢(ℝ, ℂ), Function.support (V : ℝ → ℂ) ⊆ Set.Icc a b → ∀ R : ℝ, 0 < R → ∀ j ≤ K, ∀ s : ℝ, |s| ≤ L → ‖eulerDeriv (CubicReflectionKernel.paperKernel V) j (R * Real.exp s)‖ ≤ C * S.sup (schwartzSeminormFamily ℝ ℝ ℂ) V * smallScalar R by
+      choose orders c hc hb using fun j : Fin (K+1) =>
+        CubicReflectionKernel.paperKernel_euler_source_power_decay a b ha 0 j.val
+      let S := Finset.univ.biUnion orders
+      let D := ∑ j : Fin (K+1), c j + 1
+      let E := Real.exp L ^ (1/4 : ℝ)
+      have hD : 0 < D := by
+        have hh := Finset.sum_nonneg (fun j (_ : j ∈ Finset.univ) => (hc j).le)
+        positivity
+      have hcD (j : Fin (K+1)) : c j ≤ D := by
+        linarith [Finset.single_le_sum (fun q _ => (hc q).le) (Finset.mem_univ j)]
+      refine ⟨S, D*(1+E), by positivity, ?_⟩
+      intro V hV R hR j hj s hs
+      let Q := S.sup (schwartzSeminormFamily ℝ ℝ ℂ) V
+      have hQ : 0 ≤ Q := by positivity
+      let q : Fin (K+1) := ⟨j, Nat.lt_succ_iff.mpr hj⟩
+      have hsource : c q * (orders q).sup (schwartzSeminormFamily ℝ ℝ ℂ) V ≤ D*Q := mul_le_mul (hcD q) (Seminorm.le_def.mp (Finset.sup_mono (Finset.subset_biUnion_of_mem orders (Finset.mem_univ q))) V)
+          (by positivity) hD.le
+      have hsmall := (hb q V hV (R*Real.exp s) (mul_pos hR (Real.exp_pos _))).1
+      change _ ≤ D*(1+E)*Q * min 1 (R^(1/4 : ℝ))
+      rw [mul_min_of_nonneg _ _ (by positivity), mul_one]
+      exact le_min (by
+          exact (show ‖eulerDeriv (CubicReflectionKernel.paperKernel V) j (R*Real.exp s)‖ ≤ D*Q by
+              apply le_trans ?_ hsource
+              simpa  using (hb q V hV (R*Real.exp s) (mul_pos hR (Real.exp_pos _))).2).trans (by nlinarith [mul_nonneg (mul_nonneg hD.le (show 0 < E by positivity).le) hQ])) (by
+              rw [Real.mul_rpow hR.le (Real.exp_pos _).le] at hsmall
+              calc
+                _ ≤ _ := hsmall
+                _ ≤ _ := mul_le_mul hsource
+                    (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity) (Real.exp_le_exp.mpr ((le_abs_self s).trans hs)) (by norm_num)) (Real.rpow_nonneg hR.le _)) (by positivity) (by positivity)
+                _ ≤ _ := by nlinarith [mul_nonneg hQ (Real.rpow_nonneg hR.le (1/4 : ℝ))])
   let P0 := momentConstant K L CW CF
   let B0 := (2 : ℝ)^J * (FourierBridge.coefficientMomentBound 0 P0 +
     FourierBridge.coefficientMomentBound J P0)
@@ -168,12 +137,12 @@ theorem source_uniform_separation {ι : Type*} [Fintype ι]
   refine ⟨U, S, B0+B1, add_nonneg hB0 hB1, hUc, hUs, ?_⟩
   intro V hV R hR
   let Q := S.sup (schwartzSeminormFamily ℝ ℝ ℂ) V
-  have hQ : 0 ≤ Q := by dsimp only [Q]; positivity
+  have hQ : 0 ≤ Q := by positivity
   let m := smallScalar R
   have hm : 0 < m := smallScalar_pos hR
   have hF := CubicReflectionKernel.paperKernel_compact_source_smooth V a b ha hV (V.smooth ⊤)
   let g := positiveLogProfile U (CubicReflectionKernel.paperKernel V) R hUc hUs hF hR
-  let B : 𝓢(ℝ, ℂ) := ((m : ℂ)⁻¹) • (𝓕 g)
+  let B : 𝓢(ℝ, ℂ) := (m : ℂ)⁻¹ • 𝓕 g
   have hcan (t : ℝ) : B t = canonicalDensity U V R t := by
     rfl
   have hnorm (t : ℝ) : ‖B t‖ = m⁻¹ * ‖(𝓕 g) t‖ := by
@@ -193,39 +162,23 @@ theorem source_uniform_separation {ι : Type*} [Fintype ι]
         exact (hwindow s (by obtain ⟨i, hi, hz⟩ := hs; exact ⟨i, hi.trans hn, hz⟩)).2.2
       · intro i hi s hs
         exact hkernel V hV R hR i (hi.trans hn) s hs
-    have hd : derivativeConstant n CW (CF*Q*m) = derivativeConstant n CW CF * Q * m := by
-      simp only [derivativeConstant, Finset.sum_mul]
-      apply Finset.sum_congr rfl
-      intro i hi
-      ring
-    have hs : (SchwartzMap.seminorm ℝ 0 n) g +
-        (SchwartzMap.seminorm ℝ (volume : Measure ℝ).integrablePower n) g ≤ (P0*Q)*m := by
-      calc
-        _ ≤ L^0 * derivativeConstant n CW (CF*Q*m) +
-            L^(volume : Measure ℝ).integrablePower * derivativeConstant n CW (CF*Q*m) :=
-          add_le_add (hsemi 0) (hsemi _)
-        _ = ((1+L^(volume : Measure ℝ).integrablePower)*derivativeConstant n CW CF)*Q*m := by
-          rw [hd]
-          ring
-        _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-          (momentConstant_dominates K n L CW CF hL hCW hCF.le hn) hQ) hm.le
-    exact (mul_le_mul_of_nonneg_left hs (inv_nonneg.mpr hm.le)).trans_eq (by field_simp)
-  have hB0Q : (2 : ℝ)^J * (FourierBridge.coefficientMomentBound 0 (P0*Q) +
-      FourierBridge.coefficientMomentBound J (P0*Q)) = B0*Q := by
-    dsimp only [B0]
-    unfold FourierBridge.coefficientMomentBound
-    ring
-  have hB1Q : FourierBridge.fourierPointBound J (P0*Q) = B1*Q := by
-    dsimp only [B1]
-    unfold FourierBridge.fourierPointBound FourierBridge.fourierSeminormBound
-    ring
+    exact (mul_le_mul_of_nonneg_left (show (SchwartzMap.seminorm ℝ 0 n) g + (SchwartzMap.seminorm ℝ (volume : Measure ℝ).integrablePower n) g ≤ P0*Q *m by
+        calc
+          _ ≤ _ :=
+            add_le_add (hsemi 0) (hsemi _)
+          _ = _ := by
+            rw [show derivativeConstant n CW (CF*Q*m) = derivativeConstant n CW CF * Q * m by
+                simp only [derivativeConstant, Finset.sum_mul]
+                apply Finset.sum_congr rfl
+                intro i hi
+                ring]
+            ring
+          _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
+            (momentConstant_dominates K n L CW CF hL hCW hCF.le hn) hQ) hm.le) (inv_nonneg.mpr hm.le)).trans_eq (by field_simp)
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro y
-    have hactive : (∏ i, windows i (y i)) ≠ 0 → U (∑ i, slope i*y i) = 1 :=
-      FourierBridge.coupled_cutoff_active windows U slope y M hwindows (by simpa [T] using hUone)
-    have hsep := coupled_positive_log_separation windows (CubicReflectionKernel.paperKernel V)
-      U R slope y hUc hUs hF hR hactive
-    rw [hsep, ← integral_const_mul]
+    rw [coupled_positive_log_separation windows (CubicReflectionKernel.paperKernel V)
+          U R slope y hUc hUs hF hR (FourierBridge.coupled_cutoff_active windows U slope y M hwindows (by simpa [T] using hUone)), ← integral_const_mul]
     apply integral_congr_ae
     filter_upwards with t
     rw [← hcan]
@@ -237,12 +190,15 @@ theorem source_uniform_separation {ι : Type*} [Fintype ι]
     rfl
   · simp_rw [← hcan, hnorm]
     exact AnalyticBridge.schwartz_fourier_one_plus_integrable g J |>.const_mul m⁻¹ |>.congr
-      (Filter.Eventually.of_forall (fun t => by dsimp only; ring))
+      (Filter.Eventually.of_forall (fun t => by ring))
   · simp_rw [← hcan, hnorm]
     have hh := FourierBridge.uniform_fourier_one_plus_moment g J m⁻¹ (P0*Q)
       (inv_nonneg.mpr hm.le) hP hsource
-    rw [hB0Q] at hh
-    have he : (∫ t : ℝ, (1+‖t‖)^J * (m⁻¹ * ‖(𝓕 g) t‖)) =
+    rw [show (2 : ℝ)^J * (FourierBridge.coefficientMomentBound 0 (P0*Q) + FourierBridge.coefficientMomentBound J (P0*Q)) = B0*Q by
+        dsimp only [B0]
+        unfold FourierBridge.coefficientMomentBound
+        ring] at hh
+    have he : ∫ t : ℝ, (1+‖t‖)^J * (m⁻¹ * ‖(𝓕 g) t‖) =
         m⁻¹ * ∫ t : ℝ, (1+‖t‖)^J * ‖(𝓕 g) t‖ := by
       simp_rw [← mul_assoc, mul_comm ((1+‖_‖)^J) m⁻¹, mul_assoc]
       rw [integral_const_mul]
@@ -251,173 +207,71 @@ theorem source_uniform_separation {ι : Type*} [Fintype ι]
   · intro t
     rw [← hcan, hnorm]
     have hh := FourierBridge.uniform_fourier_pointwise g J m⁻¹ (P0*Q)
-      (inv_nonneg.mpr hm.le) hP (fun i hi => hsource i (hi.trans (by dsimp only [K]; omega))) t
-    rw [hB1Q] at hh
+      (inv_nonneg.mpr hm.le) hP (fun i hi => hsource i (hi.trans (by omega))) t
+    rw [show FourierBridge.fourierPointBound J (P0*Q) = B1*Q by
+        dsimp only [B1]
+        unfold FourierBridge.fourierPointBound FourierBridge.fourierSeminormBound
+        ring] at hh
     have he : (1+‖t‖)^J*(m⁻¹*‖(𝓕 g) t‖) = m⁻¹*(1+‖t‖)^J*‖(𝓕 g) t‖ := by ring
     rw [he]
     exact hh.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hB0) hQ)
 
-def twistedDensity (U W : ℝ → ℂ) (θ R t : ℝ) : ℂ :=
+def twistedDensity (U W : ℝ → ℂ) (θ R t)  :=
   (smallScalar R : ℂ)⁻¹ *
-    (𝓕 (fun s : ℝ => U s * CubicReflectionKernel.paperKernel
+    (𝓕 (fun s => U s * CubicReflectionKernel.paperKernel
       (CompletedGauss.Vstar (CompletedHeight.normTwistedSource W θ)) (R * Real.exp s))) t
 
-theorem normTwistedSource_uniform_separation {ι : Type*} [Fintype ι]
-    (a b : ℝ) (ha : 0 < a)
-    (windows : ι → ℝ → ℂ) (slope M : ι → ℝ)
-    (hM : ∀ i, 0 ≤ M i) (hwindows : ∀ i y, windows i y ≠ 0 → |y| ≤ M i)
-    (W : ℝ → ℂ) (hsupp : Function.support W ⊆ Set.Icc a b)
-    (hW : ContDiff ℝ ∞ W) (J : ℕ) :
-    ∃ (U : ℝ → ℂ) (n : ℕ) (C : ℝ),
-      0 ≤ C ∧ HasCompactSupport U ∧ ContDiff ℝ ∞ U ∧
-      ∀ θ R : ℝ, 0 < R →
-      (∀ y : ι → ℝ,
-        (∏ i, windows i (y i)) * CubicReflectionKernel.paperKernel
-          (CompletedGauss.Vstar (CompletedHeight.normTwistedSource W θ))
-          (R * Real.exp (∑ i, slope i * y i)) =
-        (smallScalar R : ℂ) * ∫ t : ℝ,
-          (∏ i, windows i (y i) * FourierBridge.logPhase t (slope i * y i)) *
-            twistedDensity U W θ R t) ∧
-      Integrable (fun t : ℝ => (1 + ‖t‖)^J * ‖twistedDensity U W θ R t‖) ∧
-      (∫ t : ℝ, (1 + ‖t‖)^J * ‖twistedDensity U W θ R t‖) ≤ C * (1 + ‖θ‖)^n ∧
-      (∀ t : ℝ, (1 + ‖t‖)^J * ‖twistedDensity U W θ R t‖ ≤ C * (1 + ‖θ‖)^n) := by
-  obtain ⟨U, orders, C, hC, hUc, hUs, hsep⟩ :=
-    source_uniform_separation a b ha windows slope M hM hwindows J
-  let V := CompletedGauss.vstarSchwartz W a b ha hsupp hW
-  have hV : Function.support (V : ℝ → ℂ) ⊆ Set.Icc a b :=
-    CompletedGauss.Vstar_support W a b hsupp
-  obtain ⟨G, hG, hbound⟩ := CompletedHeight.normTwistedSource_schwartz V a b ha hV
-  have hlink (θ : ℝ) : (G θ : ℝ → ℂ) =
-      CompletedGauss.Vstar (CompletedHeight.normTwistedSource W θ) := by
-    funext x
-    rw [hG θ x]
-    change FourierBridge.logPhase θ (Real.log x)*((Real.sqrt x:ℂ)*W x) =
-      (Real.sqrt x:ℂ)*(FourierBridge.logPhase θ (Real.log x)*W x)
-    ring
-  have hGs (θ : ℝ) : Function.support (G θ : ℝ → ℂ) ⊆ Set.Icc a b := by
-    intro x hx
-    change G θ x ≠ 0 at hx
-    rw [hG θ x] at hx
-    exact hV (CompletedHeight.normTwistedSource_support V θ hx)
-  obtain ⟨n, D, hD, hpoly⟩ := hbound orders
-  refine ⟨U, n, C*D, mul_nonneg hC hD.le, hUc, hUs, ?_⟩
-  intro θ R hR
-  have hcan : canonicalDensity U (G θ) R = twistedDensity U W θ R := by
-    unfold canonicalDensity twistedDensity
-    rw [hlink θ]
-  obtain ⟨heq, hi, hm, hp⟩ := hsep (G θ) (hGs θ) R hR
-  rw [hcan] at heq hi hm hp
-  rw [hlink θ] at heq
-  have hb : C * orders.sup (schwartzSeminormFamily ℝ ℝ ℂ) (G θ) ≤
-      C*D * (1+‖θ‖)^n :=
-    (mul_le_mul_of_nonneg_left (hpoly θ) hC).trans_eq (by ring)
-  exact ⟨heq, hi, hm.trans hb, fun t => (hp t).trans hb⟩
-
-theorem fourier_joint_stronglyMeasurable {α : Type*} [MeasurableSpace α]
+theorem fourier_joint_stronglyMeasurable {α } [MeasurableSpace α]
     (f : α → ℝ → ℂ) (hf : StronglyMeasurable (Function.uncurry f)) :
     StronglyMeasurable (fun p : α × ℝ => (𝓕 (f p.1)) p.2) := by
   simp_rw [Real.fourier_eq']
   apply StronglyMeasurable.integral_prod_right
-  have he : Continuous (fun p : ℝ × ℝ =>
-      Complex.exp ((↑(-2 * Real.pi * inner ℝ p.1 p.2) : ℂ) * Complex.I)) := by
-    fun_prop
-  exact (he.stronglyMeasurable.comp_measurable
-    (measurable_snd.prodMk (measurable_snd.comp measurable_fst))).smul
-    (hf.comp_measurable ((measurable_fst.comp measurable_fst).prodMk measurable_snd))
+  fun_prop
 
-theorem paperKernel_joint_stronglyMeasurable {α : Type*} [MeasurableSpace α]
-    (a b : ℝ) (ha : 0 < a) (V : α → 𝓢(ℝ, ℂ))
-    (hV : ∀ θ, Function.support (V θ : ℝ → ℂ) ⊆ Set.Icc a b)
-    (hf : StronglyMeasurable (fun p : α × ℝ => V p.1 (Real.exp p.2))) :
-    StronglyMeasurable (fun p : α × Set.Ioi (0 : ℝ) =>
-      CubicReflectionKernel.paperKernel (V p.1) p.2) := by
-  let f : α → ℝ → ℂ := fun θ s => V θ (Real.exp s)
-  let g : α → ℝ → ℂ := fun θ u => CubicReflectionKernel.axisMultiplier u * (𝓕 (f θ)) u
-  have hfF := fourier_joint_stronglyMeasurable f hf
-  have hg : StronglyMeasurable (Function.uncurry g) :=
-    (CubicReflectionKernel.axisMultiplier_continuous.stronglyMeasurable.comp_measurable
-      measurable_snd).mul hfF
-  have hgF := fourier_joint_stronglyMeasurable g hg
-  have harg : Measurable (fun p : α × Set.Ioi (0 : ℝ) =>
-      (p.1, Real.log (CubicReflectionKernel.paperScale * (p.2 : ℝ)))) :=
-    measurable_fst.prodMk (Real.measurable_log.comp
-      (measurable_const.mul (measurable_subtype_coe.comp measurable_snd)))
-  convert hgF.comp_measurable harg using 1
-  funext p
-  let L := CubicReflectionKernel.logSchwartz (V p.1) a b ha (hV p.1) ((V p.1).smooth ⊤)
-  exact CubicReflectionKernel.paperKernel_eq_logFourier (V p.1) L
-    (fun _ => rfl) p.2 p.2.property
-
-private theorem twistedDensity_measurable_of_profile
-    (U W : ℝ → ℂ) (R : ℝ)
-    (hprofile : StronglyMeasurable (fun p : ℝ × ℝ =>
-      U p.2 * CubicReflectionKernel.paperKernel
-        (CompletedGauss.Vstar (CompletedHeight.normTwistedSource W p.1)) (R * Real.exp p.2))) :
+theorem twistedDensity_joint_stronglyMeasurable
+    (U W) (hU : Measurable U)
+    (a b) (ha : 0 < a) (hsupp : Function.support W ⊆ Set.Icc a b)
+    (hW : ContDiff ℝ ∞ W) (R) (hR : 0 < R) :
     StronglyMeasurable (fun p : ℝ × ℝ => twistedDensity U W p.1 R p.2) := by
+  obtain ⟨G, hlink, hGs, hf⟩ := show ∃ G : ℝ → 𝓢(ℝ, ℂ), (∀ θ, (G θ : ℝ → ℂ) = CompletedGauss.Vstar (CompletedHeight.normTwistedSource W θ)) ∧ (∀ θ, Function.support (G θ : ℝ → ℂ) ⊆ Set.Icc a b) ∧ StronglyMeasurable (fun p : ℝ × ℝ => G p.1 (Real.exp p.2)) by
+      let V := CompletedGauss.vstarSchwartz W a b ha hsupp hW
+      have hV := CompletedGauss.Vstar_support W a b hsupp
+      obtain ⟨G, hG, _⟩ := CompletedHeight.normTwistedSource_schwartz V a b ha hV
+      have hlink (θ : ℝ) : G θ =
+          CompletedGauss.Vstar (CompletedHeight.normTwistedSource W θ) := by
+        funext x
+        rw [hG θ x]
+        change FourierBridge.logPhase θ (Real.log x)*(Real.sqrt x *W x) =
+          Real.sqrt x *(FourierBridge.logPhase θ (Real.log x)*W x)
+        ring
+      have hGs (θ : ℝ) : Function.support (G θ) ⊆ Set.Icc a b := by
+        intro x hx
+        change G θ x ≠ 0 at hx
+        rw [hG θ x] at hx
+        exact hV (CompletedHeight.normTwistedSource_support V θ hx)
+      exact ⟨G, hlink, hGs, by
+          simp_rw [hG, CompletedHeight.normTwistedSource, Real.log_exp]
+          apply Continuous.stronglyMeasurable
+          unfold FourierBridge.logPhase
+          fun_prop⟩
+  have hkernel := by
+      let f : ℝ → ℝ → ℂ := fun θ s => G θ (Real.exp s)
+      let g : ℝ → ℝ → ℂ := fun θ u => CubicReflectionKernel.axisMultiplier u * (𝓕 (f θ)) u
+      have hfF := fourier_joint_stronglyMeasurable f hf
+      have hgF := fourier_joint_stronglyMeasurable g ((CubicReflectionKernel.axisMultiplier_continuous.stronglyMeasurable.comp_measurable
+            measurable_snd).mul hfF)
+      convert hgF.comp_measurable (show Measurable (fun p : ℝ × Set.Ioi (0 : ℝ) => (p.1, Real.log (CubicReflectionKernel.paperScale * (p.2 : ℝ)))) by fun_prop) using 1
+      funext p
+      let L := CubicReflectionKernel.logSchwartz (G p.1) a b ha (hGs p.1) ((G p.1).smooth ⊤)
+      exact CubicReflectionKernel.paperKernel_eq_logFourier (G p.1) L
+        (fun _ => rfl) p.2 p.2.property
+  have hcomposed := hkernel.comp_measurable (show Measurable (fun p : ℝ × ℝ => (p.1, ⟨R * Real.exp p.2, mul_pos hR (Real.exp_pos _)⟩)) by fun_prop)
+  have hprofile : StronglyMeasurable (fun p : ℝ × ℝ => U p.2 * CubicReflectionKernel.paperKernel (CompletedGauss.Vstar (CompletedHeight.normTwistedSource W p.1)) (R * Real.exp p.2)) := (by
+        have hprofileG : StronglyMeasurable (fun p : ℝ × ℝ =>
+            U p.2 * CubicReflectionKernel.paperKernel (G p.1) (R * Real.exp p.2)) :=
+          by fun_prop
+        grind)
   unfold twistedDensity
   exact stronglyMeasurable_const.mul (fourier_joint_stronglyMeasurable
     (fun θ s => U s * CubicReflectionKernel.paperKernel
       (CompletedGauss.Vstar (CompletedHeight.normTwistedSource W θ)) (R * Real.exp s)) hprofile)
-
-private theorem exists_measurable_twisted_source
-    (W : ℝ → ℂ) (a b : ℝ) (ha : 0 < a)
-    (hsupp : Function.support W ⊆ Set.Icc a b) (hW : ContDiff ℝ ∞ W) :
-    ∃ G : ℝ → 𝓢(ℝ, ℂ),
-      (∀ θ, (G θ : ℝ → ℂ) = CompletedGauss.Vstar (CompletedHeight.normTwistedSource W θ)) ∧
-      (∀ θ, Function.support (G θ : ℝ → ℂ) ⊆ Set.Icc a b) ∧
-      StronglyMeasurable (fun p : ℝ × ℝ => G p.1 (Real.exp p.2)) := by
-  let V := CompletedGauss.vstarSchwartz W a b ha hsupp hW
-  have hV : Function.support (V : ℝ → ℂ) ⊆ Set.Icc a b :=
-    CompletedGauss.Vstar_support W a b hsupp
-  obtain ⟨G, hG, _⟩ := CompletedHeight.normTwistedSource_schwartz V a b ha hV
-  have hlink (θ : ℝ) : (G θ : ℝ → ℂ) =
-      CompletedGauss.Vstar (CompletedHeight.normTwistedSource W θ) := by
-    funext x
-    rw [hG θ x]
-    change FourierBridge.logPhase θ (Real.log x)*((Real.sqrt x:ℂ)*W x) =
-      (Real.sqrt x:ℂ)*(FourierBridge.logPhase θ (Real.log x)*W x)
-    ring
-  have hGs (θ : ℝ) : Function.support (G θ : ℝ → ℂ) ⊆ Set.Icc a b := by
-    intro x hx
-    change G θ x ≠ 0 at hx
-    rw [hG θ x] at hx
-    exact hV (CompletedHeight.normTwistedSource_support V θ hx)
-  have hf : StronglyMeasurable (fun p : ℝ × ℝ => G p.1 (Real.exp p.2)) := by
-    simp_rw [hG, CompletedHeight.normTwistedSource, Real.log_exp]
-    apply Continuous.stronglyMeasurable
-    unfold FourierBridge.logPhase
-    exact (by fun_prop : Continuous (fun p : ℝ × ℝ =>
-      Complex.exp ((↑(2*Real.pi*p.1*p.2) : ℂ)*Complex.I))).mul
-      (V.continuous.comp (Real.continuous_exp.comp continuous_snd))
-  exact ⟨G, hlink, hGs, hf⟩
-
-theorem twistedDensity_joint_stronglyMeasurable
-    (U W : ℝ → ℂ) (hU : Measurable U)
-    (a b : ℝ) (ha : 0 < a) (hsupp : Function.support W ⊆ Set.Icc a b)
-    (hW : ContDiff ℝ ∞ W) (R : ℝ) (hR : 0 < R) :
-    StronglyMeasurable (fun p : ℝ × ℝ => twistedDensity U W p.1 R p.2) := by
-  obtain ⟨G, hlink, hGs, hf⟩ := exists_measurable_twisted_source W a b ha hsupp hW
-  have hkernel := paperKernel_joint_stronglyMeasurable a b ha G hGs hf
-  have harg : Measurable (fun p : ℝ × ℝ =>
-      (p.1, (⟨R * Real.exp p.2, mul_pos hR (Real.exp_pos _)⟩ : Set.Ioi (0 : ℝ)))) :=
-    measurable_fst.prodMk ((measurable_const.mul (Real.measurable_exp.comp measurable_snd)).subtype_mk)
-  have hcomposed := hkernel.comp_measurable harg
-  change StronglyMeasurable (fun p : ℝ × ℝ =>
-    CubicReflectionKernel.paperKernel (G p.1) (R * Real.exp p.2)) at hcomposed
-  have hprofile : StronglyMeasurable (fun p : ℝ × ℝ =>
-      U p.2 * CubicReflectionKernel.paperKernel
-        (CompletedGauss.Vstar (CompletedHeight.normTwistedSource W p.1)) (R*Real.exp p.2)) := by
-    have hprofileG : StronglyMeasurable (fun p : ℝ × ℝ =>
-        U p.2 * CubicReflectionKernel.paperKernel (G p.1) (R * Real.exp p.2)) :=
-      (hU.stronglyMeasurable.comp_measurable measurable_snd).mul
-        hcomposed
-    convert hprofileG using 1
-    exact funext (fun p => congrArg
-      (fun V : ℝ → ℂ => U p.2 * CubicReflectionKernel.paperKernel V (R * Real.exp p.2))
-      (hlink p.1).symm)
-  exact twistedDensity_measurable_of_profile U W R hprofile
-
-end
-end SevenEighths.InverseKernelSourceUniform
-
-end OAI

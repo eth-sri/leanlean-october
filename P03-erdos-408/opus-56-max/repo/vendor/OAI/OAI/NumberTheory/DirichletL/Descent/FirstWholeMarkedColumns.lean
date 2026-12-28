@@ -2,21 +2,18 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.FirstMarkedZero
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-noncomputable section
-open scoped BigOperators Classical SchwartzMap
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+open FirstPassCubeLabels SecondPassArithmetic
+
 local notation "O" => ActualEisensteinCubic.O
 
-theorem primeProductNorm_union_le_mul {ι : Type*} [DecidableEq ι]
+theorem primeProductNorm_union_le_mul {ι } [DecidableEq ι]
     (p : ι→O) (hp : ∀ i,p i≠0) [∀ i,(Ideal.span {p i}).IsMaximal] (A U : Finset ι) :
     primeProductNorm p (A∪U)≤primeProductNorm p A*primeProductNorm p U := by
-  have he : A∪U=A∪(U\A) := by ext i;simp only [Finset.mem_union,Finset.mem_sdiff];tauto
-  rw [he,primeProductNorm_union p A (U\A) Finset.disjoint_sdiff]
+  rw [show A∪U=A∪ U\A by simp,primeProductNorm_union p A (U\A) Finset.disjoint_sdiff]
   exact mul_le_mul_of_nonneg_left (primeProductNorm_mono p hp Finset.sdiff_subset)
     (primeProductNorm_pos p hp A).le
 
@@ -41,11 +38,6 @@ theorem whole_cube_marked_test_uniform (ε : ℝ) (hε : 0<ε) :
   have hnorm0 := (primeProductNorm_pos p hp (extra∪U)).le
   rw [norm_mul]
   calc
-    _ ≤ (Cm*(primeProductNorm p (extra∪U))^ε)*G :=
+    _ ≤ _ :=
       mul_le_mul (hmark p hp hcop slots lists a hslots ha _) (hb U) (norm_nonneg _) (by positivity)
     _ ≤ _ := by gcongr
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

@@ -3,25 +3,21 @@ module
 public import OAI.NumberTheory.DirichletL.PrimeRows.CubeFloorSaving
 public import OAI.NumberTheory.DirichletL.PrimeRows.CubeBinPartition
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators Topology ContDiff
 open Filter Set
-namespace SevenEighths.ProbeHighRowFamily
-open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeMellinBoundary
-open ProbeRaySlots HeckeDetectorPhysicalSelection
-local notation "O" => HeckeFamily.O
-variable (M : Ideal O) [NeZero M]
-local instance : Finite (O ⧸ M) := Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
-variable (H : Subgroup (O ⧸ M)ˣ) (hH : RayOrthogonality.globalUnits M≤H)
 
-omit [NeZero M] in
-theorem collectedFloorPoolOutside (S : Finset (Ideal O)) (N : ℕ) (c b : ℝ) (Y : Fin N→ℝ) :
-    ∀j P,P∈pool (RayQuotient.identityClass M H) S c b (Y j) → P.val∉S :=
-  fun j P hP=>(mem_pool _ S c b (Y j) P).mp hP |>.2.2.2
+open scoped ContDiff
+
+namespace SevenEighths.ProbeHighRowFamily
+
+open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeRaySlots
+
+variable (M : Ideal O) [NeZero M]
+
+variable (H : Subgroup (O ⧸ M)ˣ) (hH : RayOrthogonality.globalUnits M≤H)
 
 theorem actual_floor_rows_saving (N n : ℕ) (e eps c b A R dmin dmax rmin τ ε κ cost mesh δ margin loss : ℝ)
     (he : 0<e) (he1 : e<1/1000) (heps : 0<eps) (hc : 0<c) (hcb : c≤b) (hA : 0≤A)
@@ -53,12 +49,12 @@ theorem actual_floor_rows_saving (N n : ℕ) (e eps c b A R dmin dmax rmin τ ε
       ∀idx : FreeRow→ℕ,(∀u∈rows,idx u≤n) →
       (∀u∈rows,detectorMaximum (sourceDetectorFamily S hS.prime η u (rayCubeFamily M H hH u))
         (3*(idx u+1:ℕ)*Z^τ)<51/100+2*e) →
-      let Yp : Fin N→ℝ := fun j=>Z^(ell j)
+      let Yp : Fin N→ℝ := fun j=>Z^ ell j
       let T : Fin N→Finset PrimeIdeal := fun j=>pool (RayQuotient.identityClass M H) S c b (Yp j)
       let normer := PrincipalMellinResidues.sourceResidueConstant W0 W1 (∏P∈S,P)*
         (Probe.principalScalar Finset.univ Z (1/6)
           (PrincipalSignalComparison.slotMass T (ProbePrincipalResidueActual.residueWeights W Yp)) : ℂ)
-      normer≠0 ∧ ‖finiteCentralCubeRows S hS hmax η rows T (collectedFloorPoolOutside M H S N c b Yp) (fun j y=>(W j y:ℂ)) Yp
+      normer≠0 ∧ ‖finiteCentralCubeRows S hS hmax η rows T (OAI.SevenEighths.ProbeHighRowFamily.poolOutside M H S N c b Yp) (fun j y=>(W j y:ℂ)) Yp
         W0 W1 (Z^(17/48:ℝ)) (Z^(23/48:ℝ)) Z e (fun _=>51/100) (fun u=>(3*idx u+1:ℕ)*Z^τ)/normer‖≤
         C*(η.modulus.absNorm:ℝ)^(2*eps)*
           Z^(3/16-saving) := by
@@ -72,9 +68,9 @@ theorem actual_floor_rows_saving (N n : ℕ) (e eps c b A R dmin dmax rmin τ ε
   filter_upwards [hbound η] with Z hb
   intro d hd hd' v hv hvhi rows hrows hnorm idx hidx hbin
   dsimp only
-  let Yp : Fin N→ℝ := fun j=>Z^(ell j)
+  let Yp : Fin N→ℝ := fun j=>Z^ ell j
   let T : Fin N→Finset PrimeIdeal := fun j=>pool (RayQuotient.identityClass M H) S c b (Yp j)
-  let hT := collectedFloorPoolOutside M H S N c b Yp
+  let hT := OAI.SevenEighths.ProbeHighRowFamily.poolOutside M H S N c b Yp
   let WC : Fin N→ℝ→ℂ := fun j y=>(W j y:ℂ)
   let normer := PrincipalMellinResidues.sourceResidueConstant W0 W1 (∏P∈S,P)*
     (Probe.principalScalar Finset.univ Z (1/6)
@@ -82,16 +78,11 @@ theorem actual_floor_rows_saving (N n : ℕ) (e eps c b A R dmin dmax rmin τ ε
   let Ri : ℕ→Finset FreeRow := fun i=>rows.filter (fun u=>idx u=i)
   have hnormer := (hb d hd hd' v hv hvhi ∅ (by simp) (by simp) 0 (Nat.zero_le n) (by simp)).1
   refine ⟨hnormer,?_⟩
-  have hpart := finiteCentralCubeRows_bin_partition S hS hmax η rows T hT WC Yp W0 W1
-    (Z^(17/48:ℝ)) (Z^(23/48:ℝ)) Z e (Z^τ) idx (fun _=>0) n 0 (fun u hu=>⟨hidx u hu,le_rfl⟩)
-  have heq : finiteCentralCubeRows S hS hmax η rows T hT WC Yp W0 W1
-      (Z^(17/48:ℝ)) (Z^(23/48:ℝ)) Z e (fun _=>51/100) (fun u=>(3*idx u+1:ℕ)*Z^τ)=
-      ∑i∈Finset.range (n+1),finiteCentralCubeRows S hS hmax η (Ri i) T hT WC Yp W0 W1
-        (Z^(17/48:ℝ)) (Z^(23/48:ℝ)) Z e (fun _=>51/100) (fun _=>(3*i+1:ℕ)*Z^τ) := by
-    simpa [cubeBinRows,Ri] using hpart
   change ‖finiteCentralCubeRows S hS hmax η rows T hT WC Yp W0 W1
     (Z^(17/48:ℝ)) (Z^(23/48:ℝ)) Z e (fun _=>51/100) (fun u=>(3*idx u+1:ℕ)*Z^τ)/normer‖≤_
-  rw [heq,Finset.sum_div]
+  rw [show finiteCentralCubeRows S hS hmax η rows T hT WC Yp W0 W1 (Z^(17/48:ℝ)) (Z^(23/48:ℝ)) Z e (fun _=>51/100) (fun u=>(3*idx u+1:ℕ)*Z^τ)= ∑i∈Finset.range (n+1),finiteCentralCubeRows S hS hmax η (Ri i) T hT WC Yp W0 W1 (Z^(17/48:ℝ)) (Z^(23/48:ℝ)) Z e (fun _=>51/100) (fun _=>(3*i+1:ℕ)*Z^τ) by
+      simpa [cubeBinRows,Ri] using finiteCentralCubeRows_bin_partition S hS hmax η rows T hT WC Yp W0 W1
+            (Z^(17/48:ℝ)) (Z^(23/48:ℝ)) Z e (Z^τ) idx (fun _=>0) n 0 (fun u hu=>⟨hidx u hu,le_rfl⟩),Finset.sum_div]
   apply (norm_sum_le _ _).trans
   have hboundi (i : ℕ) (hi : i∈Finset.range (n+1)) :
       ‖finiteCentralCubeRows S hS hmax η (Ri i) T hT WC Yp W0 W1
@@ -103,14 +94,8 @@ theorem actual_floor_rows_saving (N n : ℕ) (e eps c b A R dmin dmax rmin τ ε
       intro u hu
       have hh := hbin u (hsub hu)
       rwa [(Finset.mem_filter.mp hu).2] at hh
-    exact (hb d hd hd' v hv hvhi (Ri i) (fun u hu=>hrows u (hsub hu))
+    exact (hb d hd hd' v hv hvhi _ (fun u hu=>hrows u (hsub hu))
       (fun u hu=>hnorm u (hsub hu)) i (Nat.le_of_lt_succ (Finset.mem_range.mp hi)) hbi).2
   calc
     _ ≤ ∑i∈Finset.range (n+1),C*(η.modulus.absNorm:ℝ)^(2*eps)*Z^(3/16-saving) := Finset.sum_le_sum hboundi
     _ = _ := by simp only [Finset.sum_const,Finset.card_range,nsmul_eq_mul];ring
-
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI

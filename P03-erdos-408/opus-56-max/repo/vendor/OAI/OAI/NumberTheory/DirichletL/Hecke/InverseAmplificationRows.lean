@@ -2,18 +2,19 @@ module
 
 public import OAI.NumberTheory.DirichletL.Hecke.DetectorRowSpecialization
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
+
 namespace SevenEighths.HeckeInverseAmplification
+
 open HeckeFamily UniqueFactorizationMonoid
 
-def SixthFree (I : Ideal O) : Prop := ∀ P, (normalizedFactors I).count P<6
+def SixthFree (I : Ideal O)  := ∀ P, (normalizedFactors I).count P<6
 
-theorem ideal_decomposition_unique {I J A B : Ideal O}
+theorem ideal_decomposition_unique {I J A B }
     (hI : I≠0) (hJ : J≠0) (hA : A≠0) (hB : B≠0)
     (hIf : SixthFree I) (hJf : SixthFree J) (he : I*A^6=J*B^6) :
     I=J ∧ A=B := by
@@ -40,45 +41,44 @@ theorem ideal_decomposition_unique {I J A B : Ideal O}
       using congrArg Multiset.prod hAB
 
 abbrev FreeRow := {u : O // u≠0 ∧ SixthFree (Ideal.span {u})}
+
 abbrev NonzeroIdeal := UnrestrictedIdealReindex.NonzeroIdeal
 
-def rowMap (p : FreeRow×NonzeroIdeal) : O :=
-  p.1.val*(ConcretePrimeRowBridge.idealGenerator p.2.val)^6
+section
+variable (p : FreeRow×NonzeroIdeal)
 
-theorem rowMap_ne_zero (p : FreeRow×NonzeroIdeal) : rowMap p≠0 :=
+def rowMap  :=
+  p.1.val* ConcretePrimeRowBridge.idealGenerator p.2.val ^6
+
+theorem rowMap_ne_zero : rowMap p≠0 :=
   mul_ne_zero p.1.property.1 (pow_ne_zero _ (ConcretePrimeRowBridge.idealGenerator_ne_zero
     p.2.val p.2.property))
 
-theorem rowMap_span (p : FreeRow×NonzeroIdeal) :
+theorem rowMap_span :
     Ideal.span {rowMap p}=Ideal.span {p.1.val}*p.2.val^6 := by
   unfold rowMap
   rw [←Ideal.span_singleton_mul_span_singleton,←Ideal.span_singleton_pow,
     ConcretePrimeRowBridge.span_idealGenerator]
 
+end
+
 theorem rowMap_injective : Function.Injective rowMap := by
   intro p q hpq
-  have he := congrArg (fun u : O => Ideal.span {u}) hpq
+  have he := congrArg (fun u => Ideal.span {u}) hpq
   rw [rowMap_span,rowMap_span] at he
-  have hd := ideal_decomposition_unique
-    (Ideal.span_singleton_eq_bot.not.mpr p.1.property.1)
-    (Ideal.span_singleton_eq_bot.not.mpr q.1.property.1)
-    p.2.property q.2.property p.1.property.2 q.1.property.2 he
-  have ha : p.2=q.2 := Subtype.ext hd.2
+  have ha := Subtype.ext (ideal_decomposition_unique
+        (Ideal.span_singleton_eq_bot.not.mpr p.1.property.1)
+        (Ideal.span_singleton_eq_bot.not.mpr q.1.property.1)
+        p.2.property q.2.property p.1.property.2 q.1.property.2 he).2
   apply Prod.ext
   · apply Subtype.ext
-    change p.1.val*(ConcretePrimeRowBridge.idealGenerator p.2.val)^6=
-      q.1.val*(ConcretePrimeRowBridge.idealGenerator q.2.val)^6 at hpq
+    change p.1.val* ConcretePrimeRowBridge.idealGenerator p.2.val ^6=
+      q.1.val* ConcretePrimeRowBridge.idealGenerator q.2.val ^6 at hpq
     rw [ha] at hpq
     exact mul_right_cancel₀ (pow_ne_zero _ (ConcretePrimeRowBridge.idealGenerator_ne_zero
       q.2.val q.2.property)) hpq
   · exact ha
 
-theorem rowMap_norm (p : FreeRow×NonzeroIdeal) :
+theorem rowMap_norm (p) :
     (Ideal.span {rowMap p}).absNorm=(Ideal.span {p.1.val}).absNorm*p.2.val.absNorm^6 := by
   rw [rowMap_span,map_mul,map_pow]
-
-end SevenEighths.HeckeInverseAmplification
-
-end
-
-end OAI

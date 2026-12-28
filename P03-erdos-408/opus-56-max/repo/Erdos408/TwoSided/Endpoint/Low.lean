@@ -19,11 +19,13 @@ with an integral is needed. The pieces are in `Low/`.
   (6.24) over `|t| ≤ L^{B'}` is `O(L^{-A₀})`.
 -/
 
-@[expose] public section
+public section
 
 namespace Erdos408.TwoSided
 
 open Filter
+
+variable (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K₀ : ℕ) (CN c : ℝ) (d : ℕ)
 
 /-- **Lemma E2 (low frequencies).** For the fixed data, `C_m`, `M₁`, `B'`, `C₈`, `N` and
 `C_N` there is `E₀` (Mertens' constant) such that, eventually, for groups as in (6.1), all
@@ -37,9 +39,8 @@ The model error is Cauchy plus E1(c) and `∑_Q 1/l_Q ≤ (T + E₀)^{d+1}` (U6)
 `κ_{h,k} (l_Q d)⁻¹ ∑_w ψ₁(w/Y) w^{iτ}`; with `#slotTuples ≤ x^{1-ε}` and
 `∑ |A_d| ≤ e^{2L^{0.47}} L^{C₈}` they total `≤ L^{O(1)} e^{2L^{0.47}} x^{-ε} ≤ exp(-cL/(2T²⁰))`
 (O2). The progression comparison is `LowFreq.norm_sum_dvd_twist_sub_le`. -/
-theorem exists_norm_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K₀ : ℕ) (CN c : ℝ)
-    (d : ℕ) (halo : 1 / 10 < alo) (hal : alo ≤ ahi) (hahi : ahi < 1 / 5) (hc : 0 < c) (Cm : ℝ)
-    (M₁ : ℕ → ℝ) (B' C₈ : ℝ) (N : ℕ) (CNN : ℝ) :
+theorem exists_norm_lowFrequency_le (halo : 1 / 10 < alo) (hal : alo ≤ ahi) (hahi : ahi < 1 / 5) (hc : 0 < c) (Cm : ℝ)
+    (M₁ : ℕ → ℝ) (B' C₈ : ℝ) (N) (CNN) :
     ∃ E₀ : ℝ, ∀ᶠ x : ℝ in atTop,
       ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ) (big : Finset ι),
         GroupAdmissible c₀ C₀ vlo vhi x P big →
@@ -67,7 +68,24 @@ theorem exists_norm_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
     OneSided.eventually_rpow_lt_of_mem_band (show (0 : ℝ) < alo by linarith) Cm,
     LowFreq.eventually_rpow_lt_exp_rpow Cm (show (0 : ℝ) < 0.27 by norm_num),
     OneSided.eventually_two_mul_rpow_lt (show (0 : ℝ) < 0.27 - ahi by linarith),
-    LowFreq.eventually_three_rpow_le hc, LowFreq.eventually_log_le_rpow c,
+    LowFreq.eventually_three_rpow_le hc, show ∀ᶠ x : ℝ in atTop, Real.log x ≤ x ^ (1 - c / Real.log (Real.log x) ^ 20) by
+        filter_upwards [Sieve.tendsto_logLog.eventually_ge_atTop (max 1 (2 * c)),
+          Sieve.eventually_mul_rpow_le_log_rpow 2 1 one_pos,
+          Real.tendsto_log_atTop.eventually_gt_atTop 0, eventually_gt_atTop 0] with x hT h2 hL hx
+        simp only [logLog, Real.rpow_one] at hT h2
+        set L := Real.log x
+        set T := Real.log L
+        have hT1 : 1 ≤ T := le_of_max_le_left hT
+        have hT2 : 2 * c ≤ T := le_of_max_le_right hT
+        have hT20 : T ≤ T ^ 20 := le_self_pow₀ hT1 (by norm_num)
+        have hε : c / T ^ 20 ≤ 1 / 2 := by
+          rw [div_le_iff₀ (by positivity)]
+          linarith
+        rw [Real.rpow_def_of_pos hx]
+        calc L = _ := (Real.exp_log hL).symm
+          _ ≤ _ := by
+              refine Real.exp_le_exp.2 ?_
+              nlinarith,
     LowFreq.eventually_mul_exp_le hc K Cexp, eventually_logLog_add_pow_le E (d + 1),
     Sieve.tendsto_logLog.eventually_ge_atTop 1]
     with x hx2 hL1 hband hCm htwo h3 hLx hfin hTE hT1
@@ -107,15 +125,13 @@ theorem exists_norm_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
     Real.exp_le_exp.2 (Real.rpow_le_rpow_of_exponent_le hL1 (by norm_num))
   have hbandle : ∀ i, ∀ p ∈ band x (a i), (p : ℝ) ≤ Real.exp (L ^ (0.46 : ℝ)) := by
     intro i p hp
-    have := Real.exp_lt_exp.2 (htwo (a i) 0.27 (by linarith [(ha i).2]))
+    have := Real.exp_lt_exp.2 (htwo (a i) 0.27 (by grind))
     linarith [OneSided.le_exp_of_mem_band hp]
   have h46 : L ^ (0.46 : ℝ) < ε * L := by
     have h₁ : L ^ (0.46 : ℝ) ≤ L ^ (0.47 : ℝ) :=
       Real.rpow_le_rpow_of_exponent_le hL1 (by norm_num)
     have h₂ : 0 < L ^ (0.47 : ℝ) := by positivity
-    have h₃ : ε * L = 2 * (c / 2 * L / T ^ 20) := by rw [hε]; ring
-    have h₄ : 0 ≤ c / 2 * L / T ^ 20 := by positivity
-    linarith
+    grind
   have hslot : ∀ Q ∈ slotTuples x u v, ∀ i, (Q i).Prime ∧
       Real.exp (L ^ (0.46 : ℝ)) < Q i := by
     intro Q hQ i
@@ -160,31 +176,28 @@ theorem exists_norm_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
     intro m hm d _ hd
     refine Nat.coprime_of_dvd fun p hp hpd => hkp p ?_
     rcases hp.dvd_mul.1 hpd with h' | h'
-    · exact hm p hp h'
-    · have hd0 : d ≠ 0 := (hAs d hd).1.ne_zero
+    · grind
+    · have hd0 : d ≠ 0 := by grind
       rcases (hAs d hd).2.2 p (Nat.mem_primeFactors.2 ⟨hp, h', hd0⟩) with hg | ⟨i, hi⟩
       · obtain ⟨g, -, hg⟩ := Finset.mem_biUnion.1 hg
-        linarith [hCm, (hgroup g p hg).2.1]
-      · exact hband (a i) (ha i).1 p hi
+        grind
+      grind
   have hcopQ : ∀ Q ∈ slotTuples x u v, ∀ p : ℕ, p.Prime → p ∣ ∏ i, Q i → L ^ Cm < p := by
-    intro Q hQ p hp hdvd
-    by_contra hlt
-    exact hnd Q hQ p hp (by linarith [not_lt.1 hlt, hCm]) hdvd
+    grind
   -- steps 2–3 for every modulus
   set τ := σ + t with hτ
   set G := LowFreq.lowWeight ψ₁ Y τ with hG
   set H := LowFreq.marks x q q₀ a P C b with hHdef
   set Nw := ⌊2 * Y⌋₊ with hNw
   set ρ : ℝ := L ^ (-(N : ℝ)) with hρ
-  set Θ := LowFreq.twistMean h k * (∑ w ∈ Finset.Icc 1 Nw, G w) * (∑ d ∈ D, A d / d) with hΘ
+  set Θ := LowFreq.twistMean h k * (∑ w ∈ Finset.Icc 1 Nw, G w) * ∑ d ∈ D, A d / d with hΘ
   set TV := ∑ w ∈ Finset.Icc 1 Nw, ‖G w - G (w - 1)‖ with hTV
   set α := M₁ 0 * (Real.sqrt 2 * Real.sqrt CNN * Real.sqrt ρ) with hα
   set β := (∑ d ∈ D, ‖A d‖) * (k * TV) with hβ
   have hψ1 := fun y => LowFreq.one_lt_of_ne_zero hψ.continuous hψs (y := y)
   have hG0 : G 0 = 0 := by
     have : ψ₁ 0 = 0 := by
-      by_contra h'
-      linarith [(hψs 0 h').1]
+      grind
     simp [hG, LowFreq.lowWeight, this]
   have hΦ : ∀ w, ‖G w * LowFreq.addTwist h k w‖ ≤ M₁ 0 := by
     intro w
@@ -212,7 +225,6 @@ theorem exists_norm_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
     have := LowFreq.norm_sum_dvd_sub_le hAD (fun d hd => (Finset.mem_Icc.1 hd).1) hM0 hρ0 hk0
       hG0 hΦ hΦs hm hmY hHm (hcop m hmp) (hAms (Y / m) hR)
     refine this.trans_eq ?_
-    rw [hα, hβ, hTV]
     ring
   -- step 5: the cancellation
   rw [LowFreq.twistedPoly_eq x q q₀ a u v Bc P C b (fun y hy => (hψs y hy).1) hY1 σ h k t]
@@ -237,7 +249,7 @@ theorem exists_norm_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
       α * Y / (∏ i, Q i : ℕ) + β := fun Q hQ =>
     hstep _ (hlpos Q hQ) (hlY Q hQ) (hH Q hQ) (hcopQ Q hQ)
   have hΔ₁ : ‖LowFreq.progSum ψ₁ Y τ h k H 1 - Θ‖ ≤ α * Y + β := by
-    have := hstep 1 one_pos (by simpa using hY1) (fun n => by rw [one_mul])
+    have := hstep 1 one_pos (by simpa using hY1) (fun n => by simp)
       fun p hp hd => absurd (Nat.le_of_dvd one_pos hd) (by have := hp.two_le; omega)
     simpa using this
   have hcomb := LowFreq.norm_combine_le hBc hlpos hΔ hΔ₁
@@ -263,7 +275,7 @@ theorem exists_norm_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
       rw [hρ, Real.sqrt_eq_rpow, ← Real.rpow_mul hL0.le]
       ring_nf
     have hsq2 : Real.sqrt 2 ≤ 3 := by
-      rw [show (3 : ℝ) = Real.sqrt (3 ^ 2) by rw [Real.sqrt_sq (by norm_num)]]
+      rw [show (3 : ℝ) = Real.sqrt (3 ^ 2) by simp]
       exact Real.sqrt_le_sqrt (by norm_num)
     rw [hα, hsqρ]
     have h0 : 0 ≤ M₁ 0 * Real.sqrt CNN * L ^ (-(N : ℝ) / 2) := by positivity
@@ -293,8 +305,44 @@ theorem exists_norm_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
       have := hψd 0 y
       rwa [iteratedDeriv_zero] at this
     have hTVle : TV ≤ 2 * (M₁ 1 + |τ| * M₁ 0) := by
-      have := LowFreq.sum_norm_sub_le (hψ.differentiable (by simp)) hval hderiv
-        (fun y hy => (hψs y hy).1) hY0 τ Nw
+      have := show ∑ w ∈ Finset.Icc 1 Nw, ‖ψ₁ (w / Y) * (w : ℂ) ^ ((τ : ℂ) * Complex.I) - ψ₁ ((w - 1 : ℕ) / Y) * ((w - 1 : ℕ) : ℂ) ^ ((τ : ℂ) * Complex.I)‖ ≤ Nw * ((M₁ 1 + |τ| * M₁ 0) / Y) by
+          calc _ ≤ _ := Finset.sum_le_sum (show ∀ w ∈ Finset.Icc 1 Nw, ‖ψ₁ (w / Y) * w ^ (τ * Complex.I) - ψ₁ ((w - 1 : ℕ) / Y) * (w - 1 : ℕ) ^ (τ * Complex.I)‖ ≤ (M₁ 1 + |τ| * M₁ 0) / Y by
+              intro w hw
+              have hw1 := (Finset.mem_Icc.1 hw).1
+              have hcast : ((w - 1 : ℕ) : ℝ) = w - 1 := by rw [Nat.cast_sub hw1, Nat.cast_one]
+              rw [show ψ₁ (w / Y) * (w : ℂ) ^ ((τ : ℂ) * Complex.I) - ψ₁ ((w - 1 : ℕ) / Y) * ((w - 1 : ℕ) : ℂ) ^ ((τ : ℂ) * Complex.I) = (ψ₁ (w / Y) - ψ₁ ((w - 1 : ℕ) / Y)) * (w : ℂ) ^ ((τ : ℂ) * Complex.I) + ψ₁ ((w - 1 : ℕ) / Y) * ((w : ℂ) ^ ((τ : ℂ) * Complex.I) - ((w - 1 : ℕ) : ℂ) ^ ((τ : ℂ) * Complex.I)) by ring]
+              refine (norm_add_le _ _).trans ?_
+              have hA : ‖(ψ₁ (w / Y) - ψ₁ ((w - 1 : ℕ) / Y)) * w ^ (τ * Complex.I)‖ ≤
+                  M₁ 1 / Y := by
+                rw [norm_mul, Complex.norm_natCast_cpow_of_pos hw1]
+                simp only [Complex.mul_re, Complex.ofReal_re, Complex.I_re, mul_zero, Complex.ofReal_im,
+                  Complex.I_im, mul_one, sub_self, Real.rpow_zero, mul_one]
+                have := Convex.norm_image_sub_le_of_norm_deriv_le (s := Set.univ) (fun y _ => (hψ.differentiable (by simp)) y)
+                  (fun y _ => hderiv y) convex_univ (Set.mem_univ ((w - 1 : ℕ) / Y))
+                  (Set.mem_univ (w / Y))
+                refine this.trans_eq ?_
+                rw [hcast, show w / Y - (w - 1) / Y = 1 / Y by ring, Real.norm_eq_abs,
+                  abs_of_pos (by positivity)]
+                ring
+              have hB : ‖ψ₁ ((w - 1 : ℕ) / Y) * (w ^ (τ * Complex.I) -
+                  (w - 1 : ℕ) ^ ((τ : ℂ) * Complex.I))‖ ≤ |τ| * M₁ 0 / Y := by
+                by_cases h0 : ψ₁ ((w - 1 : ℕ) / Y) = 0
+                · rw [h0, zero_mul, norm_zero]
+                  have := (norm_nonneg (ψ₁ 0)).trans (hval 0)
+                  positivity
+                · have h1 := (fun y hy => (hψs y hy).1) _ h0
+                  rw [le_div_iff₀ hY0, one_mul] at h1
+                  rw [norm_mul]
+                  have hc := Erdos408.TwoSided.LowFreq.norm_cpow_sub_cpow_le (hY0.trans_le h1) (show ((w - 1 : ℕ) : ℝ) ≤ w by simp) τ
+                  rw [Complex.ofReal_natCast, Complex.ofReal_natCast] at hc
+                  calc _ ≤ _ :=
+                        mul_le_mul (hval _) (hc.trans (show |τ| * ((w : ℝ) - ((w - 1 : ℕ) : ℝ)) / ((w - 1 : ℕ) : ℝ) ≤ |τ| / Y by
+                            rw [hcast, sub_sub_cancel, mul_one, ← hcast]
+                            gcongr)) (norm_nonneg _)
+                          ((norm_nonneg (ψ₁ 0)).trans (hval 0))
+                    _ = |τ| * M₁ 0 / Y := by ring
+              grind)
+            _ = _ := by simp
       have hNw : (Nw : ℝ) ≤ 2 * Y := Nat.floor_le (by linarith)
       have hS0 : 0 ≤ (M₁ 1 + |τ| * M₁ 0) / Y := by positivity
       calc TV ≤ Nw * ((M₁ 1 + |τ| * M₁ 0) / Y) := this
@@ -334,7 +382,7 @@ theorem exists_norm_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
       calc (Ts.card + Sinv) / Y ≤ 2 * x ^ (1 - ε) / x :=
             div_le_div₀ (by positivity) h₁ hx0 hxY
         _ = 2 * Real.exp (-(ε * L)) := by rw [mul_div_assoc, h₂]
-    have hεL : ε * L = 2 * (c / 2 * L / T ^ 20) := by rw [hε]; ring
+    have hεL : ε * L = 2 * (c / 2 * L / T ^ 20) := by ring
     have hfin' : K * L ^ Cexp * Real.exp (2 * L ^ (0.47 : ℝ)) ≤
         Real.exp (c / 2 * L / T ^ 20) := hfin
     have hKL : Real.exp (2 * L ^ (0.47 : ℝ)) * L ^ C₈ *
@@ -358,10 +406,9 @@ theorem exists_norm_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
 of the endpoint mean square over `|t| ≤ L^{B'}` is at most `C_L L^{-A₀}`: E2 with the model
 of E1 at precision `N = ⌈A₀ + B' + 2⌉`, using `(T + E₀)^{d+1} ≤ L` and
 `exp(-cL/(2T²⁰)) ≤ L^{-(A₀ + B')/2}`. -/
-theorem exists_integral_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K₀ : ℕ)
-    (CN c : ℝ) (d : ℕ) (hq : 0 < q) (hq₁ : q < 1) (hq₀ : 0 < q₀) (hq₀₁ : q₀ < 1)
+theorem exists_integral_lowFrequency_le (hq : 0 < q) (hq₁ : q < 1) (hq₀ : 0 < q₀) (hq₀₁ : q₀ < 1)
     (hvlo : 0 < vlo) (halo : 1 / 10 < alo) (hal : alo ≤ ahi) (hahi : ahi < 1 / 5) (hc : 0 < c)
-    (m₀ : ℕ) (Cm A₀ : ℝ) (M₁ : ℕ → ℝ) (B' : ℝ) :
+    (m₀) (Cm A₀ : ℝ) (M₁ : ℕ → ℝ) (B' : ℝ) :
     ∃ CL : ℝ, ∀ᶠ x : ℝ in atTop,
       ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ) (big : Finset ι),
         GroupAdmissible c₀ C₀ vlo vhi x P big →
@@ -376,7 +423,7 @@ theorem exists_integral_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ)
           x * Real.exp (Real.log x ^ (0.38 : ℝ)) ≤ Y →
           Y ≤ x * Real.exp (Real.log x ^ (0.47 : ℝ)) →
           |σ| ≤ Real.log x ^ Cm → 1 ≤ k → (k : ℝ) ≤ Real.log x ^ Cm →
-          ∫ t in -(Real.log x ^ B')..(Real.log x ^ B'),
+          ∫ t in -(Real.log x ^ B').. Real.log x ^ B',
               ‖twistedPoly Y (endpointCoeff x q q₀ a u v Bc P C b ψ₁ Y σ) h k t‖ ^ 2 ≤
             CL * Real.log x ^ (-A₀) := by
   obtain ⟨C₈, hE1⟩ := exists_divisorModel q q₀ c₀ C₀ vlo vhi alo ahi K₀ CN hq hq₁ hq₀ hq₀₁ hvlo
@@ -398,55 +445,44 @@ theorem exists_integral_lowFrequency_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ)
     (fun g => by rw [card_unsharedSlots]; exact Nat.add_le_add_right (hC g) 1) hb
   set D : ℝ := (A₀ + B') / 2 with hD
   -- the pointwise bound `K L^{-D}`
-  have hND : -(N : ℝ) / 2 + 1 ≤ -D := by
-    have := Nat.le_ceil (A₀ + B' + 2)
-    rw [← hN] at this
-    rw [hD]
-    linarith
-  have hpt : ∀ t : ℝ, |t| ≤ L ^ B' →
-      ‖twistedPoly Y (endpointCoeff x q q₀ a u v Bc P C b ψ₁ Y σ) h k t‖ ≤ K * L ^ (-D) := by
-    intro t ht
-    refine (hE2 P big hadm r a u v Bc hin hsl hBc J C b ψ₁ hψ hψs hψd Y σ k h hY₁ hY₂ hσ hk₁
-      hk₂ Amod hmod t ht).trans ?_
-    have hmar' : Real.exp (-(c / 2 * L / Real.log L ^ 20)) ≤ L ^ (-D) := hmar
-    have hM : 6 * M₁ 0 * Real.sqrt CNN ≤ 6 * |M₁ 0| * Real.sqrt CNN := by
-      gcongr
-      exact le_abs_self _
-    have hpow : L ^ (-(N : ℝ) / 2) * (Real.log L + E₀) ^ (d + 1) ≤ L ^ (-D) := by
-      calc L ^ (-(N : ℝ) / 2) * (Real.log L + E₀) ^ (d + 1) ≤ L ^ (-(N : ℝ) / 2) * L :=
-            mul_le_mul_of_nonneg_left hT.2 (by positivity)
-        _ = L ^ (-(N : ℝ) / 2 + 1) := by rw [Real.rpow_add hL0, Real.rpow_one]
-        _ ≤ L ^ (-D) := Real.rpow_le_rpow_of_exponent_le hL hND
-    have hT0 : 0 ≤ (Real.log L + E₀) ^ (d + 1) := pow_nonneg hT.1 _
-    calc 6 * M₁ 0 * Real.sqrt CNN * L ^ (-(N : ℝ) / 2) * (Real.log L + E₀) ^ (d + 1) +
-          Real.exp (-(c / 2 * L / Real.log L ^ 20))
-        ≤ 6 * |M₁ 0| * Real.sqrt CNN * (L ^ (-(N : ℝ) / 2) * (Real.log L + E₀) ^ (d + 1)) +
-            L ^ (-D) := by
-          rw [← mul_assoc]
-          gcongr
-      _ ≤ 6 * |M₁ 0| * Real.sqrt CNN * L ^ (-D) + L ^ (-D) := by gcongr
-      _ = K * L ^ (-D) := by rw [hK]; ring
-  have hK0 : 0 ≤ K := by positivity
   have hLB : 0 ≤ L ^ B' := by positivity
-  calc ∫ t in -(L ^ B')..(L ^ B'),
-        ‖twistedPoly Y (endpointCoeff x q q₀ a u v Bc P C b ψ₁ Y σ) h k t‖ ^ 2
-      ≤ ‖∫ t in -(L ^ B')..(L ^ B'),
-          ‖twistedPoly Y (endpointCoeff x q q₀ a u v Bc P C b ψ₁ Y σ) h k t‖ ^ 2‖ :=
+  calc _
+      ≤ _ :=
         Real.le_norm_self _
     _ ≤ (K * L ^ (-D)) ^ 2 * |L ^ B' - -(L ^ B')| := by
         refine intervalIntegral.norm_integral_le_of_norm_le_const fun t ht => ?_
         rw [Real.norm_of_nonneg (by positivity)]
-        have ht' : |t| ≤ L ^ B' := by
-          rw [Set.uIoc_of_le (by linarith)] at ht
-          exact abs_le.2 ⟨ht.1.le, ht.2⟩
-        exact pow_le_pow_left₀ (norm_nonneg _) (hpt t ht') 2
+        exact pow_le_pow_left₀ (norm_nonneg _) ((show ∀ t : ℝ, |t| ≤ L ^ B' → ‖twistedPoly Y (endpointCoeff x q q₀ a u v Bc P C b ψ₁ Y σ) h k t‖ ≤ K * L ^ (-D) by
+            intro t ht
+            refine (hE2 P big hadm r a u v Bc hin hsl hBc J C b ψ₁ hψ hψs hψd Y σ k h hY₁ hY₂ hσ hk₁
+              hk₂ Amod hmod t ht).trans ?_
+            have hM : 6 * M₁ 0 * Real.sqrt CNN ≤ 6 * |M₁ 0| * Real.sqrt CNN := by
+              gcongr
+              exact le_abs_self _
+            have hpow : L ^ (-(N : ℝ) / 2) * (Real.log L + E₀) ^ (d + 1) ≤ L ^ (-D) := by
+              calc L ^ (-(N : ℝ) / 2) * (Real.log L + E₀) ^ (d + 1) ≤ L ^ (-(N : ℝ) / 2) * L :=
+                    mul_le_mul_of_nonneg_left hT.2 (by positivity)
+                _ = L ^ (-(N : ℝ) / 2 + 1) := by rw [Real.rpow_add hL0, Real.rpow_one]
+                _ ≤ L ^ (-D) := Real.rpow_le_rpow_of_exponent_le hL (by
+                    have := Nat.le_ceil (A₀ + B' + 2)
+                    rw [← hN] at this
+                    rw [hD]
+                    linarith)
+            have hT0 : 0 ≤ (Real.log L + E₀) ^ (d + 1) := pow_nonneg hT.1 _
+            calc _
+                ≤ 6 * |M₁ 0| * Real.sqrt CNN * (L ^ (-(N : ℝ) / 2) * (Real.log L + E₀) ^ (d + 1)) +
+                    L ^ (-D) := by
+                  rw [← mul_assoc]
+                  gcongr
+              _ ≤ 6 * |M₁ 0| * Real.sqrt CNN * L ^ (-D) + L ^ (-D) := by gcongr
+              _ = _ := by ring) t (by
+            rw [Set.uIoc_of_le (by linarith)] at ht
+            exact abs_le.2 ⟨ht.1.le, ht.2⟩)) 2
     _ = 2 * K ^ 2 * ((L ^ (-D)) ^ 2 * L ^ B') := by
         rw [abs_of_nonneg (by linarith)]
         ring
-    _ = 2 * K ^ 2 * L ^ (-A₀) := by
+    _ = _ := by
         congr 1
         rw [← Real.rpow_two, ← Real.rpow_mul hL0.le, ← Real.rpow_add hL0, hD]
         congr 1
         ring
-
-end Erdos408.TwoSided

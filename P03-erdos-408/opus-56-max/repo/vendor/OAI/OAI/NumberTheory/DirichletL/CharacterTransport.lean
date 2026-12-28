@@ -4,9 +4,7 @@ public import OAI.NumberTheory.DirichletL.FiniteConductor
 
 @[expose] public section
 
-namespace OAI
-
-namespace SevenEighths.CharacterTransport
+namespace OAI.SevenEighths.CharacterTransport
 
 open SevenEighths.FiniteFourier
 
@@ -14,10 +12,12 @@ noncomputable section
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
-def pullback (e : R ≃+* S) (χ : MulChar S ℂ) : MulChar R ℂ where
+variable (e : R ≃+* S) (χ : MulChar S ℂ)
+
+def pullback : MulChar R ℂ where
   toFun := fun x => χ (e x)
   map_one' := by simp
-  map_mul' := by intro x y; simp
+  map_mul' := by simp
   map_nonunit' := by
     intro x hx
     apply χ.map_nonunit
@@ -25,46 +25,32 @@ def pullback (e : R ≃+* S) (χ : MulChar S ℂ) : MulChar R ℂ where
     apply hx
     simpa using h.map e.symm.toMonoidHom
 
-@[simp] theorem pullback_apply (e : R ≃+* S) (χ : MulChar S ℂ) (x : R) :
+@[simp] theorem pullback_apply (x : R) :
     pullback e χ x = χ (e x) := rfl
 
-@[simp] theorem pullback_symm (e : R ≃+* S) (χ : MulChar S ℂ) :
+@[simp] theorem pullback_symm :
     pullback e.symm (pullback e χ) = χ := by
   apply MulChar.ext'
   intro x
   simp
 
-@[simp] theorem pullback_mul (e : R ≃+* S) (χ ψ : MulChar S ℂ) :
-    pullback e (χ * ψ) = pullback e χ * pullback e ψ := by
-  apply MulChar.ext'
-  intro x
-  rfl
-
-theorem primitive_pullback (e : R ≃+* S) (χ : MulChar S ℂ)
+theorem primitive_pullback
     (hχ : IsPrimitiveOnIdeals χ) : IsPrimitiveOnIdeals (pullback e χ) := by
   intro I hI
   let J : Ideal S := I.comap e.symm.toRingHom
-  have hJ : J ≠ ⊥ := by
-    intro hJ
-    apply hI
-    apply le_antisymm _ bot_le
-    intro x hx
-    have he : e x ∈ J := by
-      change e.symm (e x) ∈ I
-      simpa using hx
-    rw [hJ] at he
-    have hx0 : x = 0 := e.injective (by simpa using he)
-    exact hx0
-  obtain ⟨u, hu, hχu⟩ := hχ J hJ
+  obtain ⟨u, hu, hχu⟩ := hχ J (by
+      intro hJ
+      apply hI
+      apply le_antisymm _ bot_le
+      intro x hx
+      have he : e x ∈ J := by
+        change e.symm (e x) ∈ I
+        simpa using hx
+      rw [hJ] at he
+      exact e.injective (by simpa using he))
   let v : Rˣ := Units.map e.symm.toMonoidHom u
   refine ⟨v, ?_, ?_⟩
-  · change e.symm (u : S) - 1 ∈ I
-    change e.symm ((u : S) - 1) ∈ I at hu
-    simpa only [map_sub, map_one] using hu
+  · change e.symm u - 1 ∈ I
+    change e.symm (u - 1) ∈ I at hu
+    simpa  using hu
   · simpa [v, pullback] using hχu
-
-end
-
-end SevenEighths.CharacterTransport
-
-end OAI

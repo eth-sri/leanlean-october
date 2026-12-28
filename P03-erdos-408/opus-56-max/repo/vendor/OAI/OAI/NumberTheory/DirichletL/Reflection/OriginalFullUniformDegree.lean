@@ -4,15 +4,16 @@ public import OAI.NumberTheory.DirichletL.Reflection.OriginalFull
 public import OAI.NumberTheory.DirichletL.Reflection.RetainedBudgetUniformDegree
 public import OAI.NumberTheory.DirichletL.Reflection.WholeTailUniformDegree
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators ContDiff
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CompletedDyadic CanonicalQuadraticSieve InverseTerminalWidths InverseMoment
+open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve InverseTerminalWidths InverseMoment
+
+open scoped Classical ContDiff
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 universe v
 
 private lemma mul_chain_add_one (a b c d e f : ℝ)
@@ -25,13 +26,13 @@ private lemma mul_chain_add_one (a b c d e f : ℝ)
           (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one) ha) hc) hd) he) hf
 
 theorem original_sector_full_energy_uniform_degree
-    (Adecay : ℕ) (ε : ℝ) (hε : 0<ε) (lo hi : ℝ) (hlo : 0<lo)
-    (W : ℝ→ℂ) (hWs : Function.support W⊆Set.Icc lo hi) (hW : ContDiff ℝ ∞ W)
-    (ρ : ℝ) (hρ : 0<ρ) (η : ℝ) (hηpos : 0<η)
-    (κ δ Lscale Lpool : ℝ) (hκ : 0<κ) (hδL : 0≤δ+Lscale) (hLpool : 0≤Lpool) :
+    (Adecay : ℕ) (ε) (hε : 0<ε) (lo hi) (hlo : 0<lo)
+    (W) (hWs : Function.support W⊆Set.Icc lo hi) (hW : ContDiff ℝ ∞ W)
+    (ρ) (hρ : 0<ρ) (η) (hηpos : 0<η)
+    (κ δ Lscale Lpool) (hκ : 0<κ) (hδL : 0≤δ+Lscale) (hLpool : 0≤Lpool) :
     ∃ (degree degreeTail : ℕ), ∀ {Nlevel a c₀ : Eis} {mode : Bool}
     (s : FixedCuspShape (ControlledStratumArithmetic.fixedCusp a c₀ mode)) (hc₀ : c₀≠0)
-    (_hNlevel : (9:Eis)*c₀∣Nlevel)
+    (_hNlevel : 9 *c₀∣Nlevel)
     (_hbase : if mode then ConcretePrimeRowBridge.goodLambda^2∣a-1 else ConcretePrimeRowBridge.goodLambda^2∣c₀-1)
     (_hac : IsCoprime a c₀),
      ∃ (C Ctail Z₀ : ℝ), 0<C ∧ 0<Ctail ∧ 1<Z₀ ∧
@@ -40,10 +41,10 @@ theorem original_sector_full_energy_uniform_degree
     ∀ (A : Finset (FreeReflection.pool J (B*F*R) Q₀))
       (Z F₀ N V M z₀ margin cstar O₀ H za Nstar hhat d π Ck CO CH Cf X QK QP Lrow Lslot : ℝ),
       Z₀≤Z → 0<Ck → 0<CO → 0<CH → 0<Cf → 0<X → 0<QK → 0<QP →
-      (Ideal.absNorm I:ℝ)≤Ck*Z^M →
-      Z^O₀/CO≤(Ideal.absNorm (rowPowerfulPart I):ℝ) →
-      Z^H/CH≤(Ideal.absNorm (rowResidualPart I (B*F*R)):ℝ) →
-      (Ideal.absNorm F:ℝ)≤Cf*Z^V →
+      Ideal.absNorm I ≤Ck*Z^M →
+      Z^O₀/CO≤ Ideal.absNorm (rowPowerfulPart I) →
+      Z^H/CH≤ Ideal.absNorm (rowResidualPart I (B*F*R)) →
+      Ideal.absNorm F ≤Cf*Z^V →
       Real.log (CH*Ck*CO)/Real.log Z≤η →
       Real.log (widthConstant B Ck CO CH Cf)/Real.log Z≤η →
       CanonicalMargins F₀ M (normWidth Z R) z₀ margin → F₀=N+V →
@@ -52,32 +53,32 @@ theorem original_sector_full_energy_uniform_degree
       0≤M → 0≤O₀ → 0≤za → za≤z₀ →
       0<cstar → cstar/2≤margin → d≤cstar/200 →
       η≤cstar/1000 → δ+η≤cstar/1000 → π≤cstar/1000 →
-      QK≤Z^Lrow → (QP/2)≤Z^Lslot →
+      QK≤Z^Lrow → QP/2 ≤Z^Lslot →
       Real.logb Z 16≤η → ε*(Lrow+Lslot+2*(δ+Lscale+η))+η/2≤π →
       let G := (poolPrimeFamily J (B*F*R) Q₀).restrict A
       let j := fun b : A => completedLocalExponent J F b.val.val
       (familyRawScale G s X QK QP)⁻¹≤Z^Lscale →
-      (Ideal.absNorm (∏ b,G.ideal b):ℝ)≤Z^Lpool → κ+ρ*Lpool≤cstar/16 →
+      Ideal.absNorm (∏ b,G.ideal b) ≤Z^Lpool → κ+ρ*Lpool≤cstar/16 →
     ∀ (rows Pset : Finset (Ideal Eis)) (S : Ideal Eis→PrimeFamily σ)
       (hrows : ∀ K∈rows,Admissible K)
       (E : SectorArithmetic (N:=Nlevel) G rows Pset S hrows s hc₀),
       (∀ f,IsCoprime (Ideal.span {Nlevel}) (G.ideal f)) →
       (∀ f,ringChar (Eis⧸G.ideal f)≠2) →
       (∀ K∈rows,(∀ f,IsCoprime (G.ideal f) K) ∧ IsCoprime (Ideal.span {Nlevel}) K) →
-      (∀ P∈Pset,(∏ b,(S P).ideal b)=P) →
+      (∀ P∈Pset, ∏ b,(S P).ideal b =P) →
       (∀ P∈Pset,Pairwise (Function.onFun IsCoprime (G.sum (S P)).ideal)) →
       (∀ P∈Pset,∀ b,IsCoprime (Ideal.span {Nlevel}) ((G.sum (S P)).ideal b)) →
       (∀ P∈Pset,∀ b,ringChar (Eis⧸(G.sum (S P)).ideal b)≠2) →
     ∀ (θ : ℝ) (r aw : Ideal Eis→ℂ),
       1≤QK → 2≤QP →
-      (∀ K∈rows,QK/2≤(Ideal.absNorm K:ℝ) ∧ (Ideal.absNorm K:ℝ)≤QK) →
-      (∀ P∈Pset,CubicSieve.Admissible P ∧ QP/2≤(Ideal.absNorm P:ℝ) ∧ (Ideal.absNorm P:ℝ)≤QP) →
+      (∀ K∈rows,QK/2≤ Ideal.absNorm K ∧ Ideal.absNorm K ≤QK) →
+      (∀ P∈Pset,CubicSieve.Admissible P ∧ QP/2≤ Ideal.absNorm P ∧ Ideal.absNorm P ≤QP) →
       (∀ K∈rows,‖r K‖≤1) → (∀ P∈Pset,‖aw P‖≤1) →
-      (∑ K : rows,‖literalWholeRow G K.val (hrows K.val K.property) S j Pset
-        (E.completion K) s hc₀ W θ X r aw‖^2)≤
+      ∑ K : rows,‖literalWholeRow G K.val (hrows K.val K.property) S j Pset
+        (E.completion K) s hc₀ W θ X r aw‖^2 ≤
         C*(1+‖θ‖)^degree*Z^(F₀-3*cstar/16-O₀/2)+
           2*rows.card*(Pset.card*Ctail*(1+‖θ‖)^degreeTail*
-            ((Ideal.absNorm (∏ b,G.ideal b):ℝ)*QK*QP)*(Z^δ)^(-(Adecay:ℝ))*
+            (Ideal.absNorm (∏ b,G.ideal b) *QK*QP)*(Z^δ)^(-(Adecay:ℝ))*
             (familyRawScale G s X QK QP^2)⁻¹)^2 := by
   obtain ⟨degree,hu⟩ := original_sector_retained_budget_uniform_degree
     ε hε lo hi hlo W hWs hW ρ hρ η hηpos κ δ Lscale Lpool hκ hδL hLpool
@@ -87,8 +88,8 @@ theorem original_sector_full_energy_uniform_degree
   obtain ⟨Cm,Z₀,hCm,hZ₀,henergy⟩ := hu (Nlevel:=Nlevel) (a:=a) (c₀:=c₀) (mode:=mode) s hc₀ hNlevel hbase hac
   let Cshape := ‖fixedRadialCoefficientScalar‖*‖s.stratumShapeFactor c₀‖
   let Ctail := 6*Cshape*Ct+1
-  have hshape : 0≤Cshape := by dsimp [Cshape];positivity
-  have hCtail : 0<Ctail := by dsimp [Ctail];positivity
+  have hshape : 0≤Cshape := by positivity
+  have hCtail : 0<Ctail := by positivity
   refine ⟨2*Cshape^2*Cm+1,Ctail,Z₀,by positivity,hCtail,hZ₀,?_⟩
   intro σ _ J I F B R Q₀ hJ hI hF hB hR hpower hmask A
     Z F₀ N V M z₀ margin cstar O₀ H za Nstar hhat d π Ck CO CH Cf X QK QP Lrow Lslot
@@ -119,31 +120,31 @@ theorem original_sector_full_energy_uniform_degree
     (fun K hK => by simpa only [rr,row_shape_weight_norm r K (hrows K hK)] using hr K hK)
     (fun P hP => by simpa only [aa,slot_shape_weight_norm aw P (hPr P hP).1] using haw P hP)
   have hrem (K : rows) : ‖f K-Φ*g K‖≤Et := by
-    have hodd : ∀ P∈Pset,∀ b,ringChar (Eis⧸(G.reflected K.val (hrows K.val K.property) (S P)).ideal b)≠2 := by
-      intro P hP b
-      rcases b with b | b | b
-      · exact hGchar b
-      · exact ((hrows K.val K.property).2.2 b.val (Multiset.mem_toFinset.mp b.property)).2
-      · exact hSchar P hP (Sum.inr b)
-    have hj : ∀ b : A,j b<6 := by intro b;exact Nat.mod_lt _ (by norm_num)
-    have hh := htail (N:=Nlevel) (a:=a) (c:=c₀) (mode:=mode) G K.val (hrows K.val K.property) S j Pset (E.completion K) s hc₀ hNlevel hbase
-      hodd hj hprod (fun P hP => (hPr P hP).1) θ X (Z^δ) QK QP r aw hX
+    have hh := htail     G K.val (hrows K.val K.property) S j Pset (E.completion K) s hc₀ hNlevel hbase
+      (by
+          intro P hP b
+          rcases b with b | b | b
+          · exact hGchar b
+          · exact ((hrows K.val K.property).2.2 b.val (Multiset.mem_toFinset.mp b.property)).2
+          · exact hSchar P hP (Sum.inr b)) (by
+          intro b
+          exact Nat.mod_lt _ (by norm_num)) hprod (fun P hP => (hPr P hP).1) θ X (Z^δ) QK QP r aw hX
       (Real.rpow_pos_of_pos hzpos _) hQK hQP (hKr K.val K.property).2
       (fun P hP => (hPr P hP).2.2) (hr K.val K.property) haw
     apply hh.trans
     change _ ≤ Et
     dsimp only [Et,Ctail,Cshape]
-    have he : (6*‖fixedRadialCoefficientScalar‖*‖s.stratumShapeFactor c₀‖)*Pset.card*
+    have he : 6*‖fixedRadialCoefficientScalar‖*‖s.stratumShapeFactor c₀‖ *Pset.card*
         (Ct*(1+‖θ‖)^degreeTail*((Ideal.absNorm (∏ b,G.ideal b):ℝ)*QK*QP)*(Z^δ)^(-(Adecay:ℝ))*(familyRawScale G s X QK QP^2)⁻¹)=
       Pset.card*(6*(‖fixedRadialCoefficientScalar‖*‖s.stratumShapeFactor c₀‖)*Ct)*(1+‖θ‖)^degreeTail*
         ((Ideal.absNorm (∏ b,G.ideal b):ℝ)*QK*QP)*(Z^δ)^(-(Adecay:ℝ))*(familyRawScale G s X QK QP^2)⁻¹ := by ring
     rw [he]
     apply mul_chain_add_one
     · exact Nat.cast_nonneg _
-    · exact pow_nonneg (add_nonneg zero_le_one (norm_nonneg θ)) _
+    · positivity
     · exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) hQK.le) hQP.le
-    · exact Real.rpow_nonneg (Real.rpow_nonneg hzpos.le _) _
-    · exact inv_nonneg.mpr (sq_nonneg _)
+    · positivity
+    positivity
   have hh := row_energy_le_retained (Finset.univ:Finset rows) f (fun K => Φ*g K) Et hEt (fun K _ => hrem K)
   simp only [norm_mul,mul_pow,hΦ,←Finset.mul_sum,Finset.card_univ,Fintype.card_coe] at hh
   apply hh.trans
@@ -153,7 +154,3 @@ theorem original_sector_full_energy_uniform_degree
       dsimp only [Et]
       have hp : 0≤(1+‖θ‖)^degree*Z^(F₀-3*cstar/16-O₀/2) := by positivity
       nlinarith only [hp]
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

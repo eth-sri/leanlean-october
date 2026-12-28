@@ -4,20 +4,17 @@ public import Erdos821.S2.CountableSchur
 
 /-! Schur control by a finite mixture of reversible probability transition laws. -/
 
-@[expose] public section
-
-noncomputable section
-open scoped BigOperators
+public section
 
 namespace Erdos821.P3Clean
 
 open Erdos821.Blueprint.Graph Erdos821.S2Core
 
-theorem normBound_probability_mixture {α δ : Type*} [Fintype α] [Fintype δ]
-    (mass : α → ℝ) (R : δ → α → α → ℝ) (amplitude : δ → ℝ) (K : α → α → ℂ)
+theorem normBound_probability_mixture {α δ } [Fintype α] [Fintype δ]
+    (mass) (R : δ → α → α → ℝ) (amplitude : δ → ℝ) (K)
     (hm : ∀ a, 0 ≤ mass a) (hR : ∀ d a b, 0 ≤ R d a b)
     (ha : ∀ d, 0 ≤ amplitude d)
-    (hrow : ∀ d a, (∑ b, R d a b) = 1)
+    (hrow : ∀ d a, ∑ b, R d a b = 1)
     (hrev : ∀ d a b, mass a * R d a b = mass b * R d b a)
     (hK : ∀ a b, ‖K a b‖ ≤ ∑ d, amplitude d * R d a b) :
     NormBound mass K (∑ d, amplitude d) := by
@@ -44,14 +41,6 @@ theorem normBound_probability_mixture {α δ : Type*} [Fintype α] [Fintype δ]
         simp only [Finset.mul_sum]
         rw [Finset.sum_comm]
         apply Finset.sum_congr rfl
-        intro d _
-        apply Finset.sum_congr rfl
-        intro a _
-        calc
-          _ = amplitude d * (mass a * R d a b) := by ring
-          _ = _ := by rw [hrev]
+        grind
       _ = _ := by simp only [hrow, mul_one, Finset.sum_mul]
   simpa only [Real.sqrt_mul_self hC] using hb hr hc
-
-
-end Erdos821.P3Clean

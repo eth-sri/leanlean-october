@@ -7,8 +7,6 @@ public import Mathlib.Data.Fintype.Prod
 
 @[expose] public section
 
-set_option autoImplicit false
-open scoped BigOperators
 attribute [local instance] Classical.propDecidable
 
 namespace Erdos821.P4Probe
@@ -30,7 +28,7 @@ Hoeffding fraction in each block row. The energy may couple all rows.
 The genuine fraction identity/bound are in S34/Hoeffding.lean, not the
 owned blueprint placeholders. All ANOVA/projection algebra is already proved
 in P4Probe/Anova and ProjectionSelector; this task needs no label spaces. -/
-def ProbeCountingTask : Prop :=
+def ProbeCountingTask  :=
   ∀ (s J ell m : ℕ) (block : Finset (Fin s))
     (E : Finset (Fin s × Fin (J + ell)) → ℝ),
     1 ≤ m → 1 ≤ ell → m ≤ J →
@@ -43,8 +41,5 @@ def ProbeCountingTask : Prop :=
       (fun z : Fin s × Fin (J + ell) => z.1 ∈ block ∧ z.2.val < m)
     (∑ S ∈ (Finset.univ : Finset (Fin s × Fin (J + ell))).powerset,
       if I ⊆ S ∧ Disjoint tail S then E S else 0) ≤
-        (2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell) ^ block.card *
+        (2 * ell ^ ell / m ^ ell) ^ block.card *
           ∑ S ∈ (Finset.univ : Finset (Fin s × Fin (J + ell))).powerset, E S
-
-end
-end Erdos821.P4Probe

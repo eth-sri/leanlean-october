@@ -3,117 +3,15 @@ module
 public import OAI.NumberTheory.DirichletL.RowCompletion.ControlledPrimeStrata
 public import OAI.NumberTheory.DirichletL.RowCompletion.FreePrimePools
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open Finset Complex ActualEisensteinCubic Ideal NumberField UniqueFactorizationMonoid RingOfIntegers Set
 
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
 open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
-open scoped BigOperators
-open scoped BigOperators
-open scoped BigOperators Classical SchwartzMap
-open scoped BigOperators Classical
-
-open scoped BigOperators Classical ContDiff
-
-namespace CompletedGauss
-open ActualEisensteinCubic CubicEisenstein
-local notation "Eis" => ActualEisensteinCubic.O
-variable {α β ι:Type*} [Fintype α] [Fintype β] [Fintype ι]
-
-end CompletedGauss
 
 namespace CubicEisenstein
-open ActualEisensteinCubic CompletedGauss CompletedDyadic
-local notation "Eis" => ActualEisensteinCubic.O
-namespace FixedFourierGeometry
-variable {c:Eis} {h:Eis⧸Ideal.span {c}} (G:FixedFourierGeometry c h)
-variable {α β ι:Type*} [Fintype α] [Fintype β] [Fintype ι] {p:ι→Eis} {N:Eis}
-
-end FixedFourierGeometry
-end CubicEisenstein
-
-open scoped BigOperators Classical MatrixGroups
-
-namespace CubicEisenstein
-
-section
-open ActualEisensteinCubic ConcreteTraceCRT CompletedGauss CubicKubota CubicJacobiGlobal
-local notation "Eis" => ActualEisensteinCubic.O
-
-noncomputable local instance primeQuotientFintype (P:Ideal Eis) [P.IsMaximal] : Fintype (Eis⧸P) :=
-  Fintype.ofFinite _
-
-def primeInactiveFourierWeight {ι:Type*} [Fintype ι]
-    (p:ι→Eis) [∀i,(Ideal.span {p i}).IsMaximal]
-    (hp:∀i,p i≠0) (hg:∀i,lambda∉Ideal.span {p i}) (j:ι→ℕ) (A:Finset ι) : ℂ :=
-  ∏i∈(Finset.univ:Finset ι)\A,
-    finiteAdditiveFourierCoeff (quotientTrace (p i) (hp i))
-      (fun x=>(actualSextic (Ideal.span {p i}) (hg i)^j i) x) 0
 
 def activeStratumDatum {ι:Type*} [Fintype ι]
     (p:ι→Eis) (hp:∀i,p i≠0) (hprimary:∀i,lambda^2∣p i-1)
@@ -126,24 +24,19 @@ def activeStratumDatum {ι:Type*} [Fintype ι]
   (D A).datum hN (primary_finset_product Finset.univ (fun i:A=>p i.val)
     (fun i _=>hprimary i.val)) hbase s (fun i=>hp i.val) hc0 v
 
-end
-
-open ActualEisensteinCubic ConcreteTraceCRT CompletedGauss CubicKubota CubicJacobiGlobal
-open CanonicalRowCompletion
-local notation "Eis" => ActualEisensteinCubic.O
-
-noncomputable local instance fixedActiveQuotientFintype (P:Ideal Eis) [P.IsMaximal] : Fintype (Eis⧸P) :=
-  Fintype.ofFinite _
-
 abbrev FixedActiveCuspIndex {ι:Type*} (c:Eis) (p:ι→Eis) :=
   Σ_h:Eis⧸Ideal.span {c},ΣA:Finset ι,∀i:A,(Eis⧸Ideal.span {p i.val})ˣ
 
 variable {ι:Type*} [Fintype ι] (p:ι→Eis) [∀i,(Ideal.span {p i}).IsMaximal]
+
 variable (hp:∀i,p i≠0) (hprimary:∀i,lambda^2∣p i-1)
-variable (hg:∀i,lambda∉Ideal.span {p i}) (j:ι→ℕ)
-variable (c:Eis) (hc:c≠0) [Fintype (Eis⧸Ideal.span {c})]
+
+variable (c:Eis) [Fintype (Eis⧸Ideal.span {c})]
+
 variable (G:∀h:Eis⧸Ideal.span {c},FixedFourierGeometry c h) (N:Eis)
+
 variable (hN:∀h,(9:Eis)*(G h).c0∣N)
+
 variable (D:∀h:Eis⧸Ideal.span {c},∀A:Finset ι,
   ControlledStratumArithmetic (fun i:A=>p i.val) N (G h).a0 (G h).c0 (G h).mode)
 
@@ -153,40 +46,11 @@ def fixedActiveCuspDatum (t:FixedActiveCuspIndex c p) : SourceCuspDatum :=
 
 end CubicEisenstein
 
-open scoped BigOperators Classical ContDiff
-
 namespace CanonicalRowCompletion
 
 section
-open ActualEisensteinCubic CompletedGauss CanonicalQuadraticSieve CubicEisenstein CubicJacobiGlobal
-local notation "Eis" => ActualEisensteinCubic.O
 
-def actualControlledSource (I Q:Ideal Eis) (hI:Supported I)
-    (c:Eis) (hc:c≠0) [Fintype (Eis⧸Ideal.span {c})]
-    (hcQ:(Ideal.span {c}:Ideal Eis)=Ideal.span {(9:Eis)}*Q)
-    (G:∀h:Eis⧸Ideal.span {c},FixedFourierGeometry c h)
-    (φ:Eis→*ℂ) (W:ℝ→ℂ) (X:ℝ) : ℂ := by
-  letI : ∀P:FreePrimeIndex I Q,(Ideal.span {freePrimaryPrime I Q P}:Ideal Eis).IsMaximal:=
-    freePrimaryPrime_maximal I Q hI
-  exact thetaDerivativeScalar⁻¹*
-    ∑h:Eis⧸Ideal.span {c},fixedThetaRowCoeff c hc φ h*
-      ∑A:Finset (FreePrimeIndex I Q),
-        primeInactiveFourierWeight (freePrimaryPrime I Q) (freePrimaryPrime_ne_zero I Q hI)
-          (freePrimaryPrime_good I Q hI)
-          (fun P=>(UniqueFactorizationMonoid.normalizedFactors I).count P.val.val%6) A*
-        (freePrimaryControlledStratum I Q hI c hcQ h (G h) A).smoothedValue
-          (mul_dvd_mul_left 9 (G h).denominator_dvd)
-          (primary_finset_product Finset.univ (fun P:A=>freePrimaryPrime I Q P.val)
-            (fun P _=>freePrimaryPrime_primary I Q hI P.val))
-          (G h).primary (G h).shape (fun P=>freePrimaryPrime_ne_zero I Q hI P.val)
-          (G h).denominator_ne_zero (fun P=>freePrimaryPrime_good I Q hI P.val)
-          (fun P=>(UniqueFactorizationMonoid.normalizedFactors I).count P.val.val.val%6) W X
-
-end
-section
-
-open ActualEisensteinCubic CompletedGauss CanonicalQuadraticSieve CubicEisenstein
-local notation "Eis" => ActualEisensteinCubic.O
+open CanonicalQuadraticSieve CubicEisenstein
 
 structure GoodMaskRowData (m f z:Eis) where
   maskUnit:Eisˣ
@@ -215,6 +79,7 @@ noncomputable def goodMaskRowData (m f z:Eis) (hm:m≠0) (hf:f≠0) (hz:z≠0) :
     GoodMaskRowData m f z := Classical.choice (exists_goodMaskRowData m f z hm hf hz)
 
 namespace GoodMaskRowData
+
 variable {m f z:Eis} (D:GoodMaskRowData m f z)
 
 def movingIdeal : Ideal Eis := goodMaskMovingIdeal D.maskGood D.numeratorGood
@@ -236,14 +101,13 @@ lemma numeratorFactor_norm (Ψ:Eis→*ℂ) (hΨ:∀n,‖Ψ n‖≤1) (n:Eis) :
 lemma fixedFactor_periodic (Ψ:Eis→*ℂ) (Q:Ideal Eis)
     (hΨ:CanonicalCoefficientClass.FactorsModulo Q Ψ) :
     CanonicalCoefficientClass.FactorsModulo (Q*Ideal.span {(72:Eis)}) (D.fixedFactor Ψ Q) := by
-  have hn:=fixedNumeratorTwist_periodic Ψ Q hΨ D.numeratorUnit D.numeratorLambda
-    D.numeratorTwo D.numeratorGood D.numeratorSupported
   intro x y hxy
   change (Ψ*numeratorBadTwist D.numeratorUnit D.numeratorLambda D.numeratorTwo D.numeratorGood
-    D.numeratorSupported) x*basePrimeRow D.movingIdeal D.movingSupported (Q*Ideal.span {(72:Eis)}) x=
+    D.numeratorSupported) x*basePrimeRow D.movingIdeal D.movingSupported (Q*Ideal.span {72}) x=
     (Ψ*numeratorBadTwist D.numeratorUnit D.numeratorLambda D.numeratorTwo D.numeratorGood
-    D.numeratorSupported) y*basePrimeRow D.movingIdeal D.movingSupported (Q*Ideal.span {(72:Eis)}) y
-  rw [hn x y hxy,basePrimeRow_periodic D.movingIdeal D.movingSupported _ x y hxy]
+    D.numeratorSupported) y*basePrimeRow D.movingIdeal D.movingSupported (Q*Ideal.span {72}) y
+  rw [(fixedNumeratorTwist_periodic Ψ Q hΨ D.numeratorUnit D.numeratorLambda
+        D.numeratorTwo D.numeratorGood D.numeratorSupported) x y hxy,basePrimeRow_periodic D.movingIdeal D.movingSupported _ x y hxy]
 
 lemma fixedFactor_norm (Ψ:Eis→*ℂ) (Q:Ideal Eis) (hΨ:∀n,‖Ψ n‖≤1) (n:Eis) :
     ‖D.fixedFactor Ψ Q n‖≤1 := by
@@ -261,7 +125,7 @@ theorem row_primary (Ψ:Eis→*ℂ) (Q:Ideal Eis) (hmLam:lambda∣m) (hm2:(2:Eis
     D.numeratorUnit D.numeratorLambda D.numeratorTwo D.numeratorGood D.numeratorSupported
     D.numeratorPrimary D.numeratorFactor n hpn]
   change (Ψ*numeratorBadTwist _ _ _ _ _) n*idealRowHom n D.movingIdeal= _
-  rw [idealRowHom_fixed_conductor_split D.movingIdeal D.movingSupported (Q*Ideal.span {(72:Eis)}) n]
+  rw [idealRowHom_fixed_conductor_split D.movingIdeal D.movingSupported (Q*Ideal.span {72}) n]
   simp only [fixedFactor,MonoidHom.mul_apply]
   ring
 
@@ -274,16 +138,19 @@ end GoodMaskRowData
 
 end
 
-open ActualEisensteinCubic CompletedGauss CanonicalQuadraticSieve UniqueFactorizationMonoid
-local notation "Eis" => ActualEisensteinCubic.O
+open CompletedGauss CanonicalQuadraticSieve
+
 namespace GoodMaskRowData
+
 variable {m f z:Eis} (D:GoodMaskRowData m f z)
+
 variable (R I F Q0:Ideal Eis) (hR:R≠0) (hI:I≠0) (hF:Squarefree F)
     (hm:m≠0) (hf:Ideal.span {f}=F) (hz:Ideal.span {z}=I)
     (hbad:∀P∈fixedBadPrimes,P∣Ideal.span {m}*F)
     (hcop:IsCoprime Q0 (rowResidualPart I (Ideal.span {m}*F)))
     (hA:rowPowerfulPart R=rowPowerfulPart I)
     (hT:rowMaskPart R (Ideal.span {m}*F)=rowMaskPart I (Ideal.span {m}*F))
+
 include R I F Q0 hR hI hF hm hf hz hbad hcop hA hT
 
 noncomputable def primeFiberEquiv :
@@ -310,8 +177,6 @@ lemma primeFiberEquiv_exponent
     D.numeratorUnit D.numeratorLambda D.numeratorTwo D.numeratorGood D.numeratorSupported
     D.numeratorFactor hbad hcop hA hT P
 
-local notation "splitIndex" => D.primeFiberEquiv R I F Q0 hR hI hF hm hf hz hbad hcop hA hT
-
 end GoodMaskRowData
 
 noncomputable def fiberGoodMaskRowData (rows:Finset (Ideal Eis)) (R F:Ideal Eis) (m:Eis)
@@ -322,9 +187,3 @@ noncomputable def fiberGoodMaskRowData (rows:Finset (Ideal Eis)) (R F:Ideal Eis)
   goodMaskRowData _ _ _ hm (ConcretePrimeRowBridge.idealGenerator_ne_zero F hF)
     (mul_ne_zero u.ne_zero (ConcretePrimeRowBridge.idealGenerator_ne_zero I.val
       (hrows I.val (Finset.mem_filter.mp I.property).1)))
-
-end CanonicalRowCompletion
-
-end
-
-end OAI

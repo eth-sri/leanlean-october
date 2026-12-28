@@ -7,8 +7,6 @@ public import Erdos821.S34.Probability
 
 @[expose] public section
 
-set_option autoImplicit false
-
 namespace Erdos821.S34Core
 
 /-- The earlier standalone finite data has the same fields as the shared
@@ -26,5 +24,3 @@ namespace Erdos821.Blueprint.Analytic
 
 theorem integer_bilinear_proof : Erdos821.Blueprint.Analytic.integer_bilinear_statement :=
   @Erdos821.S34.Proofs.integer_bilinear
-
-end Erdos821.Blueprint.Analytic

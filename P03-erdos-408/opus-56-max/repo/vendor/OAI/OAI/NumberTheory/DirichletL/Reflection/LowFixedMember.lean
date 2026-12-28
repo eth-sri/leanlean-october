@@ -7,28 +7,30 @@ public import OAI.NumberTheory.DirichletL.Reflection.SourceScaleCaps
 public import OAI.NumberTheory.DirichletL.Reflection.ActualSizeCaps
 public import OAI.NumberTheory.DirichletL.Reflection.OriginalCellBounds
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators ContDiff
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CompletedDyadic CanonicalQuadraticSieve InverseTerminalWidths InverseMoment
+open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve InverseTerminalWidths InverseMoment
+
+open scoped ContDiff
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 universe v
+
 variable {Nlevel : Eis}
 
 theorem low_fixed_member_geometry_uniform
-    {γ : Type*} [Fintype γ] (a c₀ : γ→Eis) (mode : γ→Bool)
+    {γ } [Fintype γ] (a c₀ : γ→Eis) (mode : γ→Bool)
     [Fintype (Eis⧸Ideal.span {Nlevel^2})]
-    (lo hi : ℝ) (hlo : 0<lo)
-    (W : ℝ→ℂ) (hWs : Function.support W⊆Set.Icc lo hi) (hW : ContDiff ℝ ∞ W)
+    (lo hi) (hlo : 0<lo)
+    (W) (hWs : Function.support W⊆Set.Icc lo hi) (hW : ContDiff ℝ ∞ W)
     (s : ∀ i,FixedCuspShape (ControlledStratumArithmetic.fixedCusp (a i) (c₀ i) (mode i))) (hc₀ : ∀ i,c₀ i≠0)
     (hNlevel : ∀ i,(9:Eis)*c₀ i∣Nlevel)
     (hbase : ∀ i,if mode i then ConcretePrimeRowBridge.goodLambda^2∣a i-1 else ConcretePrimeRowBridge.goodLambda^2∣c₀ i-1)
     (hac : ∀ i,IsCoprime (a i) (c₀ i))
-    (Q : Ideal Eis) (hQ : Q≠0) (Ck η : ℝ) (hCk : 0<Ck) (hη : 0<η) (hη1 : η≤1) :
+    (Q : Ideal Eis) (hQ : Q≠0) (Ck η) (hCk : 0<Ck) (hη : 0<η) (hη1 : η≤1) :
     ∃ (degree : ℕ) (C Z₀ : ℝ),0<C ∧ 1<Z₀ ∧
     ∀ i : γ,
       let a := a i
@@ -43,8 +45,8 @@ theorem low_fixed_member_geometry_uniform
       (Z d ell0 shift O₀ QK QP : ℝ),
       Z₀≤Z → 0≤d → d≤1/6 → 0≤ell0 → ell0≤1/6-d+η → |shift|≤η →
       O₀=normWidth Z (rowPowerfulPart I) →
-      (Ideal.absNorm I:ℝ)≤Ck*Z^(5/6-2*d) →
-      QK/2≤(Ideal.absNorm (rowResidualPart I Q):ℝ) →
+      Ideal.absNorm I ≤Ck*Z^(5/6-2*d) →
+      QK/2≤ Ideal.absNorm (rowResidualPart I Q) →
       1≤QK → QK≤2*Ck*Z^(5/6-2*d) → 2≤QP → QP/2≤Z^ell0 →
       let G := (poolPrimeFamily J Q Q₀).restrict A
       let j := fun b : A => completedLocalExponent J F b.val.val
@@ -58,7 +60,7 @@ theorem low_fixed_member_geometry_uniform
       (∀ f,IsCoprime (Ideal.span {Nlevel}) (G.ideal f)) →
       (∀ f,ringChar (Eis⧸G.ideal f)≠2) →
       (∀ K∈rows,(∀ f,IsCoprime (G.ideal f) K) ∧ IsCoprime (Ideal.span {Nlevel}) K) →
-      (∀ P∈Pset,(∏ b,(S P).ideal b)=P) →
+      (∀ P∈Pset, ∏ b,(S P).ideal b =P) →
       (∀ P∈Pset,Pairwise (Function.onFun IsCoprime (G.sum (S P)).ideal)) →
       (∀ P∈Pset,∀ b,IsCoprime (Ideal.span {Nlevel}) ((G.sum (S P)).ideal b)) →
       (∀ P∈Pset,∀ b,ringChar (Eis⧸(G.sum (S P)).ideal b)≠2) →
@@ -66,13 +68,13 @@ theorem low_fixed_member_geometry_uniform
       ControlledStratumArithmetic (G.reflected K.val (hrows K.val K.property) (S P.val)).generator Nlevel a c₀ mode,
     ∀ (θ : ℝ) (r : Ideal Eis→ℂ) (aw : (σ→Ideal Eis)→ℂ),
       1≤QK → 2≤QP →
-      (∀ K∈rows,QK/2≤(Ideal.absNorm K:ℝ) ∧ (Ideal.absNorm K:ℝ)≤QK) →
-      (∀ P∈Pset,CubicSieve.Admissible P ∧ QP/2≤(Ideal.absNorm P:ℝ) ∧ (Ideal.absNorm P:ℝ)≤QP) →
+      (∀ K∈rows,QK/2≤ Ideal.absNorm K ∧ Ideal.absNorm K ≤QK) →
+      (∀ P∈Pset,CubicSieve.Admissible P ∧ QP/2≤ Ideal.absNorm P ∧ Ideal.absNorm P ≤QP) →
       (∀ K∈rows,‖r K‖≤1) → (∀ p∈tuples,‖aw p‖≤1) →
-      (∑ K : rows,‖memberTupleRow tuples hmax hgood G K.val (hrows K.val K.property) hne hinj (D K) s hc₀ j W θ (Z^(1+ell0+shift)) r aw‖^2)≤
-        C*(1+‖θ‖)^degree*Z^((5/6-2*d)+504*η-O₀/2) := by
+      ∑ K : rows,‖memberTupleRow tuples hmax hgood G K.val (hrows K.val K.property) hne hinj (D K) s hc₀ j W θ (Z^(1+ell0+shift)) r aw‖^2 ≤
+        C*(1+‖θ‖)^degree*Z^(5/6-2*d +504*η-O₀/2) := by
   let ε := η/(200*(1+η))
-  have hε : 0<ε := (low_reflection_parameters η hη).1
+  have hε : 0<ε := by positivity
   obtain ⟨degree,C,Z₁,hC,hZ₁,he⟩ := original_low_member_geometry_uniform a c₀ mode
     ε hε lo hi hlo W hWs hW s hc₀ hNlevel hbase hac (η/8) (by positivity) η hη
     η (η/2) 57 8 hη (by positivity) (by norm_num) 8 2 (by positivity)
@@ -121,17 +123,22 @@ theorem low_fixed_member_geometry_uniform
     have hh := Real.logb_le_logb_of_le hz (by positivity : 0<QP/2) hPcap
     rw [Real.logb_rpow hzpos (ne_of_gt hz)] at hh
     linarith
-  have hrowlower : Z^(Real.logb Z QK)/2≤(Ideal.absNorm (rowResidualPart I Q):ℝ) := by
+  have hrowlower : Z^ Real.logb Z QK /2≤(Ideal.absNorm (rowResidualPart I Q):ℝ) := by
     rw [Real.rpow_logb hzpos (ne_of_gt hz) hQK]
     exact hKr
   have hslot8 : QP/2≤Z^(8:ℝ) := by linarith
-  have hbudget : ε*(8+8+2*(η/2+57+η))+η/2≤2*η := (low_reflection_parameters η hη).2
+  have hbudget : ε*(8+8+2*(η/2+57+η))+η/2≤2*η := (show 0<η/(200*(1+η)) ∧ η/(200*(1+η))*(8+8+2*(η/2+57+η))+η/2≤2*η by
+      constructor
+      · positivity
+      · apply (mul_le_mul_iff_left₀ (by positivity)).mp
+        field_simp
+        linarith).2
   have hh := he i (σ:=σ) J I F Q Q₀ hJ hI hQ hpower hmask A
-    Z O₀ (Real.logb Z QK) (Real.logb Z (QP/2)) (1+ell0+shift) d ell0 shift (2*η)
+    Z O₀ _ _ _ d ell0 shift _
     Ck 1 2 (Z^(1+ell0+shift)) QK QP 8 8
     (hz1.trans hZ) hCk (by norm_num) (by norm_num) hXp hQK hQP hIn
     (by simpa only [div_one,hOn] using le_refl (Ideal.absNorm (rowPowerfulPart I):ℝ)) hrowlower
-    (by simpa only [mul_one] using hlogC Z (hz4.trans hZ))
+    (by simpa  using hlogC Z (hz4.trans hZ))
     (by rw [hOeq];linarith) (hlogQ Z (hz3.trans hZ)) hd hd1 hellcap hO hza hshift rfl rfl rfl
     (by rw [Real.logb_rpow hzpos (ne_of_gt hz)]) (by positivity) (by linarith)
     hK8 hslot8 (hlog16 Z (hz5.trans hZ)) hbudget hX8 hK8 hP8 (by linarith)
@@ -144,7 +151,3 @@ theorem low_fixed_member_geometry_uniform
   apply (hD θ r aw hqk hqp hKn hPn hr haw).trans
   apply mul_le_mul_of_nonneg_left _ (by positivity)
   exact Real.rpow_le_rpow_of_exponent_le hz.le (by linarith)
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

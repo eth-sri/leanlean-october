@@ -4,46 +4,50 @@ public import OAI.NumberTheory.DirichletL.Reflection.MarkedSource
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators MatrixGroups
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CubicJacobiGlobal FiniteGaussPhase ShortDraftCRT
+open CubicEisenstein FiniteGaussPhase ShortDraftCRT
+
+open scoped Classical
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
-lemma cofactor_reindex (p : ι→Eis) (e : κ≃ι) (k : κ) :
+lemma cofactor_reindex (p : ι→Eis) (e : κ≃ι) (k) :
     cofactor (fun k => p (e k)) k=cofactor p (e k) := by
   unfold cofactor
   apply Finset.prod_equiv e
-  · intro i
-    simp only [Finset.mem_erase,Finset.mem_univ,and_true,ne_eq,EmbeddingLike.apply_eq_iff_eq]
-  · intro i hi
-    rfl
+  · simp
+  simp
 
-lemma finiteCrossNumerator_reindex (a c l : Eis) (p : ι→Eis) (e : κ≃ι) (h : ι→Eis) :
+lemma finiteCrossNumerator_reindex (a c l) (p) (e : κ≃ι) (h : ι→Eis) :
     finiteCrossNumerator a c l (fun k => p (e k)) (fun k => h (e k))=
       finiteCrossNumerator a c l p h := by
   unfold finiteCrossNumerator
   simp_rw [cofactor_reindex]
   rw [e.prod_comp,e.sum_comp (fun i => h i*cofactor p i)]
 
-def unitFrequencyEquiv (p : ι→Eis) (e : κ≃ι) :
-    (∀ k, (Eis⧸Ideal.span {p (e k)})ˣ)≃(∀ i, (Eis⧸Ideal.span {p i})ˣ) :=
+section
+variable (p : ι→Eis) (e : κ≃ι)
+
+def unitFrequencyEquiv :
+    (∀ k, (Eis⧸Ideal.span {p (e k)})ˣ)≃ ∀ i, (Eis⧸Ideal.span {p i})ˣ :=
   Equiv.piCongrLeft (fun i => (Eis⧸Ideal.span {p i})ˣ) e
 
 omit [Fintype ι] [Fintype κ] in
-lemma unitFrequencyEquiv_apply (p : ι→Eis) (e : κ≃ι)
-    (v : ∀ k, (Eis⧸Ideal.span {p (e k)})ˣ) (k : κ) :
+lemma unitFrequencyEquiv_apply
+    (v : ∀ k, (Eis⧸Ideal.span {p (e k)})ˣ) (k) :
     unitFrequencyEquiv p e v (e k)=v k := Equiv.piCongrLeft_apply_apply _ _ _ _
 
 omit [Fintype ι] [Fintype κ] in
-lemma unitFrequencyEquiv_one (p : ι→Eis) (e : κ≃ι) :
-    unitFrequencyEquiv p e (fun _ => 1)=(fun _ => 1) := by
+lemma unitFrequencyEquiv_one :
+    unitFrequencyEquiv p e (fun _ => 1)= fun _ => 1 := by
   funext i
   obtain ⟨k,rfl⟩ := e.surjective i
   exact unitFrequencyEquiv_apply p e _ k
+
+end
 
 def reindexControlled {p : ι→Eis} {N a c : Eis} {mode : Bool}
     (D : ControlledStratumArithmetic p N a c mode) (e : κ≃ι) :
@@ -65,7 +69,4 @@ def reindexControlled {p : ι→Eis} {N a c : Eis} {mode : Bool}
   matrix_fixed v i j := by
     simpa only [unitFrequencyEquiv_one] using D.matrix_fixed (unitFrequencyEquiv p e v) i j
   conditions v := D.conditions (unitFrequencyEquiv p e v)
-end
-end SevenEighths.InverseReflectedPhase
 
-end OAI

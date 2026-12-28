@@ -4,8 +4,6 @@ public import Erdos821.Blueprint.Ideal
 
 @[expose] public section
 
-set_option autoImplicit false
-
 namespace Erdos821.S34Core
 
 /-- Pure symmetric-probe construction after the analytic comparison is given.
@@ -17,7 +15,5 @@ subset signs cancel every pair with both missing sets nonempty. Bound the
 two full-block exceptions before taking individual subset norms.
 Proved factorial bounds are in the lead's S34/Hoeffding.lean; use those
 proofs or reproduce them, never the owned blueprint placeholders. -/
-def SymmetricProbeTask : Prop :=
+def SymmetricProbeTask  :=
   Blueprint.ComparisonEstimate → Blueprint.Graph.IdealConstruction
-
-end Erdos821.S34Core

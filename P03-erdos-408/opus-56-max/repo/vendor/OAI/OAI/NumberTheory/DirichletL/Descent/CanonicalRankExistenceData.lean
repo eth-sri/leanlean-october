@@ -4,16 +4,16 @@ public import OAI.NumberTheory.DirichletL.Descent.CanonicalCompleteRankNormalize
 public import OAI.NumberTheory.DirichletL.Descent.CanonicalCompleteBudget
 public import OAI.NumberTheory.DirichletL.Descent.CanonicalRankPuncture
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open scoped SchwartzMap
 
-open scoped Classical BigOperators SchwartzMap
 namespace SevenEighths.InverseMoment
-open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge CanonicalQuadraticSieve
-open CanonicalRowCompletion InverseInitialClippedColumns InverseReflectedPhase
+
+open ActualEisensteinCubic ConcretePrimeRowBridge CanonicalQuadraticSieve CanonicalRowCompletion
+
 local notation "O"=>ActualEisensteinCubic.O
 
 def CompletePoolRankMoments (q D:ℕ) {σ:Type}[DecidableEq σ]
@@ -28,15 +28,18 @@ def CompletePoolRankMoments (q D:ℕ) {σ:Type}[DecidableEq σ]
     (poolPrimary_coprime F hF) (poolPrimary_good F hF) Finset.univ base slots lists a W
     Z Mmax Fcap z c eps A K degree
 
-def rankRowCap (n:ℕ)(cutoff:ℝ):ℝ:=3*((n:ℝ)-1)*cutoff/4
+section
+variable (n : ℕ)
 
-def rankTotalCap (n:ℕ)(L eta:ℝ):ℝ:=L-15*(n:ℝ)*eta
+def rankRowCap(cutoff) :=3*((n:ℝ)-1)*cutoff/4
 
-def rankMargin (n:ℕ)(cstar eta:ℝ):ℝ:=cstar/2+7*(n:ℝ)*eta
+def rankTotalCap(L eta) :=L-15*(n:ℝ)*eta
 
-def rankLoss (n:ℕ)(eta:ℝ):ℝ:=62*(n:ℝ)*eta
+def rankMargin(cstar eta) :=cstar/2+7*(n:ℝ)*eta
 
-def RankEnergyExists (n:ℕ)(L cstar cutoff eta:ℝ)(K:ℕ)(W:𝓢(ℝ,ℂ)):Prop :=
+def rankLoss(eta) :=62*(n:ℝ)*eta
+
+def RankEnergyExists(L cstar cutoff eta)(K)(W) :=
   ∃degree:ℕ,∃B:ℝ,1≤B ∧
     ∀q:ℕ,q≠0→∃C Z₀:ℝ,0<C ∧ 1<Z₀ ∧
     ∀Z:ℝ,Z₀≤Z→∀D:ℕ,B*Z^L≤D→
@@ -44,39 +47,32 @@ def RankEnergyExists (n:ℕ)(L cstar cutoff eta:ℝ)(K:ℕ)(W:𝓢(ℝ,ℂ)):Pro
     ∀(lists:σ→Finset (primePool (InitialMeanSquare.outsideSquarefreeIdeals (reflectionExcludedPrimes q) D)))
       (H:σ→ℝ)(a:σ→primePool (InitialMeanSquare.outsideSquarefreeIdeals (reflectionExcludedPrimes q) D)→ℂ),
       (slots:Set σ).PairwiseDisjoint lists→
-      (∀i∈slots,1≤H i)→(∀i∈slots,∀P∈lists i,(Ideal.absNorm P.val:ℝ)≤H i)→
+      (∀i∈slots,1≤H i)→(∀i∈slots,∀P∈lists i, Ideal.absNorm P.val ≤H i)→
       (∀i∈slots,∀P∈lists i,‖a i P‖≤1)→
-    ∀z:ℝ,0≤z→(∏i∈slots,H i)≤Z^z→
+    ∀z:ℝ,0≤z→ ∏i∈slots,H i ≤Z^z→
     ∀base:O→*ℂ,(∀u,‖base u‖≤1)→
       CanonicalCoefficientClass.FactorsModulo (CanonicalCoefficientClass.fixedBaseConductor q) base→
       CompletePoolRankMoments q D slots lists a base W Z (rankRowCap n cutoff)
         (rankTotalCap n L eta) z (rankMargin n cstar eta) (rankLoss n eta) C K degree
 
-theorem rank_energy_exists_zero (L cstar cutoff eta:ℝ)(hcut:0<cutoff)(K:ℕ)(W:𝓢(ℝ,ℂ)):
+end
+
+theorem rank_energy_exists_zero (L cstar cutoff eta)(hcut:0<cutoff)(K)(W):
     RankEnergyExists 0 L cstar cutoff eta K W :=by
   refine ⟨0,1,le_rfl,?_⟩
   intro q hq
   refine ⟨1,2,by norm_num,by norm_num,?_⟩
   intro Z hZ D hD σ _ slots hslots lists H a hdis hH hP ha z hz hprod base hb hp
-  dsimp only [CompletePoolRankMoments]
   let F:=InitialMeanSquare.outsideSquarefreeIdeals (reflectionExcludedPrimes q) D
-  have hF:=InitialMeanSquare.outsideSquarefree_admissible (reflectionExcludedPrimes q) D (reflectionExcludedPrimes_bad q)
-  let:∀i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal:=fun i=>by rw [poolPrimary_span F hF i];infer_instance
+  let:∀i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal:=fun i=>by rw [poolPrimary_span F (InitialMeanSquare.outsideSquarefree_admissible (reflectionExcludedPrimes q) D (reflectionExcludedPrimes_bad q)) i];infer_instance
   apply canonical_rank_negative
   simp only [rankRowCap,Nat.cast_zero]
   linarith
 
-theorem actual_rank_successor_caps (n:ℕ)(L cstar cutoff eta M F c:ℝ)
+theorem actual_rank_successor_caps (n)(L cstar cutoff eta M F c)
     (hM:M≤rankRowCap (n+1) cutoff)(hF:F≤rankTotalCap (n+1) L eta)
     (hc:rankMargin (n+1) cstar eta≤c):
     M-3*cutoff/4≤rankRowCap n cutoff ∧ F+15*eta≤rankTotalCap n L eta ∧
       rankMargin n cstar eta≤c-7*eta :=by
   unfold rankRowCap rankTotalCap rankMargin at *
-  push_cast at *
-  constructor <;> first | linarith | constructor <;> linarith
-
-end SevenEighths.InverseMoment
-
-end
-
-end OAI
+  grind

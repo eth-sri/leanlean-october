@@ -4,25 +4,19 @@ public import OAI.NumberTheory.DirichletL.Energy.StageReserveSchedule
 public import OAI.NumberTheory.DirichletL.Energy.FirstGaussianProfileWeights
 public import OAI.NumberTheory.DirichletL.Moments.FirstAmplifiedFourCoefficients
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentEnergyFirstStageLossBudget
 
-noncomputable section
-open scoped Classical BigOperators
+open CenteredMomentEnergyWidthSchedule CenteredMomentEnergyStageReserveSchedule CenteredMomentSuccessorPaidParameters CenteredMomentEnergyFirstGaussianProfileWeights CenteredMomentFirstAmplifiedFourCoefficients
 
-namespace SevenEighths.CenteredMomentEnergyFirstStageLossBudget
-open CenteredMomentEnergyWidthSchedule CenteredMomentEnergyStageReserveSchedule
-open CenteredMomentSuccessorPaidParameters
-open CenteredMomentEnergyFirstGaussianProfileWeights CenteredMomentFirstAmplifiedFourCoefficients
-
-def sourcePaid (Bcap emask ell er delta reserveAmp thetaSource thetaClip κ mesh:ℝ):ℝ:=
+def sourcePaid (Bcap emask ell er delta reserveAmp thetaSource thetaClip κ mesh:ℝ) :=
   (Bcap+Bcap)*emask+ell+er+(delta+reserveAmp+thetaSource)/6+thetaClip/3+κ*mesh
 
-theorem literal_four_budget (M Bcap Bcommon κ ε:ℝ)
+theorem literal_four_budget (M Bcap Bcommon κ ε)
     (hM:0≤M)(hB:0≤Bcap)(hκ:0≤κ)(hε:0<ε)
-    (k:ℕ)(ell epsSrc epsMask deltaSrc thetaSrc deltaAmp reserveAmp thetaSource thetaClip
-      er primeLoss physicalLoss highReflection zeroReflection saving:ℝ)
+    (k)(ell epsSrc epsMask deltaSrc thetaSrc deltaAmp reserveAmp thetaSource thetaClip
+      er primeLoss physicalLoss highReflection zeroReflection saving)
     (hell:ell≤stageLoss M Bcap ε k)
     (he0:0≤epsSrc)(he:epsSrc≤reserve M Bcap ε)
     (hemask:(Bcap+Bcap)*epsMask≤reserve M Bcap ε)
@@ -34,26 +28,24 @@ theorem literal_four_budget (M Bcap Bcommon κ ε:ℝ)
     (hprime:primeLoss≤reserve M Bcap ε)(hphysical:physicalLoss≤reserve M Bcap ε)
     (hhigh:highReflection≤reserve M Bcap ε)(hzero:zeroReflection≤reserve M Bcap ε)
     (hsaving:2*amplification ε+deltaAmp+reserveAmp≤saving):
-    ∀j:Fin 4,
+    ∀j,
       losses epsSrc deltaSrc thetaSrc Bcap j+
         lossVector (amplification ε) deltaAmp reserveAmp
           (sourcePaid Bcap epsMask ell er deltaAmp reserveAmp thetaSource thetaClip κ (mesh M Bcap κ ε))
           epsSrc M saving j+
         epsSrc*Bcommon+primeLoss+physicalLoss+highReflection+zeroReflection≤
-      stageLoss M Bcap ε (k+1):=by
+      stageLoss M Bcap ε (k+1) :=by
   have hb:=bounds M Bcap κ ε hM hB hκ hε
-  have hr:0<reserve M Bcap ε:=hb.2.2.2.1
-  have hs:0≤amplification ε:=hb.1.le
-  have hother:epsSrc*Bcommon+primeLoss+physicalLoss≤48*reserve M Bcap ε:=by linarith
   have hextra:epsSrc*Bcommon+primeLoss+physicalLoss+highReflection+zeroReflection≤
       50*reserve M Bcap ε:=by linarith
   have hdf:deltaAmp+reserveAmp≤reserve M Bcap ε:=by linarith
-  have hdelta:deltaAmp≤reserve M Bcap ε:=by linarith
   have hres:reserveAmp≤reserve M Bcap ε:=by linarith
-  have hmain:=successor_with_references M Bcap κ ε hM hB hκ hε k
-    er deltaSrc epsSrc (deltaAmp+reserveAmp+thetaSource) ((Bcap+Bcap)*epsMask) thetaClip
-    (epsSrc*Bcommon+primeLoss+physicalLoss) highReflection zeroReflection
-    her hdsrc he hsmall hemask hclip hother hhigh hzero
+  have hmain:=show stageLoss M Bcap ε k+edge 0 er deltaSrc epsSrc (deltaAmp+reserveAmp+thetaSource) ((Bcap+Bcap)*epsMask) thetaClip κ (mesh M Bcap κ ε)+ (epsSrc*Bcommon+primeLoss+physicalLoss)+highReflection+zeroReflection≤stageLoss M Bcap ε (k+1) by
+      unfold stageLoss
+      linarith [show loss M Bcap ε k+edge 0 er deltaSrc epsSrc (deltaAmp+reserveAmp+thetaSource) ((Bcap+Bcap)*epsMask) thetaClip κ (mesh M Bcap κ ε)+(epsSrc*Bcommon+primeLoss+physicalLoss +highReflection+zeroReflection)≤ loss M Bcap ε (k+1) by
+          rw [loss_succ]
+          unfold edge
+          linarith [bounds M Bcap κ ε hM hB hκ hε]]
   have hone:=actual_one_time_with_new_cost M Bcap κ ε hM hB hκ hε k
     (deltaAmp+reserveAmp) epsSrc deltaSrc thetaSrc reserveAmp M
     (epsSrc*Bcommon+primeLoss+physicalLoss+highReflection+zeroReflection)
@@ -61,7 +53,7 @@ theorem literal_four_budget (M Bcap Bcommon κ ε:ℝ)
   have hdiag:=actual_one_time_with_new_cost M Bcap κ ε hM hB hκ hε k
     (deltaAmp+reserveAmp) epsSrc deltaAmp thetaSrc reserveAmp M
     (epsSrc*Bcommon+primeLoss+physicalLoss+highReflection+zeroReflection)
-    hdf he hdelta htsrc hres he0 le_rfl hextra
+    hdf he (by linarith) htsrc hres he0 le_rfl hextra
   have htail:=one_time_with_new_cost M Bcap κ ε hM hB hκ hε k 0
     (epsSrc*Bcommon+primeLoss+physicalLoss+highReflection+zeroReflection) (by positivity) hextra
   intro j
@@ -69,13 +61,7 @@ theorem literal_four_budget (M Bcap Bcommon κ ε:ℝ)
   · dsimp [sourcePaid,edge] at hmain ⊢
     linarith
   · dsimp [exceptional] at hone
-    linarith [hone.1]
+    linarith
   · dsimp [diagonal] at hdiag
-    linarith [hdiag.2]
+    grind
   · linarith
-
-end SevenEighths.CenteredMomentEnergyFirstStageLossBudget
-
-end
-
-end OAI

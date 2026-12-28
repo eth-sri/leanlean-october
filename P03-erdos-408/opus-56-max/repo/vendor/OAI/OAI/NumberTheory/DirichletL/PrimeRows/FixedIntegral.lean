@@ -3,16 +3,15 @@ module
 public import OAI.NumberTheory.DirichletL.PrimeRows.DyadIntegral
 public import OAI.NumberTheory.DirichletL.PrimeRows.NonprincipalContour
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
 open MeasureTheory Set
+
 namespace SevenEighths.ProbeHighRowFamily
+
 open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeMellinBoundary
-local notation "O" => HeckeFamily.O
 
 lemma continuedPhysicalRowKernel_eq_calibratedTuple {K : ℕ}
     (S : Finset (Ideal O)) (hS : SourceExclusions S) (hmax : ∀P∈S,P.IsMaximal)
@@ -22,13 +21,12 @@ lemma continuedPhysicalRowKernel_eq_calibratedTuple {K : ℕ}
     continuedPhysicalRowKernel S hS hmax P hPS η u W0 W1 X Y Z x w z=
       sourceMellinWeight W0 W1 X Y Z x w z*frequencyWeight z ⟨u.val,u.property.1⟩*
         calibratedTupleValue S hS hmax η u P hPS W Yp x w z := by
-  have hnorm (i : Fin K) : (elementNorm (CompletedGauss.primaryGenerator (P i).val):ℂ)=
+  have hnorm (i : Fin K) : elementNorm (CompletedGauss.primaryGenerator (P i).val) =
       (Ideal.absNorm (P i).val:ℂ) := by
     rw [primaryTuple_norm (P i) (outside_prime_supported S hS.bad (P i) (hPS i))]
     norm_cast
   unfold continuedPhysicalRowKernel calibratedTupleValue
-  simp only [hW,one_mul,hnorm]
-  ring
+  grind
 
 theorem continuedPhysicalRowKernel_integrable {K : ℕ}
     (e σ υ r : ℝ) (he : 0<e) (he' : e<1/1000)
@@ -56,57 +54,44 @@ theorem continuedPhysicalRowKernel_integrable {K : ℕ}
   have hYp (i : Fin K) : 1≤Yp i := by
     dsimp [Yp]
     exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr (P i).property.ne_zero)
-  have hWS (i : Fin K) : Function.support (W i)⊆Icc (1:ℝ) 1 := by
+  have hWS (i : Fin K) : Function.support (W i)⊆Icc 1 1 := by
     intro y hy
     by_cases h : y=1
-    · simpa only [h] using (show (1:ℝ)∈Icc 1 1 from ⟨le_rfl,le_rfl⟩)
+    · grind
     · simp [W,h,Function.mem_support] at hy
   have hWB (i : Fin K) (y : ℝ) : ‖W i y‖≤1 := by dsimp [W];split_ifs <;> simp
-  have hWeq (i : Fin K) : W i (((P i).val.absNorm:ℝ)/Yp i)=1 := by
+  have hWeq (i : Fin K) : W i ((P i).val.absNorm /Yp i)=1 := by
     have hn : Yp i≠0 := by linarith [hYp i]
-    simp [W,Yp,div_self hn]
-  let U : ℝ := (Ideal.span {u.val}:Ideal O).absNorm
-  have hU : 1≤U := by
-    dsimp [U]
-    exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr
-      (Ideal.span_singleton_eq_bot.not.mpr u.property.1))
+    grind
+  let U : ℝ := (Ideal.span {u.val}).absNorm
   obtain ⟨C,hC,hmain⟩ := calibrated_physical_dyad_integral K e (1/2) 1 1 r 1 σ υ he he'
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) hr (by norm_num) hσ hσβ hυ
     S hS hmax hfirst W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
   have hR (v : FreeRow) (hv : v∈({u}:Finset FreeRow)) :
-      v.val≠1 ∧ U≤((Ideal.span {v.val}:Ideal O).absNorm:ℝ) ∧
-      ((Ideal.span {v.val}:Ideal O).absNorm:ℝ)≤2*U := by
+      v.val≠1 ∧ U≤((Ideal.span {v.val}).absNorm:ℝ) ∧
+      ((Ideal.span {v.val}).absNorm:ℝ)≤2*U := by
     have hvu := Finset.mem_singleton.mp hv
     subst v
-    exact ⟨hu,le_rfl,by change U≤2*U;linarith⟩
-  have hi := (hmain η U hU {u} hR T hT hdis Yp hYp W hWS hWB X Y Z hX hY hZ).1
+    exact ⟨hu,le_rfl,by linarith⟩
   have hm := calibratedTupleValue_onLines_aestronglyMeasurable S hS hmax η u P hPS W Yp σ υ r heightMeasure
-  have hfn : (elementNorm u.val:ℂ)≠0 := by
-    exact_mod_cast (elementNorm_pos u.val u.property.1).ne'
   have hf : Continuous (fun p : HeightSpace=>frequencyWeight ((r:ℂ)+p.1.2*Complex.I) ⟨u.val,u.property.1⟩) := by
     unfold frequencyWeight
-    exact (by fun_prop : Continuous (fun p : HeightSpace=>-((r:ℂ)+p.1.2*Complex.I))).const_cpow (Or.inl hfn)
+    exact (by fun_prop : Continuous (fun p : HeightSpace=>-((r:ℂ)+p.1.2*Complex.I))).const_cpow (Or.inl (by exact_mod_cast (elementNorm_pos u.val u.property.1).ne'))
   have hs := sourceMellinWeight_initial_continuous W0 W1 a1 b1 ha1 hW1 X Y Z hX hY hZ σ r υ (by linarith)
-  have hme : AEStronglyMeasurable (fun p : HeightSpace=>continuedPhysicalRowKernel S hS hmax P hPS η u W0 W1 X Y Z
-      ((σ:ℂ)+p.1.1*Complex.I) ((υ:ℂ)+p.2*Complex.I) ((r:ℂ)+p.1.2*Complex.I)) heightMeasure := by
-    simp_rw [continuedPhysicalRowKernel_eq_calibratedTuple S hS hmax P hPS η u W0 W1 X Y Z W Yp hWeq]
-    exact (hs.mul hf).aestronglyMeasurable.mul hm
-  apply hi.mono' hme
+  apply ((hmain η U (by
+          dsimp [U]
+          exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr
+            (Ideal.span_singleton_eq_bot.not.mpr u.property.1))) _ hR T hT hdis Yp hYp W hWS hWB X Y Z hX hY hZ).1).mono' (by
+      simp_rw [continuedPhysicalRowKernel_eq_calibratedTuple S hS hmax P hPS η u W0 W1 X Y Z W Yp hWeq]
+      fun_prop)
   apply Filter.Eventually.of_forall
   intro p
-  rw [continuedPhysicalRowKernel_eq_calibratedTuple S hS hmax P hPS η u W0 W1 X Y Z W Yp hWeq]
-  rw [mul_assoc,norm_mul]
+  rw [continuedPhysicalRowKernel_eq_calibratedTuple S hS hmax P hPS η u W0 W1 X Y Z W Yp hWeq, mul_assoc,norm_mul]
   apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
   dsimp only [physicalDyadNorm]
   rw [Finset.sum_singleton]
-  have hh := Finset.single_le_sum (fun Q (_ : Q∈(Finset.univ:Finset (∀i,T i)))=>norm_nonneg
-    (frequencyWeight ((r:ℂ)+p.1.2*Complex.I) ⟨u.val,u.property.1⟩*
-      calibratedTupleValue S hS hmax η u (fun i=>(Q i).val)
-        (fun i=>hT i (Q i).val (Q i).property) W Yp ((σ:ℂ)+p.1.1*Complex.I)
-          ((υ:ℂ)+p.2*Complex.I) ((r:ℂ)+p.1.2*Complex.I))) (Finset.mem_univ P0)
-  exact hh
-
-end SevenEighths.ProbeHighRowFamily
-end
-
-end OAI
+  exact Finset.single_le_sum (fun Q _=>norm_nonneg
+        (frequencyWeight (r+p.1.2*Complex.I) ⟨u.val,u.property.1⟩*
+          calibratedTupleValue S hS hmax η u (fun i=>(Q i).val)
+            (fun i=>hT i _ (Q i).property) W Yp (σ+p.1.1*Complex.I)
+              (υ+p.2*Complex.I) (r+p.1.2*Complex.I))) (Finset.mem_univ P0)

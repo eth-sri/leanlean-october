@@ -5,29 +5,26 @@ public import OAI.NumberTheory.DirichletL.Descent.ReflectedDual
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators ContDiff
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve CanonicalRowCompletion InverseMoment
+open InverseMoment
+
+open scoped Classical
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
 
 variable {ι : Type*} [Fintype ι]
-def activeMarks (A S : Finset ι) : Finset A := Finset.univ.filter (fun i => i.val∈S)
+
+section
+variable (A S : Finset ι)
+
+def activeMarks : Finset A := Finset.univ.filter (fun i => i.val∈S)
 
 omit [Fintype ι] in
-lemma mem_activeMarks (A S : Finset ι) (i : A) : i∈activeMarks A S ↔ i.val∈S := by
+lemma mem_activeMarks (i) : i∈activeMarks A S ↔ i.val∈S := by
   simp [activeMarks]
 
-omit [Fintype ι] in
-lemma mixedPrimeFunction_restrict (P : PrimeFamily ι) (j : ι→ℕ) (A S : Finset ι)
-    (i : A) (x : Eis⧸Ideal.span {P.generator i.val}) :
-    mixedPrimeFunction (P.restrict A).generator (P.restrict A).generator_good
-      (fun i => j i.val) (activeMarks A S) i x =
-    mixedPrimeFunction P.generator P.generator_good j S i.val x := by
-  simp only [mixedPrimeFunction,mem_activeMarks]
-  rfl
+end
 
 omit [Fintype ι] in
 lemma localActiveWeight_restrict (P : PrimeFamily ι) (j : ι→ℕ) (A S : Finset ι)
@@ -42,9 +39,6 @@ lemma localActiveWeight_restrict (P : PrimeFamily ι) (j : ι→ℕ) (A S : Fins
   intro i hi
   congr 1
   funext x
-  exact (mixedPrimeFunction_restrict P j A S i x).symm
-
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI
+  exact (show mixedPrimeFunction (P.restrict A).generator (P.restrict A).generator_good (fun i => j i.val) (activeMarks A S) i x = mixedPrimeFunction P.generator P.generator_good j S i.val x by
+      simp only [mixedPrimeFunction,mem_activeMarks]
+      rfl).symm

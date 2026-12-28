@@ -4,30 +4,34 @@ public import OAI.NumberTheory.DirichletL.Hecke.PrimeBin
 public import OAI.NumberTheory.DirichletL.Hecke.RayQuotient
 public import OAI.NumberTheory.DirichletL.Hecke.IdealOperations
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators ContDiff
 open Set
+
+open scoped Classical ContDiff
+
 namespace SevenEighths.HeckePrimeRay
+
 open HeckeFamily HeckePrimeAnnular
+
 variable (M : Ideal O) [NeZero M]
+
 local instance : Finite (O ⧸ M) := Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
-local instance : IsPrincipalIdealRing O := IsCyclotomicExtension.Rat.three_pid K
+
 variable (H : Subgroup (O ⧸ M)ˣ) (hH : RayOrthogonality.globalUnits M≤H)
 
-def twistedFamily (η : Character) (θ : RayQuotient.Characters M H) : Character :=
+def twistedFamily (η : Character) (θ : RayQuotient.Characters M H)  :=
   η.product (HeckeRayQuotient.character M H hH θ)
 
-def rayPrimePolynomial (η : Character) (W : ℝ→ℂ) (b D σ freq : ℝ) : ℂ :=
-  (D : ℂ)^(-(1/2 : ℂ))*∑ I∈(annulusSet b D).filter
+def rayPrimePolynomial (η) (W) (b D σ freq)  :=
+  D ^(-(1/2 : ℂ))*∑ I∈(annulusSet b D).filter
     (fun I => Prime I ∧ I∈RayQuotient.identityClass M H),
       idealCoeff η I*annularWeight W D σ freq I
 
-theorem finite_average (η : Character) (S : Finset (Ideal O)) (f : Ideal O→ℂ) :
-    (∑ I∈S.filter (fun I => I∈RayQuotient.identityClass M H), idealCoeff η I*f I) =
+theorem finite_average (η) (S) (f : Ideal O→ℂ) :
+    ∑ I∈S.filter (fun I => I∈RayQuotient.identityClass M H), idealCoeff η I*f I =
       (RayQuotient.classNumber M H : ℂ)⁻¹ *
         ∑ θ : RayQuotient.Characters M H, ∑ I∈S,
           idealCoeff (twistedFamily M H hH η θ) I*f I := by
@@ -35,40 +39,25 @@ theorem finite_average (η : Character) (S : Finset (Ideal O)) (f : Ideal O→�
   apply Finset.sum_congr rfl
   intro I hI
   simp only [twistedFamily,idealCoeff_product]
-  have hs : (∑ θ : RayQuotient.Characters M H,
-      idealCoeff η I*idealCoeff (HeckeRayQuotient.character M H hH θ) I*f I) =
-      (idealCoeff η I*f I)*∑ θ : RayQuotient.Characters M H,
-        idealCoeff (HeckeRayQuotient.character M H hH θ) I := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro θ _
-    ring
-  rw [hs,mul_left_comm,HeckeRayQuotient.average_idealCoeff M H hH I]
-  split_ifs <;> simp
+  rw [show ∑ θ : RayQuotient.Characters M H, idealCoeff η I*idealCoeff (HeckeRayQuotient.character M H hH θ) I*f I = idealCoeff η I*f I *∑ θ : RayQuotient.Characters M H, idealCoeff (HeckeRayQuotient.character M H hH θ) I by
+      rw [Finset.mul_sum]
+      grind,mul_left_comm, show (RayQuotient.classNumber M H : ℂ)⁻¹ * ∑ χ : RayQuotient.Characters M H, idealCoeff (OAI.SevenEighths.HeckeRayQuotient.character M H hH χ) I = if I ∈ RayQuotient.identityClass M H then 1 else 0 by
+          simp only [OAI.SevenEighths.HeckeRayQuotient.idealCoeff_character]
+          simpa only [div_eq_mul_inv, mul_comm] using RayQuotient.average_idealCharacters M H hH I]
+  simp
 
-theorem rayPrimePolynomial_eq_average (η : Character) (W : ℝ→ℂ) (b D σ freq : ℝ) :
-    rayPrimePolynomial M H η W b D σ freq =
-      (RayQuotient.classNumber M H : ℂ)⁻¹ *
-        ∑ θ : RayQuotient.Characters M H,
-          primePolynomial (twistedFamily M H hH η θ) W b D σ freq := by
-  unfold rayPrimePolynomial
-  have hfilter : (annulusSet b D).filter (fun I => Prime I ∧ I∈RayQuotient.identityClass M H) =
-      ((annulusSet b D).filter Prime).filter (fun I => I∈RayQuotient.identityClass M H) := by
-    ext I
-    simp only [Finset.mem_filter]
-    tauto
-  rw [hfilter,finite_average M H hH η _ (annularWeight W D σ freq)]
-  simp only [primePolynomial]
-  rw [←Finset.mul_sum]
-  ring
-
-theorem rayPrimePolynomial_norm_le (η : Character) (W : ℝ→ℂ) (b D σ freq C : ℝ)
+theorem rayPrimePolynomial_norm_le (η) (W) (b D σ freq C)
     (hbound : ∀ θ : RayQuotient.Characters M H,
       ‖primePolynomial (twistedFamily M H hH η θ) W b D σ freq‖≤C) :
     ‖rayPrimePolynomial M H η W b D σ freq‖≤C := by
-  rw [rayPrimePolynomial_eq_average M H hH η W b D σ freq,norm_mul,norm_inv]
+  rw [show rayPrimePolynomial M H η W b D σ freq = (RayQuotient.classNumber M H : ℂ)⁻¹ * ∑ θ : RayQuotient.Characters M H, primePolynomial (twistedFamily M H hH η θ) W b D σ freq by
+      unfold rayPrimePolynomial
+      rw [show (annulusSet b D).filter (fun I => Prime I ∧ I∈RayQuotient.identityClass M H) = ((annulusSet b D).filter Prime).filter (fun I => I∈RayQuotient.identityClass M H) by grind,finite_average M H hH η _ _]
+      simp only [primePolynomial]
+      rw [←Finset.mul_sum]
+      ring,norm_mul,norm_inv]
   have hcard : (0 : ℝ)<RayQuotient.classNumber M H := by
-    exact_mod_cast RayQuotient.classNumber_pos M H
+    simp
   have heq : Fintype.card (RayQuotient.Characters M H)=RayQuotient.classNumber M H :=
     RayOrthogonality.card_characters H
   have hn : ‖(RayQuotient.classNumber M H : ℂ)‖=(RayQuotient.classNumber M H : ℝ) := by simp
@@ -78,9 +67,9 @@ theorem rayPrimePolynomial_norm_le (η : Character) (W : ℝ→ℂ) (b D σ freq
         ∑ θ : RayQuotient.Characters M H, C :=
       mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans (Finset.sum_le_sum (fun θ _ => hbound θ)))
         (by positivity)
-    _ = C := by simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,heq]; rw [←mul_assoc,inv_mul_cancel₀ hcard.ne',one_mul]
+    _ = C := by simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,heq]; grind
 
-theorem ray_prime_bin_bound (W : ℝ→ℂ) (A B : ℝ) (hA : 0<A)
+theorem ray_prime_bin_bound (W) (A B) (hA : 0<A)
     (hWs : Function.support W⊆Icc A B) (hW : ContDiff ℝ ∞ W)
     (R dmax τ ε e κ η σmin σmax : ℝ)
     (hR : 0≤R) (hdmax : 0≤dmax) (hτ : 0<τ) (hε : 0<ε) (he : 0<e)
@@ -106,11 +95,5 @@ theorem ray_prime_bin_bound (W : ℝ→ℂ) (A B : ℝ) (hA : 0<A)
     hσmin hσmax hlarge hQ hfreq hheight
   apply rayPrimePolynomial_norm_le M H hH
   intro θ
-  exact hbound Z d hZ hd hd' hU hT (twistedFamily M H hH ηrow) hχ a i ha ha' hmax
+  exact hbound Z d hZ hd hd' hU hT _ hχ a i ha ha' hmax
     r σ freq hr hrR hσmin hσmax hlarge θ (hQ θ) hfreq hheight
-
-end SevenEighths.HeckePrimeRay
-
-end
-
-end OAI

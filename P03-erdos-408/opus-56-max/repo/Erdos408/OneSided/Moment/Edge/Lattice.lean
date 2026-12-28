@@ -23,106 +23,31 @@ reduced basis of determinant one puts all relevant vectors into the box `|m₁| 
   change of basis has determinant one, `h l' - l h' = m₁ m₂' - m₂ m₁'`.
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 namespace Erdos408.OneSided
 
-open Finset Real
+open Finset
 
 /-- The squared length `(h + l α)² + (l/Y)²` of the image of `(h, l)`. -/
-private def latQ (α Y : ℝ) (h l : ℤ) : ℝ := (h + l * α) ^ 2 + (l / Y) ^ 2
+private def latQ (α Y : ℝ) (h l : ℤ)  := (h + l * α) ^ 2 + (l / Y) ^ 2
 
 /-- A nonzero integer vector has positive image length. -/
-private theorem latQ_pos {α Y : ℝ} (hY : 0 < Y) {h l : ℤ} (hne : (h, l) ≠ (0, 0)) :
+private theorem latQ_pos {α Y } (hY : 0 < Y) {h l : ℤ} (hne : (h, l) ≠ (0, 0)) :
     0 < latQ α Y h l := by
   unfold latQ
   by_cases hl : l = 0
-  · have hh : h ≠ 0 := fun hh => hne (by rw [hh, hl])
+  · have hh : h ≠ 0 := by grind
     subst hl
-    have : (h : ℝ) ≠ 0 := by exact_mod_cast hh
     simp only [Int.cast_zero, zero_mul, add_zero, zero_div, ne_eq, OfNat.ofNat_ne_zero,
       not_false_eq_true, zero_pow]
     positivity
-  · have : (l : ℝ) / Y ≠ 0 := div_ne_zero (by exact_mod_cast hl) hY.ne'
-    positivity
-
-/-- A shortest nonzero vector exists. -/
-private theorem exists_latQ_min (α : ℝ) {Y : ℝ} (hY : 0 < Y) :
-    ∃ v : ℤ × ℤ, v ≠ (0, 0) ∧ ∀ w : ℤ × ℤ, w ≠ (0, 0) → latQ α Y v.1 v.2 ≤ latQ α Y w.1 w.2 := by
-  set H : ℕ := ⌈1 + Y * |α|⌉₊
-  set Lb : ℕ := ⌈Y⌉₊
-  set S := ((Icc (-(H : ℤ)) H) ×ˢ (Icc (-(Lb : ℤ)) Lb)).erase (0, 0)
-  have h10 : ((1 : ℤ), (0 : ℤ)) ∈ S := by
-    refine mem_erase.2 ⟨by decide, mem_product.2 ⟨mem_Icc.2 ⟨by omega, ?_⟩, mem_Icc.2 ⟨by omega,
-      by omega⟩⟩⟩
-    have : (1 : ℕ) ≤ H := Nat.one_le_iff_ne_zero.2 (Nat.ceil_pos.2 (by positivity)).ne'
-    show (1 : ℤ) ≤ H
-    exact_mod_cast this
-  obtain ⟨v, hv, hmin⟩ := S.exists_min_image (fun w => latQ α Y w.1 w.2) ⟨_, h10⟩
-  refine ⟨v, (mem_erase.1 hv).1, fun w hw => ?_⟩
-  by_cases hwS : w ∈ S
-  · exact hmin w hwS
-  · -- outside the search box the length exceeds `latQ(1, 0) = 1`
-    have h1 : latQ α Y 1 0 = 1 := by simp [latQ]
-    refine (hmin _ h10).trans (h1.symm ▸ ?_)
-    by_contra hlt
-    push Not at hlt
-    apply hwS
-    refine mem_erase.2 ⟨hw, mem_product.2 ⟨?_, ?_⟩⟩
-    · have hx : (w.1 + w.2 * α) ^ 2 ≤ 1 := by
-        have := sq_nonneg ((w.2 : ℝ) / Y)
-        unfold latQ at hlt
-        linarith
-      have hy : ((w.2 : ℝ) / Y) ^ 2 ≤ 1 := by
-        have := sq_nonneg ((w.1 : ℝ) + w.2 * α)
-        unfold latQ at hlt
-        linarith
-      have hx' := sq_le_one_iff_abs_le_one _ |>.1 hx
-      have hy' : |(w.2 : ℝ)| ≤ Y := by
-        have := sq_le_one_iff_abs_le_one _ |>.1 hy
-        rw [abs_le] at this ⊢
-        constructor
-        · have := (le_div_iff₀ hY).1 this.1
-          linarith
-        · exact (div_le_iff₀ hY).1 this.2 |>.trans (by linarith)
-      have hw1 : |(w.1 : ℝ)| ≤ 1 + Y * |α| := by
-        calc |(w.1 : ℝ)| = |(w.1 + w.2 * α) - w.2 * α| := by ring_nf
-          _ ≤ |(w.1 : ℝ) + w.2 * α| + |(w.2 : ℝ) * α| := abs_sub _ _
-          _ ≤ 1 + Y * |α| := by
-              rw [abs_mul]
-              have := mul_le_mul_of_nonneg_right hy' (abs_nonneg α)
-              linarith
-      have hH := Nat.le_ceil (1 + Y * |α|)
-      have : |(w.1 : ℝ)| ≤ H := hw1.trans hH
-      rw [abs_le] at this
-      rw [mem_Icc]
-      constructor <;> [exact_mod_cast (by linarith : -(H : ℝ) ≤ w.1);
-        exact_mod_cast (by linarith : (w.1 : ℝ) ≤ H)]
-    · have hy : ((w.2 : ℝ) / Y) ^ 2 ≤ 1 := by
-        have := sq_nonneg ((w.1 : ℝ) + w.2 * α)
-        unfold latQ at hlt
-        linarith
-      have hy' : |(w.2 : ℝ)| ≤ Y := by
-        have := sq_le_one_iff_abs_le_one _ |>.1 hy
-        rw [abs_le] at this ⊢
-        constructor
-        · have := (le_div_iff₀ hY).1 this.1
-          linarith
-        · exact (div_le_iff₀ hY).1 this.2 |>.trans (by linarith)
-      have : |(w.2 : ℝ)| ≤ Lb := hy'.trans (Nat.le_ceil Y)
-      rw [abs_le] at this
-      rw [mem_Icc]
-      constructor <;> [exact_mod_cast (by linarith : -(Lb : ℝ) ≤ w.2);
-        exact_mod_cast (by linarith : (w.2 : ℝ) ≤ Lb)]
+  positivity
 
 /-- An integer of absolute value at most `r` is at most `⌊r⌋₊` in absolute value. -/
-private theorem int_abs_le_floor {m : ℤ} {r : ℝ} (h : |(m : ℝ)| ≤ r) : |m| ≤ (⌊r⌋₊ : ℤ) := by
-  have h1 : ((m.natAbs : ℕ) : ℝ) ≤ r := by rwa [Nat.cast_natAbs, Int.cast_abs]
-  have h2 : m.natAbs ≤ ⌊r⌋₊ := Nat.le_floor h1
-  rw [Int.abs_eq_natAbs]
-  exact_mod_cast h2
+private theorem int_abs_le_floor {m : ℤ} {r } (h : |(m : ℝ)| ≤ r) : |m| ≤ ⌊r⌋₊ := by
+  have h2 : m.natAbs ≤ ⌊r⌋₊ := Nat.le_floor (by rwa [Nat.cast_natAbs, Int.cast_abs])
+  linarith
 
 /-- `(ad - bc)² ≤ (a² + b²)(c² + d²)`. -/
 private theorem sq_det_le (a b c d : ℝ) : (a * d - b * c) ^ 2 ≤ (a ^ 2 + b ^ 2) * (c ^ 2 + d ^ 2) := by
@@ -132,12 +57,12 @@ private theorem sq_det_le (a b c d : ℝ) : (a * d - b * c) ^ 2 ≤ (a ^ 2 + b ^
 `‖l α‖ > Y^{-0.7}` for `1 ≤ l ≤ Y^{0.2}` (test (i)). Then there are integers
 `h₁ l₂ - l₁ h₂ = 1` and box sides `A' B' ≤ 6c²Y`, `A', B' ≤ Y^{0.9}` such that every integer
 `(h, l)` with `|l| ≤ cY` and `|h + l α| ≤ c` has `|h l₂ - l h₂| ≤ A'` and `|h₁ l - l₁ h| ≤ B'`. -/
-theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
+theorem exists_lattice_box {α Y c } (hY : 1 ≤ Y) (hc : 0 < c)
     (hYc : 8 * c ≤ Y ^ (1 / 10 : ℝ))
     (hgood : ∀ l : ℕ, 1 ≤ l → (l : ℝ) ≤ Y ^ (1 / 5 : ℝ) →
       Y ^ (-(7 / 10 : ℝ)) < circleDist (l * α)) :
     ∃ h₁ l₁ h₂ l₂ : ℤ, h₁ * l₂ - l₁ * h₂ = 1 ∧ ∃ A' B' : ℕ,
-      (A' : ℝ) * B' ≤ 6 * c ^ 2 * Y ∧ (A' : ℝ) ≤ Y ^ (9 / 10 : ℝ) ∧ (B' : ℝ) ≤ Y ^ (9 / 10 : ℝ) ∧
+      A' * B' ≤ 6 * c ^ 2 * Y ∧ A' ≤ Y ^ (9 / 10 : ℝ) ∧ B' ≤ Y ^ (9 / 10 : ℝ) ∧
       ∀ h l : ℤ, |(l : ℝ)| ≤ c * Y → |h + l * α| ≤ c →
         |h * l₂ - l * h₂| ≤ A' ∧ |h₁ * l - l₁ * h| ≤ B' := by
   have hY0 : 0 < Y := by linarith
@@ -152,14 +77,76 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
     rw [← hpow 10]
     norm_num
   have ht2 : Y ^ (1 / 5 : ℝ) = t ^ 2 := by rw [← hpow 2]; norm_num
-  have ht9 : Y ^ (9 / 10 : ℝ) = t ^ 9 := by rw [← hpow 9]; norm_num
+  have ht9 : Y ^ (9 / 10 : ℝ) = t ^ 9 := by grind
   have ht7 : Y ^ (-(7 / 10 : ℝ)) = (t ^ 7)⁻¹ := by
     rw [Real.rpow_neg hY0.le, ← hpow 7]
     norm_num
   rw [ht2, ht7] at hgood
   rw [ht9]
   -- a shortest vector `v₁ = (h₁, l₁)`, of squared length `Λ`
-  obtain ⟨v, hv0, hmin⟩ := exists_latQ_min α hY0
+  obtain ⟨v, hv0, hmin⟩ := show ∃ v : ℤ × ℤ, v ≠ (0, 0) ∧ ∀ w : ℤ × ℤ, w ≠ (0, 0) → latQ α Y v.1 v.2 ≤ latQ α Y w.1 w.2 by
+      set H : ℕ := ⌈1 + Y * |α|⌉₊
+      set Lb : ℕ := ⌈Y⌉₊
+      set S := (Icc (-(H : ℤ)) H ×ˢ Icc (-(Lb : ℤ)) Lb).erase (0, 0)
+      have h10 : ((1 : ℤ), (0 : ℤ)) ∈ S := by
+        refine mem_erase.2 ⟨by decide, mem_product.2 ⟨mem_Icc.2 ⟨by omega, ?_⟩, mem_Icc.2 ⟨by omega,
+          by omega⟩⟩⟩
+        have : (1 : ℕ) ≤ H := Nat.one_le_iff_ne_zero.2 (Nat.ceil_pos.2 (by positivity)).ne'
+        omega
+      obtain ⟨v, hv, hmin⟩ := S.exists_min_image (fun w => latQ α Y w.1 w.2) ⟨_, h10⟩
+      refine ⟨v, (mem_erase.1 hv).1, fun w hw => ?_⟩
+      by_cases hwS : w ∈ S
+      · grind
+      · -- outside the search box the length exceeds `latQ(1, 0) = 1`
+        have h1 : latQ α Y 1 0 = 1 := by simp [latQ]
+        refine (hmin _ h10).trans (h1.symm ▸ ?_)
+        by_contra hlt
+        push Not at hlt
+        apply hwS
+        refine mem_erase.2 ⟨hw, mem_product.2 ⟨?_, ?_⟩⟩
+        · have hy : ((w.2 : ℝ) / Y) ^ 2 ≤ 1 := by
+            have := sq_nonneg ((w.1 : ℝ) + w.2 * α)
+            unfold latQ at hlt
+            linarith
+          have hx' := sq_le_one_iff_abs_le_one _ |>.1 (show (w.1 + w.2 * α) ^ 2 ≤ 1 by
+              have := sq_nonneg ((w.2 : ℝ) / Y)
+              unfold latQ at hlt
+              linarith)
+          have hy' : |(w.2 : ℝ)| ≤ Y := by
+            have := sq_le_one_iff_abs_le_one _ |>.1 hy
+            rw [abs_le] at this ⊢
+            constructor
+            · have := (le_div_iff₀ hY0).1 this.1
+              linarith
+            · exact (div_le_iff₀ hY0).1 this.2 |>.trans (by linarith)
+          have hH := Nat.le_ceil (1 + Y * |α|)
+          have : |(w.1 : ℝ)| ≤ H := (show |(w.1 : ℝ)| ≤ 1 + Y * |α| by
+              calc |(w.1 : ℝ)| = |(w.1 + w.2 * α) - w.2 * α| := by ring_nf
+                _ ≤ |(w.1 : ℝ) + w.2 * α| + |(w.2 : ℝ) * α| := abs_sub _ _
+                _ ≤ 1 + Y * |α| := by
+                    rw [abs_mul]
+                    have := mul_le_mul_of_nonneg_right hy' (abs_nonneg α)
+                    linarith).trans hH
+          rw [abs_le] at this
+          rw [mem_Icc]
+          constructor <;> [exact_mod_cast (by linarith : -(H : ℝ) ≤ w.1);
+            exact_mod_cast (by linarith : (w.1 : ℝ) ≤ H)]
+        · have hy : ((w.2 : ℝ) / Y) ^ 2 ≤ 1 := by
+            have := sq_nonneg ((w.1 : ℝ) + w.2 * α)
+            unfold latQ at hlt
+            linarith
+          have hy' : |(w.2 : ℝ)| ≤ Y := by
+            have := sq_le_one_iff_abs_le_one _ |>.1 hy
+            rw [abs_le] at this ⊢
+            constructor
+            · have := (le_div_iff₀ hY0).1 this.1
+              linarith
+            · exact (div_le_iff₀ hY0).1 this.2 |>.trans (by linarith)
+          have : |(w.2 : ℝ)| ≤ Lb := hy'.trans (Nat.le_ceil Y)
+          rw [abs_le] at this
+          rw [mem_Icc]
+          constructor <;> [exact_mod_cast (by linarith : -(Lb : ℝ) ≤ w.2);
+            exact_mod_cast (by linarith : (w.2 : ℝ) ≤ Lb)]
   set h₁ := v.1
   set l₁ := v.2
   set Λ := latQ α Y h₁ l₁ with hΛ
@@ -167,11 +154,9 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
   -- `Λ ≤ 5/Y`, by Dirichlet's approximation
   have hΛup : Y * Λ ≤ 5 := by
     set n := ⌈Real.sqrt Y⌉₊
-    have hn : 0 < n := Nat.ceil_pos.2 (Real.sqrt_pos.2 hY0)
+    have hn : 0 < n := by positivity
     obtain ⟨j, k, hk0, hkn, hjk⟩ := Real.exists_int_int_abs_mul_sub_le α hn
-    have hne : ((-j : ℤ), k) ≠ (0, 0) := fun h => by
-      simp only [Prod.mk.injEq] at h
-      omega
+    have hne : ((-j : ℤ), k) ≠ (0, 0) := by grind
     have hle := hmin _ hne
     have hsY : Real.sqrt Y ≤ n := Nat.le_ceil _
     have hn1 : (n : ℝ) ≤ Real.sqrt Y + 1 := (Nat.ceil_lt_add_one (Real.sqrt_nonneg _)).le
@@ -187,20 +172,18 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
         one_div_le_one_div_of_le (by positivity) (by linarith)
       calc |(k : ℝ) * α - j| ^ 2 ≤ (1 / Real.sqrt Y) ^ 2 :=
             pow_le_pow_left₀ (abs_nonneg _) (hjk.trans hb) 2
-        _ = 1 / Y := by rw [div_pow, hsq, one_pow]
+        _ = 1 / Y := by grind
     have h2 : ((k : ℝ) / Y) ^ 2 ≤ 4 / Y := by
       rw [div_pow, div_le_div_iff₀ (by positivity) hY0]
       have : (k : ℝ) ^ 2 ≤ 4 * Y := by
         calc (k : ℝ) ^ 2 ≤ (2 * Real.sqrt Y) ^ 2 := pow_le_pow_left₀ hk0'.le (by linarith) 2
-          _ = 4 * Y := by rw [mul_pow, hsq]; norm_num
+          _ = 4 * Y := by grind
       have := mul_le_mul_of_nonneg_right this hY0.le
       linarith
     have : Λ ≤ 5 / Y := by
       refine hle.trans ?_
       unfold latQ
-      have : (5 : ℝ) / Y = 1 / Y + 4 / Y := by ring
-      rw [this]
-      exact add_le_add h1 h2
+      grind
     rwa [le_div_iff₀ hY0, mul_comm] at this
   -- `Λ ≥ Y^{-1.6} = t^{-16}`, by test (i)
   have hΛlow : 1 ≤ t ^ 16 * Λ := by
@@ -208,9 +191,9 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
     push Not at hlt
     set x₁ := (h₁ : ℝ) + l₁ * α
     have hΛt : Λ < (t ^ 8)⁻¹ ^ 2 := by
-      have e : (t ^ 8)⁻¹ ^ 2 = 1 / t ^ 16 := by rw [inv_pow, ← pow_mul, one_div]
+      have e : (t ^ 8)⁻¹ ^ 2 = 1 / t ^ 16 := by ring
       rw [e, lt_div_iff₀ (by positivity)]
-      linarith [mul_comm Λ (t ^ 16)]
+      linarith
     have hx : x₁ ^ 2 < (t ^ 8)⁻¹ ^ 2 := by
       refine lt_of_le_of_lt ?_ hΛt
       have := sq_nonneg ((l₁ : ℝ) / Y)
@@ -239,11 +222,11 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
       have : h₁ = 0 := by
         have : |h₁| < 1 := by exact_mod_cast hh
         exact Int.abs_lt_one_iff.1 this
-      exact hv0 (Prod.ext this hl0)
+      grind
     · -- `l = |l₁|` violates test (i)
       have hl : 1 ≤ l₁.natAbs := Int.natAbs_pos.2 hl0
       have hlr : ((l₁.natAbs : ℕ) : ℝ) = |(l₁ : ℝ)| := by
-        rw [Nat.cast_natAbs, Int.cast_abs]
+        simp
       have hg := hgood l₁.natAbs hl (by rw [hlr]; exact hl₁.le)
       have hcd : circleDist ((l₁.natAbs : ℝ) * α) ≤ |x₁| := by
         rcases le_or_gt 0 l₁ with hpos | hneg
@@ -251,7 +234,7 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
             rw [hlr, abs_of_nonneg (by exact_mod_cast hpos)]
           rw [this]
           calc circleDist (l₁ * α) ≤ |l₁ * α - ((-h₁ : ℤ) : ℝ)| := circleDist_le_abs_sub _ _
-            _ = |x₁| := by congr 1; push_cast; simp only [x₁]; ring
+            _ = |x₁| := by grind
         · have : ((l₁.natAbs : ℕ) : ℝ) = -l₁ := by
             rw [hlr, abs_of_neg (by exact_mod_cast hneg)]
           rw [this]
@@ -263,15 +246,10 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
     set g := Int.gcd h₁ l₁
     obtain ⟨a, ha⟩ := Int.gcd_dvd_left (a := h₁) (b := l₁)
     obtain ⟨b, hb⟩ := Int.gcd_dvd_right (a := h₁) (b := l₁)
-    have hg0 : g ≠ 0 := fun h => hv0 (by
-      rw [Int.gcd_eq_zero_iff] at h
-      exact Prod.ext h.1 h.2)
+    have hg0 : g ≠ 0 := by grind
     by_contra hg1
     have hg2 : 2 ≤ g := by omega
-    have hab : (a, b) ≠ (0, 0) := fun h => by
-      simp only [Prod.mk.injEq] at h
-      exact hv0 (Prod.ext (by change h₁ = 0; rw [ha, h.1, mul_zero])
-        (by change l₁ = 0; rw [hb, h.2, mul_zero]))
+    have hab : (a, b) ≠ (0, 0) := by grind
     have hle := hmin _ hab
     have hscale : Λ = (g : ℝ) ^ 2 * latQ α Y a b := by
       simp only [hΛ, latQ]
@@ -288,10 +266,7 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
   set l₂' := Int.gcdA h₁ l₁
   have hdet' : h₁ * l₂' - l₁ * h₂' = 1 := by
     have := Int.gcd_eq_gcd_ab h₁ l₁
-    rw [hprim] at this
-    simp only [h₂', l₂']
-    push_cast at this
-    linarith
+    grind
   set x₁ := (h₁ : ℝ) + l₁ * α with hx₁
   set y₁ := (l₁ : ℝ) / Y with hy₁
   have hΛxy : Λ = x₁ ^ 2 + y₁ ^ 2 := by simp only [hΛ, latQ, x₁, y₁]
@@ -301,30 +276,22 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
   set h₂ := h₂' - k * h₁
   set l₂ := l₂' - k * l₁
   have hdet : h₁ * l₂ - l₁ * h₂ = 1 := by
-    simp only [h₂, l₂]
-    linear_combination hdet'
+    grind
   set x₂ := (h₂ : ℝ) + l₂ * α with hx₂
   set y₂ := (l₂ : ℝ) / Y with hy₂
   have hip2 : |x₁ * x₂ + y₁ * y₂| ≤ Λ / 2 := by
     have e : x₁ * x₂ + y₁ * y₂ = Λ * (ip / Λ - k) := by
-      rw [mul_sub, mul_div_cancel₀ _ hΛ0.ne', hip, hΛxy]
-      simp only [x₂, y₂, h₂, l₂]
-      push_cast
-      ring
+      grind
     rw [e, abs_mul, abs_of_pos hΛ0]
     have := mul_le_mul_of_nonneg_left (abs_sub_round (ip / Λ)) hΛ0.le
     linarith
   have hdetR : x₁ * y₂ - y₁ * x₂ = 1 / Y := by
     have hd : ((h₁ * l₂ - l₁ * h₂ : ℤ) : ℝ) = 1 := by exact_mod_cast hdet
-    push_cast at hd
-    simp only [x₁, y₁, x₂, y₂]
-    field_simp
-    linear_combination hd
+    grind
   -- `Λ |v₂|² ≤ Λ²/4 + 1/Y²` (Lagrange's identity)
   have hv2 : Λ * (x₂ ^ 2 + y₂ ^ 2) ≤ Λ ^ 2 / 4 + 1 / Y ^ 2 := by
     have hL : Λ * (x₂ ^ 2 + y₂ ^ 2) = (x₁ * x₂ + y₁ * y₂) ^ 2 + (x₁ * y₂ - y₁ * x₂) ^ 2 := by
-      rw [hΛxy]
-      ring
+      grind
     rw [hL, hdetR, div_pow, one_pow]
     have := sq_abs (x₁ * x₂ + y₁ * y₂)
     have h2 : |x₁ * x₂ + y₁ * y₂| ^ 2 ≤ (Λ / 2) ^ 2 :=
@@ -336,7 +303,7 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
   have hlam2 : lam ^ 2 = Λ := Real.sq_sqrt hΛ0.le
   refine ⟨h₁, l₁, h₂, l₂, hdet, ⌊4 * c / lam⌋₊, ⌊3 / 2 * c * Y * lam⌋₊, ?_, ?_, ?_, ?_⟩
   · -- `A' B' ≤ (4c/λ)(3cYλ/2) = 6c²Y`
-    calc (⌊4 * c / lam⌋₊ : ℝ) * ⌊3 / 2 * c * Y * lam⌋₊ ≤ (4 * c / lam) * (3 / 2 * c * Y * lam) :=
+    calc (⌊4 * c / lam⌋₊ : ℝ) * ⌊3 / 2 * c * Y * lam⌋₊ ≤ 4 * c / lam * (3 / 2 * c * Y * lam) :=
           mul_le_mul (Nat.floor_le (by positivity)) (Nat.floor_le (by positivity))
             (Nat.cast_nonneg _) (by positivity)
       _ = 6 * c ^ 2 * Y := by field_simp; ring
@@ -347,7 +314,7 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
         have := pow_le_pow_left₀ (by positivity) hYc 2
         linarith
       have h2 : t ^ 2 * 1 ≤ t ^ 2 * (t ^ 16 * Λ) :=
-        mul_le_mul_of_nonneg_left hΛlow (by positivity)
+        by gcongr
       have e : (t ^ 9) ^ 2 * Λ = t ^ 2 * (t ^ 16 * Λ) := by ring
       rw [e]
       have : 0 ≤ t ^ 2 := by positivity
@@ -357,23 +324,21 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
   · -- `(3cYλ/2)² = 9c²Y²Λ/4 ≤ 45 c² Y/4 ≤ t^18`
     have hB : (3 / 2 * c * Y * lam) ^ 2 ≤ (t ^ 9) ^ 2 := by
       have e : (3 / 2 * c * Y * lam) ^ 2 = 9 / 4 * c ^ 2 * Y * (Y * Λ) := by
-        rw [← hlam2]
-        ring
+        grind
       rw [e]
       have h1 : c ^ 2 ≤ t ^ 2 / 64 := by
         have := pow_le_pow_left₀ (by positivity) hYc 2
         linarith
       have h2 : 9 / 4 * c ^ 2 * Y * (Y * Λ) ≤ 9 / 4 * c ^ 2 * Y * 5 :=
-        mul_le_mul_of_nonneg_left hΛup (by positivity)
+        by gcongr
       have h3 : 9 / 4 * c ^ 2 * Y * 5 ≤ 9 / 4 * (t ^ 2 / 64) * Y * 5 := by
         have : 0 ≤ Y := hY0.le
         gcongr
       have h4 : t ^ 12 ≤ t ^ 18 := pow_le_pow_right₀ ht1 (by norm_num)
-      have e2 : 9 / 4 * (t ^ 2 / 64) * Y * 5 = 45 / 256 * t ^ 12 := by rw [hYt]; ring
+      have e2 : 9 / 4 * (t ^ 2 / 64) * Y * 5 = 45 / 256 * t ^ 12 := by grind
       have e3 : (t ^ 9) ^ 2 = t ^ 18 := by ring
       have h5 : 0 ≤ t ^ 12 := by positivity
-      rw [e3]
-      linarith
+      grind
     exact (Nat.floor_le (by positivity)).trans
       ((pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 hB)
   · -- the relevant vectors lie in the box
@@ -422,5 +387,3 @@ theorem exists_lattice_box {α Y c : ℝ} (hY : 1 ≤ Y) (hc : 0 < c)
             rw [show (3 / 2 * c * Y * lam) ^ 2 = 9 / 4 * c ^ 2 * Y ^ 2 * lam ^ 2 by ring, hlam2]
             have h0 : 0 ≤ c ^ 2 * Y ^ 2 * Λ := by positivity
             linarith
-
-end Erdos408.OneSided

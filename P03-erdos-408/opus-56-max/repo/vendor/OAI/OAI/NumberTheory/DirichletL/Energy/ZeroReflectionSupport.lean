@@ -5,33 +5,26 @@ public import OAI.NumberTheory.DirichletL.Moments.UniformReflectionApproximation
 public import OAI.NumberTheory.DirichletL.Energy.ReferenceLowWindow
 public import OAI.NumberTheory.DirichletL.Energy.ReferenceDivisors
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentEnergyZeroReflectionSupport
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open HeckeFamily Filter CenteredMomentNaturalPrimitive CenteredMomentReflectionDeletion CenteredMomentEnergyBands CenteredMomentEnergyReferenceLowWindow CenteredMomentEnergyReferenceLowBranchGeometry
 
-namespace SevenEighths.CenteredMomentEnergyZeroReflectionSupport
-open HeckeFamily Filter CenteredMomentNaturalPrimitive EisensteinSchwartzPoisson
-open CenteredMomentReflectionMass CenteredMomentNaturalRowSource CenteredMomentAllocatedNaturalRadial
-open CenteredMomentReflectionDeletion CenteredMomentReflectionWeightedEnergy
-open CenteredMomentReflectedChoiceEnergy CenteredMomentReflectedTruncation
-open CenteredMomentOriginalReflectionApproximation CenteredMomentUniformReflectionApproximation
-open CenteredMomentEnergyState CenteredMomentEnergyBands CenteredMomentEnergyReferenceState
-open CenteredMomentEnergyReferenceDivisors CenteredMomentEnergyReferenceLowWindow
-open CenteredMomentEnergyReferenceLowBranchGeometry
 local notation "O" => HeckeFamily.O
 
-def naturalDualScale (χ ψ : Character) (X : ℝ)
-    (D : Finset (Ideal O)) (H : SmoothIdeal (redundantSet χ.modulus ψ.modulus)) : ℝ :=
-  (ψ.modulus.absNorm:ℝ)*(Ideal.absNorm (∏P∈D,P):ℝ)/(X*norm H.val)
+section
+variable (χ ψ : Character) (X : ℝ)
 
-lemma naturalDualScale_pos (χ ψ : Character) (X : ℝ) (hX : 0<X)
-    (D : Finset (Ideal O)) (hD : D∈(redundantSet χ.modulus ψ.modulus).powerset)
-    (H : SmoothIdeal (redundantSet χ.modulus ψ.modulus)) :
+def naturalDualScale
+    (D : Finset (Ideal O)) (H : SmoothIdeal (redundantSet χ.modulus ψ.modulus))  :=
+  ψ.modulus.absNorm * Ideal.absNorm (∏P∈D,P) /(X*norm H.val)
+
+lemma naturalDualScale_pos (hX : 0<X)
+    (D) (hD : D∈(redundantSet χ.modulus ψ.modulus).powerset)
+    (H) :
     0<naturalDualScale χ ψ X D H := by
-  have hQ : 0<(ψ.modulus.absNorm:ℝ) := by
+  have hQ : 0<ψ.modulus.absNorm := by
     exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr ψ.modulus_ne_bot)
   have hN := subset_product_norm_pos D (fun P hP=>redundantSet_prime _ _ P
     (Finset.mem_powerset.mp hD hP))
@@ -39,131 +32,38 @@ lemma naturalDualScale_pos (χ ψ : Character) (X : ℝ) (hX : 0<X)
   unfold naturalDualScale
   positivity
 
-theorem eventually_natural_choice_range (C xi : ℝ) (hC : 0<C) (hxi : 0<xi) :
-    ∀ᶠ Z : ℝ in atTop,1<Z ∧ ∀(χ ψ : Character)(M a : ℝ),
-      ψ.modulus.absNorm*(redundantIdeal χ.modulus ψ.modulus).absNorm≤χ.modulus.absNorm →
-      (χ.modulus.absNorm:ℝ)≤C*Z^M →
-      ∀(D : Finset (Ideal O))(_hD : D∈(redundantSet χ.modulus ψ.modulus).powerset)
-        (H : SmoothIdeal (redundantSet χ.modulus ψ.modulus))
-        (hY : 0<naturalDualScale χ ψ (Z^a) D H)(n : ℤ),
-      n∈retainedAnnuli (Z^(xi/4)) (naturalDualScale χ ψ (Z^a) D H) hY → 0≤M-a+xi := by
-  filter_upwards [eventually_natural_choice_geometry C xi hC hxi] with Z hZ
-  refine ⟨hZ.1,?_⟩
-  intro χ ψ M a hcap hmod D hD H hY n hn
-  have h := hZ.2 χ ψ M a hcap hmod ((⟨D,hD⟩,H),n) hY hn
-  have hz := Real.log_pos hZ.1
-  have hm : 0≤(M-a+xi)*Real.log Z := h.2.1.trans h.2.2
-  nlinarith
+end
 
-theorem eventually_natural_source_zero (C xi : ℝ) (hC : 0<C) (hxi : 0<xi) :
-    ∀ᶠ Z : ℝ in atTop,1<Z ∧ ∀(χ ψ : Character)(M a : ℝ),
-      ψ.modulus.absNorm*(redundantIdeal χ.modulus ψ.modulus).absNorm≤χ.modulus.absNorm →
-      (χ.modulus.absNorm:ℝ)≤C*Z^M → M+xi<a →
-      (∀(D : Finset (Ideal O))(_hD : D∈(redundantSet χ.modulus ψ.modulus).powerset)
-        (H : SmoothIdeal (redundantSet χ.modulus ψ.modulus))
-        (hY : 0<naturalDualScale χ ψ (Z^a) D H),
-        retainedAnnuli (Z^(xi/4)) (naturalDualScale χ ψ (Z^a) D H) hY=∅) ∧
-      (∀(D : Finset (Ideal O)),D∈(redundantSet χ.modulus ψ.modulus).powerset →
-        ∀(H : SmoothIdeal (redundantSet χ.modulus ψ.modulus))(η : Character)(F : ℝ→ℂ),
-        finiteAnnularColumn η F (Z^(xi/4)) (naturalDualScale χ ψ (Z^a) D H)=0) ∧
-      (∀(W : ℝ→ℂ)(t : ℝ),retainedOriginal χ ψ W (Z^a) (Z^(xi/4)) t=0) ∧
-      (∀G : 𝓢(ℝ,ℂ),retainedSchwartz χ ψ G (Z^a) (Z^(xi/4))=0) := by
-  filter_upwards [eventually_natural_choice_range C xi hC hxi] with Z hZ
-  refine ⟨hZ.1,?_⟩
-  intro χ ψ M a hcap hmod hfar
-  have hempty (D : Finset (Ideal O)) (hD : D∈(redundantSet χ.modulus ψ.modulus).powerset)
-      (H : SmoothIdeal (redundantSet χ.modulus ψ.modulus))
-      (hY : 0<naturalDualScale χ ψ (Z^a) D H) :
-      retainedAnnuli (Z^(xi/4)) (naturalDualScale χ ψ (Z^a) D H) hY=∅ := by
-    apply Finset.eq_empty_iff_forall_notMem.mpr
-    intro n hn
-    have h := hZ.2 χ ψ M a hcap hmod D hD H hY n hn
-    linarith
-  have hcol (D : Finset (Ideal O)) (hD : D∈(redundantSet χ.modulus ψ.modulus).powerset)
-      (H : SmoothIdeal (redundantSet χ.modulus ψ.modulus)) (η : Character)(F : ℝ→ℂ) :
-      finiteAnnularColumn η F (Z^(xi/4)) (naturalDualScale χ ψ (Z^a) D H)=0 := by
-    have hy := naturalDualScale_pos χ ψ (Z^a) (Real.rpow_pos_of_pos (zero_lt_one.trans hZ.1) _) D hD H
-    rw [finiteAnnularColumn,dite_eq_left hy,hempty D hD H hy]
-    simp
-  refine ⟨hempty,hcol,?_,?_⟩
-  · intro W t
-    unfold retainedOriginal
-    apply Finset.sum_eq_zero
-    intro D hD
-    have hz : (fun H : SmoothIdeal (redundantSet χ.modulus ψ.modulus)=>
-        coefficient ψ ψ.inverse (redundantSet χ.modulus ψ.modulus) D H*
-        finiteAnnularColumn χ.inverse
-          (paperRadialFourier (CompletedHeight.normTwistedSource W t)) (Z^(xi/4))
-          (naturalDualScale χ ψ (Z^a) D H))=fun _=>0 := by
-      funext H
-      rw [hcol D hD H]
-      simp
-    change (∑'H : SmoothIdeal (redundantSet χ.modulus ψ.modulus),
-      coefficient ψ ψ.inverse (redundantSet χ.modulus ψ.modulus) D H*
-      finiteAnnularColumn χ.inverse
-        (paperRadialFourier (CompletedHeight.normTwistedSource W t)) (Z^(xi/4))
-        (naturalDualScale χ ψ (Z^a) D H))=0
-    rw [hz,tsum_zero]
-  · intro G
-    unfold retainedSchwartz
-    apply Finset.sum_eq_zero
-    intro D hD
-    have hz : (fun H : SmoothIdeal (redundantSet χ.modulus ψ.modulus)=>
-        coefficient ψ ψ.inverse (redundantSet χ.modulus ψ.modulus) D H*
-        finiteAnnularColumn χ.inverse (paperRadialFourier G) (Z^(xi/4))
-          (naturalDualScale χ ψ (Z^a) D H))=fun _=>0 := by
-      funext H
-      rw [hcol D hD H]
-      simp
-    change (∑'H : SmoothIdeal (redundantSet χ.modulus ψ.modulus),
-      coefficient ψ ψ.inverse (redundantSet χ.modulus ψ.modulus) D H*
-      finiteAnnularColumn χ.inverse (paperRadialFourier G) (Z^(xi/4))
-        (naturalDualScale χ ψ (Z^a) D H))=0
-    rw [hz,tsum_zero]
-
-lemma deleted_short_length (Z b Xshort Xlong Nshort : ℝ)
+lemma deleted_short_length (Z b Xshort Xlong Nshort)
     (hZ : 1<Z)(_hb : 0<b)(hshort : 0<Xshort)(hlong : Xshort≤Xlong)
     (hN : 1≤Nshort)(hsupport : 1≤b*Xlong) :
     length Z (Xshort/Nshort)≤Real.logb Z Xlong+Real.logb Z (max 1 b) := by
   have hx : 0<Xlong := hshort.trans_le hlong
-  have hn : 0<Nshort := zero_lt_one.trans_le hN
-  have hd : Xshort/Nshort≤Xlong := (div_le_self hshort.le hN).trans hlong
-  have hlog := Real.logb_le_logb_of_le hZ (div_pos hshort hn) hd
-  have hprod : 1≤max 1 b*Xlong := hsupport.trans
-    (mul_le_mul_of_nonneg_right (le_max_right _ _) hx.le)
-  have hzero := Real.logb_nonneg hZ hprod
+  have hn := zero_lt_one.trans_le hN
+  have hzero := Real.logb_nonneg hZ (show 1≤max 1 b*Xlong from hsupport.trans
+        (mul_le_mul_of_nonneg_right (le_max_right _ _) hx.le))
   rw [Real.logb_mul (ne_of_gt (zero_lt_one.trans_le (le_max_left 1 b))) hx.ne'] at hzero
   rw [length_eq_max_log Z _ hZ (div_pos hshort hn)]
   apply max_le
   · linarith
-  · exact hlog.trans (le_add_of_nonneg_right (Real.logb_nonneg hZ (le_max_left _ _)))
+  · exact (Real.logb_le_logb_of_le hZ (div_pos hshort hn) ((div_le_self hshort.le hN).trans hlong)).trans (le_add_of_nonneg_right (Real.logb_nonneg hZ (le_max_left _ _)))
 
-theorem live_deleted_growth (Z b M xi Xshort Xlong Nshort Nlong : ℝ)
+theorem live_deleted_growth (Z b M xi Xshort Xlong Nshort Nlong)
     (hZ : 1<Z)(hb : 0<b)(_hM : 0≤M)(hshort : 0<Xshort)(hlong : Xshort≤Xlong)
     (hNs : 1≤Nshort)(hNl : 1≤Nlong)(hsupport : 1≤b*Xlong)
     (hlive : 0≤M-Real.logb Z (Xlong/Nlong)+xi)
-    (x : ℝ)(hx : x∈Set.Icc 0 (max 0 (M-Real.logb Z (Xlong/Nlong)+xi)*Real.log Z)) :
+    (x)(hx : x∈Set.Icc 0 (max 0 (M-Real.logb Z (Xlong/Nlong)+xi)*Real.log Z)) :
     length Z (Real.exp x)+length Z (Xshort/Nshort)≤
       M+Real.logb Z Nlong+Real.logb Z (max 1 b)+xi := by
-  have hxlong : 0<Xlong := hshort.trans_le hlong
-  have hnlong : 0<Nlong := zero_lt_one.trans_le hNl
   have hwindow := (reflection_window_length Z _ x hZ (le_max_left _ _) hx).1
-  rw [max_eq_right hlive,Real.logb_div hxlong.ne' hnlong.ne'] at hwindow
-  have hshortbound := deleted_short_length Z b Xshort Xlong Nshort hZ hb hshort hlong hNs hsupport
-  linarith
+  rw [max_eq_right hlive,Real.logb_div (hshort.trans_le hlong).ne' (zero_lt_one.trans_le hNl).ne'] at hwindow
+  linarith [deleted_short_length Z b Xshort Xlong Nshort hZ hb hshort hlong hNs hsupport]
 
-theorem eventually_endpoint_defect (b epsilon : ℝ) (hepsilon : 0<epsilon) :
+theorem eventually_endpoint_defect (b epsilon) (hepsilon : 0<epsilon) :
     ∀ᶠ Z : ℝ in atTop,1<Z ∧ Real.logb Z (max 1 b)≤epsilon := by
-  filter_upwards [eventually_gt_atTop (1:ℝ),
+  filter_upwards [eventually_gt_atTop 1,
     Real.tendsto_log_atTop.eventually (eventually_ge_atTop (Real.log (max 1 b)/epsilon))] with Z hZ hz
   refine ⟨hZ,?_⟩
   rw [Real.logb]
   apply (div_le_iff₀ (Real.log_pos hZ)).mpr
-  have hh := (div_le_iff₀ hepsilon).mp hz
-  nlinarith
-
-end SevenEighths.CenteredMomentEnergyZeroReflectionSupport
-
-end
-
-end OAI
+  nlinarith [(div_le_iff₀ hepsilon).mp hz]

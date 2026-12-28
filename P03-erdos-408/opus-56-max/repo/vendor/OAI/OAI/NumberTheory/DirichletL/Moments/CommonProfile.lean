@@ -3,52 +3,55 @@ module
 public import OAI.NumberTheory.DirichletL.Moments.CommonPrimeSlots
 public import OAI.NumberTheory.DirichletL.Moments.SourceProfileMass
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical
+open scoped Classical
 
 namespace SevenEighths.CenteredMomentCommonProfile
-open ActualEisensteinCubic CenteredMomentSourceProfileMass CenteredMomentAddedZeroUniform
-open CenteredMomentCommonPrimeSlots CenteredMomentCommonAllocationBox
+
+open CenteredMomentSourceProfileMass CenteredMomentAddedZeroUniform
+
 local notation "O" => ActualEisensteinCubic.O
+
 variable {ι : Type*} [Fintype ι]
 
-def liveIndices (B : Tuple ι) : Finset ι := Finset.univ.filter (fun i => B (Sum.inl i)=1)
+variable (B : Tuple ι)
 
-def remainingTuple (B u : Tuple ι) : Tuple (liveIndices B) :=
+def liveIndices  := Finset.univ.filter (fun i => B (Sum.inl i)=1)
+
+variable (u : Tuple ι)
+
+def remainingTuple : Tuple (liveIndices B) :=
   Sum.elim (fun i => u (Sum.inl i.val)) (fun j => u (Sum.inr j))
 
-@[simp] theorem remainingTuple_slot (B u : Tuple ι) (i : liveIndices B) :
+@[simp] theorem remainingTuple_slot (i : liveIndices B) :
     remainingTuple B u (Sum.inl i)=u (Sum.inl i.val) := rfl
 
-@[simp] theorem remainingTuple_plain (B u : Tuple ι) (j : Fin 2) :
+@[simp] theorem remainingTuple_plain (j : Fin 2) :
     remainingTuple B u (Sum.inr j)=u (Sum.inr j) := rfl
 
-theorem remaining_product (B u : Tuple ι)
-    (hf : ∀ i,B (Sum.inl i)≠1 → u (Sum.inl i)=1) :
+section
+variable (hf : ∀ i,B (Sum.inl i)≠1 → u (Sum.inl i)=1)
+include hf
+
+theorem remaining_product :
     finiteTupleProduct u=finiteTupleProduct (remainingTuple B u) := by
   simp only [finiteTupleProduct,Fintype.prod_sum_type,Fin.prod_univ_two,remainingTuple,
     Sum.elim_inl,Sum.elim_inr]
-  rw [Finset.prod_coe_sort (liveIndices B) (fun i => u (Sum.inl i))]
+  rw [Finset.prod_coe_sort (liveIndices B) (fun i => u _)]
   congr 1
   symm
   apply Finset.prod_subset (Finset.filter_subset _ _)
-  intro i hi hnot
-  apply hf i
-  intro hBi
-  exact hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hBi⟩)
+  grind
 
-theorem slot_profiles_split (B u : Tuple ι)
-    (hf : ∀ i,B (Sum.inl i)≠1 → u (Sum.inl i)=1)
+theorem slot_profiles_split
     (β : ι → Ideal O → ℂ) :
-    (∏ i,β i (B (Sum.inl i)*u (Sum.inl i)))=
+    ∏ i,β i (B (Sum.inl i)*u (Sum.inl i)) =
       (∏ i∈Finset.univ.filter (fun i => B (Sum.inl i)≠1),β i (B (Sum.inl i)))*
         ∏ i : liveIndices B,β i.val (u (Sum.inl i.val)) := by
-  rw [Finset.prod_coe_sort (liveIndices B) (fun i => β i (u (Sum.inl i)))]
-  rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i => B (Sum.inl i)=1)
+  rw [Finset.prod_coe_sort (liveIndices B) (fun i => β i (u (Sum.inl i))), ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i => B (Sum.inl i)=1)
     (fun i => β i (B (Sum.inl i)*u (Sum.inl i))),mul_comm]
   apply congrArg₂ (·*·)
   · apply Finset.prod_congr rfl
@@ -58,16 +61,18 @@ theorem slot_profiles_split (B u : Tuple ι)
     intro i hi
     rw [(Finset.mem_filter.mp hi).2,one_mul]
 
-theorem profile_common_allocation (B u : Tuple ι) (C R s : Ideal O)
+end
+
+theorem profile_common_allocation (C R s)
     (hB : finiteTupleProduct B=C) (hsC : s∣C)
     (hf : ∀ i,B (Sum.inl i)≠1 → u (Sum.inl i)=1)
-    (ν : ι → Ideal O → ℂ) (Wslot : ι → ℝ → ℂ) (P : ι → ℝ)
-    (W₁ W₂ : ℝ → ℂ) (X₁ X₂ Y₁ Y₂ : ℝ) (B₁ B₂ : Ideal O) :
+    (ν) (Wslot) (P)
+    (W₁ W₂) (X₁ X₂ Y₁ Y₂) (B₁ B₂) :
     profileCoefficient R ν Wslot P W₁ W₂ X₁ X₂ Y₁ Y₂ B₁ B₂ s (fun i => B i*u i)=
-      ((∏ i∈Finset.univ.filter (fun i => B (Sum.inl i)≠1),
-          ν i (B (Sum.inl i))*Wslot i ((Ideal.absNorm (B (Sum.inl i)):ℝ)/P i))*
-        (if IsCoprime C R then 1 else 0))*
-        profileCoefficient R (fun i : liveIndices B => ν i.val) (fun i => Wslot i.val) (fun i => P i.val)
+      (∏ i∈Finset.univ.filter (fun i => B (Sum.inl i)≠1),
+          ν i (B (Sum.inl i))*Wslot i (Ideal.absNorm (B (Sum.inl i)) /P i))*
+        (if IsCoprime C R then 1 else 0) *
+        profileCoefficient R (fun i => ν i.val) (fun i => Wslot i.val) (fun i => P i.val)
           W₁ W₂ X₁ X₂ Y₁ Y₂ (B₁*B (Sum.inr 0)) (B₂*B (Sum.inr 1)) 1 (remainingTuple B u) := by
   have hprod : finiteTupleProduct (fun i => B i*u i)=C*finiteTupleProduct (remainingTuple B u) := by
     rw [finiteTupleProduct,Finset.prod_mul_distrib]
@@ -75,17 +80,8 @@ theorem profile_common_allocation (B u : Tuple ι) (C R s : Ideal O)
     rw [hB,remaining_product B u hf]
   have hdiv : s∣C*finiteTupleProduct (remainingTuple B u) := dvd_mul_of_dvd_left hsC _
   unfold profileCoefficient
-  rw [slot_profiles_split B u hf (fun i I => ν i I*Wslot i ((Ideal.absNorm I:ℝ)/P i)),hprod]
+  rw [slot_profiles_split B u hf (fun i I => ν i I*Wslot i (Ideal.absNorm I /P i)),hprod]
   simp only [hdiv,ite_true,one_dvd,mul_one,remainingTuple_slot,remainingTuple_plain,
     IsCoprime.mul_left_iff]
   rw [mul_assoc B₁,mul_assoc B₂]
-  by_cases hC : IsCoprime C R <;>
-    by_cases hu : IsCoprime (finiteTupleProduct (remainingTuple B u)) R <;>
-    simp_all only [true_and,false_and,ite_true,ite_false,mul_zero,zero_mul,mul_one]
-  ring
-
-end SevenEighths.CenteredMomentCommonProfile
-
-end
-
-end OAI
+  grind

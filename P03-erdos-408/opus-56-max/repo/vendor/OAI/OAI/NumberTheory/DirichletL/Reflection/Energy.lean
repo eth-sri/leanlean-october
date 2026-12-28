@@ -6,22 +6,17 @@ public import OAI.NumberTheory.DirichletL.Descent.Sharp
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve InverseMoment
+open ActualEisensteinCubic CubicEisenstein CanonicalQuadraticSieve
+
+open scoped Classical
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
-local notation "λ₀" => ConcretePrimeRowBridge.goodLambda
-variable {φ σ : Type*} [Fintype φ] [Fintype σ] {N a c : Eis} {mode : Bool}
 
-def actualRowPhaseExtension (F : PrimeFamily φ) (jF : φ → ℕ)
+variable {φ : Type*} [Fintype φ] {a c : Eis} {mode : Bool}
+
+def actualRowPhaseExtension (F) (jF : φ → ℕ)
     (s : FixedCuspShape (ControlledStratumArithmetic.fixedCusp a c mode))
-    (u : Eisˣ) (m : ℕ) (K : Ideal Eis) : ℂ :=
+    (u) (m) (K : Ideal Eis)  :=
   if hK : Admissible K then actualRowPhase F K hK jF s u m else 0
-
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

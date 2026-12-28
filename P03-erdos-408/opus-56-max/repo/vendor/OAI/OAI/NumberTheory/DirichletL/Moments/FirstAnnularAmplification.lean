@@ -3,29 +3,19 @@ module
 public import OAI.NumberTheory.DirichletL.Moments.FirstAnnularGeometry
 public import OAI.NumberTheory.DirichletL.Moments.AmplificationRadicalChoice
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap ContDiff
 open Filter
-namespace SevenEighths.CenteredMomentFirstAnnularAmplification
-open HeckeFamily HeckeRowClosure CanonicalQuadraticSieve ConcreteTraceCRT
-open ConcretePrimeRowBridge CompletedGauss RayFourExpansion
-open CenteredMomentFirstAmplificationChoice CenteredMomentAmplificationRadicalFamily
-open CenteredMomentAmplifiedRetainedRadius CenteredMomentAmplificationActiveFactor
-open CenteredMomentPrimePool CenteredMomentPrimeElements CenteredMomentAmplificationEligibility
-open CenteredMomentAmplificationEnergy CenteredMomentGaussEnergy
-open CenteredMomentSourceRow CenteredMomentGaussNormalization
-open CenteredMomentAmplificationErrorEnergy CenteredMomentAmplificationGlobal
-open CenteredMomentSectorLocalization CenteredMomentOriginalChildEnergy
-open CenteredMomentFirstScale
-open CenteredMomentChildRows CenteredMomentHeckeExpansion
-local notation "O"=>ActualEisensteinCubic.O
-local instance {ι : Type*} : DecidableEq (ι ⊕ Fin 2) := Classical.decEq _
 
-theorem eventually_annular_amplification_common {ι : Type*} [Fintype ι]
+namespace SevenEighths.CenteredMomentFirstAnnularAmplification
+
+open HeckeFamily CanonicalQuadraticSieve ConcretePrimeRowBridge CenteredMomentFirstAmplificationChoice CenteredMomentAmplificationRadicalFamily CenteredMomentAmplifiedRetainedRadius CenteredMomentAmplificationActiveFactor CenteredMomentPrimePool CenteredMomentPrimeElements CenteredMomentGaussEnergy CenteredMomentSourceRow CenteredMomentSectorLocalization CenteredMomentFirstScale CenteredMomentChildRows
+
+local notation "O"=>ActualEisensteinCubic.O
+
+theorem eventually_annular_amplification_common {ι } [Fintype ι]
     (M : Ideal O) [NeZero M] (H : Subgroup (O ⧸ M)ˣ)
     (hH : RayOrthogonality.globalUnits M≤H)
     (Sbad : Finset (Ideal O)) (hbad : fixedBadPrimes⊆Sbad)
@@ -34,16 +24,16 @@ theorem eventually_annular_amplification_common {ι : Type*} [Fintype ι]
     (hC : 1≤Csec) (hxi : 0≤xi) (hreserve : 0<reserve) :
     ∀ᶠ Z : ℝ in atTop, 1<Z ∧
       let P := primePool M H Sbad (1/2) 1 (Z^(sigma/3))
-      P.Nonempty ∧ Z^(sigma/3-loss)≤(P.card:ℝ) ∧
-      ∀ (η : Character) (m : O),m≠0 → ConcretePrimeRowBridge.goodLambda∣m → (2:O)∣m →
-      ∃ τ : (elementPool P) → Fin 3 → RayFourExpansion.RayCharacter → Character,
+      P.Nonempty ∧ Z^(sigma/3-loss)≤ P.card ∧
+      ∀ (η : Character) (m : O),m≠0 → ConcretePrimeRowBridge.goodLambda∣m → 2 ∣m →
+      ∃ τ : elementPool P → Fin 3 → RayFourExpansion.RayCharacter → Character,
         (∀ (p : elementPool P) i χ,(τ p i χ).modulus.absNorm≤
           radicalBound (childCharacter η χ) m p.val (errorMovingExponent (errorIndex i))) ∧
         ∀ (D : OriginalData ι),
           (∀ i,∀ I∈D.S i,I≠0) → (∀ i,∀ I∈D.S (Sum.inl i),Prime I) →
           (∀ i,Function.support (D.slot i)⊆Set.Iic b) →
-          ∀ (z : ι→ℝ),(∀i,z i≤eta) → (∀i,D.lengths i=Z^(z i)) →
-          D.R≠0 → D.s≠0 → (Ideal.absNorm D.R:ℝ)≤Z^BR → (Ideal.absNorm D.s:ℝ)≤Z^Bs →
+          ∀ (z : ι→ℝ),(∀i,z i≤eta) → (∀i,D.lengths i=Z^ z i) →
+          D.R≠0 → D.s≠0 → Ideal.absNorm D.R ≤Z^BR → Ideal.absNorm D.s ≤Z^Bs →
           ∀ (t T d cLog : ℝ),0<T →
           ∀ (I J E : Ideal O),E≠0 → ∀ (K X Tsec : ℝ),0<K → 0<X →
           Tsec≤Csec*firstNominalScale I J E K X →
@@ -52,8 +42,8 @@ theorem eventually_annular_amplification_common {ι : Type*} [Fintype ι]
           (gaussEnergy Finset.univ (sourceGenerator D.columns)
             (sourceGenerator_supported D.columns) (D.coefficient η m t T)
             CenteredMomentFirstAnnularMajorant.profile H0).re≤
-            (56/(P.card:ℝ))*
-              (((Mmax+2*sigma)/(sigma/6))*
+            56/ P.card *
+              ((Mmax+2*sigma)/(sigma/6) *
                 (gaussEnergy Finset.univ (sourceGenerator D.columns)
                   (sourceGenerator_supported D.columns) (D.coefficient η m t T) ballProfile
                   (mainCommonRadius Z d (nominalLog I J E K X Z) cLog sigma
@@ -71,21 +61,21 @@ theorem eventually_annular_amplification_common {ι : Type*} [Fintype ι]
   refine ⟨τ,hN,?_⟩
   intro D hS hprime hsupp z hz hlen hR0 hs0 hR hs t T d cLog hT
     I J E hE K X Tsec hK hX hsec H0 hH0 houter hcap
-  have hsec' :32*Tsec≤(32*Csec)*firstNominalScale I J E K X:=by nlinarith
-  have hfreq:8*H0≤frequencyRadius (32*Tsec) Z xi:=by
-    unfold frequencyRadius at houter ⊢
-    nlinarith
+  have hsec' :32*Tsec≤ 32*Csec *firstNominalScale I J E K X:=by nlinarith
   have hbnd:=CenteredMomentFirstAnnularGeometry.common_bound_auto Finset.univ
     (sourceGenerator D.columns) (sourceGenerator_supported D.columns)
     (D.coefficient η m t T) H0 _ hH0 (fun j hj=>
       henergy D hS hprime hsupp z hz hlen hR0 hs0 hR hs t T d cLog hT
-        I J E hE K X (32*Tsec) hK hX hsec' j
-        (CenteredMomentFirstAnnularGeometry.bands_retained H0 _ hH0 hfreq j hj)
+        I J E hE K X _ hK hX hsec' j
+        (show Retained (OAI.SevenEighths.CenteredMomentSectorLocalization.frequencyRadius (32 * Tsec) Z xi) j by
+            have hR : 8*H0≤ OAI.SevenEighths.CenteredMomentSectorLocalization.frequencyRadius (32 * Tsec) Z xi := (by
+                  unfold frequencyRadius at houter ⊢
+                  nlinarith)
+            have h := ((OAI.SevenEighths.CenteredMomentFirstAnnularMajorant.bands_scale H0 hH0 j hj).2.trans hR)
+            refine ⟨dyadicScale j/2, by exact div_pos (dyadicScale_pos j) (by norm_num), by linarith [dyadicScale_pos j], ?_⟩
+            apply subset_closure
+            change dyadicWeight j (dyadicScale j/2)≠0
+            rw [dyadicWeight,show dyadicScale j/2 /dyadicScale j= 1/2 by field_simp [ne_of_gt (dyadicScale_pos j)],annulus,cutoff_one _ (by norm_num)]
+            norm_num [cutoff_zero])
         (CenteredMomentFirstAnnularGeometry.bands_log_cap H0 Z Mmax hH0 hZ hcap j hj))
   convert hbnd using 1 ; ring
-
-end SevenEighths.CenteredMomentFirstAnnularAmplification
-
-end
-
-end OAI

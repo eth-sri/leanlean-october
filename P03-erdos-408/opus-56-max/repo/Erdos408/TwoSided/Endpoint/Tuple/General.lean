@@ -15,11 +15,11 @@ E + B_min)` there is `C_T`, with the mean square over any interval of times
 `D = 6C_m + 2K₁ + 2C_U + 11`, and `B_min = max(C_m, C_sep) + 2`; `A'` does not depend on `E`.
 -/
 
-@[expose] public section
+public section
 
 namespace Erdos408.TwoSided.TupleHigh
 
-open Filter Finset MeasureTheory
+open Filter Finset
 
 /-- **The tuple part at high times, for a general coefficient.** -/
 theorem exists_integral_tupleSum_high_le (vlo c Cm CU A₀ : ℝ) (hvlo : 0 < vlo) (hc : 0 < c)
@@ -82,26 +82,20 @@ theorem exists_integral_tupleSum_high_le (vlo c Cm CU A₀ : ℝ) (hvlo : 0 < vl
   have hspP : ∀ p ∈ sp, p.Prime ∧ A < p ∧ (p : ℝ) ≤ B := by
     intro p hp
     obtain ⟨hp₁, hp₂, hp₃⟩ := mem_filter.1 hp
-    have hB0 : 0 ≤ B := by
-      by_contra hneg
-      push Not at hneg
-      have h := mem_Iic.1 hp₁
-      rw [Nat.floor_of_nonpos hneg.le] at h
-      have := hp₂.two_le
-      omega
-    exact ⟨hp₂, hp₃, (Nat.le_floor_iff hB0).1 (mem_Iic.1 hp₁)⟩
+    exact ⟨hp₂, hp₃, (Nat.le_floor_iff (show 0 ≤ B by
+        by_contra hneg
+        push Not at hneg
+        have h := mem_Iic.1 hp₁
+        rw [Nat.floor_of_nonpos hneg.le] at h
+        have := hp₂.two_le
+        omega)).1 (mem_Iic.1 hp₁)⟩
   obtain ⟨hN₀1, hN₀L, hN₀x⟩ := boxCount_facts hx0 hL1
   set N₀ := ⌈3 * L⌉₊ with hN₀
   have hYx : 2 * Y ≤ x ^ 2 := by
-    have h := hf.box.2.2.2.1
-    have : x * Real.exp (L ^ (0.47 : ℝ)) ≤ x * (x / 16) :=
-      mul_le_mul_of_nonneg_left (by linarith) hx0.le
-    nlinarith
+    nlinarith [hf.box.2.2.2.1, mul_le_mul_of_nonneg_left (by linarith) hx0.le]
   have hbox : ∀ p : ℕ, (p : ℝ) ≤ x ^ 2 → boxIndex p < N₀ := fun p hp =>
     boxIndex_lt hN₀1 (by exact_mod_cast hp.trans hN₀x)
   have h36x : Real.exp (L ^ (0.36 : ℝ)) ≤ x / 2 := by
-    have h₁ := hf.m36
-    have h₂ := hf.m47
     have h₃ : Real.exp (L ^ (0.36 : ℝ)) ≤ Real.exp (L ^ (0.47 : ℝ)) :=
       Real.exp_le_exp.2 (Real.rpow_le_rpow_of_exponent_le hL1 (by norm_num))
     have h₄ := hf.box.2.2.2.1
@@ -111,12 +105,11 @@ theorem exists_integral_tupleSum_high_le (vlo c Cm CU A₀ : ℝ) (hvlo : 0 < vl
   have hdecomp := twistedPoly_eq_sum_boxTerm (V := V) hY0 s sp
     (fun p hp => (hs p hp).1.pos) (fun p hp => (hspP p hp).1.pos)
     (fun ps hps pl hpl => by
-      have h₁ := (hs ps hps).2.2
       have h₂ := (hspP pl hpl).2.2
       have he1 : 2 * Real.exp (L ^ (0.36 : ℝ)) ≤ e := hf.m36
       push_cast
-      calc (ps : ℝ) * pl ≤ Real.exp (L ^ (0.36 : ℝ)) * (x / e) :=
-            mul_le_mul h₁ (h₂.trans hBx) (Nat.cast_nonneg _) (by positivity)
+      calc _ ≤ _ :=
+            mul_le_mul ((hs ps hps).2.2) (h₂.trans hBx) (Nat.cast_nonneg _) (by positivity)
         _ < x := by
             rw [mul_div_assoc', div_lt_iff₀ (Real.exp_pos _)]
             nlinarith [Real.exp_pos (L ^ (0.36 : ℝ))]
@@ -130,8 +123,7 @@ theorem exists_integral_tupleSum_high_le (vlo c Cm CU A₀ : ℝ) (hvlo : 0 < vl
       have : (u : ℝ) ≤ 2 * Y := (Nat.cast_le.2 this).trans (Nat.floor_le (by linarith))
       linarith))
     (fun p hp => by
-      have hpP := (hspP p hp).1
-      refine (Nat.Prime.coprime_iff_not_dvd hpP).2 fun hdvd => ?_
+      refine (Nat.Prime.coprime_iff_not_dvd ((hspP p hp).1)).2 fun hdvd => ?_
       have hpk := Nat.le_of_dvd (by omega) hdvd
       have : (p : ℝ) ≤ k := by exact_mod_cast hpk
       have : 2 * L ^ Cm ≤ e := hf.mCm
@@ -140,44 +132,31 @@ theorem exists_integral_tupleSum_high_le (vlo c Cm CU A₀ : ℝ) (hvlo : 0 < vl
   simp_rw [hdecomp]
   -- Cauchy–Schwarz over the indices, and each term
   have : NeZero k := ⟨by omega⟩
-  have hlen : t₂ - t₁ ≤ 4 * (x * L ^ (Cm + 2)) := by
-    have h₁ := (hrange t₁ ⟨le_rfl, h₁₂⟩).2
-    have h₂ := (hrange t₂ ⟨h₁₂, le_rfl⟩).2
-    have := le_abs_self t₂
-    have := neg_abs_le t₁
-    have : 0 ≤ x * L ^ (Cm + 2) := by positivity
-    linarith
-  have hrange' : ∀ t ∈ Set.Icc t₁ t₂, ∀ ξ : ℝ, |ξ| ≤ L ^ Cf →
-      L ^ E ≤ |t + (σ + 2 * Real.pi * ξ)| ∧
-        |t + (σ + 2 * Real.pi * ξ)| + 2 ≤ 2 * (x * L ^ (Cm + 2)) :=
-    fun t ht ξ hξ => shifted_range hL hCf hB₁ hB₂ (hrange t ht).1 (hrange t ht).2 hσ hξ
   refine (integral_norm_sum_sq_le (boxSet N₀ k) _
     (fun m _ => Erdos821.P5Marked.norm_cchi_le k h m.2.2 _) _
     (fun m _ => continuous_boxTerm (fun p hp => (hs p hp).1.pos)
       (fun p hp => (hspP p hp).1.pos) cf ψ₁ σ m) h₁₂).trans ?_
   have hterm := fun m (_ : m ∈ boxSet N₀ k) => integral_boxTerm_le hc hvlo hCm hf hB2 hAP1
-    hAP2 hai ha₁ harep hat hs hV hA hB hcf hψs hY₁ hY₂ hk₁ hk₂ h₁₂ hlen hrange' m
+    hAP2 hai ha₁ harep hat hs hV hA hB hcf hψs hY₁ hY₂ hk₁ hk₂ h₁₂ (by
+        have h₁ := (hrange t₁ ⟨le_rfl, h₁₂⟩).2
+        have h₂ := (hrange t₂ ⟨h₁₂, le_rfl⟩).2
+        have := le_abs_self t₂
+        have := neg_abs_le t₁
+        grind) (fun t ht ξ hξ => shifted_range hL hCf hB₁ hB₂ (hrange t ht).1 (hrange t ht).2 hσ hξ) m
   refine (mul_le_mul_of_nonneg_left (sum_le_sum hterm) (Nat.cast_nonneg _)).trans ?_
   rw [sum_const, nsmul_eq_mul]
   -- the number of indices
-  have hcard : (#(boxSet N₀ k) : ℝ) ≤ 64 * L ^ (3 * Cm + 3) := by
-    have h₁ : (#(boxSet N₀ k) : ℝ) ≤ (N₀ : ℝ) ^ 3 * (k : ℝ) ^ 3 := by
-      exact_mod_cast card_boxSet_le N₀ k
-    have h₂ : (k : ℝ) ^ 3 ≤ L ^ (3 * Cm) := by
-      calc (k : ℝ) ^ 3 ≤ (L ^ Cm) ^ 3 := pow_le_pow_left₀ (Nat.cast_nonneg _) hk₂ 3
-        _ = L ^ (3 * Cm) := by
-            rw [← Real.rpow_natCast, ← Real.rpow_mul (by linarith)]
-            ring_nf
-    have h₃ : (N₀ : ℝ) ^ 3 ≤ (4 * L) ^ 3 := pow_le_pow_left₀ (Nat.cast_nonneg _) hN₀L 3
-    have h₄ : (4 * L) ^ 3 * L ^ (3 * Cm) = 64 * L ^ (3 * Cm + 3) := by
-      rw [Real.rpow_add (by linarith), mul_pow, show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num,
-        Real.rpow_natCast]
-      ring
-    calc (#(boxSet N₀ k) : ℝ) ≤ (N₀ : ℝ) ^ 3 * (k : ℝ) ^ 3 := h₁
-      _ ≤ (4 * L) ^ 3 * L ^ (3 * Cm) := mul_le_mul h₃ h₂ (by positivity) (by positivity)
-      _ = 64 * L ^ (3 * Cm + 3) := h₄
+  have hcard : #(boxSet N₀ k) ≤ 64 * L ^ (3 * Cm + 3) := by
+    calc _ ≤ _ := show (#(boxSet N₀ k) : ℝ) ≤ (N₀ : ℝ) ^ 3 * (k : ℝ) ^ 3 by exact_mod_cast card_boxSet_le N₀ k
+      _ ≤ _ := mul_le_mul (by gcongr) (show (k : ℝ) ^ 3 ≤ L ^ (3 * Cm) by
+          calc (k : ℝ) ^ 3 ≤ (L ^ Cm) ^ 3 := pow_le_pow_left₀ (Nat.cast_nonneg _) hk₂ 3
+            _ = L ^ (3 * Cm) := by
+                rw [← Real.rpow_natCast, ← Real.rpow_mul (by linarith)]
+                ring_nf) (by positivity) (by positivity)
+      _ = _ := show (4 * L) ^ 3 * L ^ (3 * Cm) = 64 * L ^ (3 * Cm + 3) by
+          rw [Real.rpow_add (by linarith), mul_pow, show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num,
+            Real.rpow_natCast]
+          ring
   exact tupleBound_le hL1 hvlo hKA.le (Nat.cast_nonneg _) hcard
-    (by rw [hAs]; linarith [le_max_left ((A₀ + D) / 2) 1]) (by rw [hD]; ring)
+    (by rw [hAs]; linarith [le_max_left ((A₀ + D) / 2) 1]) (by ring)
     (le_max_left _ _)
-
-end Erdos408.TwoSided.TupleHigh

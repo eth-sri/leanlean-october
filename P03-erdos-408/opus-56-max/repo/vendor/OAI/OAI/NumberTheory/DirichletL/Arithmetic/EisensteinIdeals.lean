@@ -6,19 +6,14 @@ public import OAI.NumberTheory.DirichletL.Arithmetic.EisensteinCoordinates
 
 namespace OAI
 
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
+open AddChar Filter
 
 noncomputable section
 
 namespace ActualEisensteinSieve
 
 abbrev K := CyclotomicField 3 ℚ
+
 abbrev O := NumberField.RingOfIntegers K
 
 instance : IsCyclotomicExtension {3} ℚ K :=
@@ -38,12 +33,7 @@ theorem lambda_prime : Prime lambda := by
   let : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   exact (IsCyclotomicExtension.zeta_spec 3 ℚ K).zeta_sub_one_prime'
 
-theorem lambda_maximal : lambdaIdeal.IsMaximal := by
-  have hp : lambdaIdeal.IsPrime :=
-    Ideal.isPrime_span_singleton_of_prime lambda_prime
-  have hne : lambdaIdeal ≠ ⊥ := by
-    exact Ideal.span_singleton_eq_bot.not.mpr lambda_prime.ne_zero
-  exact hp.isMaximal hne
+theorem lambda_maximal : lambdaIdeal.IsMaximal := (Ideal.isPrime_span_singleton_of_prime lambda_prime).isMaximal (by exact Ideal.span_singleton_eq_bot.not.mpr lambda_prime.ne_zero)
 
 theorem lambda_card : Nat.card (O ⧸ lambdaIdeal) = 3 := by
   let : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
@@ -63,9 +53,3 @@ theorem lambda_residue_odd : ringChar (O ⧸ lambdaIdeal) ≠ 2 := by
   have hcard := FiniteField.even_card_of_char_two hchar
   rw [← Nat.card_eq_fintype_card, lambda_card] at hcard
   norm_num at hcard
-
-end ActualEisensteinSieve
-
-end
-
-end OAI

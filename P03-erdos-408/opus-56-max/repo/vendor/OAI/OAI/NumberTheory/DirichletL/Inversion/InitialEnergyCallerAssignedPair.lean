@@ -3,23 +3,21 @@ module
 public import OAI.NumberTheory.DirichletL.Inversion.InitialEnergyCallerSupport
 public import OAI.NumberTheory.DirichletL.Inversion.InitialEnergyCallerOpposite
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open IdealMobiusDivisorSum
 
-open scoped BigOperators Classical
-open ActualEisensteinCubic CompletedGauss IdealMobiusDivisorSum
 namespace SevenEighths.InverseInitialEnergyCallerAssignedPair
-open InverseMoment InverseInitialArithmetic InverseInitialQuotientGeometry
-open InverseInitialEnergyCallerAssigned InverseInitialEnergyCallerOpposite
-local notation "Eis"=>ActualEisensteinCubic.O
+
+open InverseMoment InverseInitialArithmetic InverseInitialQuotientGeometry InverseInitialEnergyCallerAssigned
+
 variable {ι σ:Type*} [DecidableEq ι] [DecidableEq σ]
   (p:ι→Eis)(hp:∀i,p i≠0) [∀i,(Ideal.span {p i}).IsMaximal]
 
 omit [DecidableEq ι] in
-theorem child_erase {J:ℕ}(u:Eisˣ)(x:Source (ι:=ι) J) :
+theorem child_erase {J }(u)(x:Source (ι:=ι) J) :
     initialChild (toTuple p (sectorSource u (erase x)))=
       initialChild (toTuple p (sectorSource u x)) := rfl
 
@@ -28,16 +26,16 @@ include hp in
 theorem original_assigned_pair
     (hinj:Function.Injective (fun i=>Ideal.span {p i}))
     (hpr:∀i,ConcretePrimeRowBridge.goodLambda^2∣p i-1)
-    (S:Finset (Source (ι:=ι) 0))(u:Eisˣ)
-    (J₁ J₂:Finset σ)(L₁ L₂:σ→Finset ι)(a₁ a₂:σ→ι→ℂ)
+    (S:Finset (Source (ι:=ι) 0))(u)
+    (J₁ J₂:Finset σ)(L₁ L₂)(a₁ a₂)
     (ha₁:∀i∈J₁,∀q∈L₁ i,‖a₁ i q‖≤1)
     (ha₂:∀i∈J₂,∀q∈L₂ i,‖a₂ i q‖≤1)
     (hdiv:∀x∈S,x.divisor⊆x.common)
-    (labels:Finset (Ideal Eis))(rows:Finset Eis)
+    (labels:Finset (Ideal Eis))(rows)
     (hlabels:∀f∈labels,f≠0)
     (hchild:∀x∈S,(initialChild (toTuple p (sectorSource u x))).2.1∈labels ∧
       (initialChild (toTuple p (sectorSource u x))).2.2∈rows)
-    (c:Source (ι:=ι) 0→ℂ)(A:ℝ)(hA:0≤A)(hc:∀x∈S,‖c x‖≤A)
+    (c:Source (ι:=ι) 0→ℂ)(A)(hA:0≤A)(hc:∀x∈S,‖c x‖≤A)
     (F G:InitialChild→ℂ) :
     ‖∑x∈S,c x*(star (primeMark J₁ L₁ a₁ (x.common∪x.overlap))*
       primeMark J₂ L₂ a₂ (x.common∪x.overlap))*
@@ -59,18 +57,19 @@ theorem original_assigned_pair
     rw [norm_mul]
     exact (mul_le_mul_of_nonneg_left
       (coefficient_norm_le_one S J₁ J₂ L₁ L₂ a₁ a₂ ha₁ ha₂ hx)
-      (norm_nonneg _)).trans (by simpa only [mul_one] using hc (erase x) (hs x hx).1)
-  rw [original_marks_eq_assigned S J₁ J₂ L₁ L₂ a₁ a₂ c
-    (fun x=>star (F (initialChild (toTuple p (sectorSource u x))))*
-      G (initialChild (toTuple p (sectorSource u x))))]
+      (norm_nonneg _)).trans (by grind)
+  rw [show ∑ y∈S,c y*(star (primeMark J₁ L₁ a₁ (y.common∪y.overlap))* primeMark J₂ L₂ a₂ (y.common∪y.overlap))*(fun x=>star (F (initialChild (toTuple p (sectorSource u x))))* G (initialChild (toTuple p (sectorSource u x)))) y = ∑ x∈assignedSource S J₁ J₂ L₁ L₂, c (erase x)*coefficient J₁ J₂ a₁ a₂ x *(fun x=>star (F (initialChild (toTuple p (sectorSource u x))))* G (initialChild (toTuple p (sectorSource u x)))) (erase x) by
+      rw [assignedSource_sum]
+      apply Finset.sum_congr rfl
+      intro y hy
+      rw [paired_primeMark_assignments]
+      simp only [Finset.mul_sum,Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro q hq
+      rw [coefficient_attach]
+      simp only [attachPair,erase_attach]]
   simp only [child_erase,←mul_assoc]
   simpa only [←mul_assoc] using InverseInitialEnergyCallerSupport.actual_sector_signed_pair p hp hinj hpr T u
     (fun x hx=>(hs x hx).2.1) (fun x hx=>(hs x hx).2.2) labels rows hlabels
-    (fun x hx=>by simpa only [child_erase] using hchild (erase x) (hs x hx).1)
-    (fun x=>c (erase x)*coefficient J₁ J₂ a₁ a₂ x) A hA hcoeff F G
-
-end SevenEighths.InverseInitialEnergyCallerAssignedPair
-
-end
-
-end OAI
+    (fun x hx=>by grind [child_erase])
+    (fun x=>c _*coefficient J₁ J₂ a₁ a₂ x) A hA hcoeff F G

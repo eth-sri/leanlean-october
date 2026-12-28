@@ -3,51 +3,55 @@ module
 public import OAI.NumberTheory.DirichletL.Energy.AllocatedPaid
 public import OAI.NumberTheory.DirichletL.Energy.AllocatedZero
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap ContDiff
+open scoped ContDiff
 
 namespace SevenEighths.CenteredMomentEnergyAllocatedClipped
-open HeckeFamily CenteredMomentEnergyState CenteredMomentEnergyBands
-open CenteredMomentEnergyAllocatedPaid CenteredMomentEnergyAllocatedProfiles
-open CenteredMomentEnergyAllocatedChildren CenteredMomentEnergyAllocatedZero
-open CenteredMomentInductionEnergy CenteredMomentFiniteProfileExceptional
-open CenteredMomentNaturalFixedRaySource CenteredMomentCommonRadialData
-open CenteredMomentCommonHeightEnvelope CenteredMomentCommonAllocationSum
-open CenteredMomentDivisorAllocation CenteredMomentDivisorRaw
-open CenteredMomentAllocatedNaturalSource CenteredMomentRetainedProfile
-open CenteredMomentAllocatedRayDictionary QuadraticInitialBound
+
+open HeckeFamily CenteredMomentEnergyState CenteredMomentEnergyBands CenteredMomentEnergyAllocatedPaid CenteredMomentEnergyAllocatedProfiles CenteredMomentEnergyAllocatedChildren CenteredMomentInductionEnergy CenteredMomentFiniteProfileExceptional CenteredMomentNaturalFixedRaySource CenteredMomentCommonRadialData CenteredMomentCommonHeightEnvelope CenteredMomentCommonAllocationSum CenteredMomentDivisorAllocation CenteredMomentDivisorRaw CenteredMomentAllocatedNaturalSource CenteredMomentRetainedProfile CenteredMomentAllocatedRayDictionary QuadraticInitialBound
+
 local notation "O"=>HeckeFamily.O
+
 variable {α:Type*}[Fintype α][DecidableEq α]
 
-def pair (D:Ideal O)(alloc:Allocation D (Finset.univ:Finset (α⊕Fin 2)))
+section
+variable (D : Ideal O) (alloc : Allocation D (Finset.univ:Finset (α⊕Fin 2)))
+
+def pair
     {a b:ℝ}(ha:0<a)(p:Profiles a b)(v X₁ X₂:ℝ)(hX₁:0<X₁)(hX₂:0<X₂):
     Profiles (a/max 1 b) b :=
   retainedPair a b ha p ![rawScale D alloc X₁ 0,rawScale D alloc X₂ 1]
     (by intro i;fin_cases i;exact rawScale_pos D alloc X₁ hX₁ 0;exact rawScale_pos D alloc X₂ hX₂ 1) v
 
-def scale (D:Ideal O)(alloc:Allocation D (Finset.univ:Finset (α⊕Fin 2)))
-    (X:ℝ)(j:Fin 2)(F:Finset (Ideal O)):ℝ:=
-  clippedScale (rawScale D alloc X j)/((∏I∈F,I).absNorm:ℝ)
+section
+variable (X : ℝ) (j : Fin 2) (F : Finset (Ideal O))
 
-lemma scale_pos (D:Ideal O)(alloc:Allocation D (Finset.univ:Finset (α⊕Fin 2)))
-    (X:ℝ)(j:Fin 2)(F:Finset (Ideal O))(hF:∀I∈F,I≠0):0<scale D alloc X j F:=by
-  have hn:0<((∏I∈F,I).absNorm:ℝ):=by
-    exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr (Finset.prod_ne_zero_iff.mpr hF))
-  exact div_pos (by unfold clippedScale;positivity) hn
+def scale :=
+  clippedScale (rawScale D alloc X j)/ (∏I∈F,I).absNorm
 
-lemma scale_cap (D:Ideal O)(alloc:Allocation D (Finset.univ:Finset (α⊕Fin 2)))
+lemma scale_pos(hF:∀I∈F,I≠0):0<scale D alloc X j F:=div_pos (by unfold clippedScale;positivity) (by exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr (Finset.prod_ne_zero_iff.mpr hF)))
+
+end
+
+lemma scale_cap
     (Z L X:ℝ)(hZ:1≤Z)(hL:0≤L)(hX:0<X)(hc:X≤Z^L)
-    (j:Fin 2)(F:Finset (Ideal O))(hF:∀I∈F,I≠0):scale D alloc X j F≤Z^L:=
-  (allocatedScale_le D alloc X hX j F hF).trans (max_le (Real.one_le_rpow hZ hL) hc)
+    (j)(F)(hF:∀I∈F,I≠0):scale D alloc X j F≤Z^L :=
+  (show clippedScale (rawScale D alloc X j)/(Ideal.absNorm (∏I∈F,I):ℝ)≤max 1 X from (div_le_self (by unfold clippedScale;positivity) (by
+        exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr
+          (Finset.prod_ne_zero_iff.mpr hF)))).trans
+      (max_le_max_left 1 (div_le_self hX.le (by
+              exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr
+                (CenteredMomentDivisorExtraction.selectedDivisor_ne_zero D Finset.univ alloc (Sum.inr j))))))).trans (max_le (Real.one_le_rpow hZ hL) hc)
 
-lemma allocated_pair {Z Bmask bΦ a b:ℝ}(st:NaturalState Z Bmask bΦ)(hunit:st.puncture=1)
-    (D:Ideal O)(alloc:Allocation D (Finset.univ:Finset (α⊕Fin 2)))
-    (ha:0<a)(p:Profiles a b)(pool:α→Finset (Ideal O))(β:α→Ideal O→ℂ)(P:α→ℝ)
-    (v X₁ X₂:ℝ)(hX₁:0<X₁)(hX₂:0<X₂)(F₁ F₂:Finset (Ideal O))(J:Finset α):
+end
+
+lemma allocated_pair {Z Bmask bΦ a b }(st:NaturalState Z Bmask bΦ)(hunit:st.puncture=1)
+    (D)(alloc)
+    (ha:0<a)(p)(pool)(β)(P:α→ℝ)
+    (v X₁ X₂)(hX₁:0<X₁)(hX₂:0<X₂)(F₁ F₂)(J):
     allocatedEnergy st.character st.radial D alloc
       (sourcePlain a b ha (p.profile 0) (p.support 0))
       (sourcePlain a b ha (p.profile 1) (p.support 1)) pool β P v X₁ X₂ hX₁ hX₂ F₁ F₂ J =
@@ -58,18 +62,20 @@ lemma allocated_pair {Z Bmask bΦ a b:ℝ}(st:NaturalState Z Bmask bΦ)(hunit:st
       (fun i:↥(liveIndices D alloc\J)=>CenteredMomentCommonMaskEnergy.heightCoefficient (β i) v)
       (fun i:↥(liveIndices D alloc\J)=>P i)
       (scale D alloc X₁ 0 F₁) (scale D alloc X₂ 1 F₂)
-      st.radial.keep st.radial.profile st.radial.scale:=by
+      st.radial.keep st.radial.profile st.radial.scale :=by
   simp only [allocatedEnergy,pair,retainedPair,scale,NaturalState.mask,hunit,
     Matrix.cons_val_zero,Matrix.cons_val_one]
 
 variable (M:Ideal O)[NeZero M]
+
 local instance : Finite (O⧸M) := Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
+
 variable (H:Subgroup (O⧸M)ˣ)(hH:RayOrthogonality.globalUnits M≤H)
 
-theorem actual_clipped_paid_bands (W:ℝ→ℂ)(aslot bslot Mcap bΦ Lslot εremove lo hi κ:ℝ)
+theorem actual_clipped_paid_bands (W)(aslot bslot Mcap bΦ Lslot εremove lo hi κ)
     (ha:0<aslot)(hWs:Function.support W⊆Set.Icc aslot bslot)(hW:ContDiff ℝ ∞ W)
     (hMcap:0≤Mcap)(hbΦ:0≤bΦ)(hLs:0≤Lslot)(hε:0<εremove)
-    (hbeta:(51/100:ℝ)≤HeckeZeroSupremum.beta)(hκ:2*HeckeZeroSupremum.beta-1≤κ):
+    (hbeta: 51/100 ≤HeckeZeroSupremum.beta)(hκ:2*HeckeZeroSupremum.beta-1≤κ):
     ∃dc:ℕ,∃Cc:ℝ,0<Cc ∧ ∀η₀:Character,∀θ:α→RayQuotient.Characters M H,
     ∃Z₀:ℝ,1<Z₀ ∧ ∀Z:ℝ,Z₀≤Z →
     ∀(a b Bmask L εchild:ℝ)(ha:0<a),0≤L → ∀Q:Ideal O,Q≤M →
@@ -82,7 +88,7 @@ theorem actual_clipped_paid_bands (W:ℝ→ℂ)(aslot bslot Mcap bΦ Lslot εrem
     (∀i,lo≤σ i) → (∀i,σ i≤hi) → 0≤height → (∀i,|freq i|≤height) →
     ∀src:Input α,Matches M H hH src η₀ θ w σ freq W bslot Z →
     ∀(C R:Ideal O)(B:actualAllocations src.pools C)(D:Ideal O)
-      (alloc:Allocation D (Finset.univ:Finset (CenteredMomentCommonProfile.liveIndices B.val⊕Fin 2)))
+      (alloc:Allocation D Finset.univ)
       (J:Finset (CenteredMomentCommonProfile.liveIndices B.val)),
     ∀st:NaturalState Z Bmask bΦ,st.puncture=1 → st.fixedModulus=internalQ Q η₀ → st.width≤Mcap →
     ∀p:Profiles a b,∀X₁ X₂:ℝ,∀hX₁:0<X₁,∀hX₂:0<X₂,X₁≤Z^L → X₂≤Z^L →
@@ -93,7 +99,7 @@ theorem actual_clipped_paid_bands (W:ℝ→ℂ)(aslot bslot Mcap bΦ Lslot εrem
       (sourcePlain a b ha (p.profile 1) (p.support 1))
       d.slots d.coefficient d.P v X₁ X₂ hX₁ hX₂ F₁ F₂ J ≤
       Cc*(C₀+C₁)*diagonalControl st.radial.profile*
-        ((pair D alloc ha p v X₁ X₂ hX₁ hX₂).control S)^2*
+        (pair D alloc ha p v X₁ X₂ hX₁ hX₂).control S ^2*
         (1+(|v|+height))^(dc+degree)*
         Z^(st.width+εchild+εremove+
           CenteredMomentLiveCapacity.excess (originalImage src C B D alloc J) w
@@ -109,16 +115,10 @@ theorem actual_clipped_paid_bands (W:ℝ→ℂ)(aslot bslot Mcap bΦ Lslot εrem
     src hmatch C R B D alloc J st hunit hQ hs p X₁ X₂ hX₁ hX₂ hc₁ hc₂ F₁ F₂ hF₁ hF₂
   dsimp only
   rw [allocated_pair st hunit]
-  exact hbound Z hZ (a/max 1 b) b Bmask L εchild Q hQM degree S C₀ C₁ hC₀ hC₁ hzero hpos
+  exact hbound Z hZ _ b Bmask L εchild Q hQM degree S C₀ C₁ hC₀ hC₁ hzero hpos
     w σ freq v height mesh hmesh hw hwm hwL hσlo hσhi hheight hfreq
-    src hmatch C R B D alloc J st hunit hQ hs (pair D alloc ha p v X₁ X₂ hX₁ hX₂)
-    (scale D alloc X₁ 0 F₁) (scale D alloc X₂ 1 F₂)
+    src hmatch C R B D alloc J st hunit hQ hs _
+    _ _
     (scale_pos D alloc X₁ 0 F₁ hF₁) (scale_pos D alloc X₂ 1 F₂ hF₂)
     (scale_cap D alloc Z L X₁ st.base_ge_one hL hX₁ hc₁ 0 F₁ hF₁)
     (scale_cap D alloc Z L X₂ st.base_ge_one hL hX₂ hc₂ 1 F₂ hF₂)
-
-end SevenEighths.CenteredMomentEnergyAllocatedClipped
-
-end
-
-end OAI

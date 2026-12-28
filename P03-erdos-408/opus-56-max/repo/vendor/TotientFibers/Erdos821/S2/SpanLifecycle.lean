@@ -4,10 +4,8 @@ public import Erdos821.S2.HistoryAnchors
 
 /-! Finite prime lifespans and their before/after ghost occupancy. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-noncomputable section
-open scoped BigOperators
 attribute [local instance] Classical.propDecidable
 
 namespace Erdos821.S2Core
@@ -16,53 +14,63 @@ open Erdos821.Blueprint.Graph
 
 variable {F : FixedData} {P : PrimeGroups} {J m : ℕ}
 
-abbrev PrimeSpan (n : ℕ) := Option (Fin (n + 1) × Fin (n + 1))
+abbrev PrimeSpan (n) := Option (Fin (n + 1) × Fin (n + 1))
 
 namespace ResiduePath
 
 variable {A : Model F P J m} {n : ℕ} (Q : ResiduePath A n)
 
-def activeVisits (g : P.BigGroup) (p : P.Prime g.val) : Finset (Fin (n + 1)) :=
-  Finset.univ.filter (fun i => ∃ j : Fin (J + F.ell), Q.labels i g.val j = p)
+section
+variable (g : P.BigGroup) (p : P.Prime g.val)
 
-def spanValid (g : P.BigGroup) (p : P.Prime g.val) : PrimeSpan n → Prop
+def activeVisits  :=
+  Finset.univ.filter (fun i => ∃ j, Q.labels i g.val j = p)
+
+def spanValid : PrimeSpan n → Prop
   | none => Q.activeVisits g p = ∅
   | some (birth, stop) =>
       birth ≤ stop ∧ (Q.activeVisits g p = ∅ → birth < stop) ∧
       (∀ i ∈ Q.activeVisits g p, birth ≤ i ∧ i ≤ stop) ∧
       ((Q.offset stop - Q.offset birth : ℤ) : ZMod p.val) = 0 ∧
-      (∀ i ∈ Q.activeVisits g p, ((Q.offset i - Q.offset birth : ℤ) : ZMod p.val) = 0)
+      ∀ i ∈ Q.activeVisits g p, ((Q.offset i - Q.offset birth : ℤ) : ZMod p.val) = 0
 
-def pendingBefore (g : P.BigGroup) (p : P.Prime g.val) (span : PrimeSpan n) (i : Fin (n + 1)) : Prop :=
+section
+variable (span : PrimeSpan n) (i : Fin (n + 1))
+
+def pendingBefore  :=
   match span with
   | none => False
   | some (birth, stop) => birth < i ∧ i ≤ stop ∧ i ∉ Q.activeVisits g p
 
-def pendingAfter (g : P.BigGroup) (p : P.Prime g.val) (span : PrimeSpan n) (i : Fin (n + 1)) : Prop :=
+def pendingAfter  :=
   match span with
   | none => False
   | some (birth, stop) => birth ≤ i ∧ i < stop ∧ i ∉ Q.activeVisits g p
 
-def ghostBirthAt (g : P.BigGroup) (p : P.Prime g.val) (span : PrimeSpan n) (i : Fin (n + 1)) : Prop :=
+def ghostBirthAt  :=
   match span with
   | none => False
   | some (birth, _) => birth = i ∧ i ∉ Q.activeVisits g p
 
-def ghostStopAt (g : P.BigGroup) (p : P.Prime g.val) (span : PrimeSpan n) (i : Fin (n + 1)) : Prop :=
+def ghostStopAt  :=
   match span with
   | none => False
   | some (_, stop) => stop = i ∧ i ∉ Q.activeVisits g p
+
+end
+
+end
 
 def spanAnchor : PrimeSpan n → ℤ
   | none => 0
   | some (birth, _) => Q.offset birth
 
-def spanWeight (g : P.BigGroup) (p : P.Prime g.val) (span : PrimeSpan n) : ℝ :=
+def spanWeight (g) (p) (span : PrimeSpan n)  :=
   match span with
   | none => if Q.activeVisits g p = ∅ then 1 else 0
   | some (birth, stop) =>
       if Q.spanValid g p span then
-        (p.val * baselinePrime F n p.val : ℝ)⁻¹ *
+        (p.val * baselinePrime F n p.val)⁻¹ *
         (if birth ∈ Q.activeVisits g p then 1 else -eta F n birth) *
         (if stop ∈ Q.activeVisits g p then 1 else -eta F n stop) *
         ∏ i ∈ Finset.univ.filter (fun i => birth < i ∧ i < stop ∧ i ∉ Q.activeVisits g p),
@@ -71,119 +79,147 @@ def spanWeight (g : P.BigGroup) (p : P.Prime g.val) (span : PrimeSpan n) : ℝ :
 
 end ResiduePath
 
-abbrev LifespanAssignment (P : PrimeGroups) (n : ℕ) := (g : P.BigGroup) → P.Prime g.val → PrimeSpan n
+abbrev LifespanAssignment (P : PrimeGroups) (n) := (g : P.BigGroup) → P.Prime g.val → PrimeSpan n
 
 namespace ResiduePath
 
 variable {A : Model F P J m} {n : ℕ} (Q : ResiduePath A n)
 
-def lifespanValid (S : LifespanAssignment P n) : Prop := ∀ g p, Q.spanValid g p (S g p)
+section
+variable (S : LifespanAssignment P n)
 
-def memoryBefore (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) : P.Memory g.val :=
+def lifespanValid  := ∀ g p, Q.spanValid g p (S g p)
+
+section
+variable (i : Fin (n + 1)) (g : P.BigGroup)
+
+def memoryBefore : P.Memory g.val :=
   ∑ p : P.Prime g.val, if Q.pendingBefore g p (S g p) i then
-    {(⟨p, ((Q.offset i - Q.spanAnchor (S g p) : ℤ) : ZMod p.val)⟩ : P.Particle g.val)} else 0
+    {(⟨p, (Q.offset i - Q.spanAnchor (S g p) : ℤ)⟩ : P.Particle g.val)} else 0
 
-def memoryAfter (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) : P.Memory g.val :=
+def memoryAfter : P.Memory g.val :=
   ∑ p : P.Prime g.val, if Q.pendingAfter g p (S g p) i then
-    {(⟨p, ((Q.offset i - Q.spanAnchor (S g p) : ℤ) : ZMod p.val)⟩ : P.Particle g.val)} else 0
+    {(⟨p, (Q.offset i - Q.spanAnchor (S g p) : ℤ)⟩ : P.Particle g.val)} else 0
 
-def stateBefore (S : LifespanAssignment P n) (y : P.SmallResidues) (i : Fin (n + 1)) :
+end
+
+section
+variable (y : P.SmallResidues) (i : Fin (n + 1))
+
+def stateBefore :
     P.MemoryState (J + F.ell) :=
   (translateSmallResidues (Q.offset i) y, Q.labels i, Q.memoryBefore S i)
 
-def stateAfter (S : LifespanAssignment P n) (y : P.SmallResidues) (i : Fin (n + 1)) :
+def stateAfter :
     P.MemoryState (J + F.ell) :=
   (translateSmallResidues (Q.offset i) y, Q.labels i, Q.memoryAfter S i)
 
-def pendingBeforePrimes (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) : Finset (P.Prime g.val) :=
+end
+
+section
+variable (i : Fin (n + 1)) (g : P.BigGroup)
+
+def pendingBeforePrimes  :=
   Finset.univ.filter (fun p => Q.pendingBefore g p (S g p) i)
 
-def pendingAfterPrimes (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) : Finset (P.Prime g.val) :=
+def pendingAfterPrimes  :=
   Finset.univ.filter (fun p => Q.pendingAfter g p (S g p) i)
 
-def ghostBirthPrimes (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) : Finset (P.Prime g.val) :=
+def ghostBirthPrimes  :=
   Finset.univ.filter (fun p => Q.ghostBirthAt g p (S g p) i)
 
-def ghostStopPrimes (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) : Finset (P.Prime g.val) :=
+def ghostStopPrimes  :=
   Finset.univ.filter (fun p => Q.ghostStopAt g p (S g p) i)
 
-theorem memoryBefore_eq_map (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) :
+theorem memoryBefore_eq_map :
     Q.memoryBefore S i g = (Q.pendingBeforePrimes S i g).val.map
-      (fun p => (⟨p, ((Q.offset i - Q.spanAnchor (S g p) : ℤ) : ZMod p.val)⟩ : P.Particle g.val)) := by
+      (fun p => (⟨p, (Q.offset i - Q.spanAnchor (S g p) : ℤ)⟩ : P.Particle g.val)) := by
   rw [memoryBefore, ← Finset.sum_filter, sum_singletons_eq_map]
   rfl
 
-theorem memoryAfter_eq_map (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) :
+theorem memoryAfter_eq_map :
     Q.memoryAfter S i g = (Q.pendingAfterPrimes S i g).val.map
-      (fun p => (⟨p, ((Q.offset i - Q.spanAnchor (S g p) : ℤ) : ZMod p.val)⟩ : P.Particle g.val)) := by
+      (fun p => (⟨p, (Q.offset i - Q.spanAnchor (S g p) : ℤ)⟩ : P.Particle g.val)) := by
   rw [memoryAfter, ← Finset.sum_filter, sum_singletons_eq_map]
   rfl
 
-theorem pendingPrimes_memoryBefore (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) :
+theorem pendingPrimes_memoryBefore :
     pendingPrimes (Q.memoryBefore S i g) = (Q.pendingBeforePrimes S i g).val := by
   rw [memoryBefore_eq_map]
   simp only [pendingPrimes, Multiset.map_map]
   exact Multiset.map_id _
 
-theorem pendingPrimes_memoryAfter (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) :
+theorem pendingPrimes_memoryAfter :
     pendingPrimes (Q.memoryAfter S i g) = (Q.pendingAfterPrimes S i g).val := by
   rw [memoryAfter_eq_map]
   simp only [pendingPrimes, Multiset.map_map]
   exact Multiset.map_id _
 
-theorem memoryBefore_card (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) :
+theorem memoryBefore_card :
     (Q.memoryBefore S i g).card = (Q.pendingBeforePrimes S i g).card := by
   rw [memoryBefore_eq_map, Multiset.card_map]
   rfl
 
-theorem memoryAfter_card (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) :
+theorem memoryAfter_card :
     (Q.memoryAfter S i g).card = (Q.pendingAfterPrimes S i g).card := by
   rw [memoryAfter_eq_map, Multiset.card_map]
   rfl
 
-theorem pendingBefore_zero (g : P.BigGroup) (p : P.Prime g.val) (span : PrimeSpan n) :
+end
+
+end
+
+section
+variable (g : P.BigGroup) (p : P.Prime g.val) (span : PrimeSpan n)
+
+theorem pendingBefore_zero :
     ¬ Q.pendingBefore g p span 0 := by
   rcases span with _ | ⟨birth, stop⟩
   · simp [pendingBefore]
   · simp [pendingBefore]
 
-theorem pendingAfter_last (g : P.BigGroup) (p : P.Prime g.val) (span : PrimeSpan n) :
+theorem pendingAfter_last :
     ¬ Q.pendingAfter g p span (Fin.last n) := by
   rcases span with _ | ⟨birth, stop⟩
   · simp [pendingAfter]
   · intro hs
     have hlt := hs.2.1
-    change n < stop.val at hlt
-    have hstop := stop.isLt
-    omega
+    grind
 
-theorem memoryBefore_zero (S : LifespanAssignment P n) (g : P.BigGroup) : Q.memoryBefore S 0 g = 0 := by
+end
+
+section
+variable (S : LifespanAssignment P n) (g : P.BigGroup)
+
+theorem memoryBefore_zero : Q.memoryBefore S 0 g = 0 := by
   apply Finset.sum_eq_zero
   intro p _
   exact ite_eq_right (Q.pendingBefore_zero g p (S g p))
 
-theorem memoryAfter_last (S : LifespanAssignment P n) (g : P.BigGroup) :
+theorem memoryAfter_last :
     Q.memoryAfter S (Fin.last n) g = 0 := by
   apply Finset.sum_eq_zero
   intro p _
   exact ite_eq_right (Q.pendingAfter_last g p (S g p))
 
-theorem coincident_span_active (g : P.BigGroup) (p : P.Prime g.val) (birth stop : Fin (n + 1))
+end
+
+section
+variable (g : P.BigGroup) (p : P.Prime g.val)
+
+theorem coincident_span_active (birth stop)
     (hs : Q.spanValid g p (some (birth, stop))) (he : birth = stop) : birth ∈ Q.activeVisits g p := by
-  have hn : Q.activeVisits g p ≠ ∅ := by
-    intro hn
-    have hlt := hs.2.1 hn
-    rw [he] at hlt
-    exact lt_irrefl _ hlt
-  obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr hn
+  obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr (by
+      intro hn
+      have hlt := hs.2.1 hn
+      grind)
   have hc := hs.2.2.1 i hi
-  have hie : i = birth := le_antisymm (he.symm ▸ hc.2) hc.1
-  exact hie ▸ hi
+  grind
 
 /-- Termination uses old pending particles; a new ghost starts only afterwards. -/
-theorem ghost_occupancy_update (g : P.BigGroup) (p : P.Prime g.val) (span : PrimeSpan n)
-    (hs : Q.spanValid g p span) (i : Fin (n + 1)) :
-    ((Q.pendingBefore g p span i ∧ ¬ Q.ghostStopAt g p span i) ∨ Q.ghostBirthAt g p span i) ↔
+theorem ghost_occupancy_update (span)
+    (hs : Q.spanValid g p span) (i) :
+    Q.pendingBefore g p span i ∧ ¬ Q.ghostStopAt g p span i ∨ Q.ghostBirthAt g p span i ↔
       Q.pendingAfter g p span i := by
   rcases span with _ | ⟨birth, stop⟩
   · simp [pendingBefore, pendingAfter, ghostStopAt, ghostBirthAt]
@@ -196,22 +232,22 @@ theorem ghost_occupancy_update (g : P.BigGroup) (p : P.Prime g.val) (span : Prim
       simp only [pendingBefore, pendingAfter, ghostStopAt, ghostBirthAt, hi, not_false_eq_true, and_true]
       omega
 
-theorem ghostBirthPrimes_subset (S : LifespanAssignment P n) (hS : Q.lifespanValid S)
-    (i : Fin (n + 1)) (g : P.BigGroup) : Q.ghostBirthPrimes S i g ⊆ Q.pendingAfterPrimes S i g := by
-  intro p hp
-  have hb := (Finset.mem_filter.mp hp).2
-  apply Finset.mem_filter.mpr
-  exact ⟨Finset.mem_univ _, (Q.ghost_occupancy_update g p (S g p) (hS g p) i).mp (Or.inr hb)⟩
+end
 
-theorem ghostStopPrimes_subset (S : LifespanAssignment P n) (hS : Q.lifespanValid S)
-    (i : Fin (n + 1)) (g : P.BigGroup) : Q.ghostStopPrimes S i g ⊆ Q.pendingBeforePrimes S i g := by
+variable (S : LifespanAssignment P n) (hS : Q.lifespanValid S) (i : Fin (n + 1)) (g : P.BigGroup)
+include hS
+
+theorem ghostBirthPrimes_subset : Q.ghostBirthPrimes S i g ⊆ Q.pendingAfterPrimes S i g := by
+  intro p hp
+  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Q.ghost_occupancy_update g p (S g p) (hS g p) i).mp (Or.inr ((Finset.mem_filter.mp hp).2))⟩
+
+theorem ghostStopPrimes_subset : Q.ghostStopPrimes S i g ⊆ Q.pendingBeforePrimes S i g := by
   intro p hp
   have hb := (Finset.mem_filter.mp hp).2
   have hs := hS g p
   rcases he : S g p with _ | ⟨birth, stop⟩
   · simp only [he, ghostStopAt] at hb
   · rw [he] at hs hb
-    change stop = i ∧ i ∉ Q.activeVisits g p at hb
     obtain ⟨rfl, hnot⟩ := hb
     have hne : birth ≠ stop := by
       intro heq
@@ -221,11 +257,6 @@ theorem ghostStopPrimes_subset (S : LifespanAssignment P n) (hS : Q.lifespanVali
     rw [he]
     exact ⟨lt_of_le_of_ne hs.1 hne, le_refl _, hnot⟩
 
-theorem ghostBirthPrimes_card_le (S : LifespanAssignment P n) (hS : Q.lifespanValid S)
-    (i : Fin (n + 1)) (g : P.BigGroup) : (Q.ghostBirthPrimes S i g).card ≤ (Q.memoryAfter S i g).card := by
+theorem ghostBirthPrimes_card_le : (Q.ghostBirthPrimes S i g).card ≤ (Q.memoryAfter S i g).card := by
   rw [memoryAfter_card]
   exact Finset.card_le_card (Q.ghostBirthPrimes_subset S hS i g)
-
-end ResiduePath
-
-end Erdos821.S2Core

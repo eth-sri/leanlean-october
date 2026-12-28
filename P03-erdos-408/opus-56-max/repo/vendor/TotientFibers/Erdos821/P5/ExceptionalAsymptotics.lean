@@ -2,13 +2,12 @@ module
 
 public import Erdos821.P5.ExceptionalCount
 
-@[expose] public section
+public section
 
-noncomputable section
-open scoped BigOperators
 open Filter
 
 namespace Erdos821.P5Core
+
 open Blueprint.Analytic
 
 /-- Floor choice of the growing moment, with all estimates made explicit. -/
@@ -20,29 +19,28 @@ theorem moment_power_choice (L Y P a b : ℝ)
     (hsub : L ^ b + Real.log 2 ≤ L / 2) :
     let m := ⌊Real.log Y / Real.log (2 * P)⌋₊
     1 ≤ m ∧ (2 * P) ^ m ≤ Y ∧
-      (m : ℝ) ≤ 2 * L ^ (1 - a) ∧
+      m ≤ 2 * L ^ (1 - a) ∧
       Real.log Y - m * Real.log P ≤ Real.log 2 + L ^ b + m * Real.log 2 ∧
-      Real.log (m : ℝ) ≤ Real.log 2 + Real.log L := by
+      Real.log m ≤ Real.log 2 + Real.log L := by
   dsimp only
   let m := ⌊Real.log Y / Real.log (2 * P)⌋₊
   have hLpos : 0 < L := by linarith
   have hpowpos : 0 < L ^ a := Real.rpow_pos_of_pos hLpos a
   have hdenlo : L ^ a ≤ Real.log (2 * P) := by
-    have h := Real.log_le_log (Real.exp_pos (L ^ a))
-      (show Real.exp (L ^ a) ≤ 2 * P by linarith)
-    simpa only [Real.log_exp] using h
-  have hden : 0 < Real.log (2 * P) := hpowpos.trans_le hdenlo
+    simpa  using Real.log_le_log (Real.exp_pos (L ^ a))
+          (show Real.exp (L ^ a) ≤ 2 * P by linarith)
+  have hden := hpowpos.trans_le hdenlo
   have hlogP : Real.log P ≤ L ^ b := by
-    simpa only [Real.log_exp] using Real.log_le_log hP hPhi
+    simpa  using Real.log_le_log hP hPhi
   have hdenhi : Real.log (2 * P) ≤ Real.log 2 + L ^ b := by
-    rw [Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) hP.ne']
+    rw [Real.log_mul (by norm_num) hP.ne']
     linarith
   have hlogYpos : 0 < Real.log Y := by linarith
   have hquot : 0 ≤ Real.log Y / Real.log (2 * P) := by positivity
   have hdenY : Real.log (2 * P) ≤ Real.log Y := by linarith
   have hm1 : 1 ≤ m := Nat.le_floor ((le_div_iff₀ hden).mpr
-    (by simpa only [Nat.cast_one, one_mul] using hdenY))
-  have hmpos : (0 : ℝ) < m := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hm1)
+    (by grind))
+  have hmpos : (0 : ℝ) < m := by positivity
   have hmle := Nat.floor_le hquot
   have hprod : (m : ℝ) * Real.log (2 * P) ≤ Real.log Y :=
     (le_div_iff₀ hden).mp hmle
@@ -72,7 +70,5 @@ theorem moment_power_choice (L Y P a b : ℝ)
     linarith
   have hlogm : Real.log (m : ℝ) ≤ Real.log 2 + Real.log L := by
     have h := Real.log_le_log hmpos hmL
-    rwa [Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) hLpos.ne'] at h
-  exact ⟨hm1, hpowy, hmlength, hresid, hlogm⟩
-
-end Erdos821.P5Core
+    rwa [Real.log_mul (by norm_num) hLpos.ne'] at h
+  grind

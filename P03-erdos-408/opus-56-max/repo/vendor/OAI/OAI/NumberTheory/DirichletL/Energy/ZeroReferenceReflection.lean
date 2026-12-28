@@ -4,28 +4,24 @@ public import OAI.NumberTheory.DirichletL.Energy.ZeroReferenceMoments
 public import OAI.NumberTheory.DirichletL.Energy.ReferenceLowWindow
 public import OAI.NumberTheory.DirichletL.Energy.ReferenceHomogeneous
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
 open Filter
 
+open scoped SchwartzMap
+
 namespace SevenEighths.CenteredMomentEnergyZeroReferenceReflection
-open HeckeFamily HeckeDyadic ConcreteTraceCRT QuadraticInitialBound
-open CenteredMomentEnergyState CenteredMomentEnergyBands
-open CenteredMomentEnergyReferenceLowBands CenteredMomentEnergyReferenceState
-open CenteredMomentEnergyZeroReferenceMoments CenteredMomentEnergyReferenceLowWindow
-open CenteredMomentEnergyReferenceHomogeneous CenteredMomentNaturalRowSource
-open CenteredMomentOriginalRadialComparison CenteredMomentAllocatedNaturalRadial
-open CenteredMomentFiniteProfileExceptional CenteredMomentScaleSupremum
+
+open HeckeFamily HeckeDyadic QuadraticInitialBound CenteredMomentEnergyState CenteredMomentEnergyBands CenteredMomentEnergyReferenceLowBands CenteredMomentEnergyReferenceState CenteredMomentEnergyReferenceLowWindow CenteredMomentEnergyReferenceHomogeneous CenteredMomentNaturalRowSource CenteredMomentOriginalRadialComparison CenteredMomentAllocatedNaturalRadial CenteredMomentFiniteProfileExceptional
+
 local notation "O"=>HeckeFamily.O
 
 theorem reference_from_low
     (a b bΦ epsilon xi saving Lreflect:ℝ)
     (ha:0<a)(hlo:a≤1/4)(hhi:1≤b)(hbΦ:0<bΦ)(hepsilon:0<epsilon)(hxi:0<xi)
-    (B:ℕ)(hB:2≤B)(S:Finset (ℕ×ℕ)):
+    (B)(hB:2≤B)(S):
     ∃n:ℕ,∃T:Finset (ℕ×ℕ),∃Dchild:ℝ,0<Dchild ∧
     ∃nlong:ℕ,∃Slong:Finset (ℕ×ℕ),∃C D:ℝ,0<C ∧ 0<D ∧
       ∀ᶠ Z:ℝ in atTop,1<Z ∧
@@ -38,19 +34,29 @@ theorem reference_from_low
       ∀(t along bshort:ℝ),s.width≤Lreflect+along →
       max 0 (s.width-along+xi)≤L → bshort≤L →
       max 0 (s.width-along+xi)+length Z (Z^bshort)≤5*s.width/6 →
-      let E:=K*diagonalControl s.radial.profile*Dchild*(sourceControl T Wshort)^2*
+      let E:=K*diagonalControl s.radial.profile*Dchild* sourceControl T Wshort ^2*
         (1+|t|)^(2*n)*Z^(s.width+ε);
       radialEnergy (fun z=>polynomial (naturalCharacter s.character z) false Wlong (Z^along) 0 t *
         polynomial (naturalCharacter s.character z) false Wshort (Z^bshort) 0 t)
         (effectiveState s).radial.keep s.radial.profile s.radial.scale ≤
-        C*(max 1 ((fixedConductorFactor:ℝ)*bΦ*Z^s.width))^epsilon *
-          (sourceControl Slong Wlong)^2*(1+‖t‖)^(2*nlong)*
+        C* max 1 ((fixedConductorFactor:ℝ)*bΦ*Z^s.width) ^epsilon *
+          sourceControl Slong Wlong ^2*(1+‖t‖)^(2*nlong)*
           (1+2*(max 0 (s.width-along+xi)*Real.log Z))*E +
-        D*(max 1 ((fixedConductorFactor:ℝ)*bΦ*Z^s.width))^(2*epsilon)*
-          (sourceControl Slong Wlong)^2*(1+‖t‖)^(2*nlong)*Z^(-2*saving)*
+        D* max 1 ((fixedConductorFactor:ℝ)*bΦ*Z^s.width) ^(2*epsilon)*
+          sourceControl Slong Wlong ^2*(1+‖t‖)^(2*nlong)*Z^(-2*saving)*
           radialEnergy (fun z=>polynomial (naturalCharacter s.character z) false Wshort (Z^bshort) 0 t)
-            (effectiveState s).radial.keep s.radial.profile s.radial.scale:=by
-  obtain ⟨n,T,Dchild,hDc,hchild⟩:=reflected_uniform a b ha hlo hhi S
+            (effectiveState s).radial.keep s.radial.profile s.radial.scale :=by
+  obtain ⟨n,T,Dchild,hDc,hchild⟩:=show ∃n:ℕ,∃T:Finset (ℕ×ℕ),∃D:ℝ,0<D ∧ ∀(bΦ Bmask L Mcap ε Z:ℝ)(Q:Ideal O)(degree:ℕ)(C:ℝ),0≤C → ZeroLowAt Q a b bΦ Bmask L Mcap ε Z degree S C → 0≤Bmask → ∀(s:NaturalState Z Bmask bΦ),s.fixedModulus=Q → s.width≤Mcap → ∀(Wshort:𝓢(ℝ,ℂ))(_hsW:Function.support (Wshort:ℝ→ℂ)⊆Set.Icc a b) (j k:Fin 2)(v t X₁ X₂:ℝ),0<X₁ → 0<X₂ → X₁≤Z^L → X₂≤Z^L → length Z X₁+length Z X₂≤5*s.width/6 → radialEnergy (fun z=>polynomial (naturalCharacter s.character z) false (OAI.SevenEighths.CenteredMomentScaleSupremum.scaleTest (fun y:ℝ=>(OAI.SevenEighths.CenteredMomentSectorLocalization.annulus y:ℂ)) j) X₁ 0 (-2*Real.pi*v)* polynomial (naturalCharacter s.character z) false (OAI.SevenEighths.CenteredMomentScaleSupremum.scaleTest Wshort k) X₂ 0 t) (effectiveState s).radial.keep s.radial.profile s.radial.scale≤ C*diagonalControl s.radial.profile*D* sourceControl T Wshort ^2* (1+|t|)^(2*n)*Z^(s.width+ε) *(1+‖v‖)^(2*n) by
+      obtain ⟨n,T,D,hD,hd⟩:=OAI.SevenEighths.CenteredMomentEnergyReferenceLowControl.reflected_child_control a b ha hlo hhi S 0
+      refine ⟨n,T,D,hD,?_⟩
+      intro bΦ Bmask L Mcap ε Z Q degree C hC hlow hB s hQ hs
+        Wshort hsW j k v t X₁ X₂ hX₁ hX₂ hc₁ hc₂ hsmall
+      have hb:=hd Wshort hsW j k v t 0 (le_refl 0)
+      simp only [add_zero,zero_add,pow_zero,mul_one] at hb
+      have hp:0≤C*diagonalControl s.radial.profile:=mul_nonneg hC (by
+        unfold diagonalControl
+        positivity)
+      linarith [OAI.SevenEighths.CenteredMomentEnergyZeroReferenceChild.reflected_from_low a b bΦ Bmask L Mcap ε Z Q degree S C hlow hB ha hlo hhi s hQ hs Wshort hsW j k v t X₁ X₂ hX₁ hX₂ hc₁ hc₂ hsmall, mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hb hp) (show 0≤Z^(s.width+ε) from (Real.rpow_pos_of_pos (zero_lt_one.trans_le s.base_ge_one) _).le)]
   obtain ⟨nlong,Slong,C,D,hC,hD,href⟩:=natural_reference_reflection_homogeneous
     a b bΦ epsilon xi saving Lreflect ha (by linarith) hbΦ hepsilon hxi B n hB
   refine ⟨n,T,Dchild,hDc,nlong,Slong,C,D,hC,hD,?_⟩
@@ -61,7 +67,7 @@ theorem reference_from_low
   dsimp only
   have hh:=hZ.2 Bmask s Wlong Wshort hsLong hsShort (Fin 0) ∅
     (fun _=>∅) (fun _ _=>0) (fun _=>1) t along bshort
-    (K*diagonalControl s.radial.profile*Dchild*(sourceControl T Wshort)^2*
+    (K*diagonalControl s.radial.profile*Dchild* sourceControl T Wshort ^2*
       (1+|t|)^(2*n)*Z^(s.width+ε)) hlength
   simp only [Finset.prod_empty,mul_one] at hh
   apply hh
@@ -71,13 +77,7 @@ theorem reference_from_low
   · intro v j k x hx
     have hwindow:=reflection_window_length Z (max 0 (s.width-along+xi)) x hZ.1 (le_max_left _ _) hx
     exact hchild bΦ Bmask L Mcap ε Z Q degree K hK hlow hBmask s hQ hs Wshort hsShort
-      j k v t (Real.exp x) (Z^bshort) (Real.exp_pos _) (Real.rpow_pos_of_pos (zero_lt_one.trans hZ.1) _)
+      j k v t _ _ (Real.exp_pos _) (Real.rpow_pos_of_pos (zero_lt_one.trans hZ.1) _)
       (hwindow.2.trans (Real.rpow_le_rpow_of_exponent_le hZ.1.le hL))
       (Real.rpow_le_rpow_of_exponent_le hZ.1.le hbshort)
-      (by linarith [hwindow.1])
-
-end SevenEighths.CenteredMomentEnergyZeroReferenceReflection
-
-end
-
-end OAI
+      (by linarith)

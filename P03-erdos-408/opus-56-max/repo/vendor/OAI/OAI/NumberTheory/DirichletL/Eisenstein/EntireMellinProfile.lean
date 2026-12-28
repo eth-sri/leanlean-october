@@ -2,88 +2,17 @@ module
 
 public import OAI.NumberTheory.DirichletL.Eisenstein.RamifiedTransform
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open MulChar Filter MeasureTheory Real Finset Complex ActualEisensteinCubic ShortDraftLatticeCount ConcreteTraceCRT Ideal NumberField RingOfIntegers Set
 
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
 open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
-open scoped BigOperators
-open scoped BigOperators
-open scoped BigOperators Classical SchwartzMap
-open scoped BigOperators Classical
 
 namespace CubicEisenstein
-open scoped BigOperators Classical
-open MeasureTheory
-open Finset AddChar MulChar EisensteinEmbedding
 
-open ActualEisensteinCubic ConcreteTraceCRT CompletedGauss
-local notation "Eis" => ActualEisensteinCubic.O
+open CompletedGauss
 
 lemma finite_mellin_entire {ι : Type*} [Fintype ι] (f : ι→ℝ→ℂ) (weight : ι→ℂ)
     (hf : ∀i,(∀s:ℂ,MellinConvergent (f i) s) ∧ Differentiable ℂ (mellin (f i))) :
@@ -113,9 +42,7 @@ lemma thetaTwistedCuspProfile_mellin_entire (Ψ : Eis→*ℂ) (c : Eis) (hc : c�
       Differentiable ℂ (mellin (thetaTwistedCuspProfile Ψ c hc)) := by
   apply finite_mellin_entire
   intro h
-  have he : thetaFourierTranslation c h=(-3:ℂ)*eisEmbedding (Quotient.out h)/eisEmbedding c := by
-    rw [thetaFourierTranslation,TraceLambdaPhase.eisLam_sq]
-  rw [he]
+  rw [show thetaFourierTranslation c h=(-3)*eisEmbedding (Quotient.out h)/eisEmbedding c by rw [thetaFourierTranslation,TraceLambdaPhase.eisLam_sq]]
   exact conjugateSource_finite_twist_cusp_mellin_entire (Quotient.out h) c hc
 
 theorem completedBesselProfile_mellin_entire_of_periodic
@@ -137,11 +64,10 @@ theorem completedBesselProfile_mellin_entire_of_periodic
     rw [←hmul]
     apply setIntegral_congr_fun measurableSet_Ioi
     intro v hv
-    simp only [smul_eq_mul,he v hv]
+    grind
   constructor
   · intro s
-    have hi := (hf.1 s).const_smul thetaDerivativeScalar⁻¹
-    apply hi.congr_fun _ measurableSet_Ioi
+    apply ((hf.1 s).const_smul thetaDerivativeScalar⁻¹).congr_fun _ measurableSet_Ioi
     intro v hv
     simp only [smul_eq_mul,he v hv]
   · rw [show mellin (completedBesselProfile Ψ thetaBesselScale)=
@@ -151,16 +77,13 @@ theorem completedBesselProfile_mellin_entire_of_periodic
 end CubicEisenstein
 
 namespace CompletedGauss
-open Filter MeasureTheory
-open scoped Classical BigOperators Topology ContDiff
 
 lemma mellin_eq_of_positive_eq (F G : ℝ→ℂ) (hFG : ∀v : ℝ,0<v→F v=G v) (s : ℂ) :
     mellin F s=mellin G s := by
   unfold mellin
   apply setIntegral_congr_fun measurableSet_Ioi
   intro v hv
-  dsimp only
-  rw [hFG v hv]
+  grind
 
 lemma continuedBesselDirichlet_finite_sum {ι : Type*} [Fintype ι]
     (F : ι→ℝ→ℂ) (w : ι→ℂ) (q : ℝ) (s : ℂ)
@@ -189,11 +112,7 @@ lemma besselSmoothingIntegrand_finite_sum {ι : Type*} [Fintype ι]
     (hG : ∀i,MellinConvergent (G i) (2*s)) :
     besselSmoothingIntegrand F q V X s=
       ∑i,w i*besselSmoothingIntegrand (G i) q V X s := by
-  have hm := mellin_eq_of_positive_eq F (fun v=>∑i,w i*G i v) hFG (2*s)
-  have hd : continuedBesselDirichlet F q s=
-      continuedBesselDirichlet (fun v=>∑i,w i*G i v) q s := by
-    simp only [continuedBesselDirichlet,hm]
-  rw [besselSmoothingIntegrand,hd,continuedBesselDirichlet_finite_sum G w q s hG,
+  rw [besselSmoothingIntegrand,show continuedBesselDirichlet F q s= continuedBesselDirichlet (fun v=>∑i,w i*G i v) q s by simp only [continuedBesselDirichlet,mellin_eq_of_positive_eq F _ hFG (2*s)],continuedBesselDirichlet_finite_sum G w q s hG,
     Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro i _
@@ -207,21 +126,17 @@ theorem besselSmoothingIntegrand_finite_integrable {ι : Type*} [Fintype ι]
     (hG : ∀i,∀t : ℝ,MellinConvergent (G i) (2*((σ:ℂ)+t*Complex.I)))
     (hi : ∀i,Integrable (fun t : ℝ=>besselSmoothingIntegrand (G i) q V X ((σ:ℂ)+t*Complex.I))) :
     Integrable (fun t : ℝ=>besselSmoothingIntegrand F q V X ((σ:ℂ)+t*Complex.I)) := by
-  have hsum := integrable_finsetSum Finset.univ (fun i _=>(hi i).const_mul (w i))
-  apply hsum.congr
+  apply (integrable_finsetSum Finset.univ (fun i _=>(hi i).const_mul (w i))).congr
   filter_upwards with t
   exact (besselSmoothingIntegrand_finite_sum F G w hFG q V X _ (fun i=>hG i t)).symm
 
 end CompletedGauss
 
-open Filter MeasureTheory
-open scoped BigOperators Classical Topology MatrixGroups
-
 namespace CubicEisenstein
 
 section
-open ActualEisensteinCubic ConcreteTraceCRT CubicJacobiGlobal CompletedGauss
-local notation "Eis" => ActualEisensteinCubic.O
+
+open CompletedGauss
 
 def unramifiedResidualCoefficient (h:Eis) :ℂ:=cubicBesselNormalizer h*unramifiedGaussResidue h
 
@@ -264,10 +179,10 @@ theorem unramifiedGaussResidue_primary_cube (b:Eis) (hb:b≠0)
   | empty=>simp
   | @cons p s ih=>
     have hp:=hpr p (Multiset.mem_cons_self _ _)
-    have hs:∀q∈s,Prime q∧lambda^2∣q-1:=fun q hq=>hpr q (Multiset.mem_cons_of_mem hq)
+    have hs:∀q∈s,Prime q∧lambda^2∣q-1:=by grind
     rw [Multiset.prod_cons,show h*(p*s.prod)^3=(h*s.prod^3)*p^3 by ring,
       unramifiedGaussResidue_prime_cube p hp.1 hp.2]
-    exact ih h hs
+    grind
 
 lemma unramifiedResidualCoefficient_primary_cube (b:Eis) (hb:b≠0)
     (hbp:lambda^2∣b-1) (h:Eis) :
@@ -289,19 +204,16 @@ theorem unramifiedResidualCoefficient_prime_product_norm {ι:Type*}
   | @insert i s hi ih=>
     have hpi:=hp i (Finset.mem_insert_self _ _)
     have hpri:=hprimary i (Finset.mem_insert_self _ _)
-    have hps:∀j∈s,Prime (p j):=fun j hj=>hp j (Finset.mem_insert_of_mem hj)
-    have hprs:∀j∈s,lambda^2∣p j-1:=fun j hj=>hprimary j (Finset.mem_insert_of_mem hj)
-    have hcpi:IsCoprime (p i) (∏j∈s,p j):=IsCoprime.prod_right (fun j hj=>
-      hpair i (Finset.mem_insert_self _ _) j (Finset.mem_insert_of_mem hj) (by intro he;subst j;exact hi hj))
-    have hpb:¬p i∣h*(∏j∈s,p j):=by
-      intro hd
-      rcases hpi.dvd_mul.mp hd with hd|hd
-      · exact hph i (Finset.mem_insert_self _ _) hd
-      · exact hpi.not_isUnit (hcpi.isUnit_of_dvd hd)
+    have hps:∀j∈s,Prime (p j):=by grind
+    have hprs:∀j∈s,lambda^2∣p j-1:=by grind
     rw [Finset.prod_insert hi,show h*(p i*(∏j∈s,p j))=(h*(∏j∈s,p j))*p i by ring,
-      unramifiedResidualCoefficient_prime_norm (p i) hpi hpri _ hpb]
-    exact ih hps hprs (fun j hj k hk hjk=>hpair j (Finset.mem_insert_of_mem hj) k (Finset.mem_insert_of_mem hk) hjk)
-      (fun j hj=>hph j (Finset.mem_insert_of_mem hj))
+      unramifiedResidualCoefficient_prime_norm _ hpi hpri _ (by
+          intro hd
+          rcases hpi.dvd_mul.mp hd with hd|hd
+          · grind
+          · exact hpi.not_isUnit ((IsCoprime.prod_right (fun j hj=>
+                hpair i (Finset.mem_insert_self _ _) j (Finset.mem_insert_of_mem hj) (by intro he;subst j;exact hi hj))).isUnit_of_dvd hd))]
+    grind
 
 theorem unramifiedResidualCoefficient_squarefree_cube_norm (I J:Ideal Eis)
     (hI:primaryGenerator I≠0) (hJ:primaryGenerator J≠0) (hsq:Squarefree I)
@@ -317,37 +229,24 @@ theorem unramifiedResidualCoefficient_squarefree_cube_norm (I J:Ideal Eis)
   · exact fun P hP=>(primaryPrime_spec P (primaryPrime_factor_ne_zero I P hI (Multiset.mem_toFinset.mp hP))).2.2.2
   · exact primaryPrime_support_coprime I hI
   · intro P hP hd
-    have hp:=primaryPrime_isPrime_of_mem I P hI hP
-    have hpp:lambda^2∣primaryPrime P-1:=
-      (primaryPrime_spec P (primaryPrime_factor_ne_zero I P hI (Multiset.mem_toFinset.mp hP))).2.2.2
-    have hc:IsCoprime (u.val*lambda^m) (primaryPrime P):=
-      (ramified_primary_coprime u m _ hpp).of_mul_left_right
-    exact hp.not_isUnit (hc.symm.isUnit_of_dvd hd)
+    exact (primaryPrime_isPrime_of_mem I P hI hP).not_isUnit (((ramified_primary_coprime u m _ ((primaryPrime_spec P (primaryPrime_factor_ne_zero I P hI (Multiset.mem_toFinset.mp hP))).2.2.2)).of_mul_left_right).symm.isUnit_of_dvd hd)
 
 end
 
-section
-open ActualEisensteinCubic ConcreteTraceCRT CubicJacobiGlobal
-local notation "Eis" => ActualEisensteinCubic.O
-
 def threeRamifiedUnit :Eisˣ:=-(ramifiedOmegaUnit^2)
+
 def traceRamifiedUnit :Eisˣ:=-ramifiedOmegaUnit
 
 lemma three_eq_ramifiedUnit : (3:Eis)=(threeRamifiedUnit:Eis)*lambda^2 := by
   have hw:omega^2=-omega-1:=by linear_combination ramified_omega_relation
-  have hl:lambda^2=-3*omega:=by
-    change (omega-1)^2=-3*omega
-    linear_combination hw
-  simp only [threeRamifiedUnit,Units.val_neg,Units.val_pow_eq_pow_val,ramifiedOmegaUnit_val,hl]
-  calc
-    (3:Eis)=3*omega^3:=by rw [omega_primitive.pow_eq_one]; ring
-    _=_:=by ring
+  simp only [threeRamifiedUnit,Units.val_neg,Units.val_pow_eq_pow_val,ramifiedOmegaUnit_val,show lambda^2=-3*omega by
+      change (omega-1)^2=-3*omega
+      linear_combination hw]
+  grind
 
 lemma trace_eq_ramifiedUnit : ramifiedTraceLambda=(traceRamifiedUnit:Eis)*lambda := by
-  have hw:=ramified_omega_relation
-  simp only [traceRamifiedUnit,Units.val_neg,ramifiedOmegaUnit_val]
   change 1+2*omega=-omega*(omega-1)
-  linear_combination hw
+  linear_combination ramified_omega_relation
 
 def ramifiedSixUnit (side:Bool) :RamifiedSixBranch→Eisˣ
   | .inl _=>threeRamifiedUnit*ramifiedCuspRoot side
@@ -372,10 +271,8 @@ lemma ramifiedSixPower_bounds (i:RamifiedSixBranch) : 2≤ramifiedSixPower i ∧
 lemma unitCuspUnramifiedIndex_multiplier (u t:Eisˣ) (h:Eis) :
     unitCuspUnramifiedIndex u t h=(3*(↑u⁻¹:Eis)^4*(t:Eis))*h := by
   unfold unitCuspUnramifiedIndex
-  have ht:(t:Eis)*(↑t⁻¹:Eis)=1:=by simp
-  calc
-    _=(3*(↑u⁻¹:Eis)^4*(t:Eis)*h)*((t:Eis)*(↑t⁻¹:Eis)):=by ring
-    _=_:=by rw [ht,mul_one]
+  have ht:t*(↑t⁻¹:Eis)=1:=by simp
+  grind
 
 theorem ramifiedSixIndex_multiplier (side:Bool) (h:Eis)
     (hf:(3:Eis)∣h-onceCuspScale (ramifiedCuspScaleUnit side)) (i:RamifiedSixBranch) :
@@ -397,14 +294,13 @@ theorem ramifiedSixIndex_multiplier (side:Bool) (h:Eis)
     rw [three_eq_ramifiedUnit]
     ring
   · have hh:=onceCuspFrequencyQuotient_spec (ramifiedCuspScaleUnit side) h hf j
-    change 3*((↑(-ramifiedCuspRoot side)⁻¹:Eis)^2*
+    change 3*((↑(-ramifiedCuspRoot side)⁻¹)^2*
       (onceCuspScale (ramifiedCuspScaleUnit side)*omega^j.val))^2*
       onceCuspFrequencyQuotient (ramifiedCuspScaleUnit side) h hf j=_
     calc
-      _=3*(↑(-ramifiedCuspRoot side)⁻¹:Eis)^4*
+      _=3*(↑(-ramifiedCuspRoot side)⁻¹)^4*
           (onceCuspScale (ramifiedCuspScaleUnit side)*omega^j.val)*h:=by
-        conv_rhs => rw [hh]
-        ring
+        grind
       _=_:=by
         simp only [ramifiedSixUnit,ramifiedSixPower,Units.val_mul,Units.val_pow_eq_pow_val,
           ramifiedOmegaUnit_val,onceCuspScale]
@@ -420,50 +316,37 @@ theorem ramifiedBesselValue_prime_power_vanish (side:Bool) (p:Eis) (hp:Prime p)
       unfold ramifiedArithmeticResidue
       apply Finset.sum_eq_zero
       intro i hi
-      rw [ramifiedSixIndex_multiplier]
-      have hc:IsCoprime ((ramifiedSixUnit side i:Eis)*lambda^(ramifiedSixPower i)) p:=
-        (ramified_primary_coprime (ramifiedSixUnit side i) (ramifiedSixPower i) p hpp).of_mul_left_right
-      have hnot:¬p∣((ramifiedSixUnit side i:Eis)*lambda^(ramifiedSixPower i))*h:=by
-        intro hd
-        rcases hp.dvd_mul.mp hd with hd|hd
-        · exact hp.not_isUnit (hc.symm.isUnit_of_dvd hd)
-        · exact hph hd
-      rw [←mul_assoc,unramifiedGaussResidue_prime_power_table p hp hpp _ hnot,hk]
+      rw [ramifiedSixIndex_multiplier, ←mul_assoc,unramifiedGaussResidue_prime_power_table p hp hpp _ (by
+          intro hd
+          rcases hp.dvd_mul.mp hd with hd|hd
+          · exact hp.not_isUnit (((ramified_primary_coprime (ramifiedSixUnit side i) (ramifiedSixPower i) p hpp).of_mul_left_right).symm.isUnit_of_dvd hd)
+          grind),hk]
       norm_num
-    rw [hr,mul_zero,zero_div]
+    grind
   · rfl
-
-end
-
-open ActualEisensteinCubic ConcreteTraceCRT CubicJacobiGlobal
-local notation "Eis" => ActualEisensteinCubic.O
 
 lemma ramified_norm_third (u:Eisˣ) (m:ℕ) :
     ‖eisEmbedding (u.val*lambda^m)‖^(1/3:ℝ)=(3:ℝ)^((m:ℝ)/6) := by
-  have hs:‖eisEmbedding (u.val*lambda^m)‖^2=(3:ℝ)^m:=by
+  have hs:‖eisEmbedding (u.val*lambda^m)‖^2=3^m:=by
     rw [eisEmbedding_norm_sq_eq_absNorm_span,ramifiedElement_absNorm,Nat.cast_pow,Nat.cast_ofNat]
   calc
     _=(‖eisEmbedding (u.val*lambda^m)‖^2)^(1/6:ℝ):=by
       rw [←Real.rpow_natCast_mul (norm_nonneg _)]
       congr 1
       norm_num
-    _=((3:ℝ)^m)^(1/6:ℝ):=by rw [hs]
-    _=(3:ℝ)^((m:ℝ)/6):=by
-      rw [←Real.rpow_natCast_mul (by norm_num : (0:ℝ)≤3)]
+    _=(3^m)^(1/6:ℝ):=by grind
+    _=_:=by
+      rw [←Real.rpow_natCast_mul (by norm_num)]
       congr 1
       ring
 
 lemma cubicBesselNormalizer_ramified_mul_norm (h:Eis) (u:Eisˣ) (m:ℕ) :
     ‖cubicBesselNormalizer (h*(u.val*lambda^m))‖=
       ‖cubicBesselNormalizer h‖*(3:ℝ)^((m:ℝ)/6) := by
-  have hp:0<‖eisEmbedding (u.val*lambda^m)‖:=
-    norm_pos_iff.mpr (eisEmbedding_ne_zero (ramifiedElement_ne_zero u m))
   rw [cubicBesselNormalizer_mul,norm_mul]
-  have he:=Complex.norm_cpow_eq_rpow_re_of_pos hp (1/3:ℂ)
-  have hre:(1/3:ℂ).re=(1/3:ℝ):=by norm_num
-  rw [hre,ramified_norm_third] at he
-  rw [he]
-  ring
+  have he:=Complex.norm_cpow_eq_rpow_re_of_pos (norm_pos_iff.mpr (eisEmbedding_ne_zero (ramifiedElement_ne_zero u m))) (1/3)
+  rw [show (1/3:ℂ).re=(1/3) by norm_num,ramified_norm_third] at he
+  grind
 
 def unramifiedCoefficientBaseBound :ℝ:=
   ‖cubicBesselNormalizer 1‖*ramifiedResidueFamilyMass 1
@@ -474,13 +357,10 @@ lemma unramifiedCoefficientBaseBound_nonneg :0≤unramifiedCoefficientBaseBound:
 lemma unramifiedResidualCoefficient_ramified_bound (u:Eisˣ) (m:ℕ) :
     ‖unramifiedResidualCoefficient (u.val*lambda^m)‖≤
       unramifiedCoefficientBaseBound*(3:ℝ)^((m:ℝ)/6) := by
-  have hc:‖cubicBesselNormalizer (u.val*lambda^m)‖=
-      ‖cubicBesselNormalizer 1‖*(3:ℝ)^((m:ℝ)/6):=by
-    simpa only [one_mul] using cubicBesselNormalizer_ramified_mul_norm 1 u m
-  rw [unramifiedResidualCoefficient,norm_mul,hc,unramifiedCoefficientBaseBound]
+  rw [unramifiedResidualCoefficient,norm_mul,show ‖cubicBesselNormalizer (u.val*lambda^m)‖= ‖cubicBesselNormalizer 1‖*3^((m:ℝ)/6) by simpa  using cubicBesselNormalizer_ramified_mul_norm 1 u m,unramifiedCoefficientBaseBound]
   have he:=mul_le_mul_of_nonneg_left (unramifiedGaussResidue_unit_lambda_norm_le u m)
-    (mul_nonneg (norm_nonneg (cubicBesselNormalizer 1)) (Real.rpow_nonneg (show (0:ℝ)≤3 by norm_num) ((m:ℝ)/6)))
-  exact he.trans_eq (by ring)
+    (mul_nonneg (norm_nonneg (cubicBesselNormalizer 1)) (Real.rpow_nonneg (show 0≤3 by norm_num) (m/6)))
+  linarith
 
 theorem unramifiedResidualCoefficient_squarefree_cube_bound (I J:Ideal Eis)
     (hI:CompletedGauss.primaryGenerator I≠0) (hJ:CompletedGauss.primaryGenerator J≠0) (hsq:Squarefree I)
@@ -492,14 +372,7 @@ theorem unramifiedResidualCoefficient_squarefree_cube_bound (I J:Ideal Eis)
   exact (mul_le_mul_of_nonneg_left (unramifiedResidualCoefficient_ramified_bound u m)
     (norm_nonneg _)).trans_eq (by ring)
 
-end CubicEisenstein
-
-open Filter MeasureTheory
-open scoped BigOperators Classical Topology MatrixGroups
-
-namespace CubicEisenstein
-open ActualEisensteinCubic ConcreteTraceCRT CubicJacobiGlobal CompletedGauss
-local notation "Eis" => ActualEisensteinCubic.O
+open CompletedGauss
 
 lemma ramifiedSixWeight_norm_le_one (side:Bool) (h:Eis)
     (hf:(3:Eis)∣h-onceCuspScale (ramifiedCuspScaleUnit side)) (i:RamifiedSixBranch) :
@@ -517,8 +390,7 @@ lemma ramifiedSixWeight_norm_le_one (side:Bool) (h:Eis)
       norm_num only [norm_inv,norm_div,norm_one,Complex.norm_ofNat]
       have hw:=ramifiedWeight_norm_scalar 1
       norm_num only [pow_one,Nat.cast_ofNat] at hw
-      have hb:=ramifiedDecayRatio_lt_one.le
-      nlinarith [norm_nonneg ((3:ℂ)^(-(4/3:ℂ)))]
+      linarith [ramifiedDecayRatio_lt_one.le]
     · simp
 
 lemma ramifiedSixIndex_squarefree_cube (side:Bool) (u:Eisˣ) (m:ℕ) (n b:Eis)
@@ -541,40 +413,29 @@ lemma ramifiedSix_normalized_term_bound (side:Bool) (I J:Ideal Eis)
         ‖eisEmbedding (primaryGenerator J)‖ := by
   let h:=(u.val*lambda^m)*primaryGenerator I*(primaryGenerator J)^3
   let idx:=ramifiedSixIndex side h hf i
-  have hc:‖cubicBesselNormalizer idx‖=
-      ‖cubicBesselNormalizer h‖*(3:ℝ)^((ramifiedSixPower i:ℝ)/6):=by
-    dsimp only [idx]
-    rw [ramifiedSixIndex_multiplier,mul_comm]
-    exact cubicBesselNormalizer_ramified_mul_norm h (ramifiedSixUnit side i) (ramifiedSixPower i)
-  have hp:1≤(3:ℝ)^((ramifiedSixPower i:ℝ)/6):=
-    Real.one_le_rpow (by norm_num) (by positivity)
   have hcle:‖cubicBesselNormalizer h‖≤‖cubicBesselNormalizer idx‖:=by
-    rw [hc]
-    exact le_mul_of_one_le_right (norm_nonneg _) hp
-  have hnorm:‖unramifiedResidualCoefficient idx‖≤
-      unramifiedCoefficientBaseBound*(3:ℝ)^(((ramifiedSixPower i+m:ℕ):ℝ)/6)*
-        ‖eisEmbedding (primaryGenerator J)‖:=by
-    dsimp only [idx,h]
-    rw [ramifiedSixIndex_squarefree_cube]
-    exact unramifiedResidualCoefficient_squarefree_cube_bound I J hI hJ hsq
-      (ramifiedSixUnit side i*u) (ramifiedSixPower i+m)
-  have hexp:((ramifiedSixPower i+m:ℕ):ℝ)/6≤(m:ℝ)/6+1/2:=by
+    rw [show ‖cubicBesselNormalizer idx‖= ‖cubicBesselNormalizer h‖*3^((ramifiedSixPower i:ℝ)/6) by
+        dsimp only [idx]
+        rw [ramifiedSixIndex_multiplier,mul_comm]
+        exact cubicBesselNormalizer_ramified_mul_norm h _ (ramifiedSixPower i)]
+    exact le_mul_of_one_le_right (norm_nonneg _) (Real.one_le_rpow (by norm_num) (by positivity))
+  have hexp:(ramifiedSixPower i+m:ℕ)/6≤(m:ℝ)/6+1/2:=by
     have hr:(ramifiedSixPower i:ℝ)≤3:=by exact_mod_cast (ramifiedSixPower_bounds i).2
     push_cast
     linarith
-  have hpow:(3:ℝ)^(((ramifiedSixPower i+m:ℕ):ℝ)/6)≤
-      (3:ℝ)^((m:ℝ)/6)*(3:ℝ)^(1/2:ℝ):=by
-    rw [←Real.rpow_add (by norm_num : (0:ℝ)<3)]
-    exact Real.rpow_le_rpow_of_exponent_le (by norm_num) hexp
   calc
     _≤‖unramifiedResidualCoefficient idx‖:=by
       rw [unramifiedResidualCoefficient,norm_mul,norm_mul]
-      exact mul_le_mul_of_nonneg_right hcle (norm_nonneg _)
-    _≤unramifiedCoefficientBaseBound*(3:ℝ)^(((ramifiedSixPower i+m:ℕ):ℝ)/6)*
-        ‖eisEmbedding (primaryGenerator J)‖:=hnorm
-    _≤unramifiedCoefficientBaseBound*((3:ℝ)^((m:ℝ)/6)*(3:ℝ)^(1/2:ℝ))*
-        ‖eisEmbedding (primaryGenerator J)‖:=
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow unramifiedCoefficientBaseBound_nonneg)
+      gcongr
+    _≤_:=(by
+            dsimp only [idx,h]
+            rw [ramifiedSixIndex_squarefree_cube]
+            exact unramifiedResidualCoefficient_squarefree_cube_bound I J hI hJ hsq
+              (ramifiedSixUnit side i*u) (ramifiedSixPower i+m))
+    _≤_:=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (show 3^(((ramifiedSixPower i+m:ℕ):ℝ)/6)≤ (3:ℝ)^((m:ℝ)/6)*(3:ℝ)^(1/2:ℝ) by
+          rw [←Real.rpow_add (by norm_num : (0:ℝ)<3)]
+          exact Real.rpow_le_rpow_of_exponent_le (by norm_num) hexp) unramifiedCoefficientBaseBound_nonneg)
         (norm_nonneg _)
     _=_:=by ring
 
@@ -586,13 +447,13 @@ theorem ramifiedBesselValue_squarefree_cube_bound :
   let V:ℂ:=((9*Real.sqrt 3/2:ℝ):ℂ)
   let A:ℝ:=‖(3:ℂ)^(2/3:ℂ)‖*‖V⁻¹‖
   let B:ℝ:=unramifiedCoefficientBaseBound*(3:ℝ)^(1/2:ℝ)
-  have hA:0≤A:=mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  have hA:0≤A:=by positivity
   have hB:0≤B:=mul_nonneg unramifiedCoefficientBaseBound_nonneg (Real.rpow_nonneg (by norm_num) _)
   refine ⟨1+6*A*B,by positivity,?_⟩
   intro side I J hI hJ hsq u m
   let h:=(u.val*lambda^m)*primaryGenerator I*(primaryGenerator J)^3
   let D:ℝ:=B*(3:ℝ)^((m:ℝ)/6)*‖eisEmbedding (primaryGenerator J)‖
-  have hD:0≤D:=by dsimp only [D]; positivity
+  have hD:0≤D:=by positivity
   unfold ramifiedBesselValue
   split_ifs with hf
   · have hs:‖cubicBesselNormalizer h*ramifiedArithmeticResidue side h hf‖≤6*D:=by
@@ -600,8 +461,6 @@ theorem ramifiedBesselValue_squarefree_cube_bound :
           ∑i:RamifiedSixBranch,ramifiedSixWeight side h hf i (4/3)*
             (cubicBesselNormalizer h*unramifiedGaussResidue (ramifiedSixIndex side h hf i)):=by
         rw [ramifiedArithmeticResidue,Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro i hi
         ring
       rw [he]
       calc
@@ -613,20 +472,12 @@ theorem ramifiedBesselValue_squarefree_cube_bound :
           rw [norm_mul]
           exact (mul_le_mul_of_nonneg_right (ramifiedSixWeight_norm_le_one side h hf i) (norm_nonneg _)).trans
             (by simpa only [one_mul,D,B,h] using ramifiedSix_normalized_term_bound side I J hI hJ hsq u m hf i)
-        _=6*D:=by simp [RamifiedSixBranch]
-    have he:‖(3:ℂ)^(2/3:ℂ)*cubicBesselNormalizer h*ramifiedArithmeticResidue side h hf/V‖≤A*(6*D):=by
+        _=6*D:=by simp
+    have he:‖3^(2/3:ℂ)*cubicBesselNormalizer h*ramifiedArithmeticResidue side h hf/V‖≤A*(6*D):=by
       rw [div_eq_mul_inv,mul_assoc ((3:ℂ)^(2/3:ℂ)),norm_mul,norm_mul]
-      dsimp only [A]
-      nlinarith [mul_le_mul_of_nonneg_left hs (norm_nonneg ((3:ℂ)^(2/3:ℂ))),norm_nonneg (V⁻¹)]
+      nlinarith
     refine he.trans ?_
-    dsimp only [A,B,D]
     have hnonneg:0≤(3:ℝ)^((m:ℝ)/6)*‖eisEmbedding (primaryGenerator J)‖:=by positivity
     nlinarith
   · rw [norm_zero]
     positivity
-
-end CubicEisenstein
-
-end
-
-end OAI

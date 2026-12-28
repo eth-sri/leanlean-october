@@ -4,16 +4,15 @@ public import OAI.NumberTheory.DirichletL.PrimeRows.CubeCommonProfile
 public import OAI.NumberTheory.DirichletL.PrimeRows.RowCount
 public import OAI.NumberTheory.DirichletL.PrimeRows.ProfileIntegral
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
 open MeasureTheory Set
+
 namespace SevenEighths.ProbeHighRowFamily
+
 open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeMellinBoundary
-local notation "O" => HeckeFamily.O
 
 theorem actual_common_cube_aggregate_norm (W0 W1 : SchwartzMap ℝ ℂ)
     (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
@@ -35,8 +34,7 @@ theorem actual_common_cube_aggregate_norm (W0 W1 : SchwartzMap ℝ ℂ)
   obtain ⟨D,hD,hprofile⟩ := profile_uniform_moments W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
     0 2 (17/50) (17/50) (-1) 1 (by norm_num) 0
   refine ⟨‖((1/(2*Real.pi):ℝ):ℂ)^3‖*D,mul_pos (norm_pos_iff.mpr (by
-    apply pow_ne_zero
-    exact_mod_cast (div_ne_zero one_ne_zero (mul_ne_zero (by norm_num) Real.pi_ne_zero)))) hD,?_⟩
+    simp)) hD,?_⟩
   intro K ι _ e a B H i he he' ha ha' hB hH S hS hmax hfirst η R hR T hT ψ hbin W Yp X Y Z hX hY hZ A hA hb
   let E : Set HeightSpace := {t | (|t.1.1|≤H ∧ |t.2|≤H) ∧ |t.1.2|≤H}
   let V : HeightSpace→ℂ := fun t=>sourceMellinWeight W0 W1 X Y Z
@@ -46,26 +44,26 @@ theorem actual_common_cube_aggregate_norm (W0 W1 : SchwartzMap ℝ ℂ)
   let mass : ℝ := A
   have hm : 0≤mass := hA
   let scale : ℝ := X^(4/25:ℝ)*Z^(a+16*e-33/50)*Y^(-a-6*e)
-  have hs : 0≤scale := by dsimp [scale];positivity
+  have hs : 0≤scale := by positivity
   have hv (t : HeightSpace) : ‖V t‖=scale*‖onLines W0 W1 (a+16*e) (17/50) (1-a-6*e) t‖ := by
-    have hxre : (((a+16*e:ℝ):ℂ)+t.1.1*Complex.I).re=a+16*e := by simp
     have hwre : (((1-a-6*e:ℝ):ℂ)+t.2*Complex.I).re=1-a-6*e := by simp
     have hzre : ((17/50:ℂ)+t.1.2*Complex.I).re=17/50 := by simp
     dsimp [V]
-    rw [sourceMellinWeight_eq_scale,norm_mul,sourceScale_norm X Y Z hX hY hZ,hxre,hwre,hzre]
-    have hs0 : X^(1/2-(17/50:ℝ))*Z^((a+16*e)+17/50-1)*Y^((1-a-6*e)-1)=scale := by
+    rw [sourceMellinWeight_eq_scale,norm_mul,sourceScale_norm X Y Z hX hY hZ,show (((a+16*e:ℝ):ℂ)+t.1.1*Complex.I).re=a+16*e by simp,hwre,hzre]
+    have hs0 : X^(1/2-(17/50:ℝ))*Z^(a+16*e +17/50-1)*Y^(1-a-6*e -1)=scale := by
       rw [show (1/2-17/50:ℝ)=4/25 by norm_num,
-        show (a+16*e)+17/50-1=a+16*e-33/50 by ring,
-        show (1-a-6*e)-1=-a-6*e by ring]
+        show a+16*e +17/50-1=a+16*e-33/50 by ring,
+        show 1-a-6*e -1=-a-6*e by ring]
     rw [hs0]
     simp [onLines]
-  have hp := hprofile (a+16*e) (by constructor <;> linarith) (17/50) ⟨le_rfl,le_rfl⟩
-    (1-a-6*e) (by constructor <;> linarith)
+  have hp := hprofile (a+16*e) (by grind) (17/50) ⟨le_rfl,le_rfl⟩
+    (1-a-6*e) (by grind)
   simp only [pow_zero,one_mul] at hp
-  have hg : Integrable (fun t=>scale*‖onLines W0 W1 (a+16*e) (17/50) (1-a-6*e) t‖*mass) heightMeasure :=
-    (hp.1.const_mul scale).mul_const mass
-  have hf := cube_common_profile_integral e a B H i he he' ha ha' hB hH S hS hmax hfirst η R hR
-    T hT ψ hbin W Yp W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1 X Y Z hX hY hZ
+  have hf := by
+      have hh := finiteCentralCubeRows_eq_integral e he he' S hS hmax hfirst η R hR T hT
+        (fun _=>a) (fun _=>B) (fun _=>H) (fun _=>i) ψ
+        (fun u hu=>⟨ha,ha',hB,hH,hbin u hu⟩) W Yp W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1 X Y Z hX hY hZ
+      simpa only [cube_sum_eq_common_profile] using hh
   change Integrable F heightMeasure ∧ _ at hf
   have hb' (t : HeightSpace) : ‖F t‖≤scale*‖onLines W0 W1 (a+16*e) (17/50) (1-a-6*e) t‖*mass := by
     by_cases ht : t∈E
@@ -77,14 +75,9 @@ theorem actual_common_cube_aggregate_norm (W0 W1 : SchwartzMap ℝ ℂ)
       positivity
   rw [hf.2,norm_mul]
   calc
-    _ ≤ ‖((1/(2*Real.pi):ℝ):ℂ)^3‖*(∫t,scale*‖onLines W0 W1 (a+16*e) (17/50) (1-a-6*e) t‖*mass ∂heightMeasure) :=
-      mul_le_mul_of_nonneg_left ((norm_integral_le_integral_norm _).trans (integral_mono hf.1.norm hg hb')) (norm_nonneg _)
-    _ = ‖((1/(2*Real.pi):ℝ):ℂ)^3‖*(scale*(∫t,‖onLines W0 W1 (a+16*e) (17/50) (1-a-6*e) t‖ ∂heightMeasure)*mass) := by
+    _ ≤ _ :=
+      mul_le_mul_of_nonneg_left ((norm_integral_le_integral_norm _).trans (integral_mono hf.1.norm ((hp.1.const_mul scale).mul_const mass) hb')) (norm_nonneg _)
+    _ = _ := by
       rw [integral_mul_const,integral_const_mul]
     _ ≤ ‖((1/(2*Real.pi):ℝ):ℂ)^3‖*(scale*D*mass) := by gcongr;exact hp.2
-    _ = _ := by dsimp [scale,mass];ring
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI
+    _ = _ := by ring

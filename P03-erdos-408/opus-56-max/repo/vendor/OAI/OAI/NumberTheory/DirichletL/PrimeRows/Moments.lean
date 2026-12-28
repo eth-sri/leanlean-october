@@ -3,15 +3,15 @@ module
 public import OAI.NumberTheory.DirichletL.PrimeRows.Euler
 public import OAI.NumberTheory.DirichletL.Hecke.DetectorCoefficientTransfer
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical ComplexConjugate
+open scoped Classical
+
 namespace SevenEighths.ProbeHighRowFamily
-open HeckeFamily HeckeInverseAmplification HeckeRowClosure CanonicalRowCompletion
-open ProbePhysical
+
+open HeckeFamily HeckeInverseAmplification HeckeRowClosure CanonicalRowCompletion ProbePhysical
 
 def momentData (η : Character) : RowData where
   η := η
@@ -24,10 +24,10 @@ def momentData (η : Character) : RowData where
 
 def momentElement (u : FreeRow) : NonzeroElement := ⟨u.val,u.property.1⟩
 
-theorem momentData_coeff (η : Character) (u : FreeRow) (I : Ideal O) :
+theorem momentData_coeff (η) (u) (I) :
     idealCoeff ((momentData η).character (momentElement u)) I=
       idealCoeff η I*idealRowHom (rowMaskElement^6*u.val) I := by
-  simpa only [momentData,momentElement,one_pow,mul_one] using
+  simpa  using
     idealCoeff_eq_row η ((momentData η).character (momentElement u)) rowMaskElement 1 u.val
       ((momentData η).character_spec (momentElement u)) I
 
@@ -40,46 +40,3 @@ theorem momentData_prime_outside (S : Finset (Ideal O)) (hS : ∀P∈S,Prime P)
   obtain ⟨hg,hc⟩ := outside_good_coprime S hS hbad P hP
   rw [momentData_coeff,idealRowHom_argument_mul,
     idealRowHom_prime_sixth_mask rowMaskElement P.val hg,ite_eq_left hc,one_mul]
-
-theorem numerator_moment_coeff (S : Finset (Ideal O)) (hS : ∀P∈S,Prime P)
-    (hbad : CanonicalQuadraticSieve.fixedBadPrimes⊆S) (u : FreeRow) (I : Ideal O) :
-    idealCoeff (rowCharacter S hS u) I=
-      idealCoeff ((momentData (fixedSourcePrincipal S hS)).character (momentElement u)) I := by
-  have he : idealCoeff (rowCharacter S hS u)=
-      idealCoeff ((momentData (fixedSourcePrincipal S hS)).character (momentElement u)) := by
-    apply hom_eq_of_primes
-    intro P
-    change idealCoeff ((rawRow u).excludePrimes S hS) P.val=_
-    rw [excludedTarget_prime]
-    by_cases hP : P.val∈S
-    · rw [ite_eq_left hP,momentData_coeff,fixedSourcePrincipal_prime,ite_eq_left hP,zero_mul]
-    · rw [ite_eq_right hP,rawRow_prime_outside S hS hbad u P hP,
-        momentData_prime_outside S hS hbad _ u P hP,
-        fixedSourcePrincipal_prime,ite_eq_right hP,one_mul]
-  exact congrArg (fun F : Ideal O→*₀ℂ => F I) he
-
-theorem denominator_moment_coeff (S : Finset (Ideal O)) (hS : ∀P∈S,Prime P)
-    (hbad : CanonicalQuadraticSieve.fixedBadPrimes⊆S) (η : Character) (u : FreeRow) (I : Ideal O) :
-    idealCoeff ((targetRow η u).excludePrimes S hS) I=
-      conj (idealCoeff ((momentData (η.inverse.excludePrimes S hS)).character
-        (momentElement u)) I) := by
-  have he : idealCoeff ((targetRow η u).excludePrimes S hS)=
-      idealCoeff (((momentData (η.inverse.excludePrimes S hS)).character
-        (momentElement u)).inverse) := by
-    apply hom_eq_of_primes
-    intro P
-    rw [idealCoeff_inverse_conj]
-    change idealCoeff ((η.product (rawRow u).inverse).excludePrimes S hS) P.val=_
-    rw [target_inverseRow_coeff S hS hbad]
-    by_cases hP : P.val∈S
-    · rw [ite_eq_left hP,momentData_coeff,excludedTarget_prime,ite_eq_left hP,zero_mul,map_zero]
-    · rw [ite_eq_right hP,momentData_prime_outside S hS hbad _ u P hP,
-        excludedTarget_prime,ite_eq_right hP,idealCoeff_inverse_conj,map_mul]
-      simp only [starRingEnd_self_apply]
-  simpa only [idealCoeff_inverse_conj] using congrArg (fun F : Ideal O→*₀ℂ => F I) he
-
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI

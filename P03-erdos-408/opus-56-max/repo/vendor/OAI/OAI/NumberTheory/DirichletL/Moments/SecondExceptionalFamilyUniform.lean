@@ -2,33 +2,17 @@ module
 
 public import OAI.NumberTheory.DirichletL.Moments.SecondExceptionalFamily
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentSecondExceptionalFamilyUniform
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap Topology
+open HeckeFamily CenteredMomentSecondHeightFamily CenteredMomentSecondRadicalBudget CenteredMomentSecondExceptionalFamily
 
-namespace SevenEighths.CenteredMomentSecondExceptionalFamilyUniform
-open HeckeFamily CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss
-open CenteredMomentSecondCanonical CenteredMomentCanonicalFirst
-open CenteredMomentSecondCanonicalNonunit CenteredMomentSecondHeightFamily
-open CenteredMomentSecondRadicalBudget CenteredMomentSecondLiveBlock
-open CenteredMomentSecondPhysicalBlock CenteredMomentSectorLocalization RayFourExpansion
-open CenteredMomentReflectedSource CenteredMomentSecondExceptionalFamily
-local notation "O" => HeckeFamily.O
-
-def fixedExpandedCost : ℝ :=
+def fixedExpandedCost  :=
   1296*(fixedFactor:ℝ)*(Ideal.span {fixedBadMask}).absNorm*(Ideal.span {(72:O)}).absNorm
 
-theorem expandedFactor_real (η:Character) :
-    (expandedFactor η:ℝ)=fixedExpandedCost*(η.modulus.absNorm:ℝ) := by
+theorem expandedFactor_real (η) :
+    expandedFactor η =fixedExpandedCost* η.modulus.absNorm := by
   unfold expandedFactor fixedExpandedCost
   push_cast
   ring
-
-end SevenEighths.CenteredMomentSecondExceptionalFamilyUniform
-
-end
-
-end OAI

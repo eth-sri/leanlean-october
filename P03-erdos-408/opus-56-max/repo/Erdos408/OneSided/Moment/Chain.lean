@@ -38,42 +38,45 @@ The memory identity S3, `lineAverage_rootMoment_eq_chain` in `Moment/Chain/Ident
 births and with the cap `B` the number of band primes.
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 namespace Erdos408.OneSided
 
-open Finset Real
+open Finset
 
 variable {K : ℕ}
 
-section Chain
+section
 
 variable (q A₀ x : ℝ) (d : Data K) (Y d₀ u v r : ℝ) (B : ℕ)
 
 /-- The particles `(p, ℓ)`: a band prime `p` and a line `ℓ ≤ p`. -/
-def particles : Finset (ℕ × ℕ) :=
+def particles  :=
   (bandPrimes x d).biUnion fun p => (range (p + 1)).image fun ℓ => (p, ℓ)
 
 /-- The particle type. -/
 abbrev Particle := ↥(particles x d)
 
 /-- The harmonic mass of the band containing `p` (for disjoint bands, `V_i` when `p ∈ 𝒫_i`). -/
-def primeMass (p : ℕ) : ℝ :=
+def primeMass (p)  :=
   ∑ i, if p ∈ band x (d.a i) then harmonicMass (band x (d.a i)) else 0
 
+section
+variable (N p : ℕ)
+
 /-- The baseline `b'_p = 1 - (p + 1)⁻¹ ∑_{j ≤ N} η'_j`. -/
-def baseline (N p : ℕ) : ℝ := 1 - ((p : ℝ) + 1)⁻¹ * ∑ j ∈ range (N + 1), dampDefect q N j
+def baseline  := 1 - ((p : ℝ) + 1)⁻¹ * ∑ j ∈ range (N + 1), dampDefect q N j
 
 /-- The birth weight `ν(p) = 1 / (V(p) (p + 1) b'_p)`. -/
-def primeWeight (N p : ℕ) : ℝ := 1 / (primeMass x d p * ((p : ℝ) + 1) * baseline q N p)
+def primeWeight  := 1 / (primeMass x d p * (p + 1) * baseline q N p)
+
+end
 
 /-- The pending weight `ρ = q^{1/8}`: `0 < ρ < 1` and `ρ² > √q`. -/
-def pendingWeight : ℝ := q ^ (1 / 8 : ℝ)
+def pendingWeight  := q ^ (1 / 8 : ℝ)
 
 /-- The memory cap: with distinct births no more particles than band primes are pending. -/
-def memCap : ℕ := (bandPrimes x d).card
+def memCap  := (bandPrimes x d).card
 
 /-- The chain states: a position, active lists, and a memory of size at most `B`. -/
 abbrev ChainState :=
@@ -81,16 +84,21 @@ abbrev ChainState :=
     MemState (Particle x d) B
 
 /-- The measure of a chain state: `∏_{i,h} ν(act_{i,h})` times the memory weight. -/
-def chainMeasure (N : ℕ) (s : ChainState x d Y d₀ u v r B) : ℝ :=
+def chainMeasure (N) (s : ChainState x d Y d₀ u v r B)  :=
   (∏ i, ∏ h, primeWeight q x d N (s.2.1.1 i h)) *
-    memWeight (fun xp : Particle x d => primeWeight q x d N xp.1.1) s.2.2.1
+    memWeight (fun xp => primeWeight q x d N xp.1.1) s.2.2.1
+
+section
+variable (z : ℤ × ℤ)
 
 /-- The number of pending particles hitting `z`, with multiplicity. -/
-def pendingHits (z : ℤ × ℤ) (S : Particle x d → ℕ) : ℕ :=
+def pendingHits (S : Particle x d → ℕ)  :=
   ∑ xp, if lineOf xp.1.1 z = xp.1.2 then S xp else 0
 
 /-- The particle hits the position `z`: its line is `[z]_p`. -/
-def HitsAt (z : ℤ × ℤ) (xp : Particle x d) : Prop := lineOf xp.1.1 z = xp.1.2
+def HitsAt (xp : Particle x d)  := lineOf xp.1.1 z = xp.1.2
+
+end
 
 instance (z : ℤ × ℤ) : DecidablePred (HitsAt x d z) := fun _ => inferInstanceAs (Decidable (_ = _))
 
@@ -98,11 +106,11 @@ open scoped Classical in
 /-- The ghost coefficient: `ghostCoef` at the current position with `del = -η'_j/ρ`,
 `surv = q_j/ρ²`, `cre(p, ℓ) = -η'_j V(p)/ρ` and particle measure `ν(p)`; zero unless the choice
 is admissible. -/
-def chainGhostCoef (N j : ℕ) (s : ChainState x d Y d₀ u v r B)
-    (c : (Particle x d → ℕ) × (Particle x d → ℕ)) : ℂ :=
-  ghostCoef (HitsAt x d s.1.1) (fun xp : Particle x d => primeWeight q x d N xp.1.1)
+def chainGhostCoef (N j) (s : ChainState x d Y d₀ u v r B)
+    (c)  :=
+  ghostCoef (HitsAt x d s.1.1) (fun xp => primeWeight q x d N xp.1.1)
       (-dampDefect q N j / pendingWeight q) ((1 - dampDefect q N j) / pendingWeight q ^ 2)
-    (fun xp : Particle x d => -dampDefect q N j * primeMass x d xp.1.1 / pendingWeight q)
+    (fun xp => -dampDefect q N j * primeMass x d xp.1.1 / pendingWeight q)
     B s.2.2 c
 
 /-- The output of a ghost choice: delete `D` and create the batch. -/
@@ -121,46 +129,51 @@ abbrev EdgeChoice :=
 def edgeChoices : Finset (EdgeChoice x d Y d₀ u v r) :=
   univ ×ˢ univ ×ˢ univ ×ˢ (Fintype.piFinset fun i => band x (d.a i) ×ˢ univ) ×ˢ univ
 
-section Edge
+section
 
 variable {x d Y d₀ u v r B}
 
+section
+variable (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r)
+
 /-- The source lists reordered by the source symmetrization. -/
-def edgeSrc (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) :
+def edgeSrc :
     Lists K (padCount x) := fun i h => s.2.1.1 i (c.1 i h)
 
 /-- The target lists: the copied pads and the new labels, reordered by `σ'`. -/
-def edgeTgt (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) :
+def edgeTgt :
     Lists K (padCount x) := fun i h =>
   let h' := c.2.2.2.2 i h
   if h' = Fin.last _ then (c.2.2.2.1 i).1 else edgeSrc s c i h'
 
+end
+
 /-- The particle promoted in group `i`: the new label with its line at the target. -/
-def edgePromoted (c : EdgeChoice x d Y d₀ u v r) (i : Fin K) : ℕ × ℕ :=
+def edgePromoted (c : EdgeChoice x d Y d₀ u v r) (i)  :=
   ((c.2.2.2.1 i).1, lineOf (c.2.2.2.1 i).1 c.2.2.1.1)
+
+variable (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r)
 
 /-- The particle stored from group `i`: the unshared source prime with its line at the
 source. -/
-def edgeStored (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) (i : Fin K) :
-    ℕ × ℕ :=
+def edgeStored (i)  :=
   (edgeSrc s c i (Fin.last _), lineOf (edgeSrc s c i (Fin.last _)) s.1.1)
 
 open scoped Classical in
 /-- The memory after the edge: promoted particles removed, stored particles added. -/
-def edgeMem (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) :
-    Particle x d → ℕ := fun xp =>
+def edgeMem  := fun xp =>
   s.2.2.1 xp - (univ.filter fun i => (c.2.2.2.1 i).2 ∧ edgePromoted c i = xp.1).card +
     (c.2.1.filter fun i => edgeStored s c i = xp.1).card
 
 /-- The pad product `D` of the edge. -/
-def edgePad (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) : ℕ :=
+def edgePad  :=
   ∏ i, ∏ h : Fin (padCount x), edgeSrc s c i h.castSucc
 
 /-- The determinant `det(z, z')`. -/
-def edgeDet (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) : ℤ :=
+def edgeDet  :=
   s.1.1.1 * c.2.2.1.1.2 - s.1.1.2 * c.2.2.1.1.1
 
-end Edge
+end
 
 /-- An edge choice at `s` is admissible:
 * the target lists are valid lists;
@@ -170,15 +183,15 @@ end Edge
 * every promoted particle is pending and hits the target, and every stored particle is a
   particle;
 * the new memory respects the cap. -/
-def EdgeValid (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) : Prop :=
+def EdgeValid (s : ChainState x d Y d₀ u v r B) (c)  :=
   edgeTgt s c ∈ lists x d (padCount x) ∧
     (∀ i i' h, (c.2.2.2.1 i).1 ≠ s.2.1.1 i' h) ∧
-    d₀ ≤ (edgePad s c : ℝ) ∧ (edgePad s c : ℝ) < 2 * d₀ ∧ (edgePad s c : ℤ) ∣ edgeDet s c ∧
+    d₀ ≤ edgePad s c ∧ edgePad s c < 2 * d₀ ∧ (edgePad s c : ℤ) ∣ edgeDet s c ∧
     (GoodFirst Y d₀ (tau r (complement s.1.1) / tau r s.1.1) s.2.1.1 ∧
       GoodSecond x d d₀ (tau r (complement s.1.1) / tau r s.1.1) s.2.1.1) ∧
     (GoodFirst Y d₀ (tau r (complement c.2.2.1.1) / tau r c.2.2.1.1) (edgeTgt s c) ∧
       GoodSecond x d d₀ (tau r (complement c.2.2.1.1) / tau r c.2.2.1.1) (edgeTgt s c)) ∧
-    (∀ i, (c.2.2.2.1 i).2 = true → ∃ xp : Particle x d, xp.1 = edgePromoted c i ∧
+    (∀ i, (c.2.2.2.1 i).2 = true → ∃ xp, xp.1 = edgePromoted c i ∧
       1 ≤ s.2.2.1 xp) ∧
     (∀ i ∈ c.2.1, edgeStored s c i ∈ particles x d) ∧
     edgeMem s c ∈ memStates B
@@ -191,21 +204,21 @@ open scoped Classical in
   `t = det/D`.
 
 It is zero unless the choice is admissible. -/
-def chainEdgeCoef (N : ℕ) (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) : ℂ :=
+def chainEdgeCoef (N) (s) (c)  :=
   if EdgeValid x d Y d₀ u v r B s c then
     let D := edgePad s c
     let b := ∏ i, edgeSrc s c i (Fin.last _)
     let a := ∏ i, (c.2.2.2.1 i).1
     let t := edgeDet s c / D
-    (((((padCount x + 1).factorial ^ K : ℕ) : ℝ)⁻¹ ^ 2 *
+    ((((padCount x + 1).factorial ^ K : ℕ) : ℝ)⁻¹ ^ 2 *
         pendingWeight q ^ pendingHits x d s.1.1 s.2.2.1 *
         pendingWeight q ^ pendingHits x d c.2.2.1.1 (edgeMem s c) *
         (∏ i, if (c.2.2.2.1 i).2 then
           (∑ xp : Particle x d, if xp.1 = edgePromoted c i then (s.2.2.1 xp : ℝ) else 0) /
             primeMass x d (c.2.2.2.1 i).1
         else primeWeight q x d N (c.2.2.2.1 i).1) *
-        (d₀ / D) * dyadicBump (b / Y) * dyadicBump (a / Y) * plateau (t / Y) : ℝ) : ℂ) *
-      ((if t = (b : ℤ) - a then 1 else 0) - arcIntegral A₀ x Y (t - b + a))
+        (d₀ / D) * dyadicBump (b / Y) * dyadicBump (a / Y) * plateau (t / Y) : ℝ) *
+      ((if t = b - a then 1 else 0) - arcIntegral A₀ x Y (t - b + a))
   else 0
 
 open scoped Classical in
@@ -217,8 +230,7 @@ def chainEdgeOut (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ 
   else s
 
 /-- The edge operation `ℰ`. -/
-def chainEdge (N : ℕ) :
-    (ChainState x d Y d₀ u v r B → ℂ) → ChainState x d Y d₀ u v r B → ℂ :=
+def chainEdge (N)  :=
   choiceOp (edgeChoices x d Y d₀ u v r) (chainEdgeCoef q A₀ x d Y d₀ u v r B N)
     (chainEdgeOut x d Y d₀ u v r B)
 
@@ -232,47 +244,51 @@ abbrev GhostChoice := (Particle x d → ℕ) × (Particle x d → ℕ)
 
 /-- A history of `𝒢₀ ℰ 𝒢₁ ⋯ ℰ 𝒢_N`: a ghost choice at each visit and an edge choice at each
 edge. -/
-abbrev History (N : ℕ) := (Fin (N + 1) → GhostChoice x d) × (Fin N → EdgeChoice x d Y d₀ u v r)
+abbrev History (N) := (Fin (N + 1) → GhostChoice x d) × (Fin N → EdgeChoice x d Y d₀ u v r)
 
 /-- The histories whose choices are drawn from the choice sets of the operators. -/
-def histories (N : ℕ) : Finset (History x d Y d₀ u v r N) :=
+def histories (N) : Finset (History x d Y d₀ u v r N) :=
   Fintype.piFinset (fun _ => multBox B ×ˢ multBox B) ×ˢ
     Fintype.piFinset fun _ => edgeChoices x d Y d₀ u v r
 
+section
+variable {N : ℕ} (s : ChainState x d Y d₀ u v r B) (h : History x d Y d₀ u v r N)
+
 variable {x d Y d₀ u v r B} in
 /-- The state at visit `j` of the history `h` from `s`, before its ghost. -/
-def chainVisit {N : ℕ} (s : ChainState x d Y d₀ u v r B) (h : History x d Y d₀ u v r N) :
+def chainVisit :
     Fin (N + 1) → ChainState x d Y d₀ u v r B :=
   Fin.induction s fun j t =>
     chainEdgeOut x d Y d₀ u v r B (chainGhostOut x d Y d₀ u v r B t (h.1 j.castSucc)) (h.2 j)
 
 variable {x d Y d₀ u v r B} in
 /-- The final state of the history `h` from `s`. -/
-def chainEnd {N : ℕ} (s : ChainState x d Y d₀ u v r B) (h : History x d Y d₀ u v r N) :
-    ChainState x d Y d₀ u v r B :=
+def chainEnd  :=
   chainGhostOut x d Y d₀ u v r B (chainVisit s h (Fin.last N)) (h.1 (Fin.last N))
 
 variable {x d Y d₀ u v r B} in
 /-- The weight of the history `h` from `s`: the product of its ghost and edge
 coefficients. -/
-def chainWeight {N : ℕ} (s : ChainState x d Y d₀ u v r B) (h : History x d Y d₀ u v r N) : ℂ :=
+def chainWeight  :=
   (∏ j : Fin (N + 1), chainGhostCoef q x d Y d₀ u v r B N j (chainVisit s h j) (h.1 j)) *
     ∏ j : Fin N, chainEdgeCoef q A₀ x d Y d₀ u v r B N
       (chainGhostOut x d Y d₀ u v r B (chainVisit s h j.castSucc) (h.1 j.castSucc)) (h.2 j)
 
+end
+
 /-- The birth addresses: the initial slots, the label of each group at each edge, and the
 first `B` batch indices of each ghost. -/
-abbrev BirthAddr (N : ℕ) :=
-  (Fin K × Fin (padCount x + 1)) ⊕ (Fin N × Fin K) ⊕ (Fin (N + 1) × Fin B)
+abbrev BirthAddr (N) :=
+  Fin K × Fin (padCount x + 1) ⊕ Fin N × Fin K ⊕ Fin (N + 1) × Fin B
 
 /-- The primes of a ghost batch, with multiplicity, in increasing order. -/
-def batchPrimes (n : Particle x d → ℕ) : List ℕ :=
+def batchPrimes (n : Particle x d → ℕ)  :=
   (∑ xp : Particle x d, Multiset.replicate (n xp) xp.1.1).sort (· ≤ ·)
 
 variable {x d Y d₀ u v r B} in
 /-- The births of the history `h` from `s`: the prime born at each address, or `none` if the
 address is not performed (a promoted label, or a batch index beyond the batch). -/
-def births {N : ℕ} (s : ChainState x d Y d₀ u v r B) (h : History x d Y d₀ u v r N) :
+def births {N } (s : ChainState x d Y d₀ u v r B) (h : History x d Y d₀ u v r N) :
     BirthAddr (K := K) x B N → Option ℕ
   | .inl (i, k) => some (s.2.1.1 i k)
   | .inr (.inl (j, i)) => if (h.2 j).2.2.2.1 i |>.2 then none else some ((h.2 j).2.2.2.1 i).1
@@ -282,11 +298,7 @@ open scoped Classical in
 /-- The history sum `∑_s μ(s) 𝐛(s) ∑_h w(s, h) 𝐛(end(s, h))` over the histories with distinct
 births, with memory cap `B`; here `𝐛` is `chainInit`, the indicator of `e₁` with empty
 memory. -/
-def distinctSum (N : ℕ) : ℂ :=
-  ∑ s, (chainMeasure q x d Y d₀ u v r B N s : ℂ) * chainInit x d Y d₀ u v r B s *
+def distinctSum (N)  :=
+  ∑ s, chainMeasure q x d Y d₀ u v r B N s * chainInit x d Y d₀ u v r B s *
     ∑ h ∈ (histories x d Y d₀ u v r B N).filter (fun h => BirthsDistinct (births s h)),
       chainWeight q A₀ s h * chainInit x d Y d₀ u v r B (chainEnd s h)
-
-end Chain
-
-end Erdos408.OneSided

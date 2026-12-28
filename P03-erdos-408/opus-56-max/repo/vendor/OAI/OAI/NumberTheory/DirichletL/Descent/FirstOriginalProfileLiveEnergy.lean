@@ -5,37 +5,41 @@ public import OAI.NumberTheory.DirichletL.Descent.FirstOriginalProfilePhysical
 public import OAI.NumberTheory.DirichletL.Descent.FirstOriginalProfileAssembly
 public import OAI.NumberTheory.DirichletL.Descent.FirstOriginalProfileWindows
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped Classical SchwartzMap
+
 namespace SevenEighths.InverseMomentFirstOriginalProfile
-open InverseMoment ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
-open InverseMomentFirstChildWindows InverseMomentFirstProfileUniform
-open InverseAmbientProfileTower JointLogSeparation FourierBridge
+
+open InverseMoment ActualEisensteinCubic SecondPassArithmetic InverseMomentFirstChildWindows InverseMomentFirstProfileUniform JointLogSeparation
+
 local notation "O" => ActualEisensteinCubic.O
+
 variable {ι : Type*} [DecidableEq ι]
 
-def refinedChildEnergy (p : ι→O) (hp : ∀i,p i≠0) [∀i,(Ideal.span {p i}).IsMaximal]
+section
+variable (p : ι→O) (hp : ∀i,p i≠0) [∀i,(Ideal.span {p i}).IsMaximal]
+
+def refinedChildEnergy
     (hg : ∀i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
     (hinj : Function.Injective (fun i=>Ideal.span {p i}))
-    (pool : Finset ι) (Q : Finset (ι→₀ℕ)) (k : SourceIndex) (l : ℕ)
-    (gate : FirstOriginalOuter ι→Prop) (negative : Bool) (Ψ : O→*ℂ) (m : O) (mark : (ι→₀ℕ)→Finset ι→ℂ)
-    (omega : ℝ→ℂ) (T t Y : ℝ) : ℝ :=
+    (pool) (Q) (k) (l)
+    (gate) (negative) (Ψ) (m) (mark : (ι→₀ℕ)→Finset ι→ℂ)
+    (omega) (T t Y)  :=
   ∑x∈refinedOuter p pool Q k gate,
     firstCanonicalSecondEnergy p hp hg hinj pool x.1 x.2.1 negative Ψ m (divisorElement p x)
       (mark (if negative then x.1.rightExponent else x.1.leftExponent))
       (commonSelector p (fun _=>1) l) omega T t Y
 
-def refinedCellRows (p : ι→O) (hp : ∀i,p i≠0) [∀i,(Ideal.span {p i}).IsMaximal]
+def refinedCellRows
     (hcop : Pairwise (Function.onFun IsCoprime (fun i=>Ideal.span {p i})))
     (hg : ∀i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
-    (pool : Finset ι) (Q : Finset (ι→₀ℕ)) (labels : Finset (Ideal O))
-    (β : Ideal O→(ι→₀ℕ)→ℂ) (cutoff : CubeCoordinates ι→Finset ι→Ideal O→Finset ι→ℝ)
-    (Ψ : O→*ℂ) (m : O) (mark : (ι→₀ℕ)→Finset ι→ℂ)
-    (k : SourceIndex) (l : ℕ) (gate : FirstOriginalOuter ι→Prop) (W₁ W₂ : ℝ→ℂ) (Φ : 𝓢(ℝ,ℂ)) (K Y : ℝ) (s : Fin 9→ℝ) : ℂ :=
+    (pool) (Q) (labels)
+    (β) (cutoff)
+    (Ψ) (m) (mark)
+    (k) (l) (gate) (W₁ W₂) (Φ) (K Y) (s)  :=
   firstFamilyPhysicalRows p hg
     (refinedSource p pool Q labels β cutoff Y k gate)
     pool (fun _=>commonSelector p (fun _=>1) l)
@@ -44,7 +48,9 @@ def refinedCellRows (p : ι→O) (hp : ∀i,p i≠0) [∀i,(Ideal.span {p i}).Is
     (leftNorm p) (rightNorm p) (commonNorm p) (activeNorm p) K
     (fun x=>divisorElement p x.1) (fun x=>x.2.2) s
 
-theorem original_refined_cell_physical_budget (g₁ g₂ Φ : 𝓢(ℝ,ℂ)) (m₁ m₂ : ℝ)
+end
+
+theorem original_refined_cell_physical_budget (g₁ g₂ Φ : 𝓢(ℝ,ℂ)) (m₁ m₂)
     (hm₁ : 0≤m₁) (hm₂ : 0≤m₂)
     (hg₁ : Function.support g₁⊆Set.Icc (-m₁) m₁)
     (hg₂ : Function.support g₂⊆Set.Icc (-m₂) m₂) :
@@ -70,24 +76,24 @@ theorem original_refined_cell_physical_budget (g₁ g₂ Φ : 𝓢(ℝ,ℂ)) (m�
       (_hT₁ : 0<T₁) (_hT₂ : 0<T₂) (_hK : 0<K) (_hL : 0≤L)
       (Benergy Z M r ell V delta aa₁ aa₂ bb rr tq hh eta : ℝ)
       (_hB : 0≤Benergy) (_hZ : 0<Z)
-      (_hscale : rawScales k l T₁ T₂=fun i=>Z^(![aa₁,aa₂,bb,delta,rr,tq,hh,r-aa₁-bb-tq,r-aa₂-bb-tq] i))
+      (_hscale : rawScales k l T₁ T₂=fun i=>Z^ ![aa₁,aa₂,bb,delta,rr,tq,hh,r-aa₁-bb-tq,r-aa₂-bb-tq] i)
       (_hLe : L=eta*Real.log Z)
       (_hleft : ∀z : Frequency×(Fin 9→ℝ),
-        (Z^(firstKappa M r ell V delta aa₁ bb rr)*Real.exp ((9/2:ℝ)*(eta*Real.log Z)))*
+        Z^ firstKappa M r ell V delta aa₁ bb rr *Real.exp ((9/2:ℝ)*(eta*Real.log Z)) *
           refinedChildEnergy p hp hg hinj pool Q k l gate true Ψ m mark omega₁ T₁
             (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 7) Y≤
           Benergy*(tripleHeight J z.1*coordinateHeight J z.2))
       (_hright : ∀z : Frequency×(Fin 9→ℝ),
-        (Z^(firstKappa M r ell V delta aa₂ bb rr)*Real.exp ((9/2:ℝ)*(eta*Real.log Z)))*
+        Z^ firstKappa M r ell V delta aa₂ bb rr *Real.exp ((9/2:ℝ)*(eta*Real.log Z)) *
           refinedChildEnergy p hp hg hinj pool Q k l gate false Ψ m mark omega₂ T₂
             (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 8) Y≤
           Benergy*(tripleHeight J z.1*coordinateHeight J z.2)),
-      (Z^(-r-2*ell-V)*Z^M)*‖refinedCellRows p hp hcop hg pool Q labels β cutoff Ψ m mark k l gate
+      Z^(-r-2*ell-V)*Z^M *‖refinedCellRows p hp hcop hg pool Q labels β cutoff Ψ m mark k l gate
         (positiveSource g₁ 1 (-theta)) (positiveSource g₂ 1 theta) Φ K Ysource (rawScales k l T₁ T₂)‖≤
-        ((Γ^2*Kpush*Y^ε*Benergy)*(Cprofile*((1+‖-theta‖)^InverseClippingProfiles.momentOrder J*
+        Γ^2*Kpush*Y^ε*Benergy *(Cprofile*((1+‖-theta‖)^InverseClippingProfiles.momentOrder J*
           (1+‖theta‖)^InverseClippingProfiles.momentOrder J)/
           (1+K*(rawScales k l T₁ T₂) 6/((rawScales k l T₁ T₂) 3*(rawScales k l T₁ T₂) 4*
-            ((rawScales k l T₁ T₂) 5)^2*T₁*T₂))^Aker)) := by
+            (rawScales k l T₁ T₂) 5 ^2*T₁*T₂))^Aker) := by
   obtain ⟨w₁,w₂,U,M₀,lo,hi,hlo,hlh,hw₁,hw₂,hs₁,hs₂,hM,hUc,hUs,hwin⟩ :=
     original_cell_windows g₁ g₂ m₁ m₂ 1 (fun _=>0) hm₁ hm₂ hg₁ hg₂ (fun _=>le_rfl)
   refine ⟨w₁,w₂,lo,hi,hlo,hlh,hw₁,hw₂,hs₁,hs₂,?_⟩
@@ -101,28 +107,36 @@ theorem original_refined_cell_physical_budget (g₁ g₂ Φ : 𝓢(ℝ,ℂ)) (m�
   let source := refinedSource p pool Q labels β cutoff Ysource k gate
   have hgates := hwin p hp hg pool Q labels Ysource (coefficient p hp hcop hg Ψ m mark true)
     (coefficient p hp hcop hg Ψ m mark false) k l T₁ T₂ (fun _=>0) 1 1 (-theta) theta
-    hT₁ hT₂ (by intro i;simp) le_rfl le_rfl le_rfl le_rfl
-  have hb := he p hp hg hinj hcop hc hpr pool (refinedOuter p pool Q k gate) (fun x=>x.1) (fun x=>x.2.1)
-    Ψ Ψ m m (divisorElement p) (fun x=>mark x.1.rightExponent) (fun x=>mark x.1.leftExponent)
-    (fun _=>commonSelector p (fun _=>1) l) (fun _=>labels) (firstOriginalWeight p β cutoff) (Γ^2) Y
-    hΨ hΨ (sq_nonneg _) hY (fun _ _=>hsf) (fun _ _=>hn)
-    (fun x hx=>original_weight_bound p pool Q labels β cutoff Γ Y hΓ hβ x (original_outer_cell_subset p pool Q k (Finset.mem_filter.mp hx).1))
-    w₁ w₂ (fun _=>0) 1 1 (-theta) theta (leftNorm p) (rightNorm p) (commonNorm p) (activeNorm p)
-    K L hK (rawScales k l T₁ T₂) (rawScales_pos k l T₁ T₂ hT₁ hT₂)
-    source (refined_source_radius p hp pool Q labels β cutoff Ysource Y k gate hn hcutoff)
-    (fun x hx=>original_source_positive p hp pool Q labels Ysource x (Finset.mem_filter.mp (Finset.mem_filter.mp hx).1).1)
-    (by intro i;simp) le_rfl le_rfl le_rfl le_rfl hL
-    (fun x hx=>hgates.1 x (Finset.mem_filter.mp hx).1)
-    (fun x hx=>hgates.2.1 x (Finset.mem_filter.mp hx).1)
-    (fun x hx=>hgates.2.2 x (Finset.mem_filter.mp hx).1)
-    Benergy hB Z M r ell V delta aa₁ aa₂ bb rr tq hh eta hZ hscale hLe
-    (by simpa [refinedChildEnergy,rawScales] using hleft)
-    (by simpa [refinedChildEnergy,rawScales] using hright)
+    hT₁ hT₂ (by simp) le_rfl le_rfl le_rfl le_rfl
   unfold refinedCellRows
   unfold SevenEighths.InverseMomentFirstOriginalProfile.coefficient SevenEighths.InverseMomentFirstOriginalProfile.weight
-  simpa [source,rawScales] using hb
-
-end SevenEighths.InverseMomentFirstOriginalProfile
-end
-
-end OAI
+  simpa [source,rawScales] using he p hp hg hinj hcop hc hpr pool (refinedOuter p pool Q k gate) (fun x=>x.1) (fun x=>x.2.1)
+        Ψ Ψ m m (divisorElement p) (fun x=>mark x.1.rightExponent) (fun x=>mark x.1.leftExponent)
+        (fun _=>commonSelector p (fun _=>1) l) (fun _=>labels) (firstOriginalWeight p β cutoff) (Γ^2) Y
+        hΨ hΨ (sq_nonneg _) hY (fun _ _=>hsf) (fun _ _=>hn)
+        (fun x hx=>original_weight_bound p pool Q labels β cutoff Γ Y hΓ hβ x (original_outer_cell_subset p pool Q k (Finset.mem_filter.mp hx).1))
+        w₁ w₂ (fun _=>0) 1 1 (-theta) theta (leftNorm p) (rightNorm p) (commonNorm p) (activeNorm p)
+        K L hK _ (rawScales_pos k l T₁ T₂ hT₁ hT₂)
+        source (by
+            intro x hx
+            obtain ⟨hxcell,hgate,hweight⟩ := Finset.mem_filter.mp hx
+            obtain ⟨ho,hf⟩ := Finset.mem_sigma.mp (original_cell_subset p pool Q labels Ysource k hxcell)
+            have hm := (mem_firstRetainedSource p labels x.1.1 Ysource x.2).mp hf
+            have houter := Finset.mem_filter.mpr ⟨ho,hgate⟩
+            have hE := firstPhysicalMultiplier_ne_zero p hp x.1.1.support x.1.1.leftExponent x.1.1.rightExponent
+              x.1.1.leftBit x.1.1.rightBit x.2.1 (hn x.2.1 hm.1)
+            apply Finset.mem_sigma.mpr
+            refine ⟨houter,(mem_firstRetainedSource p labels x.1.1 Y x.2).mpr ⟨hm.1,?_⟩⟩
+            apply Finset.mem_erase.mpr
+            refine ⟨(Finset.mem_erase.mp hm.2).1,?_⟩
+            apply (mem_childFrequencyBall _ hE Y x.2.2).mpr
+            exact ((mem_childFrequencyBall _ hE _ x.2.2).mp
+              (original_weight_frequency p β cutoff x hweight)).trans (hcutoff x.1 houter x.2.1 hm.1))
+        (fun x hx=>original_source_positive p hp pool Q labels Ysource x (Finset.mem_filter.mp (Finset.mem_filter.mp hx).1).1)
+        (by simp) le_rfl le_rfl le_rfl le_rfl hL
+        (fun x hx=>hgates.1 x (Finset.mem_filter.mp hx).1)
+        (fun x hx=>hgates.2.1 x (Finset.mem_filter.mp hx).1)
+        (fun x hx=>hgates.2.2 x (Finset.mem_filter.mp hx).1)
+        Benergy hB Z M r ell V delta aa₁ aa₂ bb rr tq hh eta hZ hscale hLe
+        (by simpa [refinedChildEnergy,rawScales] using hleft)
+        (by simpa [refinedChildEnergy,rawScales] using hright)

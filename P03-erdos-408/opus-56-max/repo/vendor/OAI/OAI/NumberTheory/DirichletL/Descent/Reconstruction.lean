@@ -5,22 +5,22 @@ public import OAI.NumberTheory.DirichletL.Descent.Hybrid
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical
 open CanonicalQuadraticSieve CompletedGauss
+
+open scoped Classical
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
 
-def supportedHybridRow (S : Finset (Ideal Eis × Ideal Eis)) (Pset : Finset (Ideal Eis))
-    (a : Ideal Eis → ℂ) (beta : Ideal Eis → Ideal Eis → ℂ) (k : Ideal Eis) : ℂ :=
-  ∑ p ∈ S, ∑ P ∈ Pset, a P / (Real.sqrt (Ideal.absNorm P : ℝ) : ℂ) * beta p.1 p.2 *
+def supportedHybridRow (S : Finset (Ideal Eis × Ideal Eis)) (Pset)
+    (a : Ideal Eis → ℂ) (beta : Ideal Eis → Ideal Eis → ℂ) (k : Ideal Eis)  :=
+  ∑ p ∈ S, ∑ P ∈ Pset, a P / Real.sqrt (Ideal.absNorm P) * beta p.1 p.2 *
     (quadraticRow k (primaryGenerator (p.1 * p.2)) * inverseCubicKernel P p.1 *
-      (if IsCoprime P p.2 then 1 else 0) * (if IsCoprime k P then 1 else 0))
+      (if IsCoprime P p.2 then 1 else 0) * if IsCoprime k P then 1 else 0)
 
-theorem supportedHybridRow_product (nset bset Pset : Finset (Ideal Eis))
-    (a : Ideal Eis → ℂ) (beta : Ideal Eis → Ideal Eis → ℂ) (k : Ideal Eis) :
+theorem supportedHybridRow_product (nset bset Pset)
+    (a) (beta) (k) :
     supportedHybridRow (nset ×ˢ bset) Pset a beta k = hybridRow Pset nset bset a beta k := by
   simp only [supportedHybridRow, hybridRow, hybridInner, Finset.sum_product,
     Finset.mul_sum]
@@ -29,24 +29,18 @@ theorem supportedHybridRow_product (nset bset Pset : Finset (Ideal Eis))
     ext n
     rw [Finset.sum_comm]
   rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro P hP
-  apply Finset.sum_congr rfl
-  intro n hn
-  apply Finset.sum_congr rfl
-  intro b hb
-  ring
+  grind
 
 def reconstructedHybridTerm (a : Ideal Eis → ℂ)
-    (beta : Ideal Eis → Ideal Eis → ℂ) (k : Ideal Eis) (P : Ideal Eis)
-    (d : HybridColumnData) : ℂ :=
-  a P / (Real.sqrt (Ideal.absNorm P : ℝ) : ℂ) *
-    beta (d.common * d.residualN) ((d.common * d.residualB) * d.square ^ 2) *
+    (beta : Ideal Eis → Ideal Eis → ℂ) (k P)
+    (d : HybridColumnData)  :=
+  a P / Real.sqrt (Ideal.absNorm P) *
+    beta (d.common * d.residualN) (d.common * d.residualB * d.square ^ 2) *
     ((if IsCoprime k d.square then 1 else 0) *
       (if IsCoprime k (P * d.common) then 1 else 0) *
       quadraticRow k (primaryGenerator (d.residualN * d.residualB)) *
       inverseCubicKernel P (d.common * d.residualN) *
-      (if IsCoprime P (d.residualB * d.square) then 1 else 0))
+      if IsCoprime P (d.residualB * d.square) then 1 else 0)
 
 theorem supportedHybridRow_reconstruct
     (S : Finset (Ideal Eis × Ideal Eis)) (Pset : Finset (Ideal Eis))
@@ -61,20 +55,13 @@ theorem supportedHybridRow_reconstruct
   rw [hybrid_finite_column_reindex S (fun p hp => ⟨(hS p hp).1, (hS p hp).2.1⟩)]
   apply Finset.sum_congr rfl
   intro d hd
-  have hdS := (mem_hybridColumnSupport S d).mp hd
-  have hdprim := hS d.reconstruct hdS
-  have hct := (d.primary_factors hdprim.2.2.1 hdprim.2.2.2).2.2.2.2
+  have hdprim := hS d.reconstruct ((mem_hybridColumnSupport S d).mp hd)
   apply Finset.sum_congr rfl
   intro P hPP
   unfold reconstructedHybridTerm
   exact congrArg
-    (fun z : ℂ => a P / (Real.sqrt (Ideal.absNorm P : ℝ) : ℂ) *
-      beta (d.common * d.residualN) ((d.common * d.residualB) * d.square ^ 2) * z)
+    (fun z => a P / Real.sqrt (Ideal.absNorm P) *
+      beta _ _ * z)
     (hybrid_original_kernel_decomposition k P
-    (d.common * d.residualN) ((d.common * d.residualB) * d.square ^ 2)
-    d.common d.residualN d.residualB d.square hk (hP P hPP) hdprim.2.2.1 rfl rfl hct)
-
-end
-end SevenEighths.InverseMoment
-
-end OAI
+    (d.common * d.residualN) (d.common * d.residualB * d.square ^ 2)
+    d.common d.residualN d.residualB d.square hk (hP P hPP) hdprim.2.2.1 rfl rfl ((d.primary_factors hdprim.2.2.1 hdprim.2.2.2).2.2.2.2))

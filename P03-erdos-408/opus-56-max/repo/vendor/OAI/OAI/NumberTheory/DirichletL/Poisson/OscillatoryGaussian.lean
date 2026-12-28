@@ -2,100 +2,76 @@ module
 
 public import OAI.NumberTheory.DirichletL.Poisson.GaussianMoments
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open AddChar Filter Real Complex ActualEisensteinCubic
 
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
 open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
-open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
 
 namespace OscSpecial
 
-theorem oscillatory_gaussian_poisson {η a b : ℝ}
+theorem oscillatory_gaussian_poisson {η a b }
     (hη : 0 < η) (hq : 0 < q a b) :
-    (∑' z : ℤ × ℤ, RankTwoComplex.binaryGaussian (A η a b) (B η a b) (D η a b) z) =
-      (1 / ((R η a b : ℂ) ^ (1 / 2 : ℂ))) *
+    ∑' z : ℤ × ℤ, RankTwoComplex.binaryGaussian (A η a b) (B η a b) (D η a b) z =
+      1 / R η a b ^ (1 / 2 : ℂ) *
         ∑' z : ℤ × ℤ,
           RankTwoComplex.dualGaussian (A η a b) (B η a b) (D η a b) z := by
-  have hq0 : q a b ≠ 0 := hq.ne'
-  have ha : 0 < (A η a b).re := by
-    rw [(coefficient_re η a b hq0).1]
-    exact hη
-  have hR : 0 < R η a b := by
-    unfold R
-    positivity
-  exact binary_gaussian_poisson_real_det ha hR
+  have hq0 := hq.ne'
+  exact binary_gaussian_poisson_real_det (by
+      rwa [(coefficient_re η a b hq0).1]) (by
+      unfold R
+      positivity)
     (oscillatory_determinant η a b hq0)
-    (real_positive_definite hη hq0)
+    (by
+        obtain ⟨hA, hB, hD⟩ := coefficient_re η a b hq0
+        nlinarith)
 
-noncomputable def r (η a b : ℝ) : ℝ := 1 + 3 * q a b * η ^ 2 / 16
+noncomputable def r (η a b)  := 1 + 3 * q a b * η ^ 2 / 16
 
-theorem r_pos {η a b : ℝ} (hη : 0 < η) (hq : 0 < q a b) :
+variable {η a b : ℝ} (hη : 0 < η) (hq : 0 < q a b)
+include hη hq
+
+theorem r_pos :
     0 < r η a b := by
   unfold r
   positivity
 
-private theorem inverseForm_explicit {η a b : ℝ} (hη : 0 < η) (hq : 0 < q a b)
-    (z : ℤ × ℤ) :
-    inverseForm (A η a b) (B η a b) (D η a b) (R η a b) z =
-      ((η : ℂ) * (q a b : ℂ) / (4 * (r η a b : ℂ))) *
-        ((z.1 : ℂ) ^ 2 + (z.1 : ℂ) * (z.2 : ℂ) + (z.2 : ℂ) ^ 2) +
-      Complex.I / (2 * (r η a b : ℂ)) *
-        (((a-b : ℝ) : ℂ) * (z.1 : ℂ) ^ 2 +
-          2 * (a : ℂ) * (z.1 : ℂ) * (z.2 : ℂ) +
-          (b : ℂ) * (z.2 : ℂ) ^ 2) := by
-  have hq0 : q a b ≠ 0 := hq.ne'
-  have hqc : (q a b : ℂ) ≠ 0 := by exact_mod_cast hq0
-  have hr0 : r η a b ≠ 0 := (r_pos hη hq).ne'
-  have hrc : (r η a b : ℂ) ≠ 0 := by exact_mod_cast hr0
-  have hR : 0 < R η a b := by unfold R; positivity
-  have hRc : (R η a b : ℂ) ≠ 0 := by exact_mod_cast hR.ne'
-  have hRexpr : (R η a b : ℂ) = 4 * (r η a b : ℂ) / (q a b : ℂ) := by
-    simp [R, r]
-    field_simp [hqc]
-    ring
-  have hqexpr : (q a b : ℂ) = (a : ℂ) ^ 2 - (a : ℂ) * (b : ℂ) + (b : ℂ) ^ 2 := by
-    simp [q]
-  have hrexpr : (r η a b : ℂ) = 1 + 3 * (q a b : ℂ) * (η : ℂ) ^ 2 / 16 := by
-    simp [r]
-  dsimp [inverseForm, A, B, D]
-  rw [hRexpr]
-  field_simp [hqc, hrc]
-  push_cast
-  ring
-
-theorem dualGaussian_explicit {η a b : ℝ} (hη : 0 < η) (hq : 0 < q a b)
-    (z : ℤ × ℤ) :
+theorem dualGaussian_explicit
+    (z) :
     RankTwoComplex.dualGaussian (A η a b) (B η a b) (D η a b) z =
-      Complex.exp (-(Real.pi : ℂ) *
-        (((η : ℂ) * (q a b : ℂ) / (4 * (r η a b : ℂ))) *
-          ((z.1 : ℂ) ^ 2 + (z.1 : ℂ) * (z.2 : ℂ) + (z.2 : ℂ) ^ 2) +
-         Complex.I / (2 * (r η a b : ℂ)) *
-          (((a-b : ℝ) : ℂ) * (z.1 : ℂ) ^ 2 +
-            2 * (a : ℂ) * (z.1 : ℂ) * (z.2 : ℂ) +
-            (b : ℂ) * (z.2 : ℂ) ^ 2))) := by
-  have hq0 : q a b ≠ 0 := hq.ne'
-  have hA0 : A η a b ≠ 0 := by
-    intro h
-    have hAr : (A η a b).re = η := (coefficient_re η a b hq0).1
-    simp [h] at hAr
-    linarith
-  have hR : 0 < R η a b := by unfold R; positivity
-  rw [dualGaussian_inverseForm hA0 hR.ne'
+      Complex.exp (- Real.pi *
+        (η * q a b / (4 * r η a b) *
+          (z.1 ^ 2 + z.1 * z.2 + z.2 ^ 2) +
+         Complex.I / (2 * r η a b) *
+          ((a-b : ℝ) * z.1 ^ 2 +
+            2 * a * z.1 * z.2 +
+            b * z.2 ^ 2))) := by
+  have hq0 := hq.ne'
+  rw [dualGaussian_inverseForm (by
+      intro h
+      have hAr : (A η a b).re = η := (coefficient_re η a b hq0).1
+      simp [h] at hAr
+      linarith) (show 0 < R η a b by
+      unfold R
+      positivity).ne'
     (oscillatory_determinant η a b hq0) z,
-    inverseForm_explicit hη hq z]
+    show inverseForm (A η a b) (B η a b) (D η a b) (R η a b) z = (η : ℂ) * (q a b : ℂ) / (4 * (r η a b : ℂ)) * ((z.1 : ℂ) ^ 2 + (z.1 : ℂ) * (z.2 : ℂ) + (z.2 : ℂ) ^ 2) + Complex.I / (2 * (r η a b : ℂ)) * (((a-b : ℝ) : ℂ) * (z.1 : ℂ) ^ 2 + 2 * (a : ℂ) * (z.1 : ℂ) * (z.2 : ℂ) + (b : ℂ) * (z.2 : ℂ) ^ 2) by
+        have hq0 : q a b ≠ 0 := hq.ne'
+        have hqc : (q a b : ℂ) ≠ 0 := by exact_mod_cast hq0
+        have hr0 : r η a b ≠ 0 := (r_pos hη hq).ne'
+        have hrc : (r η a b : ℂ) ≠ 0 := by exact_mod_cast hr0
+        have hR : 0 < R η a b := by unfold R; positivity
+        have hRc : (R η a b : ℂ) ≠ 0 := by exact_mod_cast hR.ne'
+        have hRexpr : (R η a b : ℂ) = 4 * r η a b / q a b := by
+          simp [R, r]
+          grind
+        dsimp [inverseForm, A, B, D]
+        rw [hRexpr]
+        field_simp [hqc, hrc]
+        push_cast
+        ring]
 
 end OscSpecial
 
@@ -103,76 +79,55 @@ namespace ActualEisensteinCubic
 
 section
 
-open EisensteinEmbedding ConcreteTraceCRT Complex
-
-theorem dual_quadratic_trace_coeff (a b k l : ℤ) :
-    (ActualEisensteinCoordinates.coords
-      (ActualEisensteinCoordinates.eval a b *
-        (ActualEisensteinCoordinates.eval (k+l) k)^2)).2 =
-      (a-b)*k^2+2*a*k*l+b*l^2 := by
-  rw [pow_two, ActualEisensteinCoordinates.eval_mul (k+l) k (k+l) k]
-  rw [ActualEisensteinCoordinates.eval_mul]
-  rw [ShortDraftLatticeCount.coords_eval]
-  ring
+open EisensteinEmbedding ConcreteTraceCRT
 
 private theorem coords_neg_second (z : O) :
     (ActualEisensteinCoordinates.coords (-z)).2 =
       -(ActualEisensteinCoordinates.coords z).2 := by
   let a := (ActualEisensteinCoordinates.coords z).1
   let b := (ActualEisensteinCoordinates.coords z).2
-  have hz : z = ActualEisensteinCoordinates.eval a b :=
-    (ActualEisensteinCoordinates.eval_coords z).symm
-  rw [hz]
-  have hneg : -ActualEisensteinCoordinates.eval a b =
-      ActualEisensteinCoordinates.eval (-a) (-b) := by
-    simp only [ActualEisensteinCoordinates.eval]
-    push_cast
-    ring
-  rw [hneg, ShortDraftLatticeCount.coords_eval,
+  rw [(ActualEisensteinCoordinates.eval_coords z).symm, show -ActualEisensteinCoordinates.eval a b = ActualEisensteinCoordinates.eval (-a) (-b) by
+      simp only [ActualEisensteinCoordinates.eval]
+      push_cast
+      ring, ShortDraftLatticeCount.coords_eval,
     ShortDraftLatticeCount.coords_eval]
 
 theorem breveE_dual_quadratic_real_scale
-    (r : ℝ) (a b k l : ℤ) :
+    (r : ℝ) (a b k l) :
     ShortDraftTrace.breveE
       (eisEmbedding (-(ActualEisensteinCoordinates.eval a b *
-        (ActualEisensteinCoordinates.eval (k+l) k)^2)) /
-        eisLam / ((4*r : ℝ) : ℂ)) =
+        ActualEisensteinCoordinates.eval (k+l) k ^2)) /
+        eisLam / (4*r : ℝ)) =
       Complex.exp (-(2 * Real.pi * Complex.I *
-        (((a-b)*k^2+2*a*k*l+b*l^2 : ℤ) : ℂ)) /
-        ((4*r : ℝ) : ℂ)) := by
-  rw [breveE_real_trace_of_O]
-  have hneg : (ActualEisensteinCoordinates.coords
-      (-(ActualEisensteinCoordinates.eval a b *
-        (ActualEisensteinCoordinates.eval (k+l) k)^2))).2 =
-      -((a-b)*k^2+2*a*k*l+b*l^2) := by
-    have hp := dual_quadratic_trace_coeff a b k l
-    rw [coords_neg_second]
-    simpa using congrArg Neg.neg hp
-  rw [hneg]
-  congr 1
-  push_cast
-  ring_nf
+        ((a-b)*k^2+2*a*k*l+b*l^2 : ℤ)) /
+        (4*r : ℝ)) := by
+  rw [breveE_real_trace_of_O, show (ActualEisensteinCoordinates.coords (-(ActualEisensteinCoordinates.eval a b * ActualEisensteinCoordinates.eval (k+l) k ^2))).2 = -((a-b)*k^2+2*a*k*l+b*l^2) by
+      have hp := show (ActualEisensteinCoordinates.coords (ActualEisensteinCoordinates.eval a b * ActualEisensteinCoordinates.eval (k+l) k ^2)).2 = (a-b)*k^2+2*a*k*l+b*l^2 by
+          rw [pow_two, ActualEisensteinCoordinates.eval_mul (k+l) k (k+l) k, ActualEisensteinCoordinates.eval_mul, ShortDraftLatticeCount.coords_eval]
+          ring
+      rw [coords_neg_second]
+      omega]
+  grind
 
 end
 
 section
 
-open scoped Topology
-open Filter EisensteinEmbedding ConcreteTraceCRT Complex
+open EisensteinEmbedding ConcreteTraceCRT
 
 theorem original_abel_gamma_limit (c : O) (hc : c ≠ 0) :
     letI : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc
     letI : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
-    Tendsto (fun η : ℝ => (η : ℂ) *
-      (∑' z : O,
+    Tendsto (fun η : ℝ => η *
+      ∑' z : O,
         (eisTraceModChar ShortDraftTrace.breveE
           ConcreteBreveE.breveE_period_coordinates c hc)
           (Ideal.Quotient.mk (Ideal.span {c}) z ^ 2) *
-        Complex.exp (-(Real.pi : ℂ) * (η : ℂ) *
-          (‖eisEmbedding z‖ ^ 2 : ℂ))))
-      (𝓝[>] (0 : ℝ))
-      (𝓝 ((((2 / (Real.sqrt 3 * ‖eisEmbedding c‖) : ℝ) : ℂ) *
-        quadraticGammaO c hc))) := by
+        Complex.exp (- Real.pi * η *
+          ‖eisEmbedding z‖ ^ 2))
+      (𝓝[>] 0)
+      (𝓝 ((2 / (Real.sqrt 3 * ‖eisEmbedding c‖) : ℝ) *
+        quadraticGammaO c hc)) := by
   let : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc
   let : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
   let a := (ActualEisensteinCoordinates.coords c).1
@@ -182,31 +137,22 @@ theorem original_abel_gamma_limit (c : O) (hc : c ≠ 0) :
   let S : ℂ := ∑ r : O ⧸ Ideal.span {c}, ψ (r ^ 2)
   have hceq : c = ActualEisensteinCoordinates.eval a b :=
     (ActualEisensteinCoordinates.eval_coords c).symm
-  have hq : (((a*a-a*b+b*b : ℤ) : ℝ)) = ‖eisEmbedding c‖ ^ 2 := by
-    calc
-      (((a*a-a*b+b*b : ℤ) : ℝ)) =
-          ‖eisEmbedding (ActualEisensteinCoordinates.eval a b)‖ ^ 2 :=
-        (eisEmbedding_eval_norm_sq a b).symm
-      _ = ‖eisEmbedding c‖ ^ 2 := by rw [← hceq]
-  have hn : ‖eisEmbedding c‖ ≠ 0 :=
-    ne_of_gt (norm_pos_iff.mpr (ConcreteTraceCRT.eisEmbedding_ne_zero hc))
-  have hnC : (‖eisEmbedding c‖ : ℂ) ≠ 0 := by exact_mod_cast hn
-  have hsqrtC : (Real.sqrt 3 : ℂ) ≠ 0 := by
-    exact_mod_cast (ne_of_gt (Real.sqrt_pos.2 (by norm_num : (0:ℝ) < 3)))
-  have hgamma : quadraticGammaO c hc = S / (‖eisEmbedding c‖ : ℂ) := rfl
-  have h := original_abel_gauss_limit c hc
-  convert h using 1
-  rw [hgamma, hq]
+  convert original_abel_gauss_limit c hc using 1
+  rw [show quadraticGammaO c hc = S / ‖eisEmbedding c‖ from rfl, show (a*a-a*b+b*b : ℤ) = ‖eisEmbedding c‖ ^ 2 by
+      calc
+        _ =
+            _ :=
+          (eisEmbedding_eval_norm_sq a b).symm
+        _ = _ := by grind]
   push_cast
-  field_simp [hnC, hsqrtC]
-  dsimp only [S]
+  grind
 
 end
 
-open EisensteinEmbedding ConcreteTraceCRT Complex
+open EisensteinEmbedding ConcreteTraceCRT
 
 theorem actual_oscillatory_binary_coordinate
-    (a b m n : ℤ) (hc : ActualEisensteinCoordinates.eval a b ≠ 0)
+    (a b m n) (hc : ActualEisensteinCoordinates.eval a b ≠ 0)
     (η : ℝ) :
     let c : O := ActualEisensteinCoordinates.eval a b
     let z : O := ActualEisensteinCoordinates.eval m n
@@ -219,28 +165,24 @@ theorem actual_oscillatory_binary_coordinate
         (OscSpecial.A η (a : ℝ) (b : ℝ))
         (OscSpecial.B η (a : ℝ) (b : ℝ))
         (OscSpecial.D η (a : ℝ) (b : ℝ)) (m,n) := by
-  have hqZ : a*a-a*b+b*b ≠ 0 :=
-    (coordinate_norm_pos_of_nonzero a b hc).ne'
-  have hqC : (((a*a-a*b+b*b : ℤ) : ℂ)) ≠ 0 := by exact_mod_cast hqZ
   dsimp only
   rw [actual_oscillatory_gaussian_coordinate a b m n hc η]
   unfold RankTwoComplex.binaryGaussian OscSpecial.A OscSpecial.B
     OscSpecial.D OscSpecial.q
   congr 1
   push_cast
-  field_simp [hqC]
   ring
 
 theorem actual_oscillatory_sum_eq_binary
-    (a b : ℤ) (hc : ActualEisensteinCoordinates.eval a b ≠ 0)
+    (a b) (hc : ActualEisensteinCoordinates.eval a b ≠ 0)
     (η : ℝ) :
     let c : O := ActualEisensteinCoordinates.eval a b
-    (∑' z : O,
+    ∑' z : O,
       (eisTraceModChar ShortDraftTrace.breveE
         ConcreteBreveE.breveE_period_coordinates c hc)
         (Ideal.Quotient.mk (Ideal.span {c}) z ^ 2) *
       Complex.exp (-(Real.pi : ℂ) * (η : ℂ) *
-        (‖eisEmbedding z‖ ^ 2 : ℂ))) =
+        (‖eisEmbedding z‖ ^ 2 : ℂ)) =
       ∑' p : ℤ × ℤ,
         RankTwoComplex.binaryGaussian
           (OscSpecial.A η (a : ℝ) (b : ℝ))
@@ -253,23 +195,15 @@ theorem actual_oscillatory_sum_eq_binary
       (Ideal.Quotient.mk (Ideal.span {ActualEisensteinCoordinates.eval a b}) z ^ 2) *
     Complex.exp (-(Real.pi : ℂ) * (η : ℂ) *
       (‖eisEmbedding z‖ ^ 2 : ℂ))
-  have h := (latticeCoordEquiv.symm.tsum_eq W).symm
   simpa only [W, latticeCoordEquiv] using
-    (show (∑' z : O, W z) =
-      ∑' p : ℤ × ℤ,
-        RankTwoComplex.binaryGaussian
-          (OscSpecial.A η (a : ℝ) (b : ℝ))
-          (OscSpecial.B η (a : ℝ) (b : ℝ))
-          (OscSpecial.D η (a : ℝ) (b : ℝ)) p from by
+    by
       calc
-        (∑' z : O, W z) = ∑' p : ℤ × ℤ, W (latticeCoordEquiv.symm p) := h
+        _ = _ := (latticeCoordEquiv.symm.tsum_eq W).symm
         _ = _ := by
           apply tsum_congr
           intro p
-          have hp : latticeCoordEquiv.symm p =
-              ActualEisensteinCoordinates.eval p.1 p.2 := rfl
-          rw [hp]
-          exact actual_oscillatory_binary_coordinate a b p.1 p.2 hc η)
+          rw [show latticeCoordEquiv.symm p = ActualEisensteinCoordinates.eval p.1 p.2 from rfl]
+          exact actual_oscillatory_binary_coordinate a b p.1 p.2 hc η
 
 def dualFrequencyEquiv : (ℤ × ℤ) ≃ O where
   toFun p := ActualEisensteinCoordinates.eval (p.1 + p.2) p.1
@@ -279,7 +213,7 @@ def dualFrequencyEquiv : (ℤ × ℤ) ≃ O where
   left_inv p := by
     rcases p with ⟨k,l⟩
     simp only [  ShortDraftLatticeCount.coords_eval]
-    ext <;> ring
+    simp
   right_inv y := by
     change ActualEisensteinCoordinates.eval
       ((ActualEisensteinCoordinates.coords y).2 +
@@ -288,335 +222,212 @@ def dualFrequencyEquiv : (ℤ × ℤ) ≃ O where
       (ActualEisensteinCoordinates.coords y).2 = y
     convert ActualEisensteinCoordinates.eval_coords y using 1 ; ring_nf
 
-theorem dualFrequencyEquiv_norm_sq (k l : ℤ) :
+theorem dualFrequencyEquiv_norm_sq (k l) :
     ‖eisEmbedding (dualFrequencyEquiv (k,l))‖ ^ 2 =
-      (((k^2+k*l+l^2 : ℤ) : ℝ)) := by
+      (k^2+k*l+l^2 : ℤ) := by
   change ‖eisEmbedding (ActualEisensteinCoordinates.eval (k+l) k)‖ ^ 2 = _
   rw [eisEmbedding_eval_norm_sq]
   ring_nf
 
-theorem dualFrequencyEquiv_trace_phase (r : ℝ) (a b k l : ℤ) :
+theorem dualFrequencyEquiv_trace_phase (r : ℝ) (a b k l) :
     ShortDraftTrace.breveE
       (eisEmbedding (-(ActualEisensteinCoordinates.eval a b *
-        (dualFrequencyEquiv (k,l))^2)) /
-        eisLam / ((4*r : ℝ) : ℂ)) =
+        dualFrequencyEquiv (k,l) ^2)) /
+        eisLam / (4*r : ℝ)) =
       Complex.exp (-(2 * Real.pi * Complex.I *
-        (((a-b)*k^2+2*a*k*l+b*l^2 : ℤ) : ℂ)) /
-        ((4*r : ℝ) : ℂ)) := by
-  exact breveE_dual_quadratic_real_scale r a b k l
+        ((a-b)*k^2+2*a*k*l+b*l^2 : ℤ)) /
+        (4*r : ℝ)) := breveE_dual_quadratic_real_scale r a b k l
 
 end ActualEisensteinCubic
 
 namespace GaussianMoment
 
-open scoped Topology
-open Filter
+section
+variable (t : ℝ) (z : ℤ × ℤ)
 
-noncomputable def realGauss (t : ℝ) (z : ℤ × ℤ) : ℝ :=
+noncomputable def realGauss  :=
   Real.exp (-Real.pi * t * RankTwoPoisson.eisQ z)
 
-theorem realGauss_nonneg (t : ℝ) (z : ℤ × ℤ) :
+theorem realGauss_nonneg :
     0 ≤ realGauss t z := (Real.exp_pos _).le
 
-theorem realGauss_summable {t : ℝ} (ht : 0 < t) :
+end
+
+theorem realGauss_summable {t } (ht : 0 < t) :
     Summable (realGauss t) := by
-  have h := (RankTwoPoisson.eis_gauss_summable ht).norm
-  convert h using 1
+  convert (RankTwoPoisson.eis_gauss_summable ht).norm using 1
   funext z
   dsimp [realGauss, RankTwoPoisson.eisGauss]
   rw [Complex.norm_exp]
   simp
 
-theorem realGauss_cast (t : ℝ) (z : ℤ × ℤ) :
-    (realGauss t z : ℂ) = RankTwoEisShift.shifted t 0 0 z := by
-  dsimp [realGauss, RankTwoPoisson.eisQ,
-    RankTwoEisShift.shifted, RankTwoEisShift.Q]
-  rw [← Complex.ofReal_exp]
-  congr 1
-  ring_nf
-
 theorem real_gaussian_mass :
-    Tendsto (fun t : ℝ => t * (∑' z : ℤ × ℤ, realGauss t z))
-      (𝓝[>] (0 : ℝ)) (𝓝 (2 / Real.sqrt 3)) := by
-  have hC := EisensteinAbelFiber.shifted_gaussian_mass 0 0
+    Tendsto (fun t => t * ∑' z : ℤ × ℤ, realGauss t z)
+      (𝓝[>] 0) (𝓝 (2 / Real.sqrt 3)) := by
   have hRe := (Complex.continuous_re.tendsto
-    (((2 / Real.sqrt 3 : ℝ) : ℂ))).comp hC
+    (2 / Real.sqrt 3 : ℝ)).comp (EisensteinAbelFiber.shifted_gaussian_mass 0 0)
   have hsum (t : ℝ) :
-      (∑' z : ℤ × ℤ, RankTwoEisShift.shifted t 0 0 z) =
-        (((∑' z : ℤ × ℤ, realGauss t z) : ℝ) : ℂ) := by
+      ∑' z : ℤ × ℤ, RankTwoEisShift.shifted t 0 0 z =
+        (∑' z : ℤ × ℤ, realGauss t z : ℝ) := by
     calc
-      (∑' z : ℤ × ℤ, RankTwoEisShift.shifted t 0 0 z) =
-          ∑' z : ℤ × ℤ, (realGauss t z : ℂ) := by
+      _ =
+          _ := by
             apply tsum_congr
             intro z
-            exact (realGauss_cast t z).symm
-      _ = (((∑' z : ℤ × ℤ, realGauss t z) : ℝ) : ℂ) :=
+            exact (show (realGauss t z : ℂ) = RankTwoEisShift.shifted t 0 0 z by
+                dsimp [realGauss, RankTwoPoisson.eisQ,
+                  RankTwoEisShift.shifted, RankTwoEisShift.Q]
+                simp).symm
+      _ = _ :=
         (Complex.ofReal_tsum (realGauss t)).symm
   have hfun (t : ℝ) :
-      t * (∑' z : ℤ × ℤ, realGauss t z) =
-        (((t : ℂ) * (∑' z : ℤ × ℤ, RankTwoEisShift.shifted t 0 0 z)).re) := by
+      t * ∑' z : ℤ × ℤ, realGauss t z =
+        (t * ∑' z : ℤ × ℤ, RankTwoEisShift.shifted t 0 0 z).re := by
     rw [hsum]
     norm_cast
-  have hEq :
-      (fun t : ℝ => t * (∑' z : ℤ × ℤ, realGauss t z)) =
-        (Complex.re ∘
-          (fun t : ℝ => (t : ℂ) *
-            (∑' z : ℤ × ℤ, RankTwoEisShift.shifted t 0 0 z))) := by
-    funext t
-    exact hfun t
-  rw [← hEq] at hRe
-  simpa only [Complex.ofReal_re] using hRe
+  rw [← show (fun t => t * ∑' z : ℤ × ℤ, realGauss t z) = Complex.re ∘ fun t => t * ∑' z : ℤ × ℤ, RankTwoEisShift.shifted t 0 0 z by grind] at hRe
+  simpa  using hRe
 
 end GaussianMoment
 
 namespace ActualEisensteinCubic
 
-open EisensteinEmbedding ConcreteTraceCRT Complex
+open EisensteinEmbedding ConcreteTraceCRT
 
-theorem dual_gaussian_is_actual_trace_phase
-    (a b k l : ℤ)
+variable (a b : ℤ)
+
+theorem dual_gaussian_is_actual_trace_phase (k l)
     (hc : ActualEisensteinCoordinates.eval a b ≠ 0)
-    (η : ℝ) (hη : 0 < η) :
+    (η) (hη : 0 < η) :
     let c : O := ActualEisensteinCoordinates.eval a b
     let y : O := dualFrequencyEquiv (k,l)
-    let q : ℝ := OscSpecial.q (a : ℝ) (b : ℝ)
-    let r : ℝ := OscSpecial.r η (a : ℝ) (b : ℝ)
+    let q : ℝ := OscSpecial.q a b
+    let r : ℝ := OscSpecial.r η a b
     RankTwoComplex.dualGaussian
-        (OscSpecial.A η (a : ℝ) (b : ℝ))
-        (OscSpecial.B η (a : ℝ) (b : ℝ))
-        (OscSpecial.D η (a : ℝ) (b : ℝ)) (k,l) =
-      Complex.exp (-(Real.pi : ℂ) *
-        ((η : ℂ) * (q : ℂ) / (4 * (r : ℂ))) *
-        (‖eisEmbedding y‖ ^ 2 : ℂ)) *
+        (OscSpecial.A η a b)
+        (OscSpecial.B η a b)
+        (OscSpecial.D η a b) (k,l) =
+      Complex.exp (- Real.pi *
+        (η * q / (4 * r)) *
+        ‖eisEmbedding y‖ ^ 2) *
       ShortDraftTrace.breveE
-        (eisEmbedding (-(c * y^2)) / eisLam / ((4*r : ℝ) : ℂ)) := by
+        (eisEmbedding (-(c * y^2)) / eisLam / (4*r : ℝ)) := by
   have hqZ := coordinate_norm_pos_of_nonzero a b hc
-  have hq : 0 < OscSpecial.q (a : ℝ) (b : ℝ) := by
-    change 0 < (a : ℝ)^2 - (a : ℝ)*(b : ℝ)+(b : ℝ)^2
-    exact_mod_cast (show 0 < a^2-a*b+b^2 by simpa only [pow_two] using hqZ)
   dsimp only
-  rw [OscSpecial.dualGaussian_explicit hη hq (k,l)]
-  rw [dualFrequencyEquiv_trace_phase (OscSpecial.r η (a : ℝ) (b : ℝ)) a b k l]
-  have hnormC : ((‖eisEmbedding (dualFrequencyEquiv (k,l))‖ : ℂ)^2) =
-      (((k^2+k*l+l^2 : ℤ) : ℂ)) := by
-    exact_mod_cast dualFrequencyEquiv_norm_sq k l
-  rw [hnormC]
-  rw [← Complex.exp_add]
+  rw [OscSpecial.dualGaussian_explicit hη (by
+      change 0 < (a : ℝ)^2 - a*b+b^2
+      exact_mod_cast by linarith) _, dualFrequencyEquiv_trace_phase _ a b k l, show (‖eisEmbedding (dualFrequencyEquiv (k,l))‖ : ℂ)^2 = k^2+k*l+l^2 by exact_mod_cast dualFrequencyEquiv_norm_sq k l, ← Complex.exp_add]
   congr 1
   push_cast
   ring
 
-theorem actual_oscillatory_poisson
-    (a b : ℤ) (hc : ActualEisensteinCoordinates.eval a b ≠ 0)
-    (η : ℝ) (hη : 0 < η) :
+theorem actual_oscillatory_poisson (hc : ActualEisensteinCoordinates.eval a b ≠ 0)
+    (η) (hη : 0 < η) :
     let c : O := ActualEisensteinCoordinates.eval a b
-    let q : ℝ := OscSpecial.q (a : ℝ) (b : ℝ)
-    let r : ℝ := OscSpecial.r η (a : ℝ) (b : ℝ)
-    (∑' z : O,
+    let q : ℝ := OscSpecial.q a b
+    let r : ℝ := OscSpecial.r η a b
+    ∑' z : O,
       (eisTraceModChar ShortDraftTrace.breveE
         ConcreteBreveE.breveE_period_coordinates c hc)
         (Ideal.Quotient.mk (Ideal.span {c}) z ^ 2) *
-      Complex.exp (-(Real.pi : ℂ) * (η : ℂ) *
-        (‖eisEmbedding z‖ ^ 2 : ℂ))) =
-      (1 / ((OscSpecial.R η (a : ℝ) (b : ℝ) : ℂ) ^ (1 / 2 : ℂ))) *
+      Complex.exp (- Real.pi * η *
+        ‖eisEmbedding z‖ ^ 2) =
+      1 / OscSpecial.R η a b ^ (1 / 2 : ℂ) *
         ∑' y : O,
-          Complex.exp (-(Real.pi : ℂ) *
-            ((η : ℂ) * (q : ℂ) / (4 * (r : ℂ))) *
-            (‖eisEmbedding y‖ ^ 2 : ℂ)) *
+          Complex.exp (- Real.pi *
+            (η * q / (4 * r)) *
+            ‖eisEmbedding y‖ ^ 2) *
           ShortDraftTrace.breveE
-            (eisEmbedding (-(c * y^2)) / eisLam / ((4*r : ℝ) : ℂ)) := by
+            (eisEmbedding (-(c * y^2)) / eisLam / (4*r : ℝ)) := by
   have hqZ := coordinate_norm_pos_of_nonzero a b hc
-  have hq : 0 < OscSpecial.q (a : ℝ) (b : ℝ) := by
-    change 0 < (a : ℝ)^2 - (a : ℝ)*(b : ℝ)+(b : ℝ)^2
-    exact_mod_cast (show 0 < a^2-a*b+b^2 by simpa only [pow_two] using hqZ)
   dsimp only
   rw [actual_oscillatory_sum_eq_binary a b hc η,
-    OscSpecial.oscillatory_gaussian_poisson hη hq]
+    OscSpecial.oscillatory_gaussian_poisson hη (by
+        change 0 < (a : ℝ)^2 - a*b+b^2
+        exact_mod_cast by linarith)]
   congr 1
   let W : O → ℂ := fun y =>
-    Complex.exp (-(Real.pi : ℂ) *
-      ((η : ℂ) * (OscSpecial.q (a : ℝ) (b : ℝ) : ℂ) /
-        (4 * (OscSpecial.r η (a : ℝ) (b : ℝ) : ℂ))) *
-      (‖eisEmbedding y‖ ^ 2 : ℂ)) *
+    Complex.exp (-Real.pi *
+      (η * OscSpecial.q a b /
+        (4 * OscSpecial.r η a b)) *
+      ‖eisEmbedding y‖ ^ 2) *
     ShortDraftTrace.breveE
       (eisEmbedding (-(ActualEisensteinCoordinates.eval a b * y^2)) /
         eisLam /
-        ((4 * OscSpecial.r η (a : ℝ) (b : ℝ) : ℝ) : ℂ))
+        (4 * OscSpecial.r η a b : ℝ))
   calc
-    (∑' p : ℤ × ℤ,
-      RankTwoComplex.dualGaussian
-        (OscSpecial.A η (a : ℝ) (b : ℝ))
-        (OscSpecial.B η (a : ℝ) (b : ℝ))
-        (OscSpecial.D η (a : ℝ) (b : ℝ)) p) =
-        ∑' p : ℤ × ℤ, W (dualFrequencyEquiv p) := by
-      apply tsum_congr
-      intro p
-      simpa only [W] using
-        dual_gaussian_is_actual_trace_phase a b p.1 p.2 hc η hη
-    _ = ∑' y : O, W y := dualFrequencyEquiv.tsum_eq W
+    _ =
+        _ := by
+      grind [dual_gaussian_is_actual_trace_phase]
+    _ = _ := dualFrequencyEquiv.tsum_eq W
 
 end ActualEisensteinCubic
 
 namespace OscSpecial
 
-private theorem R_eq_four_r_div_q {η a b : ℝ} (hq : q a b ≠ 0) :
-    R η a b = 4 * r η a b / q a b := by
-  unfold R r
-  field_simp [hq]
-  ring
-
-private theorem sqrt_R_eq {η a b : ℝ} (_hη : 0 < η) (hq : 0 < q a b) :
-    Real.sqrt (R η a b) = 2 * Real.sqrt (r η a b) / Real.sqrt (q a b) := by
-  rw [R_eq_four_r_div_q hq.ne']
-  rw [Real.sqrt_div' (4 * r η a b) hq.le]
-  rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4)]
-  have hs4 : Real.sqrt (4 : ℝ) = 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)]
-  rw [hs4]
-
-theorem prefactor_eq_real_sqrt {η a b : ℝ} (hη : 0 < η) (hq : 0 < q a b) :
-    (1 / ((R η a b : ℂ) ^ (1 / 2 : ℂ))) =
-      ((Real.sqrt (q a b) / (2 * Real.sqrt (r η a b)) : ℝ) : ℂ) := by
-  have hR : 0 ≤ R η a b := by unfold R; positivity
-  have hqS : Real.sqrt (q a b) ≠ 0 := (Real.sqrt_pos.mpr hq).ne'
-  have hrS : Real.sqrt (r η a b) ≠ 0 :=
-    (Real.sqrt_pos.mpr (r_pos hη hq)).ne'
-  have hcpow : (R η a b : ℂ) ^ (1 / 2 : ℂ) =
-      ((R η a b) ^ (1 / 2 : ℝ) : ℝ) := by
-    simpa using (Complex.ofReal_cpow hR (1 / 2 : ℝ)).symm
-  rw [hcpow]
-  simp only [Complex.ofReal_div]
-  rw [← Real.sqrt_eq_rpow, sqrt_R_eq hη hq]
-  push_cast
-  field_simp [hqS, hrS]
-
-open scoped Topology
-open Filter
-
-theorem prefactor_tendsto {a b : ℝ} (hq : 0 < q a b) :
-    Tendsto (fun η : ℝ => 1 / ((R η a b : ℂ) ^ (1 / 2 : ℂ)))
-      (𝓝[>] (0 : ℝ))
-      (𝓝 (((Real.sqrt (q a b) / 2 : ℝ) : ℂ))) := by
-  have hrcont : Continuous (fun η : ℝ => r η a b) := by
-    unfold r
-    fun_prop
-  have hr : Tendsto (fun η : ℝ => r η a b) (𝓝[>] (0 : ℝ)) (𝓝 (1 : ℝ)) := by
-    simpa [r] using (hrcont.tendsto 0).mono_left nhdsWithin_le_nhds
-  have hs : Tendsto (fun η : ℝ => Real.sqrt (r η a b))
-      (𝓝[>] (0 : ℝ)) (𝓝 (1 : ℝ)) := by
-    simpa only [Function.comp_def, Real.sqrt_one] using
-      Real.continuous_sqrt.continuousAt.tendsto.comp hr
-  have hd : Tendsto (fun η : ℝ => Real.sqrt (q a b) /
-      (2 * Real.sqrt (r η a b))) (𝓝[>] (0 : ℝ))
-      (𝓝 (Real.sqrt (q a b) / 2)) := by
-    convert tendsto_const_nhds.div (tendsto_const_nhds.mul hs)
-      (by norm_num : (2 : ℝ) * 1 ≠ 0) using 1 ; simp
-  have hc : Tendsto (fun η : ℝ =>
-      ((Real.sqrt (q a b) / (2 * Real.sqrt (r η a b)) : ℝ) : ℂ))
-      (𝓝[>] (0 : ℝ)) (𝓝 (((Real.sqrt (q a b) / 2 : ℝ) : ℂ))) :=
-    Complex.continuous_ofReal.continuousAt.tendsto.comp hd
-  have heq : (fun η : ℝ => 1 / ((R η a b : ℂ) ^ (1 / 2 : ℂ))) =ᶠ[𝓝[>] (0 : ℝ)]
-      (fun η : ℝ => ((Real.sqrt (q a b) / (2 * Real.sqrt (r η a b)) : ℝ) : ℂ)) := by
-    filter_upwards [self_mem_nhdsWithin] with η hη
-    exact prefactor_eq_real_sqrt hη hq
-  exact hc.congr' heq.symm
+theorem prefactor_tendsto {a b } (hq : 0 < q a b) :
+    Tendsto (fun η => 1 / (R η a b : ℂ) ^ (1 / 2 : ℂ))
+      (𝓝[>] 0)
+      (𝓝 (Real.sqrt (q a b) / 2 : ℝ)) := by
+  have hr : Tendsto (fun η => r η a b) (𝓝[>] 0) (𝓝 1) := by
+    simpa [r] using ((show Continuous (fun η : ℝ => r η a b) by
+        unfold r
+        fun_prop).tendsto 0).mono_left nhdsWithin_le_nhds
+  exact (Complex.continuous_ofReal.continuousAt.tendsto.comp (show Tendsto (fun η => Real.sqrt (q a b) / (2 * Real.sqrt (r η a b))) (𝓝[>] 0) (𝓝 (Real.sqrt (q a b) / 2)) by
+      convert tendsto_const_nhds.div (tendsto_const_nhds.mul (by
+          simpa only [Function.comp_def, Real.sqrt_one] using
+            Real.continuous_sqrt.continuousAt.tendsto.comp hr))
+        (by norm_num : (2 : ℝ) * 1 ≠ 0) using 1
+      simp)).congr' (show (fun η : ℝ => 1 / (R η a b : ℂ) ^ (1 / 2 : ℂ)) =ᶠ[𝓝[>] (0 : ℝ)] fun η : ℝ => ((Real.sqrt (q a b) / (2 * Real.sqrt (r η a b)) : ℝ) : ℂ) by
+      filter_upwards [self_mem_nhdsWithin] with η hη
+      have hR : 0 ≤ R η a b := by unfold R; positivity
+      rw [show (R η a b : ℂ) ^ (1 / 2 : ℂ) = (R η a b ^ (1 / 2 : ℝ) : ℝ) by simpa using (Complex.ofReal_cpow hR (1 / 2)).symm]
+      rw [← Real.sqrt_eq_rpow, show Real.sqrt (R η a b) = 2 * Real.sqrt (r η a b) / Real.sqrt (q a b) by
+          rw [show R η a b = 4 * r η a b / q a b by
+              unfold R r
+              grind, Real.sqrt_div' (4 * r η a b) hq.le, Real.sqrt_mul (by norm_num)]
+          have hs4 : Real.sqrt (4 : ℝ) = 2 := by
+            rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+          grind]
+      simp).symm
 
 end OscSpecial
 
 namespace GaussianMoment
 
-open scoped Topology
-open Filter
-
-private theorem eisQ_nonneg (z : ℤ × ℤ) : 0 ≤ RankTwoPoisson.eisQ z := by
-  have h := RankTwoPoisson.eisQ_lower z
-  nlinarith [sq_nonneg (z.1 : ℝ), sq_nonneg (z.2 : ℝ)]
-
-private theorem moment_term_bound {t : ℝ} (ht : 0 < t) (z : ℤ × ℤ) :
+private theorem moment_term_bound {t } (ht : 0 < t) (z) :
     RankTwoPoisson.eisQ z * realGauss t z ≤
-      (2 / (Real.pi * t)) * realGauss (t / 2) z := by
-  have h := gaussian_moment_term_bound (RankTwoPoisson.eisQ z) (Real.pi * t)
-    (eisQ_nonneg z) (mul_pos Real.pi_pos ht)
-  convert h using 1 <;> dsimp [realGauss] <;> ring_nf
-
-private theorem moment_summable {t : ℝ} (ht : 0 < t) :
-    Summable (fun z : ℤ × ℤ => RankTwoPoisson.eisQ z * realGauss t z) := by
-  have hmajor : Summable (fun z : ℤ × ℤ =>
-      (2 / (Real.pi * t)) * realGauss (t / 2) z) :=
-    (realGauss_summable (t := t / 2) (half_pos ht)).mul_left _
-  exact hmajor.of_nonneg_of_le
-    (fun z => mul_nonneg (eisQ_nonneg z) (realGauss_nonneg t z))
-    (moment_term_bound ht)
-
-private theorem moment_tsum_bound {t : ℝ} (ht : 0 < t) :
-    (∑' z : ℤ × ℤ, RankTwoPoisson.eisQ z * realGauss t z) ≤
-      (2 / (Real.pi * t)) *
-        (∑' z : ℤ × ℤ, realGauss (t / 2) z) := by
-  have hmajor : Summable (fun z : ℤ × ℤ =>
-      (2 / (Real.pi * t)) * realGauss (t / 2) z) :=
-    (realGauss_summable (t := t / 2) (half_pos ht)).mul_left _
-  have h := Summable.tsum_le_tsum (moment_term_bound ht)
-    (moment_summable ht) hmajor
-  simpa only [tsum_mul_left] using h
-
-private theorem moment_tsum_nonneg (t : ℝ) :
-    0 ≤ (∑' z : ℤ × ℤ, RankTwoPoisson.eisQ z * realGauss t z) := by
-  exact tsum_nonneg fun z => mul_nonneg (eisQ_nonneg z) (realGauss_nonneg t z)
-
-private theorem half_tendsto_within :
-    Tendsto (fun t : ℝ => t / 2) (𝓝[>] (0 : ℝ)) (𝓝[>] (0 : ℝ)) := by
-  apply tendsto_nhdsWithin_iff.mpr
-  constructor
-  · have hc : ContinuousAt (fun t : ℝ => t / 2) 0 := by fun_prop
-    simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin] with t ht
-    change 0 < t at ht
-    exact half_pos ht
+      2 / (Real.pi * t) * realGauss (t / 2) z := by
+  convert gaussian_moment_term_bound (RankTwoPoisson.eisQ z) (Real.pi * t)
+        (OAI.RankTwoLimit.eisQ_nonneg z) (mul_pos Real.pi_pos ht) using 1 <;> dsimp [realGauss] <;> ring_nf
 
 private theorem t_tendsto_zero :
-    Tendsto (fun t : ℝ => t) (𝓝[>] (0 : ℝ)) (𝓝 (0 : ℝ)) :=
+    Tendsto (fun t : ℝ => t) (𝓝[>] 0) (𝓝 0) :=
   tendsto_id.mono_left nhdsWithin_le_nhds
-
-private theorem scaled_half_mass_tendsto :
-    Tendsto
-      (fun t : ℝ => (t / 2) *
-        (∑' z : ℤ × ℤ, realGauss (t / 2) z))
-      (𝓝[>] (0 : ℝ)) (𝓝 (2 / Real.sqrt 3)) := by
-  simpa only [Function.comp_def] using real_gaussian_mass.comp half_tendsto_within
 
 theorem scaled_moment_vanishes :
     Tendsto
-      (fun t : ℝ => t ^ 3 *
-        (∑' z : ℤ × ℤ, RankTwoPoisson.eisQ z * realGauss t z))
-      (𝓝[>] (0 : ℝ)) (𝓝 (0 : ℝ)) := by
-  have hright : Tendsto
-      (fun t : ℝ => (4 / Real.pi) * t *
-        ((t / 2) * (∑' z : ℤ × ℤ, realGauss (t / 2) z)))
-      (𝓝[>] (0 : ℝ)) (𝓝 (0 : ℝ)) := by
-    have h := (t_tendsto_zero.mul scaled_half_mass_tendsto).const_mul (4 / Real.pi)
-    simpa only [zero_mul, mul_zero, Function.comp_def, mul_assoc] using h
-  have hleft : Tendsto (fun _ : ℝ => (0 : ℝ))
-      (𝓝[>] (0 : ℝ)) (𝓝 (0 : ℝ)) := tendsto_const_nhds
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' hleft hright
+      (fun t => t ^ 3 *
+        ∑' z : ℤ × ℤ, RankTwoPoisson.eisQ z * realGauss t z)
+      (𝓝[>] 0) (𝓝 0) := by
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (show Tendsto (fun t => 4 / Real.pi * t * (t / 2 * ∑' z : ℤ × ℤ, realGauss (t / 2) z)) (𝓝[>] 0) (𝓝 0) by
+      have h := (t_tendsto_zero.mul (by
+          simpa only [Function.comp_def] using real_gaussian_mass.comp (by
+              apply tendsto_nhdsWithin_iff.mpr
+              constructor
+              · simpa using (show ContinuousAt (fun t : ℝ => t / 2) 0 by fun_prop).tendsto.mono_left nhdsWithin_le_nhds
+              · filter_upwards [self_mem_nhdsWithin] with t ht
+                grind))).const_mul (4 / Real.pi)
+      grind)
   · filter_upwards [self_mem_nhdsWithin] with t ht
-    change 0 < t at ht
-    exact mul_nonneg (pow_nonneg ht.le _) (moment_tsum_nonneg t)
+    exact mul_nonneg (pow_nonneg ht.le _) (tsum_nonneg fun z => mul_nonneg (OAI.RankTwoLimit.eisQ_nonneg z) (realGauss_nonneg t z))
   · filter_upwards [self_mem_nhdsWithin] with t ht
-    change 0 < t at ht
-    have h := moment_tsum_bound ht
-    have ht3 : 0 ≤ t ^ 3 := pow_nonneg ht.le _
-    have hmul := mul_le_mul_of_nonneg_left h ht3
     calc
-      t ^ 3 * (∑' z : ℤ × ℤ, RankTwoPoisson.eisQ z * realGauss t z) ≤
-          t ^ 3 * ((2 / (Real.pi * t)) *
-            (∑' z : ℤ × ℤ, realGauss (t / 2) z)) := hmul
-      _ = (4 / Real.pi) * t *
-          ((t / 2) * (∑' z : ℤ × ℤ, realGauss (t / 2) z)) := by
-        field_simp [ht.ne']
-        ring
-
-end GaussianMoment
-
-end
-
-end OAI
+      _ ≤
+          _ := mul_le_mul_of_nonneg_left (by
+              simpa only [tsum_mul_left] using Summable.tsum_le_tsum (moment_term_bound ht)
+                    (((realGauss_summable  (half_pos ht)).mul_left _).of_nonneg_of_le
+                        (fun z => mul_nonneg (OAI.RankTwoLimit.eisQ_nonneg z) (realGauss_nonneg t z))
+                        (moment_term_bound ht)) ((realGauss_summable  (half_pos ht)).mul_left _)) (show 0 ≤ t ^ 3 from pow_nonneg ht.le _)
+      _ = _ := by
+        grind

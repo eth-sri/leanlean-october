@@ -20,9 +20,7 @@ Both kernels depend only on the unshared parts of the lists (`pad_invariant_*`).
 
 @[expose] public section
 
-namespace Erdos408.TwoSided
-
-namespace Restore
+namespace Erdos408.TwoSided.Restore
 
 open Finset
 
@@ -47,31 +45,13 @@ lemma auxLabels_empty (P : ι → Finset ℕ) :
 lemma card_slotLists_empty (P : ι → Finset ℕ) (n : ℕ) :
     (slotLists P (unsharedSlots (fun _ => (∅ : Finset (Fin J)))) n).card =
       ∏ g, primeCount (P g) n := by
-  have h : slotLists P (unsharedSlots (fun _ => (∅ : Finset (Fin J)))) n =
-      Fintype.piFinset fun g => Fintype.piFinset fun j : Fin (J + 1) =>
-        if j = Fin.last J then (P g).filter (· ∣ n) else {1} := by
-    ext l
-    simp only [slotLists, unsharedSlots_empty, mem_filter, Fintype.mem_piFinset,
-      mem_singleton, coe_singleton, Set.injOn_singleton, true_and, forall_eq]
-    constructor
-    · rintro ⟨h₁, h₂⟩ g j
-      have := h₁ g j
-      split_ifs at this ⊢ with hj
-      · subst hj
-        exact mem_filter.2 ⟨this, h₂ g⟩
-      · exact this
-    · intro h
-      refine ⟨fun g j => ?_, fun g => ?_⟩
-      · have := h g j
-        split_ifs at this ⊢ with hj
-        · exact (mem_filter.1 this).1
-        · exact this
-      · have := h g (Fin.last J)
-        rw [ite_eq_left rfl] at this
-        exact (mem_filter.1 this).2
-  rw [h, Fintype.card_piFinset]
+  rw [show slotLists P (unsharedSlots (fun _ => (∅))) n = Fintype.piFinset fun g => Fintype.piFinset fun j => if j = Fin.last J then (P g).filter (· ∣ n) else {1} by
+      ext l
+      simp only [slotLists, unsharedSlots_empty, mem_filter, Fintype.mem_piFinset,
+        mem_singleton, coe_singleton, Set.injOn_singleton, true_and, forall_eq]
+      grind, Fintype.card_piFinset]
   refine prod_congr rfl fun g _ => ?_
-  rw [Fintype.card_piFinset, Fintype.prod_eq_single (Fin.last J) fun j hj => by simp [hj]]
+  rw [Fintype.card_piFinset, Fintype.prod_eq_single (Fin.last J) fun j hj => by grind]
   simp [primeCount]
 
 /-- `W₁ = q₀^{ω - s} ∏_g ω_g / V_g` is the stripped damping times the number of represented
@@ -88,7 +68,7 @@ lemma markedWeight_eq_listDamping_mul (P : ι → Finset ℕ) (q₀ : ℝ) (n : 
   rw [mul_assoc]
   congr 1
   rw [← prod_mul_distrib]
-  exact prod_congr rfl fun g _ => by ring
+  grind
 
 /-- **The raw pattern.** Its stripped correlation is the raw correlation, once `κ x ≤ x²`. -/
 lemma stripSum_raw_eq {x q₀ κ : ℝ} (hx : 0 < x) (hκx : κ * x ≤ x ^ 2) (P : ι → Finset ℕ)
@@ -97,32 +77,23 @@ lemma stripSum_raw_eq {x q₀ κ : ℝ} (hx : 0 < x) (hκx : κ * x ≤ x ^ 2) (
       ((∑ w ∈ Icc 1 ⌊κ * x⌋₊, Ψ (w / x) / w * F w * G (w + 1) *
         markedWeight Finset.univ q₀ P w * markedWeight Finset.univ q₀ P (w + 1) : ℝ) : ℂ) := by
   unfold stripSum
-  rw [auxLabels_empty, sum_singleton]
-  have hμ : labelMass P (fun _ => (∅ : Finset (Fin J))) (fun _ _ => 1) = 1 := by
-    simp [labelMass]
-  have hD : slotProduct (fun _ => (∅ : Finset (Fin J))) (fun (_ : ι) (_ : Fin J) => 1) = 1 := by
-    simp [slotProduct]
-  rw [hμ, hD, Complex.ofReal_one, one_mul, Complex.ofReal_sum]
+  rw [auxLabels_empty, sum_singleton, show labelMass P (fun _ => (∅)) (fun _ _ => 1) = 1 by simp [labelMass], show slotProduct (fun _ => (∅)) (fun _ _ => 1) = 1 by simp [slotProduct], Complex.ofReal_one, one_mul, Complex.ofReal_sum]
   symm
   refine sum_subset (Icc_subset_Icc le_rfl (Nat.floor_le_floor hκx)) (fun w hw hw' => ?_)
     |>.trans (sum_congr rfl fun w _ => ?_)
   · have hlt : ⌊κ * x⌋₊ < w := by
-      by_contra h
-      exact hw' (mem_Icc.2 ⟨(mem_Icc.1 hw).1, not_lt.1 h⟩)
+      grind
     have hw0 : (0 : ℝ) < w := by
-      have := (mem_Icc.1 hw).1
+      have := by omega
       exact_mod_cast (show 0 < w by omega)
     have hwx : κ < w / x := by
       rw [lt_div_iff₀ hx]
       rcases le_or_gt 0 (κ * x) with hκ0 | hκ0
       · exact (Nat.floor_lt hκ0).1 hlt
       · linarith
-    have hψ : Ψ (w / x) = 0 := by
-      by_contra h
-      linarith [(hsupp _ h).2]
-    rw [hψ]
+    rw [show Ψ _ = 0 by grind]
     simp
-  · rw [markedWeight_eq_listDamping_mul P q₀ w, markedWeight_eq_listDamping_mul P q₀ (w + 1)]
+  · rw [markedWeight_eq_listDamping_mul P q₀ w, markedWeight_eq_listDamping_mul P q₀ _]
     simp only [Nat.cast_one, mul_one, sum_const, nsmul_eq_mul]
     push_cast
     ring
@@ -148,23 +119,16 @@ lemma stripSum_comparison_eq (x q₀ : ℝ) (P : ι → Finset ℕ) (A B : ι �
       β * strippedComparison x q₀ P A B φ φ' ψ ψ' F G Ψ := by
   unfold stripSum strippedComparison markedListWeight
   dsimp only
-  have key : ∀ (a : ι → Fin J → ℕ) (S S' : Finset (ι → Fin (J + 1) → ℕ)),
-      ∑ l ∈ S, ∑ l' ∈ S', β * φ (slotProduct A a) * φ' (slotProduct B a) *
-          ψ (slotProduct A fun h i => l' h i.castSucc) *
-          ψ' (slotProduct B fun h i => l h i.castSucc) =
-        β * φ (slotProduct A a) * φ' (slotProduct B a) *
-          ((∑ l ∈ S, ψ' (slotProduct B fun h i => l h i.castSucc)) *
-            ∑ l' ∈ S', ψ (slotProduct A fun h i => l' h i.castSucc)) := by
-    intro a S S'
-    rw [sum_mul_sum, mul_sum]
-    refine sum_congr rfl fun l _ => ?_
-    rw [mul_sum]
-    exact sum_congr rfl fun l' _ => by ring
   rw [mul_sum]
   refine sum_congr rfl fun a _ => ?_
   rw [mul_sum, mul_sum, mul_sum]
   refine sum_congr rfl fun w _ => ?_
-  rw [key]
+  rw [show ∀ (a : ι → Fin J → ℕ) (S S' : Finset (ι → Fin (J + 1) → ℕ)), ∑ l ∈ S, ∑ l' ∈ S', β * φ (slotProduct A a) * φ' (slotProduct B a) * ψ (slotProduct A fun h i => l' h i.castSucc) * ψ' (slotProduct B fun h i => l h i.castSucc) = β * φ (slotProduct A a) * φ' (slotProduct B a) * ((∑ l ∈ S, ψ' (slotProduct B fun h i => l h i.castSucc)) * ∑ l' ∈ S', ψ (slotProduct A fun h i => l' h i.castSucc)) by
+      intro a S S'
+      rw [sum_mul_sum, mul_sum]
+      refine sum_congr rfl fun l _ => ?_
+      rw [mul_sum]
+      grind]
   unfold listDamping labelMass
   push_cast
   ring
@@ -190,8 +154,4 @@ lemma pad_invariant_comparison (A B : ι → Finset (Fin J)) (β : ℂ) (φ φ' 
     unfold slotProduct
     refine prod_congr rfl fun h _ => prod_congr rfl fun i hi => ?_
     exact (ite_eq_left (castSucc_mem_unsharedSlots.2 (mem_union_right _ hi))).symm
-  rw [hA, hB]
-
-end Restore
-
-end Erdos408.TwoSided
+  grind

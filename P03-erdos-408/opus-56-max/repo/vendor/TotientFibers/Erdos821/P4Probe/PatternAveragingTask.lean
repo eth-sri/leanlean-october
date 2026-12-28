@@ -4,9 +4,8 @@ public import Erdos821.P4Probe.PatternBridgeTasks
 
 @[expose] public section
 
-set_option autoImplicit false
-
 namespace Erdos821.P4Probe
+
 open Blueprint.Graph
 
 /-- The signed one-pattern pairing ignores its unused source-false and
@@ -14,7 +13,7 @@ target-true changed slots. Use freshMass = idealMass / sharedLabelMass on
 compatible pairs, then source/target average duality for the relative
 kernel. This is the finite marginal identity in the comparison bridge;
 it assumes no analytic comparison estimate. -/
-def PatternAveragingTask : Prop :=
+def PatternAveragingTask  :=
   ∀ (F : FixedData) (P : PrimeGroups) (J m : ℕ) (hj : m ≤ J)
     (block : P.BigGroup → Bool) (Q : ℕ) (h ξ θ ζ : ℝ)
     (c : ProbeChoice P m block),
@@ -24,5 +23,3 @@ def PatternAveragingTask : Prop :=
     let fA := bigCoordinateAverage P (J + F.ell) (patternSideCoordinates ν block false) f
     let gB := bigCoordinateAverage P (J + F.ell) (patternSideCoordinates ν block true) g
     idealFullPair K f g = idealFullPair K fA gB
-
-end Erdos821.P4Probe

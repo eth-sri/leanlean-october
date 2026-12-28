@@ -26,81 +26,86 @@ There are at most `4^K` dirty pieces, so `‖ℰ‖ ≤ L^{-G}` (`eventually_cha
 which gives M9 in `Moment/Phased.lean`).
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 namespace Erdos408.OneSided
 
-open Filter Finset Real
+open Filter Finset
 
 variable {K : ℕ}
 
-section Parts
+section
 
 variable (q A₀ x : ℝ) (d : Data K) (Y d₀ u v r : ℝ) (B : ℕ)
 
 variable {x d Y d₀ u v r B} in
 /-- The kernel shift `t - b + a` of an edge, with `t = det/D`. -/
-def edgeShift (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) : ℤ :=
-  edgeDet s c / edgePad s c - (∏ i, edgeSrc s c i (Fin.last _) : ℕ) + (∏ i, (c.2.2.2.1 i).1 : ℕ)
+def edgeShift (s : ChainState x d Y d₀ u v r B) (c)  :=
+  edgeDet s c / edgePad s c - ∏ i, edgeSrc s c i (Fin.last _) + ∏ i, (c.2.2.2.1 i).1
+
+section
+variable (N : ℕ) (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r)
 
 open scoped Classical in
 /-- The real amplitude of the edge coefficient: everything but the kernel
 `[t - b + a = 0] - ∫_𝔐 e(θ(t - b + a))`; zero unless the choice is admissible. -/
-def edgeAmp (N : ℕ) (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) : ℝ :=
+def edgeAmp  :=
   if EdgeValid x d Y d₀ u v r B s c then
-    ((((padCount x + 1).factorial ^ K : ℕ) : ℝ)⁻¹ ^ 2 *
+    (((padCount x + 1).factorial ^ K : ℕ) : ℝ)⁻¹ ^ 2 *
       pendingWeight q ^ pendingHits x d s.1.1 s.2.2.1 *
       pendingWeight q ^ pendingHits x d c.2.2.1.1 (edgeMem s c) *
       (∏ i, if (c.2.2.2.1 i).2 then
         (∑ xp : Particle x d, if xp.1 = edgePromoted c i then (s.2.2.1 xp : ℝ) else 0) /
           primeMass x d (c.2.2.2.1 i).1
       else primeWeight q x d N (c.2.2.2.1 i).1) *
-      (d₀ / edgePad s c) * dyadicBump ((∏ i, edgeSrc s c i (Fin.last _) : ℕ) / Y) *
-      dyadicBump ((∏ i, (c.2.2.2.1 i).1 : ℕ) / Y) * plateau ((edgeDet s c / edgePad s c : ℤ) / Y))
+      (d₀ / edgePad s c) * dyadicBump ((∏ i, edgeSrc s c i (Fin.last _)) / Y) *
+      dyadicBump ((∏ i, (c.2.2.2.1 i).1) / Y) * plateau ((edgeDet s c / edgePad s c : ℤ) / Y)
   else 0
 
 /-- The edge coefficient is the amplitude times the kernel. -/
-theorem chainEdgeCoef_eq (N : ℕ) (s : ChainState x d Y d₀ u v r B)
-    (c : EdgeChoice x d Y d₀ u v r) :
+theorem chainEdgeCoef_eq :
     chainEdgeCoef q A₀ x d Y d₀ u v r B N s c =
-      (edgeAmp q x d Y d₀ u v r B N s c : ℂ) *
+      edgeAmp q x d Y d₀ u v r B N s c *
         ((if edgeShift s c = 0 then 1 else 0) - arcIntegral A₀ x Y (edgeShift s c)) := by
   unfold chainEdgeCoef edgeAmp edgeShift
   by_cases hv : EdgeValid x d Y d₀ u v r B s c
   · -- `t = b - a ↔ t - b + a = 0`
-    have hk : ∀ t b a : ℤ, (t = b - a) = (t - b + a = 0) := fun t b a => propext (by omega)
-    simp only [hv, ↓reduceIte, hk]
+    simp only [hv, ↓reduceIte, show ∀ t b a : ℤ, (t = b - a) = (t - b + a = 0) from fun t b a => propext (by omega)]
   · simp [hv]
 
+end
+
 /-- The edge choices with stored groups `S` and promoted groups `I`. -/
-def edgePartChoices (S I : Finset (Fin K)) : Finset (EdgeChoice x d Y d₀ u v r) :=
+def edgePartChoices (S I)  :=
   (edgeChoices x d Y d₀ u v r).filter fun c =>
     c.2.1 = S ∧ univ.filter (fun i => (c.2.2.2.1 i).2 = true) = I
 
+variable (N : ℕ)
+
 /-- The clean edge: no stores and no promotions, with the full kernel. -/
-def edgeClean (N : ℕ) :
-    (ChainState x d Y d₀ u v r B → ℂ) → ChainState x d Y d₀ u v r B → ℂ :=
+def edgeClean  :=
   choiceOp (edgePartChoices x d Y d₀ u v r ∅ ∅) (chainEdgeCoef q A₀ x d Y d₀ u v r B N)
     (chainEdgeOut x d Y d₀ u v r B)
 
+section
+variable (S I : Finset (Fin K))
+
 /-- The raw part `w [t - b + a = 0]` of the edge piece `(S, I)`. -/
-def edgeRaw (N : ℕ) (S I : Finset (Fin K)) :
-    (ChainState x d Y d₀ u v r B → ℂ) → ChainState x d Y d₀ u v r B → ℂ :=
+def edgeRaw  :=
   choiceOp (edgePartChoices x d Y d₀ u v r S I)
-    (fun s c => (edgeAmp q x d Y d₀ u v r B N s c : ℂ) * if edgeShift s c = 0 then 1 else 0)
+    (fun s c => edgeAmp q x d Y d₀ u v r B N s c * if edgeShift s c = 0 then 1 else 0)
     (chainEdgeOut x d Y d₀ u v r B)
 
 /-- The comparison part `-w ∫_𝔐 e(θ(t - b + a))` of the edge piece `(S, I)`. -/
-def edgeComp (N : ℕ) (S I : Finset (Fin K)) :
-    (ChainState x d Y d₀ u v r B → ℂ) → ChainState x d Y d₀ u v r B → ℂ :=
+def edgeComp  :=
   choiceOp (edgePartChoices x d Y d₀ u v r S I)
-    (fun s c => -((edgeAmp q x d Y d₀ u v r B N s c : ℂ) * arcIntegral A₀ x Y (edgeShift s c)))
+    (fun s c => -(edgeAmp q x d Y d₀ u v r B N s c * arcIntegral A₀ x Y (edgeShift s c)))
     (chainEdgeOut x d Y d₀ u v r B)
 
+end
+
 /-- The edge is the clean edge plus the raw and comparison parts of the dirty pieces. -/
-theorem chainEdge_eq_parts (N : ℕ) (f : ChainState x d Y d₀ u v r B → ℂ) :
+theorem chainEdge_eq_parts (f) :
     chainEdge q A₀ x d Y d₀ u v r B N f =
       edgeClean q A₀ x d Y d₀ u v r B N f +
         ∑ SI ∈ (univ : Finset (Finset (Fin K) × Finset (Fin K))).erase (∅, ∅),
@@ -109,15 +114,11 @@ theorem chainEdge_eq_parts (N : ℕ) (f : ChainState x d Y d₀ u v r B → ℂ)
   classical
   funext s
   -- regroup the choices by their stored and promoted groups
-  have hfib : chainEdge q A₀ x d Y d₀ u v r B N f s =
-      ∑ SI : Finset (Fin K) × Finset (Fin K), ∑ c ∈ edgePartChoices x d Y d₀ u v r SI.1 SI.2,
-        chainEdgeCoef q A₀ x d Y d₀ u v r B N s c * f (chainEdgeOut x d Y d₀ u v r B s c) := by
-    rw [chainEdge, choiceOp, ← sum_fiberwise (edgeChoices x d Y d₀ u v r)
-      (fun c => (c.2.1, univ.filter fun i => (c.2.2.2.1 i).2 = true))]
-    refine sum_congr rfl fun SI _ => ?_
-    rw [edgePartChoices, filter_congr fun c _ => Prod.ext_iff]
-  -- the clean piece keeps the full kernel; each dirty piece splits into raw and comparison
-  rw [hfib, ← add_sum_erase _ _ (mem_univ (∅, ∅))]
+  rw [show chainEdge q A₀ x d Y d₀ u v r B N f s = ∑ SI : Finset (Fin K) × Finset (Fin K), ∑ c ∈ edgePartChoices x d Y d₀ u v r SI.1 SI.2, chainEdgeCoef q A₀ x d Y d₀ u v r B N s c * f _ by
+      rw [chainEdge, choiceOp, ← sum_fiberwise (edgeChoices x d Y d₀ u v r)
+        (fun c => (c.2.1, univ.filter fun i => (c.2.2.2.1 i).2 = true))]
+      refine sum_congr rfl fun SI _ => ?_
+      rw [edgePartChoices, filter_congr fun c _ => Prod.ext_iff], ← add_sum_erase _ _ (mem_univ (∅, ∅))]
   simp only [Pi.add_apply, Finset.sum_apply]
   congr 1
   refine sum_congr rfl fun SI _ => ?_
@@ -126,21 +127,21 @@ theorem chainEdge_eq_parts (N : ℕ) (f : ChainState x d Y d₀ u v r B → ℂ)
   rw [chainEdgeCoef_eq]
   ring
 
-end Parts
+end
 
 /-- The weighted square norm is the square of a Euclidean norm, with weights `√μ`. -/
-theorem wnormSq_eq_norm_sq {ι : Type*} [Fintype ι] {μ : ι → ℝ} (hμ : ∀ i, 0 ≤ μ i)
-    (g : ι → ℂ) :
+theorem wnormSq_eq_norm_sq {ι } [Fintype ι] {μ } (hμ : ∀ i, 0 ≤ μ i)
+    (g) :
     wnormSq μ g =
-      ‖(WithLp.toLp 2 fun i => (Real.sqrt (μ i) : ℂ) * g i : EuclideanSpace ℂ ι)‖ ^ 2 := by
+      ‖(WithLp.toLp 2 fun i => Real.sqrt (μ i) * g i : EuclideanSpace ℂ ι)‖ ^ 2 := by
   rw [EuclideanSpace.norm_sq_eq, wnormSq]
   refine sum_congr rfl fun i _ => ?_
   rw [PiLp.toLp_apply, norm_mul, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs,
     Real.sq_sqrt (hμ i)]
 
 /-- Norm bounds add (Minkowski): `‖∑_k T_k f‖ ≤ ∑_k c_k ‖f‖`. -/
-theorem NormLe.sum {ι κ γ : Type*} [Fintype ι] [Fintype κ] {μ : ι → ℝ} {ν : κ → ℝ}
-    (hμ : ∀ i, 0 ≤ μ i) (s : Finset γ) {T : γ → (κ → ℂ) → ι → ℂ} {c : γ → ℝ}
+theorem NormLe.sum {ι κ γ } [Fintype ι] [Fintype κ] {μ } {ν }
+    (hμ : ∀ i, 0 ≤ μ i) (s) {T : γ → (κ → ℂ) → ι → ℂ} {c : γ → ℝ}
     (hc : ∀ k ∈ s, 0 ≤ c k) (hT : ∀ k ∈ s, NormLe μ ν (T k) (c k)) :
     NormLe μ ν (fun f => ∑ k ∈ s, T k f) (∑ k ∈ s, c k) := by
   intro f
@@ -153,85 +154,52 @@ theorem NormLe.sum {ι κ γ : Type*} [Fintype ι] [Fintype κ] {μ : ι → ℝ
       ← Real.sqrt_mul (sq_nonneg _)]
     exact Real.sqrt_le_sqrt (hT k hk f)
   -- the embedding is additive, so Minkowski is the triangle inequality
-  have hsum : ‖φ (∑ k ∈ s, T k f)‖ ≤ (∑ k ∈ s, c k) * Real.sqrt (wnormSq ν f) := by
-    have : φ (∑ k ∈ s, T k f) = ∑ k ∈ s, φ (T k f) := by
-      rw [hφ, ← WithLp.toLp_sum]
-      refine congrArg (WithLp.toLp 2) (funext fun i => ?_)
-      simp [Finset.sum_apply, Finset.mul_sum]
-    rw [this, Finset.sum_mul]
-    exact (norm_sum_le _ _).trans (sum_le_sum hk)
-  have hsq := pow_le_pow_left₀ (norm_nonneg _) hsum 2
+  have hsq := pow_le_pow_left₀ (norm_nonneg _) (show ‖φ (∑ k ∈ s, T k f)‖ ≤ (∑ k ∈ s, c k) * Real.sqrt (wnormSq ν f) by
+      have : φ (∑ k ∈ s, T k f) = ∑ k ∈ s, φ (T k f) := by
+        rw [hφ, ← WithLp.toLp_sum]
+        refine congrArg (WithLp.toLp 2) (funext fun i => ?_)
+        simp [Finset.sum_apply, Finset.mul_sum]
+      rw [this, Finset.sum_mul]
+      exact (norm_sum_le _ _).trans (sum_le_sum hk)) 2
   rw [hφ, ← wnormSq_eq_norm_sq hμ, mul_pow] at hsq
   by_cases hW : 0 ≤ wnormSq ν f
-  · rwa [Real.sq_sqrt hW] at hsq
+  · grind
   · -- a negative `‖f‖²_ν` forces every `c_k = 0`
     push Not at hW
-    have hc0 : ∀ k ∈ s, c k = 0 := by
-      intro k hk
-      have h0 : 0 ≤ c k ^ 2 * wnormSq ν f :=
-        (sum_nonneg fun i _ => mul_nonneg (hμ i) (sq_nonneg _)).trans (hT k hk f)
-      have : c k ^ 2 ≤ 0 := nonpos_of_mul_nonneg_left h0 hW
-      exact pow_eq_zero_iff (n := 2) (by norm_num) |>.1 (le_antisymm this (sq_nonneg _))
-    rw [sum_eq_zero hc0] at hsq ⊢
+    rw [sum_eq_zero (show ∀ k ∈ s, c k = 0 by
+        intro k hk
+        have  := nonpos_of_mul_nonneg_left ((sum_nonneg fun i _ => mul_nonneg (hμ i) (sq_nonneg _)).trans (hT k hk f)) hW
+        exact pow_eq_zero_iff (n := 2) (by norm_num) |>.1 (le_antisymm this (sq_nonneg _)))] at hsq ⊢
     simpa using hsq
 
+section
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] {μ : ι → ℝ} {ν : κ → ℝ}
+
 /-- Norm bounds add: `‖(S + T) f‖ ≤ (a + b) ‖f‖`. -/
-theorem NormLe.add {ι κ : Type*} [Fintype ι] [Fintype κ] {μ : ι → ℝ} {ν : κ → ℝ}
-    (hμ : ∀ i, 0 ≤ μ i) {S T : (κ → ℂ) → ι → ℂ} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+theorem NormLe.add
+    (hμ : ∀ i, 0 ≤ μ i) {S T } {a b } (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hS : NormLe μ ν S a) (hT : NormLe μ ν T b) :
     NormLe μ ν (fun f => S f + T f) (a + b) := by
-  have h := NormLe.sum hμ (univ : Finset Bool) (T := fun k => bif k then S else T)
-    (c := fun k => bif k then a else b) (fun k _ => by cases k <;> assumption)
-    (fun k _ => by cases k <;> assumption)
-  simpa [Fintype.sum_bool] using h
+  simpa [Fintype.sum_bool] using NormLe.sum hμ (univ : Finset Bool) (T := fun k => bif k then S else T)
+        (c := fun k => bif k then a else b) (fun k _ => by grind)
+        (fun k _ => by cases k <;> assumption)
 
 /-- A norm bound can be raised, for a nonnegative input measure. -/
-theorem NormLe.mono {ι κ : Type*} [Fintype ι] [Fintype κ] {μ : ι → ℝ} {ν : κ → ℝ}
-    (hν : ∀ j, 0 ≤ ν j) {T : (κ → ℂ) → ι → ℂ} {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b)
+theorem NormLe.mono
+    (hν : ∀ j, 0 ≤ ν j) {T } {a b } (ha : 0 ≤ a) (hab : a ≤ b)
     (hT : NormLe μ ν T a) : NormLe μ ν T b := fun f =>
   (hT f).trans (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ha hab 2)
     (sum_nonneg fun j _ => mul_nonneg (hν j) (sq_nonneg _)))
 
-/-- M6, the clean edge: for `B ≤ L³`, its norm is at most `L^{-G - 1/2}`, uniformly in the root
-box. -/
-theorem eventually_edgeClean_normLe {q C CX alo ahi Dstar g : ℝ} (hq : 0 < q) (hq₁ : q < 1)
-    (hC : 0 < C) (hD : 0 < Dstar) (hCX : 1 ≤ CX) (halo : 1 / 10 < alo) (hahi : ahi < 1 / 5)
-    (hg : 0 < g) :
-    ∀ᶠ x : ℝ in atTop, ∀ d : Data K, Admissible C CX alo ahi g x d → ∀ j k : ℕ,
-      ∀ u v r : ℝ, (2 : ℝ) ^ k * 2 ^ j * d.Hm ≤ u → u ≤ 16 * ((2 : ℝ) ^ k * 2 ^ j * d.Hm) →
-        d.Hn ≤ v → v ≤ 2 * d.Hn → 0 ≤ r → r ≤ 1 →
-      ∀ B N : ℕ, (B : ℝ) ≤ Real.log x ^ 3 → N = 2 * momentPower x →
-        NormLe (fun s => chainMeasure q x d (2 ^ j) (2 ^ k) u v r B N s)
-          (fun s => chainMeasure q x d (2 ^ j) (2 ^ k) u v r B N s)
-          (edgeClean q (arcExp Dstar C) x d (2 ^ j) (2 ^ k) u v r B N)
-          (Real.log x ^ (-(edgePrec Dstar C + 1 / 2))) :=
-  eventually_cleanOp_normLe hq hq₁ hC hD hCX halo hahi hg
-
-/-- M7, the dirty raw parts: for `K ≥ K₀` and `B ≤ L³`, each has norm at most `L^{-G - 1}`. -/
-theorem eventually_edgeRaw_normLe {q C CX alo ahi Dstar g : ℝ} (hq : 0 < q) (hq₁ : q < 1)
-    (hC : 0 < C) (hD : 0 < Dstar) (halo : 1 / 10 < alo) (hK : bandThreshold Dstar C ≤ K)
-    (hg : 0 < g) :
-    ∀ᶠ x : ℝ in atTop, ∀ d : Data K, Admissible C CX alo ahi g x d → ∀ j k : ℕ,
-      ∀ u v r : ℝ, (2 : ℝ) ^ k * 2 ^ j * d.Hm ≤ u → u ≤ 16 * ((2 : ℝ) ^ k * 2 ^ j * d.Hm) →
-        d.Hn ≤ v → v ≤ 2 * d.Hn → 0 ≤ r → r ≤ 1 →
-      ∀ B N : ℕ, (B : ℝ) ≤ Real.log x ^ 3 → N = 2 * momentPower x →
-      ∀ S I : Finset (Fin K), (S, I) ≠ (∅, ∅) →
-        NormLe (fun s => chainMeasure q x d (2 ^ j) (2 ^ k) u v r B N s)
-          (fun s => chainMeasure q x d (2 ^ j) (2 ^ k) u v r B N s)
-          (edgeRaw q x d (2 ^ j) (2 ^ k) u v r B N S I)
-          (Real.log x ^ (-(edgePrec Dstar C + 1))) := by
-  -- the raw part is the choice operator of `rawCoef` on the piece (`Moment/Edge/DirtyRaw.lean`)
-  filter_upwards [eventually_rawChoiceOp_normLe (CX := CX) (ahi := ahi) hq hq₁ hC hD halo hK hg]
-    with x hx d hd j k u v r hu _ _ _ _ _ B N hB hN S I hSI
-  exact hx d hd j k u v r hu B N hB hN S I hSI
+end
 
 /-- M8, the dirty comparison parts: for `B ≤ L³`, each has norm at most `L^{-G - 1}`. -/
-theorem eventually_edgeComp_normLe {q C CX alo ahi Dstar g : ℝ} (hq : 0 < q) (hq₁ : q < 1)
+theorem eventually_edgeComp_normLe {q C CX alo ahi Dstar g } (hq : 0 < q) (hq₁ : q < 1)
     (halo : 1 / 10 < alo) (hg : 0 < g) :
     ∀ᶠ x : ℝ in atTop, ∀ d : Data K, Admissible C CX alo ahi g x d → ∀ j k : ℕ,
-      ∀ u v r : ℝ, (2 : ℝ) ^ k * 2 ^ j * d.Hm ≤ u → u ≤ 16 * ((2 : ℝ) ^ k * 2 ^ j * d.Hm) →
+      ∀ u v r : ℝ, 2 ^ k * 2 ^ j * d.Hm ≤ u → u ≤ 16 * (2 ^ k * 2 ^ j * d.Hm) →
         d.Hn ≤ v → v ≤ 2 * d.Hn → 0 ≤ r → r ≤ 1 →
-      ∀ B N : ℕ, (B : ℝ) ≤ Real.log x ^ 3 → N = 2 * momentPower x →
+      ∀ B N : ℕ, B ≤ Real.log x ^ 3 → N = 2 * momentPower x →
       ∀ S I : Finset (Fin K), (S, I) ≠ (∅, ∅) →
         NormLe (fun s => chainMeasure q x d (2 ^ j) (2 ^ k) u v r B N s)
           (fun s => chainMeasure q x d (2 ^ j) (2 ^ k) u v r B N s)
@@ -242,81 +210,4 @@ theorem eventually_edgeComp_normLe {q C CX alo ahi Dstar g : ℝ} (hq : 0 < q) (
     (A₀ := arcExp Dstar C) (G := edgePrec Dstar C) hq hq₁ halo hg]
     with x hx d hd j k u v r _ _ _ _ _ _ B N hB hN S I hSI
   subst hN
-  exact hx d hd (2 ^ j) (2 ^ k) u v r B (one_le_pow₀ (by norm_num)) (by positivity) hB S I hSI
-
-/-- The final comparison: for `M` dirty pieces, eventually
-`L^{-G - 1/2} + M · 2 L^{-G - 1} ≤ L^{-G}`, since `L^{-1/2} ≤ 1/2` and `2M L^{-1} ≤ 1/2`. -/
-private theorem eventually_edgeParts_le (G M : ℝ) :
-    ∀ᶠ x : ℝ in atTop, Real.log x ^ (-(G + 1 / 2)) + M * (2 * Real.log x ^ (-(G + 1))) ≤
-      Real.log x ^ (-G) := by
-  filter_upwards [Real.tendsto_log_atTop.eventually_ge_atTop (max 4 (4 * M))] with x hL
-  set L := Real.log x with hLdef
-  have hL4 : 4 ≤ L := le_of_max_le_left hL
-  have hLM : 4 * M ≤ L := le_of_max_le_right hL
-  have hL0 : 0 < L := by linarith
-  -- `L^{-1/2} ≤ 1/2`, as `√L ≥ 2`
-  have hhalf : L ^ (-(1 / 2 : ℝ)) ≤ 1 / 2 := by
-    have h2 : 2 ≤ L ^ (1 / 2 : ℝ) := by
-      rw [← Real.sqrt_eq_rpow]
-      exact Real.le_sqrt_of_sq_le (by linarith)
-    rw [Real.rpow_neg hL0.le]
-    calc (L ^ (1 / 2 : ℝ))⁻¹ ≤ (2 : ℝ)⁻¹ := inv_anti₀ (by norm_num) h2
-      _ = 1 / 2 := by norm_num
-  -- `M L^{-1} ≤ 1/4`
-  have hone : M * L ^ (-1 : ℝ) ≤ 1 / 4 := by
-    rw [Real.rpow_neg_one, ← div_eq_mul_inv, div_le_iff₀ hL0]
-    linarith
-  rw [neg_add, Real.rpow_add hL0, neg_add, Real.rpow_add hL0]
-  calc L ^ (-G) * L ^ (-(1 / 2 : ℝ)) + M * (2 * (L ^ (-G) * L ^ (-1 : ℝ)))
-      = L ^ (-G) * (L ^ (-(1 / 2 : ℝ)) + 2 * (M * L ^ (-1 : ℝ))) := by ring
-    _ ≤ L ^ (-G) * 1 :=
-        mul_le_mul_of_nonneg_left (by linarith) (Real.rpow_nonneg hL0.le _)
-    _ = L ^ (-G) := mul_one _
-
-/-- M9 from M6–M8: for `K ≥ K₀` and `B ≤ L³`, the edge has norm at most `L^{-G}`. Split it by
-`chainEdge_eq_parts` into the clean edge and the raw and comparison parts of the `4^K - 1`
-dirty pieces, and add their bounds by Minkowski. -/
-theorem eventually_chainEdge_normLe_of_parts {q C CX alo ahi Dstar g : ℝ} (hq : 0 < q)
-    (hq₁ : q < 1) (hC : 0 < C) (hD : 0 < Dstar) (hCX : 1 ≤ CX) (halo : 1 / 10 < alo)
-    (hahi : ahi < 1 / 5) (hK : bandThreshold Dstar C ≤ K) (hg : 0 < g) :
-    ∀ᶠ x : ℝ in atTop, ∀ d : Data K, Admissible C CX alo ahi g x d → ∀ j k : ℕ,
-      ∀ u v r : ℝ, (2 : ℝ) ^ k * 2 ^ j * d.Hm ≤ u → u ≤ 16 * ((2 : ℝ) ^ k * 2 ^ j * d.Hm) →
-        d.Hn ≤ v → v ≤ 2 * d.Hn → 0 ≤ r → r ≤ 1 →
-      ∀ B N : ℕ, (B : ℝ) ≤ Real.log x ^ 3 → N = 2 * momentPower x →
-        NormLe (fun s => chainMeasure q x d (2 ^ j) (2 ^ k) u v r B N s)
-          (fun s => chainMeasure q x d (2 ^ j) (2 ^ k) u v r B N s)
-          (chainEdge q (arcExp Dstar C) x d (2 ^ j) (2 ^ k) u v r B N)
-          (Real.log x ^ (-edgePrec Dstar C)) := by
-  set G := edgePrec Dstar C
-  set dirty := (univ : Finset (Finset (Fin K) × Finset (Fin K))).erase (∅, ∅)
-  filter_upwards [eventually_edgeClean_normLe hq hq₁ hC hD hCX halo hahi hg,
-    eventually_edgeRaw_normLe (CX := CX) (ahi := ahi) hq hq₁ hC hD halo hK hg,
-    eventually_edgeComp_normLe (C := C) (CX := CX) (ahi := ahi) (Dstar := Dstar) hq hq₁ halo hg,
-    eventually_chainMeasure_nonneg (C := C) (CX := CX) (ahi := ahi) (g := g) hq halo,
-    eventually_edgeParts_le G dirty.card,
-    Real.tendsto_log_atTop.eventually_ge_atTop 0]
-    with x hclean hraw hcomp hμ hfin hL d hd j k u v r hu₁ hu₂ hv₁ hv₂ hr₀ hr₁ B N hB hN
-  have hμ' := hμ d hd (2 ^ j) (2 ^ k) u v r B
-  subst hN
-  have hc₁ : 0 ≤ Real.log x ^ (-(G + 1)) := Real.rpow_nonneg hL _
-  -- each dirty piece has norm at most `2 L^{-G - 1}`
-  have hdirty : ∀ SI ∈ dirty, NormLe (fun s => chainMeasure q x d (2 ^ j) (2 ^ k) u v r B _ s)
-      (fun s => chainMeasure q x d (2 ^ j) (2 ^ k) u v r B _ s)
-      (fun f => edgeRaw q x d (2 ^ j) (2 ^ k) u v r B _ SI.1 SI.2 f +
-        edgeComp q (arcExp Dstar C) x d (2 ^ j) (2 ^ k) u v r B _ SI.1 SI.2 f)
-      (Real.log x ^ (-(G + 1)) + Real.log x ^ (-(G + 1))) := fun SI hSI =>
-    NormLe.add hμ' hc₁ hc₁
-      (hraw d hd j k u v r hu₁ hu₂ hv₁ hv₂ hr₀ hr₁ B _ hB rfl SI.1 SI.2 (ne_of_mem_erase hSI))
-      (hcomp d hd j k u v r hu₁ hu₂ hv₁ hv₂ hr₀ hr₁ B _ hB rfl SI.1 SI.2 (ne_of_mem_erase hSI))
-  -- add the clean edge and the dirty pieces by Minkowski
-  have hsum := NormLe.add hμ' (Real.rpow_nonneg hL _)
-    (sum_nonneg fun SI _ => add_nonneg hc₁ hc₁)
-    (hclean d hd j k u v r hu₁ hu₂ hv₁ hv₂ hr₀ hr₁ B _ hB rfl)
-    (NormLe.sum hμ' dirty (fun SI _ => add_nonneg hc₁ hc₁) hdirty)
-  rw [sum_const, nsmul_eq_mul, ← two_mul] at hsum
-  rw [show chainEdge q (arcExp Dstar C) x d (2 ^ j) (2 ^ k) u v r B (2 * momentPower x) =
-      fun f => _ from funext (chainEdge_eq_parts q (arcExp Dstar C) x d (2 ^ j) (2 ^ k) u v r B _)]
-  exact NormLe.mono hμ' (add_nonneg (Real.rpow_nonneg hL _)
-    (mul_nonneg (Nat.cast_nonneg _) (mul_nonneg zero_le_two hc₁))) hfin hsum
-
-end Erdos408.OneSided
+  exact hx d hd _ _ u v r B (one_le_pow₀ (by norm_num)) (by positivity) hB S I hSI

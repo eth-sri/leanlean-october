@@ -2,26 +2,25 @@ module
 
 public import OAI.NumberTheory.DirichletL.Moments.CommonLiveFrozen
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
 
 namespace SevenEighths.CenteredMomentCommonLiveHeight
-open HeckeFamily CenteredMomentCommonRadialSource CenteredMomentCommonRadialData
-open CenteredMomentCommonRadialPointwise CenteredMomentEligibleEnergy CenteredMomentRadialEligibleEnergy
-open CenteredMomentSourceMass CenteredMomentSourceProfileMass CenteredMomentRestrictedSource
-open CenteredMomentSecondHeightFamily CenteredMomentHeckeColumnWindow CenteredMomentFirstSectors
-open CenteredMomentCommonAllocationSum CanonicalQuadraticSieve
+
+open HeckeFamily CenteredMomentCommonRadialSource CenteredMomentCommonRadialData CenteredMomentCommonRadialPointwise CenteredMomentRadialEligibleEnergy CenteredMomentSourceMass CenteredMomentSourceProfileMass CenteredMomentRestrictedSource CenteredMomentHeckeColumnWindow CenteredMomentFirstSectors CenteredMomentCommonAllocationSum CanonicalQuadraticSieve
+
 local notation "O" => ActualEisensteinCubic.O
+
 variable {ι:Type*} [Fintype ι] [DecidableEq ι]
+
 local instance : DecidableEq (ι⊕Fin 2) := Classical.decEq _
 
-open CenteredMomentCommonHeightEnvelope
-open CenteredMomentSourceLiveColumn
- theorem actual_height_envelope (lo hi:ι→ℝ) (B δ:ℝ) (hB:0≤B) (hδ:0<δ) :
+open CenteredMomentCommonHeightEnvelope CenteredMomentSourceLiveColumn
+
+theorem actual_height_envelope (lo hi:ι→ℝ) (B δ:ℝ) (hB:0≤B) (hδ:0<δ) :
     ∃C0:ℝ,0<C0 ∧ ∀(s:Input ι),(∀i,s.lo i=lo i) → (∀i,s.hi i=hi i) →
       ∀(r:Radial) (C:Ideal O) (hC:Supported C) (R seed L:Ideal O),seed∣C → Squarefree L →
       ∀E Z:ℝ,0≤E → 1<Z → (Ideal.absNorm C:ℝ)≤Z^B → (Ideal.absNorm L:ℝ)≤Z^B →
@@ -38,19 +37,11 @@ open CenteredMomentSourceLiveColumn
   refine ⟨C0,hC0,?_⟩
   intro s hlo hhi r C hC R seed L hs hL E Z hE hZ hNC hNL J τ v hc
   have hh:=hbound (withHeight s τ v) hlo hhi r C hC R seed L hs hL
-    (E*(1+‖v‖)^(2*J)) Z (mul_nonneg hE (by positivity)) hZ hNC hNL hc
-  have hraw:0<s.X₁*s.X₂*∏i,s.P i:=mul_pos (mul_pos s.X₁_pos s.X₂_pos)
-    (Finset.prod_pos (fun i _=>s.P_pos i))
+    _ Z (mul_nonneg hE (by positivity)) hZ hNC hNL hc
   unfold sourceEnergy at hh
-  have hmul:=(div_le_iff₀ hraw).mp hh
-  apply hmul.trans_eq
-  change (C0*Z^δ*(profileCost s*(E*(1+‖v‖)^(2*J)))/
-      ((Ideal.absNorm C:ℝ)*Ideal.absNorm L))*(s.X₁*s.X₂*∏i,s.P i)=_
+  apply ((div_le_iff₀ (mul_pos (mul_pos s.X₁_pos s.X₂_pos)
+            (Finset.prod_pos (fun i _=>s.P_pos i)))).mp hh).trans_eq
+  change C0*Z^δ*(profileCost s*(E*(1+‖v‖)^(2*J)))/
+      (Ideal.absNorm C *Ideal.absNorm L) *(s.X₁*s.X₂*∏i,s.P i)=_
   unfold envelope
   ring
-
-end SevenEighths.CenteredMomentCommonLiveHeight
-
-end
-
-end OAI

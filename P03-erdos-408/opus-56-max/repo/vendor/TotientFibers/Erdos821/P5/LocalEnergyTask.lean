@@ -3,16 +3,15 @@ module
 public import Erdos821.Blueprint.Analytic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
-@[expose] public section
+@[expose] public noncomputable section
 
-noncomputable section
-open scoped BigOperators
 open MeasureTheory
 
 namespace Erdos821.P5Core
+
 open Blueprint.Analytic
 
-def localAdditivePolynomial (s : Finset ℕ) (a : ℕ → ℂ) (θ : ℝ) : ℂ :=
+def localAdditivePolynomial (s) (a : ℕ → ℂ) (θ)  :=
   ∑ n ∈ s, a n * e (θ * n)
 
 /-- §4 local Fourier to Mellin energy, source eq. local-mellin-energy.
@@ -36,4 +35,3 @@ def LocalMellinEnergyTask : Prop :=
         K / Y * (∫ t : ℝ, (1 + |H / Y * t|) ^ (-(j : ℤ)) * ‖dp s a t‖ ^ 2) +
         K * (H / Y) ^ 2 * sqNorm s a
 
-end Erdos821.P5Core

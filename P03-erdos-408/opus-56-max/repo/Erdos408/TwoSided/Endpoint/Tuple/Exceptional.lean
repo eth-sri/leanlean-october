@@ -10,15 +10,15 @@ S16 of `blueprint/two_sided_correlation.md` §6.4 (PD (6.36); WD Lemma 5.2), fro
 `coeff' p = coeff p · p/(2P)`, so that `primePolynomial s coeff' = P⁻¹ ∑ coeff(p) p^{it}/2`.
 -/
 
-@[expose] public section
+public section
 
 namespace Erdos408.TwoSided.TupleHigh
 
 open Filter
 
 /-- `exp(i t log y) = y^{it}` for `y > 0`. -/
-theorem mellin_eq_cpow {y : ℝ} (hy : 0 < y) (t : ℝ) :
-    Erdos821.Blueprint.Analytic.mellin y t = (y : ℂ) ^ ((t : ℂ) * Complex.I) := by
+theorem mellin_eq_cpow {y } (hy : 0 < y) (t) :
+    Erdos821.Blueprint.Analytic.mellin y t = y ^ (t * Complex.I) := by
   rw [Erdos821.Blueprint.Analytic.mellin, Complex.cpow_def_of_ne_zero (by exact_mod_cast hy.ne'),
     ← Complex.ofReal_log hy.le]
   ring_nf
@@ -47,16 +47,14 @@ theorem exists_card_exceptional_le (A : ℝ) (hA : 0 < A) :
   intro Y P Tmax s coeff hY₁ hY₂ hT₀ hTY hP₁ hP₂ hs hcoeff
   have hP0 : 0 < P := lt_of_lt_of_le (by positivity) hP₁
   set coeff' : ℕ → ℂ := fun p => coeff p * (p : ℂ) / (2 * P) with hcoeff'
-  have hc' : ∀ p ∈ s, ‖coeff' p‖ ≤ 1 := by
-    intro p hp
-    rw [hcoeff', norm_div, norm_mul, Complex.norm_natCast, div_le_one (by
-      rw [Complex.norm_mul, Complex.norm_ofNat, Complex.norm_real, Real.norm_of_nonneg hP0.le]
-      positivity)]
-    rw [Complex.norm_mul, Complex.norm_ofNat, Complex.norm_real, Real.norm_of_nonneg hP0.le]
-    calc ‖coeff p‖ * p ≤ 1 * (2 * P) :=
-          mul_le_mul (hcoeff p hp) (hs p hp).2.2 (Nat.cast_nonneg _) zero_le_one
-      _ = 2 * P := one_mul _
-  obtain ⟨hfin, hcard⟩ := hx Y P Tmax s coeff' hY₁ hY₂ hT₀ hTY hP₁ hP₂ hs hc'
+  obtain ⟨hfin, hcard⟩ := hx Y P Tmax s coeff' hY₁ hY₂ hT₀ hTY hP₁ hP₂ hs (by
+      intro p hp
+      rw [hcoeff', norm_div, norm_mul, Complex.norm_natCast, div_le_one (by
+        rw [Complex.norm_mul, Complex.norm_ofNat, Complex.norm_real, Real.norm_of_nonneg hP0.le]
+        positivity), Complex.norm_mul, Complex.norm_ofNat, Complex.norm_real, Real.norm_of_nonneg hP0.le]
+      calc _ ≤ _ :=
+            mul_le_mul (hcoeff p hp) (hs p hp).2.2 (Nat.cast_nonneg _) zero_le_one
+        _ = _ := one_mul _)
   rw [show (1 : ℝ) - 0.27 = 0.73 by norm_num] at hcard
   refine le_trans ?_ hcard
   rw [← Set.ncard_coe_finset]
@@ -65,23 +63,16 @@ theorem exists_card_exceptional_le (A : ℝ) (hA : 0 < A) :
   obtain ⟨-, t, ht₁, ht₂, ht₃, ht₄⟩ := hj
   refine ⟨t, ht₁, ht₂, ht₃, ?_⟩
   -- `primePolynomial s coeff' t = (P⁻¹ ∑ coeff(p) p^{it}) / 2`
-  have hpoly : Erdos821.Blueprint.Analytic.primePolynomial s coeff' t =
-      ((P : ℂ)⁻¹ * ∑ p ∈ s, coeff p * (p : ℂ) ^ ((t : ℂ) * Complex.I)) / 2 := by
-    rw [Erdos821.Blueprint.Analytic.primePolynomial, Erdos821.Blueprint.Analytic.dp,
-      Finset.mul_sum, Finset.sum_div]
-    refine Finset.sum_congr rfl fun p hp => ?_
-    have hp0 : (0 : ℝ) < p := lt_of_lt_of_le hP0 (hs p hp).2.1
-    rw [mellin_eq_cpow hp0, Complex.ofReal_natCast, hcoeff']
-    have : (p : ℂ) ≠ 0 := by exact_mod_cast hp0.ne'
-    have : (P : ℂ) ≠ 0 := by exact_mod_cast hP0.ne'
-    field_simp
-  rw [hpoly, norm_div, Complex.norm_ofNat]
+  rw [show Erdos821.Blueprint.Analytic.primePolynomial s coeff' t = ((P : ℂ)⁻¹ * ∑ p ∈ s, coeff p * (p : ℂ) ^ ((t : ℂ) * Complex.I)) / 2 by
+      rw [Erdos821.Blueprint.Analytic.primePolynomial, Erdos821.Blueprint.Analytic.dp,
+        Finset.mul_sum, Finset.sum_div]
+      refine Finset.sum_congr rfl fun p hp => ?_
+      have hp0 : (0 : ℝ) < p := by grind
+      rw [mellin_eq_cpow hp0, Complex.ofReal_natCast, hcoeff']
+      have : (p : ℂ) ≠ 0 := by exact_mod_cast hp0.ne'
+      grind, norm_div, Complex.norm_ofNat]
   have hL0 : 0 < Real.log x := by linarith
-  have hsplit : Real.log x ^ (-(A + 1)) = Real.log x ^ (-A) / Real.log x := by
-    rw [neg_add, Real.rpow_add hL0, Real.rpow_neg_one, div_eq_mul_inv]
   change Real.log x ^ (-(A + 1)) < _
-  rw [hsplit, div_lt_div_iff₀ hL0 (by norm_num)]
+  rw [show Real.log x ^ (-(A + 1)) = Real.log x ^ (-A) / Real.log x by rw [neg_add, Real.rpow_add hL0, Real.rpow_neg_one, div_eq_mul_inv], div_lt_div_iff₀ hL0 (by norm_num)]
   have : 0 < Real.log x ^ (-A) := by positivity
   nlinarith
-
-end Erdos408.TwoSided.TupleHigh

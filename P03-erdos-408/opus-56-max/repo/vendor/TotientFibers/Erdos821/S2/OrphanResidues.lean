@@ -7,12 +7,6 @@ public import Mathlib.Data.ZMod.Defs
 
 /-! Exact averaging of the one-prime orphan polynomial over uniform residues. -/
 
-@[expose] public section
+public section
 
-noncomputable section
-open scoped BigOperators
 attribute [local instance] Classical.propDecidable
-
-namespace Erdos821.S2
-
-end Erdos821.S2

@@ -2,20 +2,14 @@ module
 
 public import OAI.NumberTheory.DirichletL.Moments.DetectorDictionarySlots
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentDetectorDictionary
 
-noncomputable section
-open scoped Classical BigOperators ComplexConjugate
+open HeckeFamily HeckeRowClosure CanonicalRowCompletion CenteredMomentHeckeSlots CenteredMomentWholeSlotDeletion CenteredMomentPrimeSlot
 
-namespace SevenEighths.CenteredMomentDetectorDictionary
-open HeckeFamily HeckeRowClosure CanonicalRowCompletion
-open CenteredMomentHeckeSlots CenteredMomentWholeSlotDeletion CenteredMomentPrimeSlot
-local notation "O" => HeckeFamily.O
-
-lemma normalizedSlot_character (η ν : Character) (m A z : O)
-    (S : Finset (Ideal O)) (β : Ideal O→ℂ) (t D : ℝ) :
+lemma normalizedSlot_character (η ν) (m A z : O)
+    (S : Finset (Ideal O)) (β : Ideal O→ℂ) (t D) :
     normalizedSlot η m A z S (fun P=>idealCoeff ν P*β P) t D=
       normalizedSlot (η.product ν) m A z S β t D := by
   unfold normalizedSlot rowSlot
@@ -25,29 +19,23 @@ lemma normalizedSlot_character (η ν : Character) (m A z : O)
   rw [idealCoeff_product]
   ring
 
-lemma product_row_presentation (η χ ν : Character) (m A z : O)
+lemma product_row_presentation (η χ ν) (m A z : O)
     (hrow : ∀n,elementCoeff χ n=rowTwist (elementHom η) m 1 (A*z) n) :
     ∀n,elementCoeff (χ.product ν) n=rowTwist (elementHom (η.product ν)) m 1 (A*z) n := by
   intro n
   rw [elementCoeff_product,hrow]
-  change (elementCoeff η n*((idealRowHom (m^6*1^4*(A*z))).toMonoidHom.comp principalIdealHom.toMonoidHom) n)*elementCoeff ν n=
+  change elementCoeff η n*((idealRowHom (m^6*1^4*(A*z))).toMonoidHom.comp principalIdealHom.toMonoidHom) n *elementCoeff ν n=
     elementCoeff (η.product ν) n*((idealRowHom (m^6*1^4*(A*z))).toMonoidHom.comp principalIdealHom.toMonoidHom) n
   rw [elementCoeff_product]
   ring
 
-theorem relative_normalizedSlot_eq_ray (M : Ideal O) (H : Subgroup (O⧸M)ˣ)
-    (η χ ν : Character) (m A z : O)
+theorem relative_normalizedSlot_eq_ray (M) (H)
+    (η χ ν) (m A z : O)
     (hrow : ∀n,elementCoeff χ n=rowTwist (elementHom η) m 1 (A*z) n)
-    (W : ℝ→ℂ) (b D σ t v : ℝ) (hD : 0<D) :
+    (W) (b D σ t v) (hD : 0<D) :
     normalizedSlot η m A z (primePool M H b D)
       (fun P=>idealCoeff ν P*HeckePrimeAnnular.annularWeight W D σ v P) t D=
-      (D:ℂ)^(Complex.I*t)*HeckePrimeRay.rayPrimePolynomial M H (χ.product ν) W b D σ (t+v) := by
+      D ^(Complex.I*t)*HeckePrimeRay.rayPrimePolynomial M H (χ.product ν) W b D σ (t+v) := by
   rw [normalizedSlot_character]
   exact CenteredMomentPrimeSlotShift.normalizedSlot_eq_ray M H (η.product ν) (χ.product ν)
     m A z (product_row_presentation η χ ν m A z hrow) W b D σ t v hD
-
-end SevenEighths.CenteredMomentDetectorDictionary
-
-end
-
-end OAI

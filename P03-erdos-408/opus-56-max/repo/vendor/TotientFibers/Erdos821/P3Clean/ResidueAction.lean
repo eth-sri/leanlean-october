@@ -1,14 +1,12 @@
 module
 
+public import Erdos821.S2.HistoryProjection
 public import Erdos821.P3Clean.CyclicAction
 public import Erdos821.P3Clean.Truncation
 
 /-! Uniform small residues and cutoff multiset memory carry a finite translation action. -/
 
-@[expose] public section
-
-noncomputable section
-open scoped BigOperators
+@[expose] public noncomputable section
 
 namespace Erdos821.P3Clean
 
@@ -18,9 +16,9 @@ variable {P : PrimeGroups}
 
 abbrev PendingState (P : PrimeGroups) := P.SmallResidues × ((g : P.BigGroup) → P.Memory g.val)
 
-def pendingSize (s : PendingState P) : ℕ := ∑ g : P.BigGroup, (s.2 g).card
+def pendingSize (s : PendingState P)  := ∑ g : P.BigGroup, (s.2 g).card
 
-abbrev CutPendingState (P : PrimeGroups) (B : ℕ) := {s : PendingState P // pendingSize s ≤ B}
+abbrev CutPendingState (P) (B) := {s : PendingState P // pendingSize s ≤ B}
 
 instance finite_cutPendingState (P : PrimeGroups) (B : ℕ) : Finite (CutPendingState P B) := by
   let encode (s : CutPendingState P B) :
@@ -32,65 +30,58 @@ instance finite_cutPendingState (P : PrimeGroups) (B : ℕ) : Finite (CutPending
   intro s t h
   apply Subtype.ext
   apply Prod.ext
-  · exact congrArg (fun c => c.1) h
+  · grind
   · funext g
     exact congrArg (fun c => (c.2 g).val) h
-
-theorem translateParticle_add (a b : ℤ) {g : P.Group} (z : P.Particle g) :
-    translateParticle a (translateParticle b z) = translateParticle (a + b) z := by
-  rcases z with ⟨p, r⟩
-  simp only [translateParticle]
-  congr 1
-  push_cast
-  abel
 
 theorem translateParticle_zero {g : P.Group} (z : P.Particle g) : translateParticle 0 z = z := by
   rcases z with ⟨p, r⟩
   simp [translateParticle]
 
-theorem translateMemory_add (a b : ℤ) {g : P.Group} (z : P.Memory g) :
-    translateMemory a (translateMemory b z) = translateMemory (a + b) z := by
-  simp only [translateMemory, Multiset.map_map]
-  congr 1
-  funext p
-  exact translateParticle_add a b p
+section
+variable (delta : ℤ) (s : PendingState P)
 
-theorem translateMemory_zero {g : P.Group} (z : P.Memory g) : translateMemory 0 z = z := by
-  unfold translateMemory
-  simpa only [translateParticle_zero] using Multiset.map_id' z
-
-theorem translateSmallResidues_add (a b : ℤ) (y : P.SmallResidues) :
-    translateSmallResidues a (translateSmallResidues b y) = translateSmallResidues (a + b) y := by
-  funext g p
-  simp only [translateSmallResidues]
-  push_cast
-  abel
-
-theorem translateSmallResidues_zero (y : P.SmallResidues) : translateSmallResidues 0 y = y := by
-  funext g p
-  simp [translateSmallResidues]
-
-def translatePending (delta : ℤ) (s : PendingState P) : PendingState P :=
+def translatePending : PendingState P :=
   (translateSmallResidues delta s.1, fun g => translateMemory delta (s.2 g))
 
-theorem translatePending_size (delta : ℤ) (s : PendingState P) :
+theorem translatePending_size :
     pendingSize (translatePending delta s) = pendingSize s := by
   simp only [pendingSize, translatePending, translateMemory_card]
+
+end
 
 theorem translatePending_add (a b : ℤ) (s : PendingState P) :
     translatePending a (translatePending b s) = translatePending (a + b) s := by
   apply Prod.ext
-  · exact translateSmallResidues_add a b s.1
+  · exact show translateSmallResidues a (translateSmallResidues b s.1) = translateSmallResidues (a + b) s.1 by
+      funext g p
+      simp only [translateSmallResidues]
+      push_cast
+      abel
   · funext g
-    exact translateMemory_add a b (s.2 g)
+    exact show translateMemory a (translateMemory b (s.2 g)) = translateMemory (a + b) (s.2 g) by
+        simp only [translateMemory, Multiset.map_map]
+        congr 1
+        funext p
+        exact show translateParticle a (translateParticle b p) = translateParticle (a + b) p by
+            rcases p with ⟨p, r⟩
+            simp only [translateParticle]
+            congr 1
+            push_cast
+            abel
 
 theorem translatePending_zero (s : PendingState P) : translatePending 0 s = s := by
   apply Prod.ext
-  · exact translateSmallResidues_zero s.1
+  · exact Erdos821.S2Core.translateSmallResidues_zero s.1
   · funext g
-    exact translateMemory_zero (s.2 g)
+    exact show translateMemory 0 (s.2 g) = s.2 g by
+        unfold translateMemory
+        simpa only [translateParticle_zero] using Multiset.map_id' (s.2 g)
 
-def pendingTranslationEquiv (B : ℕ) (delta : ℤ) : Equiv.Perm (CutPendingState P B) where
+section
+variable (B : ℕ)
+
+def pendingTranslationEquiv (delta : ℤ) : Equiv.Perm (CutPendingState P B) where
   toFun s := ⟨translatePending delta s.val, by simpa only [translatePending_size] using s.property⟩
   invFun s := ⟨translatePending (-delta) s.val, by simpa only [translatePending_size] using s.property⟩
   left_inv := by
@@ -104,39 +95,25 @@ def pendingTranslationEquiv (B : ℕ) (delta : ℤ) : Equiv.Perm (CutPendingStat
     exact (translatePending_add delta (-delta) s.val).trans
       (by simpa only [add_neg_cancel] using translatePending_zero s.val)
 
-theorem pendingTranslationEquiv_add (B : ℕ) (a b : ℤ) :
-    pendingTranslationEquiv (P := P) B (a + b) =
-      pendingTranslationEquiv B a * pendingTranslationEquiv B b := by
-  apply Equiv.ext
-  intro s
-  apply Subtype.ext
-  exact (translatePending_add a b s.val).symm
-
-theorem pendingTranslationEquiv_zero (B : ℕ) :
-    pendingTranslationEquiv (P := P) B 0 = 1 := by
-  apply Equiv.ext
-  intro s
-  apply Subtype.ext
-  exact translatePending_zero s.val
-
-def pendingTranslationHom (B : ℕ) : ℤ →+ Additive (Equiv.Perm (CutPendingState P B)) where
+def pendingTranslationHom : ℤ →+ Additive (Equiv.Perm (CutPendingState P B)) where
   toFun delta := Additive.ofMul (pendingTranslationEquiv B delta)
-  map_zero' := congrArg Additive.ofMul (pendingTranslationEquiv_zero B)
-  map_add' a b := congrArg Additive.ofMul (pendingTranslationEquiv_add B a b)
+  map_zero' := congrArg Additive.ofMul (by
+      apply Equiv.ext
+      intro s
+      apply Subtype.ext
+      exact translatePending_zero s.val)
+  map_add' a b := congrArg Additive.ofMul (by
+      apply Equiv.ext
+      intro s
+      apply Subtype.ext
+      exact (translatePending_add a b s.val).symm)
 
-theorem pendingTranslationEquiv_zpow (B : ℕ) (delta : ℤ) :
+theorem pendingTranslationEquiv_zpow (delta) :
     pendingTranslationEquiv (P := P) B delta = pendingTranslationEquiv B 1 ^ delta := by
-  have h := (pendingTranslationHom (P := P) B).map_zsmul delta 1
-  have hh := congrArg Additive.toMul h
-  simpa [zsmul_eq_mul, pendingTranslationHom, toMul_zsmul] using hh
+  simpa [zsmul_eq_mul, pendingTranslationHom, toMul_zsmul] using congrArg Additive.toMul ((pendingTranslationHom (P := P) B).map_zsmul delta 1)
 
-def pendingMass (F : FixedData) (n : ℕ) (s : PendingState P) : ℝ :=
+end
+
+def pendingMass (F) (n) (s : PendingState P)  :=
   (Fintype.card P.SmallResidues : ℝ)⁻¹ *
     ∏ g : P.BigGroup, P.groupMemoryMass F n g.val (s.2 g)
-
-theorem pendingMass_translate (F : FixedData) (n : ℕ) (delta : ℤ) (s : PendingState P) :
-    pendingMass F n (translatePending delta s) = pendingMass F n s := by
-  simp only [pendingMass, translatePending, translateMemory_groupMass]
-
-
-end Erdos821.P3Clean

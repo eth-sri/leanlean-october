@@ -4,56 +4,49 @@ public import OAI.NumberTheory.DirichletL.Detector.FiniteProductX
 public import OAI.NumberTheory.DirichletL.Hecke.ReciprocalGrowth
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-
-open scoped Classical BigOperators Topology
 open Complex Set MeasureTheory Filter
+
 namespace SevenEighths.ProbePrincipalContours
-open HeckeFamily ProbePhysical ProbeEuler ProbeLocal CompletedGauss
-open ProbeFiniteProductBounds ProbeFiniteProductX PrincipalMellinResidues
-open PrincipalMellinGrowth ProbeMellinBoundary
+
+open HeckeFamily ProbePhysical ProbeEuler ProbeLocal ProbeFiniteProductBounds ProbeFiniteProductX PrincipalMellinResidues PrincipalMellinGrowth ProbeMellinBoundary
+
 local notation "Id" => Ideal ActualEisensteinCubic.O
+
 local instance : Countable ActualEisensteinCubic.O := ActualEisensteinCubic.latticeCoordEquiv.injective.countable
+
 local instance : Countable Id := ConcretePrimeRowBridge.idealGenerator_injective.countable
 
-@[fun_prop] lemma measurable_const_cpow {α : Type*} [MeasurableSpace α] (Q : ℝ) (hQ : 0<Q)
-    (f : α → ℂ) (hf : Measurable f) : Measurable (fun x => (Q:ℂ)^f x) := by
-  have hn : (Q:ℂ)≠0 := by exact_mod_cast hQ.ne'
-  exact ((differentiable_id.const_cpow (Or.inl hn)).continuous.measurable).comp hf
+section
+variable {α : Type*} [MeasurableSpace α]
 
-lemma ideal_correction_measurable {α : Type*} [MeasurableSpace α]
-    (η : Character) (P : PrimeIdeal) (x w z : α → ℂ)
+@[fun_prop] lemma measurable_const_cpow (Q : ℝ) (hQ : 0<Q)
+    (f : α → ℂ) (hf : Measurable f) : Measurable (fun x => (Q:ℂ)^f x) := by
+  fun_prop
+
+section
+variable (η : Character)
+
+lemma ideal_correction_measurable (P) (x w z : α → ℂ)
     (hx : Measurable x) (hw : Measurable w) (hz : Measurable z) :
     Measurable (fun t => idealClosedCorrection η P (x t) (w t) (z t)) := by
-  have hQ : 0<(Ideal.absNorm P.val : ℝ) := by
-    exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr P.property.ne_zero)
   unfold idealClosedCorrection unramifiedClosed continuedCorrection markedFactor
     coordR coordV coordW coordD coordK
   dsimp only
-  fun_prop (disch := aesop)
+  fun_prop
 
-lemma global_correction_measurable {α : Type*} [MeasurableSpace α]
-    (η : Character) (S : Finset Id) (x w z : α → ℂ)
+lemma global_correction_measurable (S) (x w z : α → ℂ)
     (hx : Measurable x) (hw : Measurable w) (hz : Measurable z) :
     Measurable (fun t => globalClosedCorrection η S (x t) (w t) (z t)) := by
   unfold globalClosedCorrection
   exact Measurable.tprod (fun P => ideal_correction_measurable η P.val x w z hx hw hz)
 
-lemma local_multiplier_measurable {α : Type*} [MeasurableSpace α]
-    (η : Character) (P : PrimeIdeal) (x w z : α → ℂ)
-    (hx : Measurable x) (hw : Measurable w) (hz : Measurable z) :
-    Measurable (fun t => localMultiplier η P (x t) (w t) (z t)) := by
-  have hQ : 0<(Ideal.absNorm P.val : ℝ) := by
-    exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr P.property.ne_zero)
-  have hc := ideal_correction_measurable η P x w z hx hw hz
-  unfold localMultiplier compensatedReplacement idealMarkedClosed markedFactor
-    coordR coordV coordW coordD coordK
-  dsimp only
-  fun_prop (disch := aesop)
+end
+
+end
 
 lemma slot_multiplier_measurable {α ι : Type*} [MeasurableSpace α]
     (η : Character) (J : Finset ι) (T : ι → Finset PrimeIdeal) (b : ι → PrimeIdeal → ℂ)
@@ -64,128 +57,147 @@ lemma slot_multiplier_measurable {α ι : Type*} [MeasurableSpace α]
   intro j hj
   apply Finset.measurable_sum
   intro P hP
-  exact measurable_const.mul (local_multiplier_measurable η P x w z hx hw hz)
+  exact measurable_const.mul (by
+      have hc := ideal_correction_measurable η P x w z hx hw hz
+      unfold localMultiplier compensatedReplacement idealMarkedClosed markedFactor
+        coordR coordV coordW coordD coordK
+      fun_prop)
 
-def zBoxAmplitude (M : Id) (Bz : ℝ) : ℝ :=
+section
+variable (M : Id)
+
+def zBoxAmplitude (Bz)  :=
   36*max 6 (6*Bz+1)*principalConstant M
 
-lemma zBoxAmplitude_nonneg (M : Id) [NeZero M] (Bz : ℝ) : 0≤zBoxAmplitude M Bz := by
+section
+variable [NeZero M] (Bz : ℝ)
+
+lemma zBoxAmplitude_nonneg : 0≤zBoxAmplitude M Bz := by
   unfold zBoxAmplitude
   exact mul_nonneg (mul_nonneg (by norm_num) (le_trans (by norm_num) (le_max_left _ _)))
     (principalConstant_pos M).le
 
-lemma fixed_principal_z_box_growth (M : Id) [NeZero M] (Bz ξ t : ℝ)
-    (hξ : ξ∈Icc (33/200 : ℝ) Bz) :
+lemma fixed_principal_z_box_growth (ξ t : ℝ)
+    (hξ : ξ∈Icc (33/200) Bz) :
     ‖HeckeOrigin.poleRemoved (fixedPrincipal M) (6*((ξ:ℂ)+t*I))‖≤zBoxAmplitude M Bz*height t^3 := by
   have hb := principal_poleRemoved_growth (fixedPrincipal M) rfl
-    (show (19/20 : ℝ)≤(6*((ξ:ℂ)+t*I) : ℂ).re by simp; linarith [hξ.1])
-  have hn : ‖6*((ξ:ℂ)+t*I)+1‖≤max 6 (6*Bz+1)*height t := by
+    (show 19/20 ≤(6*((ξ:ℂ)+t*I)).re by simp; grind)
+  have hn : ‖6*(ξ+t*I)+1‖≤max 6 (6*Bz+1)*height t := by
     apply (Complex.norm_le_abs_re_add_abs_im _).trans
-    have hm : (6:ℝ)≤max 6 (6*Bz+1) := le_max_left _ _
-    have hm' : 6*ξ+1≤max 6 (6*Bz+1) := (by linarith [hξ.2] : 6*ξ+1≤6*Bz+1).trans (le_max_right _ _)
+    have hm' : 6*ξ+1≤max 6 (6*Bz+1) := by grind
     simp only [add_re,add_im,ofReal_re,ofReal_im,mul_re,mul_im,I_re,I_im,
       mul_zero,sub_zero,add_zero,zero_add,mul_one,one_re,one_im]
     norm_num only [show (6:ℂ).re=6 by norm_num,show (6:ℂ).im=0 by norm_num,zero_mul,sub_zero,add_zero]
-    rw [abs_of_pos (by linarith [hξ.1] : 0<6*ξ+1),abs_mul]
+    rw [abs_of_pos (by grind : 0<6*ξ+1),abs_mul]
     norm_num
     unfold height
-    nlinarith [mul_le_mul_of_nonneg_right hm (abs_nonneg t)]
-  have hi : |(6*((ξ:ℂ)+t*I) : ℂ).im|=6*|t| := by simp [abs_mul]
+    nlinarith [mul_le_mul_of_nonneg_right (show 6≤max 6 (6*Bz+1) from le_max_left _ _) (abs_nonneg t)]
   have ht : (3+6*|t|)^2≤36*height t^2 := by
-    have hh : 3+6*|t|≤6*height t := by unfold height; linarith
-    have hp := pow_le_pow_left₀ (by positivity : 0≤3+6*|t|) hh 2
-    simpa only [mul_pow,show (6:ℝ)^2=36 by norm_num] using hp
+    have hp := pow_le_pow_left₀ (by positivity : 0≤3+6*|t|) (show 3+6*|t|≤6*height t by
+        unfold height
+        linarith) 2
+    linarith
   have hC := (principalConstant_pos M).le
-  have hmax : 0≤max (6:ℝ) (6*Bz+1) := le_trans (by norm_num) (le_max_left _ _)
   have hh := (height_pos t).le
-  rw [hi] at hb
+  rw [show |(6*(ξ+t*I)).im|=6*|t| by simp] at hb
   calc
-    _ ≤ principalConstant M*‖6*((ξ:ℂ)+t*I)+1‖*(3+6*|t|)^2 := hb
+    _ ≤ principalConstant M*‖6*(ξ+t*I)+1‖*(3+6*|t|)^2 := hb
     _ ≤ principalConstant M*(max 6 (6*Bz+1)*height t)*(36*height t^2) := by
       gcongr
     _ = _ := by unfold zBoxAmplitude; ring
 
-lemma LFunction_eq_pole_quotient (χ : Character) {s : ℂ} (h0 : s≠0) (h1 : s≠1) :
-    LFunction χ s=HeckeOrigin.poleRemoved χ s/(s-1) := by
-  rw [HeckeOrigin.poleRemoved_eq χ h0 h1]
-  exact (mul_div_cancel_left₀ _ (sub_ne_zero.mpr h1)).symm
+end
 
-lemma LFunction_vertical_continuous (χ : Character) (a : ℝ) (ha0 : a≠0) (ha1 : a≠1) :
-    Continuous (fun t : ℝ => LFunction χ ((a:ℂ)+t*I)) := by
-  have h0 (t : ℝ) : (a:ℂ)+t*I≠0 := by intro h; exact ha0 (by simpa using congrArg Complex.re h)
-  have h1 (t : ℝ) : (a:ℂ)+t*I≠1 := by intro h; exact ha1 (by simpa using congrArg Complex.re h)
+end
+
+section
+variable (χ : Character)
+
+section
+variable (a : ℝ)
+
+lemma LFunction_vertical_continuous (ha0 : a≠0) (ha1 : a≠1) :
+    Continuous (fun t : ℝ => LFunction χ (a +t*I)) := by
+  have h0 (t : ℝ) : a+t*I≠0 := by intro h; exact ha0 (by simpa using congrArg Complex.re h)
+  have h1 (t : ℝ) : a+t*I≠1 := by intro h; exact ha1 (by simpa using congrArg Complex.re h)
   have hc := ((HeckeOrigin.poleRemoved_entire χ).continuous.comp
     (by fun_prop : Continuous (fun t : ℝ => (a:ℂ)+t*I))).div
     (by fun_prop : Continuous (fun t : ℝ => (a:ℂ)+t*I-1)) (fun t => sub_ne_zero.mpr (h1 t))
-  exact hc.congr (fun t => (LFunction_eq_pole_quotient χ (h0 t) (h1 t)).symm)
+  exact hc.congr (fun t => (show LFunction χ (↑a + ↑t * Complex.I)=HeckeOrigin.poleRemoved χ (↑a + ↑t * Complex.I)/(↑a + ↑t * Complex.I -1) by
+      rw [HeckeOrigin.poleRemoved_eq χ (h0 t) (h1 t)]
+      grind).symm)
 
-lemma reciprocal_vertical_continuous (χ : Character) (a : ℝ) (ha : HeckeZeroSupremum.beta<a) :
-    Continuous (fun t : ℝ => HeckeReciprocal.reciprocal χ ((a:ℂ)+t*I)) := by
+lemma reciprocal_vertical_continuous (ha : HeckeZeroSupremum.beta<a) :
+    Continuous (fun t : ℝ => HeckeReciprocal.reciprocal χ (a +t*I)) := by
   apply continuous_iff_continuousAt.mpr
   intro t
   exact (HeckeReciprocal.reciprocal_differentiableAt χ (by simpa using ha)).continuousAt.comp
     (by fun_prop : Continuous (fun t : ℝ => (a:ℂ)+t*I)).continuousAt
 
-lemma LFunction_norm_le_of_poleRemoved (χ : Character) (s : ℂ) (h0 : s≠0) (h1 : s≠1)
-    (A δ : ℝ) (hδ : 0<δ) (hd : δ≤‖s-1‖) (hA : ‖HeckeOrigin.poleRemoved χ s‖≤A) :
+end
+
+lemma LFunction_norm_le_of_poleRemoved (s) (h0 : s≠0) (h1 : s≠1)
+    (A δ) (hδ : 0<δ) (hd : δ≤‖s-1‖) (hA : ‖HeckeOrigin.poleRemoved χ s‖≤A) :
     ‖LFunction χ s‖≤A/δ := by
   apply (le_div_iff₀ hδ).mpr
   calc
-    _ ≤ ‖LFunction χ s‖*‖s-1‖ := mul_le_mul_of_nonneg_left hd (norm_nonneg _)
-    _ = ‖HeckeOrigin.poleRemoved χ s‖ := by rw [HeckeOrigin.poleRemoved_eq χ h0 h1,norm_mul]; ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left hd (norm_nonneg _)
+    _ = _ := by rw [HeckeOrigin.poleRemoved_eq χ h0 h1,norm_mul]; ring
     _ ≤ A := hA
 
-lemma fixed_principal_w_bound (M : Id) [NeZero M] {cw υ : ℝ} (hcw : 1<cw)
+end
+
+section
+variable (M : Id) [NeZero M]
+
+lemma fixed_principal_w_bound {cw υ : ℝ} (hcw : 1<cw)
     (hυ : υ∈Icc (19/20 : ℝ) cw) (hυ1 : υ≠1) (t : ℝ) :
     ‖LFunction (fixedPrincipal M) ((υ:ℂ)+t*I)‖≤
-      (wAmplitude M cw/|υ-1|)*height t^3 := by
-  have h0 : (υ:ℂ)+t*I≠0 := by
-    intro h; have he := congrArg Complex.re h; simp at he; linarith [hυ.1]
-  have h1 : (υ:ℂ)+t*I≠1 := by intro h; exact hυ1 (by simpa using congrArg Complex.re h)
-  have hδ : 0 < |υ-1| := abs_pos.mpr (sub_ne_zero.mpr hυ1)
-  have h := LFunction_norm_le_of_poleRemoved (fixedPrincipal M) _ h0 h1 _ _ hδ
+      wAmplitude M cw/|υ-1| *height t^3 := by
+  have h := LFunction_norm_le_of_poleRemoved (fixedPrincipal M) _ (show υ+t*I≠0 by
+      intro h
+      have he := congrArg Complex.re h
+      simp at he
+      grind) (by
+      intro h
+      exact hυ1 (by simpa using congrArg Complex.re h)) _ _ (by positivity)
     (pole_distance_vertical 1 υ t) (fixed_principal_w_growth M hcw hυ t)
-  convert h using 1
-  ring
+  grind
 
-lemma fixed_principal_z_bound (M : Id) [NeZero M] (Bz ξ t : ℝ)
+lemma fixed_principal_z_bound (Bz ξ t : ℝ)
     (hξ : ξ∈Icc (33/200 : ℝ) Bz) (hξ1 : 6*ξ≠1) :
     ‖LFunction (fixedPrincipal M) (6*((ξ:ℂ)+t*I))‖≤
-      (zBoxAmplitude M Bz/|6*ξ-1|)*height t^3 := by
+      zBoxAmplitude M Bz/|6*ξ-1| *height t^3 := by
   have h0 : (6*((ξ:ℂ)+t*I) : ℂ)≠0 := by
-    intro h; have he := congrArg Complex.re h; simp at he; linarith [hξ.1]
-  have h1 : (6*((ξ:ℂ)+t*I) : ℂ)≠1 := by intro h; exact hξ1 (by simpa using congrArg Complex.re h)
-  have hd : |6*ξ-1|≤‖6*((ξ:ℂ)+t*I)-1‖ := by
-    simpa using Complex.abs_re_le_norm (6*((ξ:ℂ)+t*I)-1)
-  have hδ : 0 < |6*ξ-1| := abs_pos.mpr (sub_ne_zero.mpr hξ1)
-  have h := LFunction_norm_le_of_poleRemoved (fixedPrincipal M) _ h0 h1 _ _ hδ hd
+    intro h; have he := congrArg Complex.re h; simp at he; grind
+  have h := LFunction_norm_le_of_poleRemoved (fixedPrincipal M) _ h0 (show 6*((ξ:ℂ)+t*I) ≠1 by
+      intro h
+      exact hξ1 (by simpa using congrArg Complex.re h)) _ _ (show 0 < |6*ξ-1| by positivity) (by simpa using Complex.abs_re_le_norm (6*(ξ+t*I)-1))
     (fixed_principal_z_box_growth M Bz ξ t hξ)
-  convert h using 1
-  ring
+  grind
 
-def arithmeticMultiplier {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : ∀P∈S, Prime P) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (X Y Z : ℝ) (s w z : ℂ) : ℂ :=
-  (X:ℂ)^(1/2-z)*(Z:ℂ)^(s+z-1)*(Y:ℂ)^(w-1)*
+end
+
+section
+variable {ι : Type*} (η : Character) (S : Finset Id) (hS : ∀P∈S, Prime P) (J : Finset ι) (T : ι → Finset PrimeIdeal) (b : ι → PrimeIdeal → ℂ)
+
+def arithmeticMultiplier (X Y Z : ℝ) (s w z)  :=
+  X ^(1/2-z)* Z ^(s+z-1)* Y ^(w-1)*
     HeckeReciprocal.reciprocal (η.excludePrimes S hS) s *
     (globalClosedCorrection η S s w z*slotMultiplier η J T b s w z)*
     LFunction (fixedSourcePrincipal S hS) (6*z)*LFunction (fixedSourcePrincipal S hS) w
 
-lemma arithmetic_profile_eq_source {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : ∀P∈S, Prime P) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (W0 W1 : SchwartzMap ℝ ℂ) (X Y Z : ℝ) (s w z : ℂ) :
+lemma arithmetic_profile_eq_source (W0 W1) (X Y Z) (s w z) :
     arithmeticMultiplier η S hS J T b X Y Z s w z*profile W0 W1 s w z =
       continuedSourceMultiplier η S hS J T b W0 W1 X Y Z s w z *
         LFunction (fixedSourcePrincipal S hS) (6*z)*LFunction (fixedSourcePrincipal S hS) w := by
   unfold arithmeticMultiplier profile continuedSourceMultiplier
   ring
 
-lemma arithmetic_onLines_measurable {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : ∀P∈S, Prime P) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (X Y Z a ξ υ : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
+lemma arithmetic_onLines_measurable (X Y Z a ξ υ : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
     (ha : HeckeZeroSupremum.beta<a) (hξ0 : ξ≠0) (hξ1 : 6*ξ≠1) (hυ0 : υ≠0) (hυ1 : υ≠1) :
     Measurable (fun p : HeightSpace => arithmeticMultiplier η S hS J T b X Y Z
-      ((a:ℂ)+p.1.1*I) ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I)) := by
+      (a +p.1.1*I) (υ +p.2*I) (ξ +p.1.2*I)) := by
   have hH := global_correction_measurable η S
     (fun p : HeightSpace => (a:ℂ)+p.1.1*I) (fun p : HeightSpace => (υ:ℂ)+p.2*I)
     (fun p : HeightSpace => (ξ:ℂ)+p.1.2*I) (by fun_prop) (by fun_prop) (by fun_prop)
@@ -196,51 +208,63 @@ lemma arithmetic_onLines_measurable {ι : Type*} (η : Character) (S : Finset Id
     (by fun_prop : Measurable (fun p : HeightSpace => p.1.1))
   have hW := (LFunction_vertical_continuous (fixedSourcePrincipal S hS) υ hυ0 hυ1).measurable.comp
     (by fun_prop : Measurable (fun p : HeightSpace => p.2))
-  have hZL := (LFunction_vertical_continuous (fixedSourcePrincipal S hS) (6*ξ)
-    (mul_ne_zero (by norm_num) hξ0) hξ1).measurable.comp
-      (by fun_prop : Measurable (fun p : HeightSpace => 6*p.1.2))
   have hZL' : Measurable (fun p : HeightSpace => LFunction (fixedSourcePrincipal S hS)
       (6*((ξ:ℂ)+p.1.2*I))) := by
-    convert hZL using 1
+    convert (LFunction_vertical_continuous (fixedSourcePrincipal S hS) (6*ξ)
+          (mul_ne_zero (by norm_num) hξ0) hξ1).measurable.comp
+            (by fun_prop : Measurable (fun p : HeightSpace => 6*p.1.2)) using 1
     funext p
     congr 1
     push_cast
     ring
   unfold arithmeticMultiplier
-  fun_prop (disch := aesop)
+  fun_prop
 
-def boxScale (X Y Z a Bs Bz cw : ℝ) : ℝ :=
+end
+
+def boxScale (X Y Z a Bs Bz cw)  :=
   scaleBound X (1/2-Bz) (1/2-33/200) * scaleBound Z (a+33/200-1) (Bs+Bz-1) *
     scaleBound Y (19/20-1) (cw-1)
 
-lemma boxScale_pos (X Y Z a Bs Bz cw : ℝ) : 0<boxScale X Y Z a Bs Bz cw := by
-  unfold boxScale
-  exact mul_pos (mul_pos (scaleBound_pos _ _ _) (scaleBound_pos _ _ _)) (scaleBound_pos _ _ _)
-
-def arithmeticAmplitude {ι : Type*} (S : Finset Id) (J : Finset ι)
-    (T : ι → Finset PrimeIdeal) (b : ι → PrimeIdeal → ℂ)
-    (X Y Z a Bs Bz cw C δw δz : ℝ) : ℝ :=
-  boxScale X Y Z a Bs Bz cw * C * ((3/2)*slotBound J T b Bs Bz) *
+def arithmeticAmplitude {ι } (S) (J)
+    (T) (b : ι → PrimeIdeal → ℂ)
+    (X Y Z a Bs Bz cw C δw δz)  :=
+  boxScale X Y Z a Bs Bz cw * C * (3/2 *slotBound J T b Bs Bz) *
     (zBoxAmplitude (∏P∈S,P) Bz/δz) * (wAmplitude (∏P∈S,P) cw/δw)
 
-lemma height_le_joint_s (t v u : ℝ) : height t≤jointHeight t v u := by
-  unfold height jointHeight; linarith [abs_nonneg v,abs_nonneg u]
-lemma height_le_joint_z (t v u : ℝ) : height v≤jointHeight t v u := by
-  unfold height jointHeight; linarith [abs_nonneg t,abs_nonneg u]
-lemma height_le_joint_w (t v u : ℝ) : height u≤jointHeight t v u := by
-  unfold height jointHeight; linarith [abs_nonneg t,abs_nonneg v]
+section
+variable (t v u : ℝ)
 
-lemma arithmetic_onLines_bound_of_gaps {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (X Y Z a Bs Bz cw σ ξ υ C : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
-    (ha : 7/8≤a) (hσ : σ∈Icc a Bs) (hξ : ξ∈Icc (33/200 : ℝ) Bz)
-    (hcw : 1<cw) (hυ : υ∈Icc (19/20 : ℝ) cw) (δw δz : ℝ) (hdw : 0<δw) (hdz : 0<δz)
-    (hC : 0≤C) (hR : ∀s : ℂ, a≤s.re → ‖HeckeReciprocal.reciprocal (η.excludePrimes S hS.prime) s‖≤C*(1+|s.im|^2))
+lemma height_le_joint_s : height t≤jointHeight t v u := by
+  unfold height jointHeight; grind
+
+lemma height_le_joint_z : height v≤jointHeight t v u := by
+  unfold height jointHeight; grind
+
+lemma height_le_joint_w : height u≤jointHeight t v u := by
+  unfold height jointHeight; grind
+
+end
+
+variable {ι : Type*}
+
+section
+variable (η : Character) (S : Finset Id)
+
+section
+variable (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal) (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
+include hT
+
+section
+variable (X Y Z a Bs Bz cw σ ξ υ C : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z) (ha : 7/8≤a) (hσ : σ∈Icc a Bs) (hξ : ξ∈Icc (33/200 : ℝ) Bz) (hcw : 1<cw) (hυ : υ∈Icc (19/20 : ℝ) cw)
+include hX hY hZ ha hσ hξ hcw hυ
+
+lemma arithmetic_onLines_bound_of_gaps (δw δz) (hdw : 0<δw) (hdz : 0<δz)
+    (hC : 0≤C) (hR : ∀s, a≤s.re → ‖HeckeReciprocal.reciprocal (η.excludePrimes S hS.prime) s‖≤C*(1+|s.im|^2))
     (p : HeightSpace)
-    (hwgap : δw≤‖((υ:ℂ)+p.2*I)-1‖) (hzgap : δz≤‖6*((ξ:ℂ)+p.1.2*I)-1‖) :
+    (hwgap : δw≤‖ (υ:ℂ)+p.2*I -1‖) (hzgap : δz≤‖6*((ξ:ℂ)+p.1.2*I)-1‖) :
     ‖arithmeticMultiplier η S hS.prime J T b X Y Z ((σ:ℂ)+p.1.1*I)
-      ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I)‖≤
+      (υ +p.2*I) (ξ +p.1.2*I)‖≤
       arithmeticAmplitude S J T b X Y Z a Bs Bz cw C δw δz *
         jointHeight p.1.1 p.1.2 p.2^8 := by
   let : NeZero (∏P∈S,P) := ⟨fixedPrimeProduct_ne_zero S hS.prime⟩
@@ -248,28 +272,28 @@ lemma arithmetic_onLines_bound_of_gaps {ι : Type*} (η : Character) (S : Finset
     (show (1/2-((ξ:ℂ)+p.1.2*I) : ℂ).re∈Icc (1/2-Bz) (1/2-33/200) by
       simp only [sub_re,add_re,ofReal_re,mul_re,ofReal_im,I_re,I_im,mul_zero,zero_mul,sub_self,add_zero]
       norm_num only [show (1/2:ℂ).re=1/2 by norm_num]
-      constructor <;> linarith [hξ.1,hξ.2])
-  have hz := cpow_le_scaleBound hZ (((σ:ℂ)+p.1.1*I)+((ξ:ℂ)+p.1.2*I)-1)
-    (show ((((σ:ℂ)+p.1.1*I)+((ξ:ℂ)+p.1.2*I)-1) : ℂ).re∈Icc (a+33/200-1) (Bs+Bz-1) by
-      simp only [sub_re,add_re,ofReal_re,mul_re,ofReal_im,I_re,I_im,mul_zero,zero_mul,sub_self,add_zero,one_re]; constructor <;> linarith [hσ.1,hσ.2,hξ.1,hξ.2])
-  have hy := cpow_le_scaleBound hY (((υ:ℂ)+p.2*I)-1)
-    (show (((υ:ℂ)+p.2*I)-1 : ℂ).re∈Icc (19/20-1) (cw-1) by
-      simp only [sub_re,add_re,ofReal_re,mul_re,ofReal_im,I_re,I_im,mul_zero,zero_mul,sub_self,add_zero,one_re]; constructor <;> linarith [hυ.1,hυ.2])
+      grind)
+  have hz := cpow_le_scaleBound hZ ((σ:ℂ)+p.1.1*I +((ξ:ℂ)+p.1.2*I)-1)
+    (show ((σ:ℂ)+p.1.1*I +((ξ:ℂ)+p.1.2*I)-1 : ℂ).re∈Icc (a+33/200-1) (Bs+Bz-1) by
+      simp only [sub_re,add_re,ofReal_re,mul_re,ofReal_im,I_re,I_im,mul_zero,zero_mul,sub_self,add_zero,one_re]; grind)
+  have hy := cpow_le_scaleBound hY ((υ:ℂ)+p.2*I -1)
+    (show ((υ:ℂ)+p.2*I -1 : ℂ).re∈Icc (19/20-1) (cw-1) by
+      simp only [sub_re,add_re,ofReal_re,mul_re,ofReal_im,I_re,I_im,mul_zero,zero_mul,sub_self,add_zero,one_re]; grind)
   have hr : ‖HeckeReciprocal.reciprocal (η.excludePrimes S hS.prime) ((σ:ℂ)+p.1.1*I)‖≤C*height p.1.1^2 := by
     apply (hR _ (by simpa using hσ.1)).trans
     simp only [add_im,ofReal_im,mul_im,ofReal_re,I_im,I_re,mul_one,mul_zero,add_zero,zero_add]
     apply mul_le_mul_of_nonneg_left _ hC
     unfold height
-    nlinarith [abs_nonneg p.1.1]
+    grind
   have hh := combined_slot_bound η S hS.tail J T b hT ((σ:ℂ)+p.1.1*I)
     ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I) Bs Bz
     (by simpa using And.intro (ha.trans hσ.1) hσ.2) (by simpa using hυ.1) (by simpa using hξ)
   have hw0 : (υ:ℂ)+p.2*I≠0 := by
-    intro h; have hh := congrArg Complex.re h; simp at hh; linarith [hυ.1]
+    intro h; have hh := congrArg Complex.re h; simp at hh; grind
   have hw1 : (υ:ℂ)+p.2*I≠1 := by
     intro h; rw [h,sub_self,norm_zero] at hwgap; linarith
   have hz0 : (6*((ξ:ℂ)+p.1.2*I) : ℂ)≠0 := by
-    intro h; have hh := congrArg Complex.re h; simp at hh; linarith [hξ.1]
+    intro h; have hh := congrArg Complex.re h; simp at hh; grind
   have hz1 : (6*((ξ:ℂ)+p.1.2*I) : ℂ)≠1 := by
     intro h; rw [h,sub_self,norm_zero] at hzgap; linarith
   have hlz0 := LFunction_norm_le_of_poleRemoved (fixedPrincipal (∏P∈S,P)) _ hz0 hz1 _ _ hdz hzgap
@@ -277,9 +301,9 @@ lemma arithmetic_onLines_bound_of_gaps {ι : Type*} (η : Character) (S : Finset
   have hlw0 := LFunction_norm_le_of_poleRemoved (fixedPrincipal (∏P∈S,P)) _ hw0 hw1 _ _ hdw hwgap
     (fixed_principal_w_growth (∏P∈S,P) hcw hυ p.2)
   have hlz : ‖LFunction (fixedPrincipal (∏P∈S,P)) (6*((ξ:ℂ)+p.1.2*I))‖≤
-      (zBoxAmplitude (∏P∈S,P) Bz/δz)*height p.1.2^3 := by convert hlz0 using 1; ring
+      zBoxAmplitude (∏P∈S,P) Bz/δz *height p.1.2^3 := by grind
   have hlw : ‖LFunction (fixedPrincipal (∏P∈S,P)) ((υ:ℂ)+p.2*I)‖≤
-      (wAmplitude (∏P∈S,P) cw/δw)*height p.2^3 := by convert hlw0 using 1; ring
+      wAmplitude (∏P∈S,P) cw/δw *height p.2^3 := by grind
   have hp1 := (height_pos p.1.1).le
   have hp2 := (height_pos p.1.2).le
   have hp3 := (height_pos p.2).le
@@ -292,8 +316,8 @@ lemma arithmetic_onLines_bound_of_gaps {ι : Type*} (η : Character) (S : Finset
   have hAW := div_nonneg (wAmplitude_pos (∏P∈S,P) hcw).le hdw.le
   calc
     _ = ‖(X:ℂ)^(1/2-((ξ:ℂ)+p.1.2*I))‖ *
-        ‖(Z:ℂ)^(((σ:ℂ)+p.1.1*I)+((ξ:ℂ)+p.1.2*I)-1)‖ *
-        ‖(Y:ℂ)^(((υ:ℂ)+p.2*I)-1)‖ *
+        ‖(Z:ℂ)^((σ:ℂ)+p.1.1*I +((ξ:ℂ)+p.1.2*I)-1)‖ *
+        ‖(Y:ℂ)^((υ:ℂ)+p.2*I -1)‖ *
         ‖HeckeReciprocal.reciprocal (η.excludePrimes S hS.prime) ((σ:ℂ)+p.1.1*I)‖ *
         ‖globalClosedCorrection η S ((σ:ℂ)+p.1.1*I) ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I) *
           slotMultiplier η J T b ((σ:ℂ)+p.1.1*I) ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I)‖ *
@@ -301,24 +325,19 @@ lemma arithmetic_onLines_bound_of_gaps {ι : Type*} (η : Character) (S : Finset
         ‖LFunction (fixedSourcePrincipal S hS.prime) ((υ:ℂ)+p.2*I)‖ := by
       simp only [arithmeticMultiplier,norm_mul]
     _ ≤ scaleBound X (1/2-Bz) (1/2-33/200)*scaleBound Z (a+33/200-1) (Bs+Bz-1)*
-        scaleBound Y (19/20-1) (cw-1)*(C*height p.1.1^2)*((3/2)*slotBound J T b Bs Bz)*
-        ((zBoxAmplitude (∏P∈S,P) Bz/δz)*height p.1.2^3)*
-        ((wAmplitude (∏P∈S,P) cw/δw)*height p.2^3) := by
+        scaleBound Y (19/20-1) (cw-1)*(C*height p.1.1^2)*(3/2 *slotBound J T b Bs Bz)*
+        (zBoxAmplitude (∏P∈S,P) Bz/δz *height p.1.2^3)*
+        (wAmplitude (∏P∈S,P) cw/δw *height p.2^3) := by
       gcongr <;> first | exact hlz | exact hlw
     _ ≤ scaleBound X (1/2-Bz) (1/2-33/200)*scaleBound Z (a+33/200-1) (Bs+Bz-1)*
-        scaleBound Y (19/20-1) (cw-1)*(C*jointHeight p.1.1 p.1.2 p.2^2)*((3/2)*slotBound J T b Bs Bz)*
-        ((zBoxAmplitude (∏P∈S,P) Bz/δz)*jointHeight p.1.1 p.1.2 p.2^3)*
-        ((wAmplitude (∏P∈S,P) cw/δw)*jointHeight p.1.1 p.1.2 p.2^3) := by
+        scaleBound Y (19/20-1) (cw-1)*(C*jointHeight p.1.1 p.1.2 p.2^2)*(3/2 *slotBound J T b Bs Bz)*
+        (zBoxAmplitude (∏P∈S,P) Bz/δz *jointHeight p.1.1 p.1.2 p.2^3)*
+        (wAmplitude (∏P∈S,P) cw/δw *jointHeight p.1.1 p.1.2 p.2^3) := by
       gcongr <;> first | exact height_le_joint_s _ _ _ | exact height_le_joint_z _ _ _ | exact height_le_joint_w _ _ _
     _ = _ := by unfold arithmeticAmplitude boxScale; ring
 
-lemma arithmetic_onLines_bound {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (X Y Z a Bs Bz cw σ ξ υ C : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
-    (ha : 7/8≤a) (hσ : σ∈Icc a Bs) (hξ : ξ∈Icc (33/200 : ℝ) Bz)
-    (hcw : 1<cw) (hυ : υ∈Icc (19/20 : ℝ) cw) (hξ1 : 6*ξ≠1) (hυ1 : υ≠1)
-    (hC : 0≤C) (hR : ∀s : ℂ, a≤s.re → ‖HeckeReciprocal.reciprocal (η.excludePrimes S hS.prime) s‖≤C*(1+|s.im|^2))
+lemma arithmetic_onLines_bound (hξ1 : 6*ξ≠1) (hυ1 : υ≠1)
+    (hC : 0≤C) (hR : ∀s, a≤s.re → ‖HeckeReciprocal.reciprocal (η.excludePrimes S hS.prime) s‖≤C*(1+|s.im|^2))
     (p : HeightSpace) :
     ‖arithmeticMultiplier η S hS.prime J T b X Y Z ((σ:ℂ)+p.1.1*I)
       ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I)‖≤
@@ -328,12 +347,12 @@ lemma arithmetic_onLines_bound {ι : Type*} (η : Character) (S : Finset Id)
     ha hσ hξ hcw hυ |υ-1| |6*ξ-1| (abs_pos.mpr (sub_ne_zero.mpr hυ1))
     (abs_pos.mpr (sub_ne_zero.mpr hξ1)) hC hR p
   · exact pole_distance_vertical 1 υ p.2
-  · simpa using Complex.abs_re_le_norm (6*((ξ:ℂ)+p.1.2*I)-1)
+  · simpa using Complex.abs_re_le_norm (6*(ξ+p.1.2*I)-1)
 
-theorem continued_source_joint_integrable {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
+end
+
+theorem continued_source_joint_integrable
+    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1) (ha0 : 0<a0) (ha1 : 0<a1)
     (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
     (X Y Z a ξ υ cw : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
     (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (hξ : 33/200≤ξ)
@@ -344,70 +363,56 @@ theorem continued_source_joint_integrable {ι : Type*} (η : Character) (S : Fin
       LFunction (fixedSourcePrincipal S hS.prime) (6*((ξ:ℂ)+p.1.2*I)) *
       LFunction (fixedSourcePrincipal S hS.prime) ((υ:ℂ)+p.2*I)) heightMeasure := by
   obtain ⟨C,hC,hR⟩ := HeckeReciprocalGrowth.polynomial_reciprocal_bound (η.excludePrimes S hS.prime) a hβ
-  have hi := profile_arithmetic_integrable W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1 a ξ υ
-    (by linarith) (fun p : HeightSpace => arithmeticMultiplier η S hS.prime J T b X Y Z
-      ((a:ℂ)+p.1.1*I) ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I))
-    (arithmetic_onLines_measurable η S hS.prime J T b X Y Z a ξ υ hX hY hZ hβ
-      (by linarith) hξ1 (by linarith [hυ.1]) hυ1).aestronglyMeasurable
-    (arithmeticAmplitude S J T b X Y Z a a ξ cw C |υ-1| |6*ξ-1|) 8
-    (arithmetic_onLines_bound η S hS J T b hT X Y Z a a ξ cw a ξ υ C hX hY hZ ha
-      ⟨le_rfl,le_rfl⟩ ⟨hξ,le_rfl⟩ hcw hυ hξ1 hυ1 hC hR)
-  apply hi.congr
+  apply (profile_arithmetic_integrable W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1 a ξ υ
+        (by linarith) (fun p => arithmeticMultiplier η S hS.prime J T b X Y Z
+          (a+p.1.1*I) (υ+p.2*I) (ξ+p.1.2*I))
+        (arithmetic_onLines_measurable η S hS.prime J T b X Y Z a ξ υ hX hY hZ hβ
+          (by linarith) hξ1 (by grind) hυ1).aestronglyMeasurable
+        (arithmeticAmplitude S J T b X Y Z a a ξ cw C |υ-1| |6*ξ-1|) 8
+        (arithmetic_onLines_bound η S hS J T b hT X Y Z a a ξ cw a ξ υ C hX hY hZ ha
+          ⟨le_rfl,le_rfl⟩ ⟨hξ,le_rfl⟩ hcw hυ hξ1 hυ1 hC hR)).congr
   exact Eventually.of_forall (fun p => arithmetic_profile_eq_source η S hS.prime J T b W0 W1 X Y Z _ _ _)
 
-lemma outer_height_ne_zero_ae : ∀ᵐp : HeightSpace ∂heightMeasure, p.1.1≠0 := by
-  have hh : ∀ᵐp : ℝ×ℝ ∂volume.prod volume, p.1≠0 :=
-    Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume (0:ℝ))
-  exact Measure.quasiMeasurePreserving_fst.ae hh
+end
 
-lemma continued_joint_ae_raw {ι : Type*} (η : Character) (S : Finset Id)
+lemma continued_joint_ae_raw
     (hS : ∀P∈S, Prime P) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (W0 W1 : SchwartzMap ℝ ℂ) (X Y Z a ξ υ : ℝ) :
-    (fun p : HeightSpace => continuedSourceMultiplier η S hS J T b W0 W1 X Y Z
-      ((a:ℂ)+p.1.1*I) ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I)) =ᵐ[heightMeasure]
-    (fun p : HeightSpace => sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS)
-      ((a:ℂ)+p.1.1*I) (globalClosedCorrection η S ((a:ℂ)+p.1.1*I))
-      (slotMultiplier η J T b ((a:ℂ)+p.1.1*I)) ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I)) := by
-  filter_upwards [outer_height_ne_zero_ae] with p hp
+    (b : ι → PrimeIdeal → ℂ) (W0 W1) (X Y Z a ξ υ : ℝ) :
+    (fun p => continuedSourceMultiplier η S hS J T b W0 W1 X Y Z
+      (a +p.1.1*I) (υ +p.2*I) (ξ +p.1.2*I)) =ᵐ[heightMeasure]
+    fun p => sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS)
+      (a +p.1.1*I) (globalClosedCorrection η S (a +p.1.1*I))
+      (slotMultiplier η J T b (a +p.1.1*I)) (υ +p.2*I) (ξ +p.1.2*I) := by
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume 0))] with p hp
   apply continued_source_eq_raw
   · intro h; exact hp (by simpa using congrArg Complex.im h)
   · intro h; exact hp (by simpa using congrArg Complex.im h)
 
-theorem source_joint_integrable {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
-    (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
-    (X Y Z a ξ υ cw : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
-    (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (hξ : 33/200≤ξ)
-    (hcw : 1<cw) (hυ : υ∈Icc (19/20 : ℝ) cw) (hξ1 : 6*ξ≠1) (hυ1 : υ≠1) :
-    Integrable (fun p : HeightSpace =>
-      sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) ((a:ℂ)+p.1.1*I)
-        (globalClosedCorrection η S ((a:ℂ)+p.1.1*I)) (slotMultiplier η J T b ((a:ℂ)+p.1.1*I))
-        ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I) *
-      LFunction (fixedSourcePrincipal S hS.prime) (6*((ξ:ℂ)+p.1.2*I)) *
-      LFunction (fixedSourcePrincipal S hS.prime) ((υ:ℂ)+p.2*I)) heightMeasure := by
+section
+variable (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal) (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S) (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1) (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1) (X Y Z a ξ υ cw : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z) (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (hξ : 33/200≤ξ) (hcw : 1<cw) (hυ : υ∈Icc (19/20 : ℝ) cw) (hξ1 : 6*ξ≠1) (hυ1 : υ≠1)
+include hT a0 b0 a1 b1 ha0 ha1 hW0 hW1 cw hX hY hZ ha hβ hξ hcw hυ hξ1 hυ1
+
+theorem source_joint_integrable :
+    Integrable (fun p =>
+      sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) (a +p.1.1*I)
+        (globalClosedCorrection η S (a +p.1.1*I)) (slotMultiplier η J T b (a +p.1.1*I))
+        (υ +p.2*I) (ξ +p.1.2*I) *
+      LFunction (fixedSourcePrincipal S hS.prime) (6*(ξ +p.1.2*I)) *
+      LFunction (fixedSourcePrincipal S hS.prime) (υ +p.2*I)) heightMeasure := by
   apply (continued_source_joint_integrable η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
     X Y Z a ξ υ cw hX hY hZ ha hβ hξ hcw hυ hξ1 hυ1).congr
   filter_upwards [continued_joint_ae_raw η S hS.prime J T b W0 W1 X Y Z a ξ υ] with p hp
-  rw [hp]
+  grind
 
-theorem source_joint_fubini {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
-    (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
-    (X Y Z a ξ υ cw : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
-    (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (hξ : 33/200≤ξ)
-    (hcw : 1<cw) (hυ : υ∈Icc (19/20 : ℝ) cw) (hξ1 : 6*ξ≠1) (hυ1 : υ≠1) :
-    let F := fun p : HeightSpace =>
-      sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) ((a:ℂ)+p.1.1*I)
-        (globalClosedCorrection η S ((a:ℂ)+p.1.1*I)) (slotMultiplier η J T b ((a:ℂ)+p.1.1*I))
-        ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I) *
-      LFunction (fixedSourcePrincipal S hS.prime) (6*((ξ:ℂ)+p.1.2*I)) *
-      LFunction (fixedSourcePrincipal S hS.prime) ((υ:ℂ)+p.2*I)
-    ((∫p, F p ∂heightMeasure)=∫t : ℝ,∫v : ℝ,∫u : ℝ,F ((t,v),u)) ∧
-    ((∫p, F p ∂heightMeasure)=∫u : ℝ,∫v : ℝ,∫t : ℝ,F ((t,v),u)) := by
+theorem source_joint_fubini :
+    let F := fun p =>
+      sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) (a +p.1.1*I)
+        (globalClosedCorrection η S (a +p.1.1*I)) (slotMultiplier η J T b (a +p.1.1*I))
+        (υ +p.2*I) (ξ +p.1.2*I) *
+      LFunction (fixedSourcePrincipal S hS.prime) (6*(ξ +p.1.2*I)) *
+      LFunction (fixedSourcePrincipal S hS.prime) (υ +p.2*I)
+    ∫p, F p ∂heightMeasure =∫t : ℝ,∫v : ℝ,∫u : ℝ,F ((t,v),u) ∧
+    ∫p, F p ∂heightMeasure =∫u : ℝ,∫v : ℝ,∫t : ℝ,F ((t,v),u) := by
   dsimp only
   have hi := source_joint_integrable η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
     X Y Z a ξ υ cw hX hY hZ ha hβ hξ hcw hυ hξ1 hυ1
@@ -419,34 +424,44 @@ theorem source_joint_fubini {ι : Type*} (η : Character) (S : Finset Id)
     filter_upwards [hi.prod_left_ae] with u hu
     exact integral_prod_symm _ hu
 
-lemma arithmeticAmplitude_nonneg {ι : Type*} (S : Finset Id) (hS : ∀P∈S,Prime P)
+end
+
+end
+
+lemma arithmeticAmplitude_nonneg (S : Finset Id) (hS : ∀P∈S,Prime P)
     (J : Finset ι) (T : ι → Finset PrimeIdeal) (b : ι → PrimeIdeal → ℂ)
-    (X Y Z a Bs Bz cw C δw δz : ℝ) (hcw : 1<cw) (hC : 0≤C) (hw : 0≤δw) (hz : 0≤δz) :
+    (X Y Z a Bs Bz cw C δw δz) (hcw : 1<cw) (hC : 0≤C) (hw : 0≤δw) (hz : 0≤δz) :
     0≤arithmeticAmplitude S J T b X Y Z a Bs Bz cw C δw δz := by
   let : NeZero (∏P∈S,P) := ⟨fixedPrimeProduct_ne_zero S hS⟩
-  have hbox := (boxScale_pos X Y Z a Bs Bz cw).le
+  have hbox := (show 0<boxScale X Y Z a Bs Bz cw by
+      unfold boxScale
+      exact mul_pos (mul_pos (scaleBound_pos _ _ _) (scaleBound_pos _ _ _)) (scaleBound_pos _ _ _)).le
   have hb := slotBound_nonneg J T b Bs Bz
   have hza := zBoxAmplitude_nonneg (∏P∈S,P) Bz
   have hwa := (wAmplitude_pos (∏P∈S,P) hcw).le
   unfold arithmeticAmplitude
   positivity
 
-theorem continued_source_slices {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
+section
+variable (η : Character) (S : Finset Id)
+
+section
+variable (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal) (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S) (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 : ℝ)
+include hT
+
+theorem continued_source_slices (a1 b1) (ha0 : 0<a0) (ha1 : 0<a1)
     (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
     (X Y Z a ξ υ cw : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
     (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (hξ : 33/200≤ξ)
-    (hcw : 1<cw) (hυ : υ∈Icc (19/20 : ℝ) cw) (hξ1 : 6*ξ≠1) (hυ1 : υ≠1) (N : ℕ) :
-    ∃ C K : ℝ, 0≤C ∧ 0<K ∧ ∀axis : SliceAxis,∀R : ℝ,
-      let F := fun p : HeightSpace =>
-        continuedSourceMultiplier η S hS.prime J T b W0 W1 X Y Z ((a:ℂ)+p.1.1*I)
-          ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I) *
-        LFunction (fixedSourcePrincipal S hS.prime) (6*((ξ:ℂ)+p.1.2*I)) *
-        LFunction (fixedSourcePrincipal S hS.prime) ((υ:ℂ)+p.2*I)
-      Integrable (fun q : ℝ×ℝ => F (sliceMap axis R q)) (volume.prod volume) ∧
-      (∫q : ℝ×ℝ,‖F (sliceMap axis R q)‖ ∂volume.prod volume)≤
+    (hcw : 1<cw) (hυ : υ∈Icc (19/20 : ℝ) cw) (hξ1 : 6*ξ≠1) (hυ1 : υ≠1) (N) :
+    ∃ C K, 0≤C ∧ 0<K ∧ ∀axis,∀R,
+      let F := fun p =>
+        continuedSourceMultiplier η S hS.prime J T b W0 W1 X Y Z (a +p.1.1*I)
+          (υ +p.2*I) (ξ +p.1.2*I) *
+        LFunction (fixedSourcePrincipal S hS.prime) (6*(ξ +p.1.2*I)) *
+        LFunction (fixedSourcePrincipal S hS.prime) (υ +p.2*I)
+      Integrable (fun q => F (sliceMap axis R q)) (volume.prod volume) ∧
+      ∫q : ℝ×ℝ,‖F (sliceMap axis R q)‖ ∂volume.prod volume ≤
         arithmeticAmplitude S J T b X Y Z a a ξ cw C |υ-1| |6*ξ-1| *K/height R^N := by
   obtain ⟨C,hC,hR⟩ := HeckeReciprocalGrowth.polynomial_reciprocal_bound (η.excludePrimes S hS.prime) a hβ
   obtain ⟨K,hK,hk⟩ := profile_arithmetic_slices W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
@@ -455,53 +470,18 @@ theorem continued_source_slices {ι : Type*} (η : Character) (S : Finset Id)
   intro axis R
   let G : HeightSpace → ℂ := fun p => arithmeticMultiplier η S hS.prime J T b X Y Z
     ((a:ℂ)+p.1.1*I) ((υ:ℂ)+p.2*I) ((ξ:ℂ)+p.1.2*I)
-  have hm := arithmetic_onLines_measurable η S hS.prime J T b X Y Z a ξ υ hX hY hZ hβ
-    (by linarith) hξ1 (by linarith [hυ.1]) hυ1
-  have hbound := arithmetic_onLines_bound η S hS J T b hT X Y Z a a ξ cw a ξ υ C hX hY hZ ha
-    ⟨le_rfl,le_rfl⟩ ⟨hξ,le_rfl⟩ hcw hυ hξ1 hυ1 hC hR
-  have hh := hk a ⟨le_rfl,le_rfl⟩ ξ ⟨le_rfl,le_rfl⟩ υ ⟨le_rfl,le_rfl⟩ axis R
-    (arithmeticAmplitude S J T b X Y Z a a ξ cw C |υ-1| |6*ξ-1|)
-    (arithmeticAmplitude_nonneg S hS.prime J T b X Y Z a a ξ cw C _ _ hcw hC (abs_nonneg _) (abs_nonneg _))
-    (fun q => G (sliceMap axis R q)) ((hm.comp (sliceMap_continuous axis R).measurable).aestronglyMeasurable)
-    (fun q => hbound (sliceMap axis R q))
-  simpa only [G,onLines,arithmetic_profile_eq_source] using hh
+  simpa only [G,onLines,arithmetic_profile_eq_source] using hk a ⟨le_rfl,le_rfl⟩ ξ ⟨le_rfl,le_rfl⟩ υ ⟨le_rfl,le_rfl⟩ axis R
+        (arithmeticAmplitude S J T b X Y Z a a ξ cw C |υ-1| |6*ξ-1|)
+        (arithmeticAmplitude_nonneg S hS.prime J T b X Y Z a a ξ cw C _ _ hcw hC (abs_nonneg _) (abs_nonneg _))
+        (fun q => G (sliceMap axis R q)) (((arithmetic_onLines_measurable η S hS.prime J T b X Y Z a ξ υ hX hY hZ hβ
+              (by linarith) hξ1 (by grind) hυ1).comp (sliceMap_continuous axis R).measurable).aestronglyMeasurable)
+        (fun q => (arithmetic_onLines_bound η S hS J T b hT X Y Z a a ξ cw a ξ υ C hX hY hZ ha
+              ⟨le_rfl,le_rfl⟩ ⟨hξ,le_rfl⟩ hcw hυ hξ1 hυ1 hC hR) (sliceMap axis R q))
 
-theorem source_w_leftover_outer_integrable {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
-    (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
-    (X Y Z a e t : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
-    (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (he : 0<e)
-    (hs1 : (a:ℂ)+t*I≠1) :
-    let s : ℂ := (a:ℂ)+t*I
-    let K := sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) s
-      (globalClosedCorrection η S s) (slotMultiplier η J T b s)
-    Integrable (fun v : ℝ => verticalIntegral (19/20) (fun w =>
-      K w ((1/6+e:ℝ)+v*I)*LFunction (fixedSourcePrincipal S hS.prime)
-        (6*((1/6+e:ℝ)+v*I))*LFunction (fixedSourcePrincipal S hS.prime) w)) := by
-  obtain ⟨C,K,hC,hK,hslice⟩ := continued_source_slices η S hS J T b hT W0 W1 a0 b0 a1 b1
-    ha0 ha1 hW0 hW1 X Y Z a (1/6+e) (19/20) 3 hX hY hZ ha hβ
-    (by linarith) (by norm_num) (by norm_num) (by linarith) (by norm_num) 0
-  have hi := (hslice .s t).1
-  have hs0 : (a:ℂ)+t*I≠0 := by
-    intro h; have hh := congrArg Complex.re h; simp at hh; linarith
-  have hpair : Integrable (fun q : ℝ×ℝ =>
-      sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) ((a:ℂ)+t*I)
-        (globalClosedCorrection η S ((a:ℂ)+t*I)) (slotMultiplier η J T b ((a:ℂ)+t*I))
-        ((19/20:ℝ)+q.2*I) ((1/6+e:ℝ)+q.1*I) *
-      LFunction (fixedSourcePrincipal S hS.prime) (6*((1/6+e:ℝ)+q.1*I)) *
-      LFunction (fixedSourcePrincipal S hS.prime) ((19/20:ℝ)+q.2*I)) (volume.prod volume) := by
-    simpa only [sliceMap,continued_source_eq_raw η S hS.prime J T b W0 W1 X Y Z _ _ _ hs0 hs1] using hi
-  simpa only [verticalIntegral] using hpair.integral_prod_left.const_mul (((1/(2*Real.pi):ℝ):ℂ))
-
-theorem source_z_boundary_any {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 : ℝ) (ha0 : 0<a0)
-    (hW0 : Function.support W0⊆Icc a0 b0) (X Y Z : ℝ) (hX : 0<X) (hZ : 0<Z)
-    (s : ℂ) (hs : 7/8≤s.re) (hη : LFunction (η.excludePrimes S hS.prime) s≠0)
-    {e : ℝ} (he : 0<e) :
+theorem source_z_boundary_any (ha0 : 0<a0)
+    (hW0 : Function.support W0⊆Icc a0 b0) (X Y Z) (hX : 0<X) (hZ : 0<Z)
+    (s) (hs : 7/8≤s.re) (hη : LFunction (η.excludePrimes S hS.prime) s≠0)
+    {e } (he : 0<e) :
     BoundaryControl (fun z => sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) s
       (globalClosedCorrection η S s) (slotMultiplier η J T b s) 1 z *
       LFunction (fixedSourcePrincipal S hS.prime) (6*z)) (33/200) (1/6+e) := by
@@ -509,23 +489,21 @@ theorem source_z_boundary_any {ι : Type*} (η : Character) (S : Finset Id)
   apply ProbeMellinBoundary.source_z_boundary W0 W1 a0 b0 ha0 hW0 (∏P∈S,P)
     X Y Z hX hZ (η.excludePrimes S hS.prime) s hη
     (globalClosedCorrection η S s) (slotMultiplier η J T b s)
-    (AH := (3/2)*slotBound J T b s.re (1/6+e)) (AL := zBoxAmplitude (∏P∈S,P) (1/6+e))
+    (AH := 3/2 *slotBound J T b s.re (1/6+e)) (AL := zBoxAmplitude (∏P∈S,P) (1/6+e))
     he (mul_nonneg (by norm_num) (slotBound_nonneg J T b _ _))
     (zBoxAmplitude_nonneg _ _) 0 3
   · exact (combined_slot_analytic_z η S hS.tail J T b hT s 1 hs (by norm_num)).continuousOn.mono
-      (by intro z hz; change (4/25:ℝ)<z.re; linarith [hz.1])
+      (by grind)
   · intro x hx t _
-    simpa only [pow_zero,mul_one] using combined_slot_bound η S hS.tail J T b hT s
-      1 ((x:ℂ)+t*I) s.re (1/6+e) ⟨hs,le_rfl⟩ (by norm_num) (by simpa using hx)
-  · intro x hx t _
-    exact fixed_principal_z_box_growth (∏P∈S,P) (1/6+e) x t hx
+    simpa  using combined_slot_bound η S hS.tail J T b hT s
+      1 (x+t*I) s.re (1/6+e) ⟨hs,le_rfl⟩ (by norm_num) (by simpa using hx)
+  grind [fixed_principal_z_box_growth]
 
-theorem source_ordered_at_height {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
-    (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
-    (X Y Z a e t cw : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
+section
+variable (a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1) (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1) (X Y Z a e : ℝ)
+include a1 b1 ha0 ha1 hW0 hW1
+
+theorem source_ordered_at_height (t cw : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
     (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (hcw : 1<cw) (he : 0<e)
     (hs1 : (a:ℂ)+t*I≠1) :
     let s : ℂ := (a:ℂ)+t*I
@@ -537,45 +515,48 @@ theorem source_ordered_at_height {ι : Type*} (η : Character) (S : Finset Id)
     verticalIntegral (1/6+e) (fun z => verticalIntegral (19/20)
       (fun w => K w z*LFunction π (6*z)*LFunction π w)) +
     HeckeReciprocal.regularizedL π 1*verticalIntegral (33/200) (fun z => K 1 z*LFunction π (6*z)) +
-    (HeckeReciprocal.regularizedL π 1)^2/6*K 1 (1/6) := by
+    HeckeReciprocal.regularizedL π 1 ^2/6*K 1 (1/6) := by
   dsimp only
   let : NeZero (∏P∈S,P) := ⟨fixedPrimeProduct_ne_zero S hS.prime⟩
-  have hs : (7/8 : ℝ)≤(((a:ℂ)+t*I) : ℂ).re := by simpa using ha
+  have hs : (7/8 : ℝ)≤((a:ℂ)+t*I).re := by simpa using ha
   have hη := HeckeZeroSupremum.LFunction_ne_zero_of_beta_lt (η.excludePrimes S hS.prime)
-    (show HeckeZeroSupremum.beta<(((a:ℂ)+t*I) : ℂ).re by simpa using hβ) (Or.inl hs1)
-  have hzb := source_z_boundary_any η S hS J T b hT W0 W1 a0 b0 ha0 hW0 X Y Z hX hZ
-    ((a:ℂ)+t*I) hs hη he
+    (by simpa using hβ) (Or.inl hs1)
   apply source_ordered_double_shift (fixedSourcePrincipal S hS.prime) _ hcw he
   · intro z hz
-    apply (source_multiplier_differentiable_w η S hS J T b hT W0 W1 a1 b1 ha1 hW1
-      X Y Z hY ((a:ℂ)+t*I) z hs (by rw [hz]; linarith)).mono
-    intro w hw
-    change (9/10 : ℝ)<w.re
-    linarith [hw.1]
+    apply (show DifferentiableOn ℂ (fun w => sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) ((a:ℂ)+t*I) (globalClosedCorrection η S ((a:ℂ)+t*I)) (slotMultiplier η J T b ((a:ℂ)+t*I)) w z) {w : ℂ | 9/10 < w.re} by
+        have hM := CubicReflectionKernel.compact_source_mellin_differentiable W1 a1 b1 ha1 hW1 (W1.smooth ⊤)
+        have hH := (combined_slot_analytic_w η S hS.tail J T b hT ((a:ℂ)+t*I) z hs (by linarith)).differentiableOn
+        rw [show (fun w => sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) ((a:ℂ)+t*I) (globalClosedCorrection η S ((a:ℂ)+t*I)) (slotMultiplier η J T b ((a:ℂ)+t*I)) w z) = fun w => X^(1/2-z)*Z^((a:ℂ)+t*I +z-1)*Complex.exp (((a:ℂ)+t*I +z-1)^2)* mellin (EisensteinSchwartzPoisson.paperRadialFourier W0) z / LFunction (η.excludePrimes S hS.prime) ((a:ℂ)+t*I) * Y^(w-1) * mellin W1 w * (globalClosedCorrection η S ((a:ℂ)+t*I) w z * slotMultiplier η J T b ((a:ℂ)+t*I) w z) by
+            funext w
+            unfold sourceMultiplier
+            ring]
+        fun_prop (disch := first | assumption | exact Or.inl (Complex.ofReal_ne_zero.mpr hY.ne'))).mono
+    grind
   · intro z hz
-    have hh := ProbeFiniteProductBounds.source_w_boundary η S hS J T b hT W0 W1 a1 b1 ha1 hW1
-      (∏P∈S,P) X Y Z hY ((a:ℂ)+t*I) z hs (by rw [hz]; linarith) hη hcw
-    convert boundary_mul_const _ _ _ hh (LFunction (fixedSourcePrincipal S hS.prime) (6*z)) using 1
+    convert boundary_mul_const _ _ _ (ProbeFiniteProductBounds.source_w_boundary η S hS J T b hT W0 W1 a1 b1 ha1 hW1
+          (∏P∈S,P) X Y Z hY ((a:ℂ)+t*I) z hs (by linarith) hη hcw) (LFunction (fixedSourcePrincipal S hS.prime) (6*z)) using 1
     funext w
     dsimp only [fixedSourcePrincipal,fixedPrincipal]
     ring
   · apply (source_multiplier_differentiable_z η S hS J T b hT W0 W1 X Y Z hX hZ
-      ((a:ℂ)+t*I) 1 hs (by norm_num)).mono
-    intro z hz
-    change (4/25 : ℝ)<z.re
-    linarith [hz.1]
-  · exact hzb
-  · exact source_w_leftover_outer_integrable η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
-      X Y Z a e t hX hY hZ ha hβ he hs1
+      (a+t*I) 1 hs (by norm_num)).mono
+    grind
+  · exact source_z_boundary_any η S hS J T b hT W0 W1 a0 b0 ha0 hW0 X Y Z hX hZ
+        ((a:ℂ)+t*I) hs hη he
+  · obtain ⟨C,K,hC,hK,hslice⟩ := continued_source_slices η S hS J T b hT W0 W1 a0 b0 a1 b1
+      ha0 ha1 hW0 hW1 X Y Z a (1/6+e) (19/20) 3 hX hY hZ ha hβ
+      (by linarith) (by norm_num) (by norm_num) (by linarith) (by norm_num) 0
+    have hi := (hslice .s t).1
+    simpa only [verticalIntegral] using (show Integrable (fun q : ℝ×ℝ => sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) ((a:ℂ)+t*I) (globalClosedCorrection η S ((a:ℂ)+t*I)) (slotMultiplier η J T b ((a:ℂ)+t*I)) ((19/20:ℝ)+q.2*I) ((1/6+e:ℝ)+q.1*I) * LFunction (fixedSourcePrincipal S hS.prime) (6*((1/6+e:ℝ)+q.1*I)) * LFunction (fixedSourcePrincipal S hS.prime) ((19/20:ℝ)+q.2*I)) (volume.prod volume) by
+        simpa only [sliceMap,continued_source_eq_raw η S hS.prime J T b W0 W1 X Y Z _ _ _ (by
+            intro h
+            have hh := congrArg Complex.re h
+            simp at hh
+            linarith) hs1] using hi).integral_prod_left.const_mul (1/(2*Real.pi):ℝ)
 
-theorem source_ordered_ae {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
-    (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
-    (X Y Z a e cw : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
+theorem source_ordered_ae (cw) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
     (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (hcw : 1<cw) (he : 0<e) :
-    ∀ᵐt : ℝ, let s : ℂ := (a:ℂ)+t*I
+    ∀ᵐt : ℝ, let s : ℂ := a +t*I
       let K := sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) s
         (globalClosedCorrection η S s) (slotMultiplier η J T b s)
       let π := fixedSourcePrincipal S hS.prime
@@ -584,63 +565,60 @@ theorem source_ordered_ae {ι : Type*} (η : Character) (S : Finset Id)
       verticalIntegral (1/6+e) (fun z => verticalIntegral (19/20)
         (fun w => K w z*LFunction π (6*z)*LFunction π w)) +
       HeckeReciprocal.regularizedL π 1*verticalIntegral (33/200) (fun z => K 1 z*LFunction π (6*z)) +
-      (HeckeReciprocal.regularizedL π 1)^2/6*K 1 (1/6) := by
-  filter_upwards [Measure.ae_ne volume (0:ℝ)] with t ht
+      HeckeReciprocal.regularizedL π 1 ^2/6*K 1 (1/6) := by
+  filter_upwards [Measure.ae_ne volume 0] with t ht
   apply source_ordered_at_height η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
     X Y Z a e t cw hX hY hZ ha hβ hcw he
   intro h
   exact ht (by simpa using congrArg Complex.im h)
 
-def residueArithmetic {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : ∀P∈S,Prime P) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (X Z : ℝ) (s z : ℂ) : ℂ :=
-  (X:ℂ)^(1/2-z)*(Z:ℂ)^(s+z-1)*HeckeReciprocal.reciprocal (η.excludePrimes S hS) s *
+end
+
+end
+
+section
+variable (hS : ∀P∈S,Prime P) (J : Finset ι) (T : ι → Finset PrimeIdeal) (b : ι → PrimeIdeal → ℂ) (X Z : ℝ)
+
+def residueArithmetic (s z)  :=
+  X ^(1/2-z)* Z ^(s+z-1)*HeckeReciprocal.reciprocal (η.excludePrimes S hS) s *
     (globalClosedCorrection η S s 1 z*slotMultiplier η J T b s 1 z)*
     LFunction (fixedSourcePrincipal S hS) (6*z)
 
-lemma residue_profile_eq_source {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : ∀P∈S,Prime P) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (W0 W1 : SchwartzMap ℝ ℂ) (X Y Z : ℝ) (s z : ℂ) :
-    residueArithmetic η S hS J T b X Z s z*profile W0 W1 s 1 z =
-      continuedSourceMultiplier η S hS J T b W0 W1 X Y Z s 1 z *
-        LFunction (fixedSourcePrincipal S hS) (6*z) := by
-  unfold residueArithmetic profile continuedSourceMultiplier
-  simp only [sub_self,Complex.cpow_zero,mul_one]
-  ring
-
-lemma residue_arithmetic_measurable {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : ∀P∈S,Prime P) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (X Z a ξ : ℝ) (hX : 0<X) (hZ : 0<Z)
+lemma residue_arithmetic_measurable (a ξ : ℝ) (hX : 0<X) (hZ : 0<Z)
     (hβ : HeckeZeroSupremum.beta<a) (hξ0 : ξ≠0) (hξ1 : 6*ξ≠1) :
     Measurable (fun q : ℝ×ℝ => residueArithmetic η S hS J T b X Z
-      ((a:ℂ)+q.1*I) ((ξ:ℂ)+q.2*I)) := by
+      (a +q.1*I) (ξ +q.2*I)) := by
   have hH := global_correction_measurable η S (fun q : ℝ×ℝ => (a:ℂ)+q.1*I)
     (fun _ : ℝ×ℝ => (1:ℂ)) (fun q : ℝ×ℝ => (ξ:ℂ)+q.2*I) (by fun_prop) (by fun_prop) (by fun_prop)
   have hB := slot_multiplier_measurable η J T b (fun q : ℝ×ℝ => (a:ℂ)+q.1*I)
     (fun _ : ℝ×ℝ => (1:ℂ)) (fun q : ℝ×ℝ => (ξ:ℂ)+q.2*I) (by fun_prop) (by fun_prop) (by fun_prop)
   have hR := (reciprocal_vertical_continuous (η.excludePrimes S hS) a hβ).measurable.comp
     (by fun_prop : Measurable (fun q : ℝ×ℝ => q.1))
-  have hL := (LFunction_vertical_continuous (fixedSourcePrincipal S hS) (6*ξ)
-    (mul_ne_zero (by norm_num) hξ0) hξ1).measurable.comp
-      (by fun_prop : Measurable (fun q : ℝ×ℝ => 6*q.2))
   have hL' : Measurable (fun q : ℝ×ℝ => LFunction (fixedSourcePrincipal S hS)
       (6*((ξ:ℂ)+q.2*I))) := by
-    convert hL using 1
+    convert (LFunction_vertical_continuous (fixedSourcePrincipal S hS) (6*ξ)
+          (mul_ne_zero (by norm_num) hξ0) hξ1).measurable.comp
+            (by fun_prop : Measurable (fun q : ℝ×ℝ => 6*q.2)) using 1
     funext q
     congr 1
     push_cast
     ring
   unfold residueArithmetic
-  fun_prop (disch := aesop)
+  fun_prop
 
-def residueAmplitude {ι : Type*} (S : Finset Id) (J : Finset ι)
-    (T : ι → Finset PrimeIdeal) (b : ι → PrimeIdeal → ℂ) (X Z a ξ C : ℝ) : ℝ :=
-  X^(1/2-ξ)*Z^(a+ξ-1)*C*((3/2)*slotBound J T b a ξ)*
+end
+
+end
+
+def residueAmplitude (S) (J)
+    (T) (b : ι → PrimeIdeal → ℂ) (X Z a ξ C)  :=
+  X^(1/2-ξ)*Z^(a+ξ-1)*C*(3/2 *slotBound J T b a ξ)*
     (zBoxAmplitude (∏P∈S,P) ξ/|6*ξ-1|)
 
-lemma residue_arithmetic_bound {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
+variable (η : Character) (S : Finset Id) (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal) (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
+include hT
+
+lemma residue_arithmetic_bound
     (X Z a ξ C : ℝ) (hX : 0<X) (hZ : 0<Z) (ha : 7/8≤a) (hξ : 33/200≤ξ) (hξ1 : 6*ξ≠1)
     (hC : 0≤C) (hR : ∀s : ℂ,a≤s.re→‖HeckeReciprocal.reciprocal (η.excludePrimes S hS.prime) s‖≤C*(1+|s.im|^2))
     (q : ℝ×ℝ) :
@@ -653,126 +631,73 @@ lemma residue_arithmetic_bound {ι : Type*} (η : Character) (S : Finset Id)
     apply mul_le_mul_of_nonneg_left _ hC
     unfold height
     nlinarith [abs_nonneg q.1]
-  have hh := combined_slot_bound η S hS.tail J T b hT ((a:ℂ)+q.1*I) 1 ((ξ:ℂ)+q.2*I) a ξ
+  have hh := combined_slot_bound η S hS.tail J T b hT ((a:ℂ)+q.1*I) 1 (ξ+q.2*I) a ξ
     (by simpa using ha) (by norm_num) (by simpa using hξ)
-  have hL := fixed_principal_z_bound (∏P∈S,P) ξ ξ q.2 ⟨hξ,le_rfl⟩ hξ1
-  have hX0 := (Real.rpow_pos_of_pos hX (1/2-ξ)).le
-  have hZ0 := (Real.rpow_pos_of_pos hZ (a+ξ-1)).le
   have hHB := mul_nonneg (by norm_num : (0:ℝ)≤3/2) (slotBound_nonneg J T b a ξ)
   have hA := div_nonneg (zBoxAmplitude_nonneg (∏P∈S,P) ξ) (abs_nonneg (6*ξ-1))
   have hq1 := (height_pos q.1).le
   have hq2 := (height_pos q.2).le
-  have hqJ := (jointHeight_pos q.1 q.2 0).le
   calc
     _ = X^(1/2-ξ)*Z^(a+ξ-1)*
         ‖HeckeReciprocal.reciprocal (η.excludePrimes S hS.prime) ((a:ℂ)+q.1*I)‖ *
-        ‖globalClosedCorrection η S ((a:ℂ)+q.1*I) 1 ((ξ:ℂ)+q.2*I)*
-          slotMultiplier η J T b ((a:ℂ)+q.1*I) 1 ((ξ:ℂ)+q.2*I)‖ *
-        ‖LFunction (fixedSourcePrincipal S hS.prime) (6*((ξ:ℂ)+q.2*I))‖ := by
+        ‖globalClosedCorrection η S ((a:ℂ)+q.1*I) 1 (ξ+q.2*I)*
+          slotMultiplier η J T b ((a:ℂ)+q.1*I) 1 (ξ+q.2*I)‖ *
+        ‖LFunction (fixedSourcePrincipal S hS.prime) (6*(ξ+q.2*I))‖ := by
       simp only [residueArithmetic,norm_mul,Complex.norm_cpow_eq_rpow_re_of_pos hX,
         Complex.norm_cpow_eq_rpow_re_of_pos hZ]
       norm_num
-    _ ≤ X^(1/2-ξ)*Z^(a+ξ-1)*(C*height q.1^2)*((3/2)*slotBound J T b a ξ)*
-        ((zBoxAmplitude (∏P∈S,P) ξ/|6*ξ-1|)*height q.2^3) := by
+    _ ≤ X^(1/2-ξ)*Z^(a+ξ-1)*(C*height q.1^2)*(3/2 *slotBound J T b a ξ)*
+        (zBoxAmplitude (∏P∈S,P) ξ/|6*ξ-1| *height q.2^3) := by
       gcongr
-      exact hL
-    _ ≤ X^(1/2-ξ)*Z^(a+ξ-1)*(C*jointHeight q.1 q.2 0^2)*((3/2)*slotBound J T b a ξ)*
-        ((zBoxAmplitude (∏P∈S,P) ξ/|6*ξ-1|)*jointHeight q.1 q.2 0^3) := by
+      exact fixed_principal_z_bound (∏P∈S,P) ξ ξ q.2 ⟨hξ,le_rfl⟩ hξ1
+    _ ≤ X^(1/2-ξ)*Z^(a+ξ-1)*(C*jointHeight q.1 q.2 0^2)*(3/2 *slotBound J T b a ξ)*
+        (zBoxAmplitude (∏P∈S,P) ξ/|6*ξ-1| *jointHeight q.1 q.2 0^3) := by
       gcongr <;> first | exact height_le_joint_s _ _ _ | exact height_le_joint_z _ _ _
     _ = _ := by unfold residueAmplitude; ring
 
-lemma residueAmplitude_nonneg {ι : Type*} (S : Finset Id) (hS : ∀P∈S,Prime P)
-    (J : Finset ι) (T : ι → Finset PrimeIdeal) (b : ι → PrimeIdeal → ℂ) (X Z a ξ C : ℝ)
-    (hX : 0≤X) (hZ : 0≤Z) (hC : 0≤C) : 0≤residueAmplitude S J T b X Z a ξ C := by
-  let : NeZero (∏P∈S,P) := ⟨fixedPrimeProduct_ne_zero S hS⟩
-  have hb := slotBound_nonneg J T b a ξ
-  have hza := zBoxAmplitude_nonneg (∏P∈S,P) ξ
-  unfold residueAmplitude
-  positivity
+variable (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1) (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1) (X Y Z a : ℝ)
+include a0 b0 a1 b1 ha0 ha1 hW0 hW1
 
-theorem continued_residue_pair_integrable {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
-    (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
-    (X Y Z a ξ : ℝ) (hX : 0<X) (hZ : 0<Z)
+theorem continued_residue_pair_integrable (ξ : ℝ) (hX : 0<X) (hZ : 0<Z)
     (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (hξ : 33/200≤ξ) (hξ1 : 6*ξ≠1) :
     Integrable (fun q : ℝ×ℝ => continuedSourceMultiplier η S hS.prime J T b W0 W1 X Y Z
-      ((a:ℂ)+q.1*I) 1 ((ξ:ℂ)+q.2*I)*
-        LFunction (fixedSourcePrincipal S hS.prime) (6*((ξ:ℂ)+q.2*I))) (volume.prod volume) := by
+      (a +q.1*I) 1 (ξ +q.2*I)*
+        LFunction (fixedSourcePrincipal S hS.prime) (6*(ξ +q.2*I))) (volume.prod volume) := by
   obtain ⟨C,hC,hR⟩ := HeckeReciprocalGrowth.polynomial_reciprocal_bound (η.excludePrimes S hS.prime) a hβ
   obtain ⟨K,hK,hk⟩ := profile_arithmetic_slices W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
     a a ξ ξ 1 1 (by linarith) 5 0
-  have hm := residue_arithmetic_measurable η S hS.prime J T b X Z a ξ hX hZ hβ (by linarith) hξ1
   have hb := residue_arithmetic_bound η S hS J T b hT X Z a ξ C hX hZ ha hξ hξ1 hC hR
-  have hh := (hk a ⟨le_rfl,le_rfl⟩ ξ ⟨le_rfl,le_rfl⟩ 1 ⟨le_rfl,le_rfl⟩ .w 0
-    (residueAmplitude S J T b X Z a ξ C)
-    (residueAmplitude_nonneg S hS.prime J T b X Z a ξ C hX.le hZ.le hC)
-    (fun q : ℝ×ℝ => residueArithmetic η S hS.prime J T b X Z ((a:ℂ)+q.1*I) ((ξ:ℂ)+q.2*I))
-    hm.aestronglyMeasurable hb).1
-  apply hh.congr
+  apply ((hk a ⟨le_rfl,le_rfl⟩ ξ ⟨le_rfl,le_rfl⟩ 1 ⟨le_rfl,le_rfl⟩ .w 0
+        (residueAmplitude S J T b X Z a ξ C)
+        (by
+            let : NeZero (∏P∈S,P) := ⟨fixedPrimeProduct_ne_zero S hS.prime⟩
+            have hb := slotBound_nonneg J T b a ξ
+            have hza := zBoxAmplitude_nonneg (∏P∈S,P) ξ
+            unfold residueAmplitude
+            positivity)
+        _
+        (residue_arithmetic_measurable η S hS.prime J T b X Z a ξ hX hZ hβ (by linarith) hξ1).aestronglyMeasurable hb).1).congr
   apply Eventually.of_forall
   intro q
   simpa only [sliceMap,onLines,ofReal_one,ofReal_zero,zero_mul,add_zero] using
-    residue_profile_eq_source η S hS.prime J T b W0 W1 X Y Z ((a:ℂ)+q.1*I) ((ξ:ℂ)+q.2*I)
+    by
+        unfold residueArithmetic profile continuedSourceMultiplier
+        simp only [sub_self,Complex.cpow_zero,mul_one]
+        ring
 
-theorem residue_pair_integrable {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
-    (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
-    (X Y Z a ξ : ℝ) (hX : 0<X) (hZ : 0<Z)
-    (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (hξ : 33/200≤ξ) (hξ1 : 6*ξ≠1) :
-    Integrable (fun q : ℝ×ℝ => sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime)
-      ((a:ℂ)+q.1*I) (globalClosedCorrection η S ((a:ℂ)+q.1*I)) (slotMultiplier η J T b ((a:ℂ)+q.1*I))
-      1 ((ξ:ℂ)+q.2*I)*LFunction (fixedSourcePrincipal S hS.prime) (6*((ξ:ℂ)+q.2*I))) (volume.prod volume) := by
-  apply (continued_residue_pair_integrable η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
-    X Y Z a ξ hX hZ ha hβ hξ hξ1).congr
-  have hh : ∀ᵐq : ℝ×ℝ ∂volume.prod volume,q.1≠0 :=
-    Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume (0:ℝ))
-  filter_upwards [hh] with q hq
-  have h0 : (a:ℂ)+q.1*I≠0 := by intro h; exact hq (by simpa using congrArg Complex.im h)
-  have h1 : (a:ℂ)+q.1*I≠1 := by intro h; exact hq (by simpa using congrArg Complex.im h)
-  rw [continued_source_eq_raw η S hS.prime J T b W0 W1 X Y Z _ _ _ h0 h1]
-
-theorem source_iterated_integrable {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
-    (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
-    (X Y Z a ξ υ cw : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
+theorem source_iterated_integrable (ξ υ cw) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
     (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (hξ : 33/200≤ξ)
-    (hcw : 1<cw) (hυ : υ∈Icc (19/20 : ℝ) cw) (hξ1 : 6*ξ≠1) (hυ1 : υ≠1) :
+    (hcw : 1<cw) (hυ : υ∈Icc (19/20) cw) (hξ1 : 6*ξ≠1) (hυ1 : υ≠1) :
     Integrable (fun t : ℝ => verticalIntegral ξ (fun z => verticalIntegral υ (fun w =>
-      sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) ((a:ℂ)+t*I)
-        (globalClosedCorrection η S ((a:ℂ)+t*I)) (slotMultiplier η J T b ((a:ℂ)+t*I)) w z *
+      sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) (a +t*I)
+        (globalClosedCorrection η S (a +t*I)) (slotMultiplier η J T b (a +t*I)) w z *
         LFunction (fixedSourcePrincipal S hS.prime) (6*z)*LFunction (fixedSourcePrincipal S hS.prime) w))) := by
   have hi := source_joint_integrable η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
     X Y Z a ξ υ cw hX hY hZ ha hβ hξ hcw hυ hξ1 hυ1
   simpa only [verticalIntegral,integral_const_mul,mul_assoc] using
-    (hi.integral_prod_left.integral_prod_left.const_mul (((1/(2*Real.pi):ℝ):ℂ))).const_mul (((1/(2*Real.pi):ℝ):ℂ))
+    (hi.integral_prod_left.integral_prod_left.const_mul (1/(2*Real.pi):ℝ)).const_mul (1/(2*Real.pi):ℝ)
 
-theorem residue_iterated_integrable {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
-    (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
-    (X Y Z a ξ : ℝ) (hX : 0<X) (hZ : 0<Z)
-    (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (hξ : 33/200≤ξ) (hξ1 : 6*ξ≠1) :
-    Integrable (fun t : ℝ => verticalIntegral ξ (fun z =>
-      sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) ((a:ℂ)+t*I)
-        (globalClosedCorrection η S ((a:ℂ)+t*I)) (slotMultiplier η J T b ((a:ℂ)+t*I)) 1 z *
-        LFunction (fixedSourcePrincipal S hS.prime) (6*z))) := by
-  have hi := residue_pair_integrable η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
-    X Y Z a ξ hX hZ ha hβ hξ hξ1
-  simpa only [verticalIntegral] using hi.integral_prod_left.const_mul (((1/(2*Real.pi):ℝ):ℂ))
-
-theorem source_ordered_outer {ι : Type*} (η : Character) (S : Finset Id)
-    (hS : SourceExclusions S) (J : Finset ι) (T : ι → Finset PrimeIdeal)
-    (b : ι → PrimeIdeal → ℂ) (hT : ∀j∈J,∀P∈T j,P.val∉S)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
-    (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
-    (X Y Z a e cw : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
+theorem source_ordered_outer (e cw) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z)
     (ha : 7/8≤a) (hβ : HeckeZeroSupremum.beta<a) (hcw : 1<cw) (he : 0<e) :
     let K := fun s => sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) s
       (globalClosedCorrection η S s) (slotMultiplier η J T b s)
@@ -794,37 +719,34 @@ theorem source_ordered_outer {ι : Type*} (η : Character) (S : Finset Id)
     (fun w => K s w z*LFunction π (6*z)*LFunction π w))
   let D := fun s => R*verticalIntegral (33/200) (fun z => K s 1 z*LFunction π (6*z))
   let E := fun s => R^2/6*K s 1 (1/6)
-  have hA : Integrable (fun t : ℝ => A ((a:ℂ)+t*I)) :=
-    source_iterated_integrable η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
-      X Y Z a (1/6+e) cw cw hX hY hZ ha hβ (by linarith) hcw ⟨by linarith,le_rfl⟩
-      (by linarith) (ne_of_gt hcw)
-  have hB : Integrable (fun t : ℝ => B ((a:ℂ)+t*I)) :=
-    source_iterated_integrable η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
+  have hB := source_iterated_integrable η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
       X Y Z a (1/6+e) (19/20) cw hX hY hZ ha hβ (by linarith) hcw ⟨le_rfl,by linarith⟩
       (by linarith) (by norm_num)
-  have hD : Integrable (fun t : ℝ => D ((a:ℂ)+t*I)) :=
-    (residue_iterated_integrable η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
-      X Y Z a (33/200) hX hZ ha hβ le_rfl (by norm_num)).const_mul R
-  have hp : ∀ᵐt : ℝ,A ((a:ℂ)+t*I)=B ((a:ℂ)+t*I)+D ((a:ℂ)+t*I)+E ((a:ℂ)+t*I) :=
-    source_ordered_ae η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
+  have hD := (show Integrable (fun t : ℝ => verticalIntegral (33/200) (fun z => sourceMultiplier W0 W1 X Y Z (η.excludePrimes S hS.prime) ((a:ℂ)+t*I) (globalClosedCorrection η S ((a:ℂ)+t*I)) (slotMultiplier η J T b ((a:ℂ)+t*I)) 1 z * LFunction (fixedSourcePrincipal S hS.prime) (6*z))) by
+      have hi := by
+          apply (continued_residue_pair_integrable η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
+            X Y Z a (33/200) hX hZ ha hβ le_rfl (by norm_num)).congr
+          filter_upwards [Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ne volume 0)] with q hq
+          rw [continued_source_eq_raw η S hS.prime J T b W0 W1 X Y Z _ _ _ (by
+              intro h
+              exact hq (by simpa using congrArg Complex.im h)) (by
+              intro h
+              exact hq (by simpa using congrArg Complex.im h))]
+      simpa only [verticalIntegral] using hi.integral_prod_left.const_mul (1/(2*Real.pi):ℝ)).const_mul R
+  have hp := source_ordered_ae η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
       X Y Z a e cw hX hY hZ ha hβ hcw he
-  have hE : Integrable (fun t : ℝ => E ((a:ℂ)+t*I)) := by
-    apply ((hA.sub hB).sub hD).congr
-    filter_upwards [hp] with t ht
-    change A ((a:ℂ)+t*I)-B ((a:ℂ)+t*I)-D ((a:ℂ)+t*I)=E ((a:ℂ)+t*I)
-    rw [ht]
-    ring
   have heq : verticalIntegral a A=verticalIntegral a (fun s => B s+D s+E s) := by
     unfold verticalIntegral
     congr 1
     exact integral_congr_ae hp
-  rw [verticalIntegral_add a _ _ (hB.add hD) hE,verticalIntegral_add a _ _ hB hD] at heq
+  rw [verticalIntegral_add a _ _ (hB.add hD) (by
+      apply (((source_iterated_integrable η S hS J T b hT W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
+            X Y Z a (1/6+e) cw cw hX hY hZ ha hβ (by linarith) hcw ⟨by linarith,le_rfl⟩
+            (by linarith) (ne_of_gt hcw)).sub hB).sub hD).congr
+      filter_upwards [hp] with t ht
+      change A ((a:ℂ)+t*I)-B ((a:ℂ)+t*I)-D ((a:ℂ)+t*I)=E ((a:ℂ)+t*I)
+      grind),verticalIntegral_add a _ _ hB hD] at heq
   change verticalIntegral a A=verticalIntegral a B+R*verticalIntegral a _+R^2/6*verticalIntegral a _
   rw [heq]
   simp only [D,E,verticalIntegral,integral_const_mul]
   ring
-
-end SevenEighths.ProbePrincipalContours
-end
-
-end OAI

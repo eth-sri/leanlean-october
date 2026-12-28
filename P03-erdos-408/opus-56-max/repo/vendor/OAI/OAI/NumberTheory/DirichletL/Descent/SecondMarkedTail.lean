@@ -3,16 +3,16 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.SecondWholeCutoff
 public import OAI.NumberTheory.DirichletL.Inversion.SecondPrincipalCaller
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
-open ActualEisensteinCubic FirstCauchyArithmetic CompletedGauss FirstPassCubeLabels SecondPassArithmetic
-open InversePrincipalEnergy InverseSecondPrincipalCaller
-open ConcreteTraceCRT (eisEmbedding)
+open FirstPassCubeLabels InversePrincipalEnergy
+
+open scoped SchwartzMap
+
 noncomputable section
+
 local notation "O" => ActualEisensteinCubic.O
 
 theorem marked_radial_uniform_bound (ε : ℝ) (hε : 0 < ε) :
@@ -39,8 +39,3 @@ theorem marked_radial_uniform_bound (ε : ℝ) (hε : 0 < ε) :
     apply (mul_le_mul (hmark p hp hcop slots lists a hslots ha A U)
       (V.norm_le_seminorm ℝ _) (norm_nonneg _) (by positivity)).trans
     gcongr
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

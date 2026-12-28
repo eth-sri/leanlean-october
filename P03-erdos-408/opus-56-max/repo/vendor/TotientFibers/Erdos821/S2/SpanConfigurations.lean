@@ -6,10 +6,8 @@ public import Erdos821.S2.SpanUniqueness
 
 /-! Finite configurations parameterize the full ordered lifespan construction. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-noncomputable section
-open scoped BigOperators
 attribute [local instance] Classical.propDecidable
 
 namespace Erdos821.S2Core
@@ -21,7 +19,7 @@ variable {F : FixedData} {P : PrimeGroups} {J m : ℕ}
 namespace ResiduePath
 
 theorem ghostBatchLabels_injective {A : Model F P J m} {n : ℕ} (Q : ResiduePath A n)
-    (S : LifespanAssignment P n) (i : Fin (n + 1)) (g : P.BigGroup) :
+    (S : LifespanAssignment P n) (i) (g : P.BigGroup) :
     Function.Injective (Q.ghostBatchLabels S i g) := by
   apply List.nodup_ofFn.mp
   rw [Q.ghostBatchLabels_enumeration]
@@ -29,7 +27,7 @@ theorem ghostBatchLabels_injective {A : Model F P J m} {n : ℕ} (Q : ResiduePat
 
 end ResiduePath
 
-abbrev SpanConfiguration (A : Model F P J m) (n : ℕ) :=
+abbrev SpanConfiguration (A : Model F P J m) (n) :=
   (Q : {Q : ResiduePath A n // Q.Valid}) ×
     (S : {S : LifespanAssignment P n // Q.val.lifespanValid S}) ×
       (y : {y : P.SmallResidues // Q.val.SmallCompatible y}) ×
@@ -41,7 +39,7 @@ namespace SpanConfiguration
 
 variable {A : Model F P J m} {n : ℕ} (c : SpanConfiguration A n)
 
-def history : MemoryHistory A n :=
+def history  :=
   (c.1.val.reconstructedHistory c.2.1.val c.2.1.property c.2.2.1.val).reorderBatches c.2.2.2
 
 theorem history_valid (hMem : SpanEdgeMemoryTask)
@@ -67,24 +65,17 @@ theorem history_injective : Function.Injective (history (A := A) (n := n)) := by
     rw [← c.history_projection, ← d.history_projection, he])
   rcases c with ⟨q, s, y, sigma⟩
   rcases d with ⟨q', s', y', tau⟩
-  dsimp only at hq
   cases hq
   have hs : s = s' := Subtype.ext (q.val.lifespan_eq_of_memories s.val s'.val
     s.property s'.property
     (fun i g => congrArg (fun H : MemoryHistory A n => (H.before i).2.2 g) he)
     (fun i g => congrArg (fun H : MemoryHistory A n => (H.after i).2.2 g) he))
   cases hs
-  have hy : y = y' := Subtype.ext (by
-    have hv := congrArg (fun H : MemoryHistory A n => (H.before 0).1) he
-    change translateSmallResidues (q.val.offset 0) y.val =
-      translateSmallResidues (q.val.offset 0) y'.val at hv
-    simpa only [ResiduePath.offset_zero, translateSmallResidues_zero] using hv)
-  cases hy
-  have ho : sigma = tau :=
-    MemoryHistory.reorderBatches_injective _
-      (fun i g => q.val.ghostBatchLabels_injective s.val i g) he
-  cases ho
+  cases Subtype.ext (by
+        have hv := congrArg (fun H : MemoryHistory A n => (H.before 0).1) he
+        change translateSmallResidues (q.val.offset 0) y.val =
+          translateSmallResidues (q.val.offset 0) y'.val at hv
+        simpa only [ResiduePath.offset_zero, translateSmallResidues_zero] using hv)
+  cases MemoryHistory.reorderBatches_injective _
+        (fun i g => q.val.ghostBatchLabels_injective s.val i g) he
   rfl
-
-end SpanConfiguration
-end Erdos821.S2Core

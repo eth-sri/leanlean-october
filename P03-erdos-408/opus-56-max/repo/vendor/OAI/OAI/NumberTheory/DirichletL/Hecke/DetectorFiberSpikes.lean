@@ -3,26 +3,26 @@ module
 public import OAI.NumberTheory.DirichletL.Hecke.DetectorWitnessRows
 public import OAI.NumberTheory.DirichletL.Hecke.DetectorPhysicalSelection
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical
 open Set
+
 namespace SevenEighths.HeckeDetectorFiberSpikes
+
 open HeckeFamily HeckeDyadic HeckeDetectorWitnessRows HeckeDetectorProfiles HeckeDetectorDyadicProfiles
 
-theorem fiber_spikes {Row Label : Type*} (rows : Finset Row) (χ : Row→Label→Character)
-    (U a ε tstar T allowance : ℝ) (i : ℕ) (hU : 1<U) (ha : 0≤a)
+theorem fiber_spikes {Row Label } (rows : Finset Row) (χ : Row→Label→Character)
+    (U a ε tstar T allowance) (i) (hU : 1<U) (ha : 0≤a)
     (w : ∀ u, Witness (χ u) U a ε tstar T allowance i)
-    (label : Label) (J K : Fin (dyadicLength U))
+    (label) (J K)
     (hlabel : ∀ u∈rows,(w u).label=label)
     (hJ : ∀ u∈rows,(w u).left=J) (hK : ∀ u∈rows,(w u).right=K) :
-    let r := Real.logb U ((2 : ℝ)^J.val)
-    let m := Real.logb U ((2 : ℝ)^K.val)
+    let r := Real.logb U (2 ^J.val)
+    let m := Real.logb U (2 ^K.val)
     ∀ u∈rows,
-      (w u).zero.re∈Icc (0 : ℝ) 1 ∧
+      (w u).zero.re∈Icc 0 1 ∧
       |(w u).frequency|≤2*Real.pi*allowance+(3*i : ℕ)*T ∧
       U^((2*a-1)*r-2*ε)≤
         ‖polynomial (χ u label) true
@@ -32,14 +32,6 @@ theorem fiber_spikes {Row Label : Type*} (rows : Finset Row) (χ : Row→Label�
         ‖polynomial (χ u label) false positiveAnnular (U^m) (w u).zero.re (w u).frequency‖^2 := by
   dsimp only
   intro u hu
-  have hr : (w u).r=Real.logb U ((2 : ℝ)^J.val) := by rw [(w u).left_exponent hU,hJ u hu]
-  have hm : (w u).m=Real.logb U ((2 : ℝ)^K.val) := by rw [(w u).right_exponent hU,hK u hu]
   refine ⟨⟨ha.trans (w u).zero_lower,(w u).real_part_upper⟩,(w u).frequency_bound,?_,?_⟩
-  · simpa only [hr,hlabel u hu,Witness.frequency] using (w u).inverse_spike
-  · simpa only [hm,hlabel u hu,Witness.frequency] using (w u).plain_spike
-
-end SevenEighths.HeckeDetectorFiberSpikes
-
-end
-
-end OAI
+  · simpa only [show (w u).r=Real.logb U (2^J.val) by rw [(w u).left_exponent hU,hJ u hu],hlabel u hu,Witness.frequency] using (w u).inverse_spike
+  · simpa only [show (w u).m=Real.logb U (2^K.val) by rw [(w u).right_exponent hU,hK u hu],hlabel u hu,Witness.frequency] using (w u).plain_spike

@@ -2,35 +2,37 @@ module
 
 public import OAI.NumberTheory.DirichletL.Hecke.MaskDescent
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
 
 namespace SevenEighths.CenteredMomentFixedRowMask
-open HeckeFamily HeckeRowClosure CenteredExceptionalProfile CanonicalRowCompletion
-open CanonicalQuadraticSieve ConcretePrimeRowBridge
+
+open HeckeFamily HeckeRowClosure CenteredExceptionalProfile CanonicalRowCompletion CanonicalQuadraticSieve ConcretePrimeRowBridge
+
 local notation "O" => HeckeFamily.O
 
-theorem row_mask_mul (η : Character) (m r A z n : O)
+variable (η : Character)
+
+theorem row_mask_mul (m r A z n : O)
     (hmLam : goodLambda ∣ m) (hm2 : (2:O) ∣ m) :
     rowTwist (elementHom η) (m*r) 1 (A*z) n =
       if IsCoprime n r then rowTwist (elementHom η) m 1 (A*z) n else 0 := by
   by_cases hs : Supported (Ideal.span {n})
   · rw [rowTwist_extract_sixth_mask _ _ _ _ _ hs,
       rowTwist_extract_sixth_mask _ _ _ _ _ hs]
-    change elementHom η n * (if IsCoprime (m*r) n then (1:ℂ) else 0) * _ = _
+    change elementHom η n * (if IsCoprime (m*r) n then 1 else 0) * _ = _
     rw [IsCoprime.mul_left_iff]
     by_cases hm : IsCoprime m n <;> by_cases hr : IsCoprime n r <;>
       simp [coprimalityMask,hm,hr,show IsCoprime r n ↔ IsCoprime n r from isCoprime_comm]
   · rw [rowTwist_zero_of_not_supported _ _ _ _ _
         (hmLam.trans (dvd_mul_right _ _)) (hm2.trans (dvd_mul_right _ _)) hs,
       rowTwist_zero_of_not_supported _ _ _ _ _ hmLam hm2 hs]
-    split_ifs <;> rfl
+    simp
 
-theorem fixedInducingRow_mul_mask_iff (η : Character) (Q : Ideal O)
+theorem fixedInducingRow_mul_mask_iff (Q)
     (m r A z : O) (hm : m ≠ 0) (hr : r ≠ 0) (hA : A ≠ 0) (hz : z ≠ 0)
     (hmLam : goodLambda ∣ m) (hm2 : (2:O) ∣ m) :
     FixedInducingRow η Q (m*r) A z ↔ FixedInducingRow η Q m A z := by
@@ -41,7 +43,7 @@ theorem fixedInducingRow_mul_mask_iff (η : Character) (Q : Ideal O)
       (hm2.trans (dvd_mul_right _ _))
   have hmask (n : O) : elementCoeff χ' n =
       if IsCoprime n r then elementCoeff χ n else 0 := by
-    rw [hχ' n,hχ n,row_mask_mul η m r A z n hmLam hm2]
+    grind [row_mask_mul]
   have transport (ρ : Character) (mask : O)
       (hρ : ∀ n,elementCoeff ρ n=rowTwist (elementHom η) mask 1 (A*z) n) :
       FixedInducingRow η Q mask A z ↔
@@ -53,10 +55,5 @@ theorem fixedInducingRow_mul_mask_iff (η : Character) (Q : Ideal O)
         ρ₀ ρ ψ (fun n => (hρ n).trans (hρ₀ n).symm) hind⟩
     · rintro ⟨ψ,hprim,hQ,hind⟩
       exact ⟨ρ,ψ,hprim,hind,hQ,hρ⟩
-  rw [transport χ' (m*r) hχ',transport χ m hχ]
+  rw [transport χ' _ hχ',transport χ m hχ]
   exact HeckeMaskDescent.fixed_inducing_mask_iff χ χ' r hr hmask Q
-end SevenEighths.CenteredMomentFixedRowMask
-
-end
-
-end OAI

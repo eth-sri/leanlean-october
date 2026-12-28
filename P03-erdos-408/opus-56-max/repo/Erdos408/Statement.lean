@@ -19,6 +19,7 @@ derives the normal order from it.
 @[expose] public section
 
 open Filter
+
 open scoped Topology
 
 namespace Erdos408
@@ -34,19 +35,24 @@ noncomputable def f (n : ℕ) : ℕ :=
 
 /-- A set `S` of natural numbers has natural density `α` if the proportion of
 `n < b` that lie in `S` tends to `α`. -/
-def HasDensity (S : Set ℕ) (α : ℝ) : Prop :=
+def HasDensity (S) (α)  :=
   Tendsto (fun b : ℕ => ((S ∩ Set.Iio b).ncard : ℝ) / (Set.Iio b).ncard) atTop (𝓝 α)
 
+section
+variable (x : ℝ)
+
 /-- The primes `p` with `x < p ≤ 2 x`. -/
-noncomputable def dyadicPrimes (x : ℝ) : Finset ℕ :=
+noncomputable def dyadicPrimes  :=
   (Finset.Ioc ⌊x⌋₊ ⌊2 * x⌋₊).filter Nat.Prime
 
 /-- The tuples `Q` of distinct primes with `x ^ u i < Q i ≤ x ^ v i` for every
 slot `i`. -/
-noncomputable def slotTuples (x : ℝ) {k : ℕ} (u v : Fin k → ℝ) : Finset (Fin k → ℕ) :=
+noncomputable def slotTuples {k } (u v : Fin k → ℝ)  :=
   (Fintype.piFinset fun i =>
     (Finset.Iic ⌊x ^ v i⌋₊).filter fun q : ℕ => q.Prime ∧ x ^ u i < q).filter
     Function.Injective
+
+end
 
 /-- The rectangle statistic: for `k + 1 ≤ 3` prime slots whose lower log
 coordinates are at least `c / T²⁰` and whose upper log coordinates sum to at
@@ -64,4 +70,3 @@ def RectangleInput : Prop :=
           ∑ Q ∈ slotTuples x u v, B (Fin.init Q) / ∏ i, (Q i : ℝ)| ≤
         C / Real.log (Real.log x) ^ 300
 
-end Erdos408

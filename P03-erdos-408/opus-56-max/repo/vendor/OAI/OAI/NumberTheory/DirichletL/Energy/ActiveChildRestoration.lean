@@ -3,24 +3,16 @@ module
 public import OAI.NumberTheory.DirichletL.Energy.AmplifiedRayDictionary
 public import OAI.NumberTheory.DirichletL.Moments.RadialEligibleEnergy
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentEnergyActiveChildRestoration
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open ConcretePrimeRowBridge HeckeFamily CenteredMomentCommonRadialData CenteredMomentCommonAllocationSum CenteredMomentCommonHeightEnvelope CenteredMomentFirstAnnularInput CenteredMomentEnergyAmplifiedRayDictionary CenteredMomentDivisorAllocation CenteredMomentDivisorRetained CenteredMomentRetainedEnergy CenteredMomentRetainedProfile CenteredMomentCommonMaskEnergy
 
-namespace SevenEighths.CenteredMomentEnergyActiveChildRestoration
-open ConcretePrimeRowBridge
-open HeckeFamily CenteredMomentCommonRadialData CenteredMomentCommonAllocationSum
-open CenteredMomentCommonProfile CenteredMomentCommonHeightEnvelope
-open CenteredMomentFirstAnnularInput CenteredMomentEnergyAmplifiedRayDictionary
-open CenteredMomentDivisorAllocation CenteredMomentDivisorRetained
-open CenteredMomentRetainedEnergy CenteredMomentRetainedProfile
-open CenteredMomentRadialEligibleEnergy CenteredMomentCommonMaskEnergy
-open CenteredMomentAmplificationChildInput CenteredMomentAmplificationChildSourceCaps
 local notation "O"=>HeckeFamily.O
+
 variable {α:Type*}[Fintype α]
+
 local instance {β:Type*}:DecidableEq β:=Classical.decEq _
 
 theorem allocated_row_active (s:Input α)(C R:Ideal O)
@@ -59,33 +51,3 @@ theorem allocated_row_active (s:Input α)(C R:Ideal O)
     simp [heightCoefficient]
   simpa only [hz] using rowSlot_active s i.val.val τ
     (CenteredMomentSecondHeightFamily.fixedBadMask * idealGenerator (R * C)) 1 z v 0
-
-theorem child_energy_active (s:Input α)(C R:Ideal O)
-    (B:actualAllocations (activeInput s).pools C)(τ:Character)(v:ℝ)
-    (D:Ideal O)(a:Allocation D (Finset.univ:Finset (CenteredMomentCommonProfile.liveIndices B.val⊕Fin 2)))
-    (rad:Radial):
-    let d : CenteredMomentEligibleEnergy.Data (CenteredMomentCommonProfile.liveIndices B.val) :=
-      commonData (withHeight (activeInput s) τ v) C R
-        ⟨B.val, by simpa only [withHeight, Input.pools] using B.property⟩
-    let e : CenteredMomentEligibleEnergy.Data (CenteredMomentCommonProfile.liveIndices B.val) :=
-      commonData (withHeight s τ v) C R
-        ⟨B.val, by simpa only [withHeight, Input.pools, restoreAllocation_val]
-          using (restoreAllocation s C B).property⟩
-    childEnergy d rad D a = childEnergy e rad D a := by
-  dsimp only
-  unfold childEnergy
-  apply tsum_congr
-  intro z
-  exact congrArg₂ (fun x y : ℂ => rad.weight z * (‖x‖ ^ 2 + ‖y‖ ^ 2))
-    (allocated_row_active s C R B τ v D a z s.W₁ s.W₂
-      (s.X₁ / Ideal.absNorm (B.val (Sum.inr 0)))
-      (s.X₂ / Ideal.absNorm (B.val (Sum.inr 1))))
-    (allocated_row_active s C R B τ v D a z s.W₁ s.W₂
-      (s.Y₁ / Ideal.absNorm (B.val (Sum.inr 0)))
-      (s.Y₂ / Ideal.absNorm (B.val (Sum.inr 1))))
-
-end SevenEighths.CenteredMomentEnergyActiveChildRestoration
-
-end
-
-end OAI

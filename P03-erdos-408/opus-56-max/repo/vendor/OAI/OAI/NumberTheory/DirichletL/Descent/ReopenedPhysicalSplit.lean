@@ -3,40 +3,43 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.ReopenedBlocks
 public import OAI.NumberTheory.DirichletL.Descent.FirstRetainedPhysical
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-noncomputable section
-open scoped BigOperators Classical SchwartzMap
 open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+
+open scoped Classical SchwartzMap
+
 open ConcreteTraceCRT (eisEmbedding)
+
 open ConcretePrimeRowBridge (idealGenerator)
+
 local notation "O" => ActualEisensteinCubic.O
+
 variable {ι : Type*} [DecidableEq ι]
   (p : ι→O) (hp : ∀ i,p i≠0) [∀ i,(Ideal.span {p i}).IsMaximal]
   (hcop : Pairwise (Function.onFun IsCoprime (fun i=>Ideal.span {p i})))
   (hg : ∀ i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
 
-def reopenedPhysicalSourceSum (pool : Finset ι) (Q : Finset (ι→₀ℕ))
-    (labels : Finset (Ideal O)) (β : Ideal O→(ι→₀ℕ)→ℂ)
-    (source : CubeCoordinates ι→Finset ι→Ideal O→ℂ) : ℂ :=
+def reopenedPhysicalSourceSum (pool) (Q)
+    (labels) (β)
+    (source : CubeCoordinates ι→Finset ι→Ideal O→ℂ)  :=
   ∑ b∈reopenedCubeFamily Q,∑ C∈(pool\b.support).powerset,∑ I∈labels,
     reopenedPairCoefficient β b C I*source b C I
 
-def reopenedPhysicalCutoff (b : CubeCoordinates ι) (I : Ideal O)
-    (R : Finset ι→ℝ) (D : Finset ι) : Finset O :=
+def reopenedPhysicalCutoff (b : CubeCoordinates ι) (I)
+    (R : Finset ι→ℝ) (D)  :=
   childFrequencyBall (firstPhysicalMultiplier p b.support b.leftExponent b.rightExponent
     b.leftBit b.rightBit I) (R D)
 
-def reopenedPhysicalRetained (pool : Finset ι) (b : CubeCoordinates ι) (C : Finset ι)
+def reopenedPhysicalRetained (pool) (b) (C)
     (Ψ : O→*ℂ) (m : O) (I : Ideal O)
-    (mark : (ι→₀ℕ)→Finset ι→ℂ) (W : ℝ→ℂ) (Φ : 𝓢(ℝ,ℂ))
-    (K : ℝ) (R : Finset ι→ℝ) : ℂ :=
+    (mark : (ι→₀ℕ)→Finset ι→ℂ) (W) (Φ)
+    (K) (R)  :=
   canonicalCubeOuter p hp hcop hg b C Ψ Ψ m m (idealGenerator I)*
     ∑ D∈(C∪cubePrincipalSupport b.support b.leftExponent b.rightExponent b.leftBit b.rightBit).powerset,
-      (UniqueFactorizationMonoid.moebius (∏ i∈D,Ideal.span {p i}):ℂ)*
+      UniqueFactorizationMonoid.moebius (∏ i∈D,Ideal.span {p i}) *
       ∑ h∈(reopenedPhysicalCutoff p b I R D).erase 0,
         firstCubePhysicalMode p hp hcop hg pool b C Ψ Ψ m m (idealGenerator I)
           (mark b.rightExponent) (mark b.leftExponent) W W Φ K
@@ -46,15 +49,15 @@ theorem original_reopened_physical_split
     (hinj : Function.Injective (fun i=>Ideal.span {p i}))
     (hc : ∀ i,ringChar (O⧸Ideal.span {p i})≠2)
     (hpr : ∀ i,ConcretePrimeRowBridge.goodLambda^2∣p i-1)
-    (pool : Finset ι) (Q : Finset (ι→₀ℕ)) (hQ : ∀ v∈Q,v.support⊆pool)
+    (pool) (Q) (hQ : ∀ v∈Q,v.support⊆pool)
     (labels : Finset (Ideal O)) (hlabels : ∀ I∈labels,I≠0)
-    (β : Ideal O→(ι→₀ℕ)→ℂ) (Ψ : O→*ℂ) (m : O)
-    (mark : Ideal O→(ι→₀ℕ)→Finset ι→ℂ) (W : ℝ→ℂ) (Φ : 𝓢(ℝ,ℂ))
-    (K : ℝ) (hK : 0<K) (R : CubeCoordinates ι→Finset ι→Ideal O→Finset ι→ℝ)
+    (β) (Ψ) (m)
+    (mark : Ideal O→(ι→₀ℕ)→Finset ι→ℂ) (W) (Φ : 𝓢(ℝ,ℂ))
+    (K) (hK : 0<K) (R : CubeCoordinates ι→Finset ι→Ideal O→Finset ι→ℝ)
     (hR : ∀ b∈reopenedCubeFamily Q,∀ C∈(pool\b.support).powerset,∀ I∈labels,∀ D,0≤R b C I D) :
-    (∑ I∈labels,∑' z:O,Φ (‖eisEmbedding z‖^2/K)*
+    ∑ I∈labels,∑' z:O,Φ (‖eisEmbedding z‖^2/K)*
       (‖varyingReopenedRow p hp hcop hg pool Q (β I) Ψ m (idealGenerator I)
-        (fun v U=>mark I v U*W (primeProductNorm p U)) z‖^2:ℝ)) =
+        (fun v U=>mark I v U*W (primeProductNorm p U)) z‖^2:ℝ) =
     reopenedPhysicalSourceSum pool Q labels β (fun b C I=>
       canonicalCubeDualZero p hp hcop hg pool b C Ψ Ψ m m (idealGenerator I)
         (fun U=>mark I b.rightExponent U*W (primeProductNorm p U))
@@ -75,22 +78,16 @@ theorem original_reopened_physical_split
     intro C hC
     apply Finset.sum_congr rfl
     intro I hI
-    have hCb : Disjoint C b.support := by
-      exact Finset.disjoint_left.mpr (fun i hi hib=>
-        (Finset.mem_sdiff.mp ((Finset.mem_powerset.mp hC) hi)).2 hib)
     have he := canonical_first_physical_split p hp hcop hg hinj hc hpr pool b
-      (reopenedCubeFamily_admissible Q b hb) C hCb Ψ Ψ m m I (hlabels I hI)
+      (reopenedCubeFamily_admissible Q b hb) C (by
+          exact Finset.disjoint_left.mpr (fun i hi hib=>
+            (Finset.mem_sdiff.mp ((Finset.mem_powerset.mp hC) hi)).2 hib)) Ψ Ψ m m I (hlabels I hI)
       (mark I b.rightExponent) (mark I b.leftExponent) W W Φ K hK (R b C I) (hR b hb C hC I hI)
     dsimp only at he
     rw [he]
     simp only [reopenedPhysicalRetained]
     rw [show reopenedPhysicalCutoff p b I (R b C I) =
-      (fun D=>childFrequencyBall (firstPhysicalMultiplier p b.support b.leftExponent b.rightExponent
-        b.leftBit b.rightBit I) (R b C I D)) from rfl]
+      fun D=>childFrequencyBall (firstPhysicalMultiplier p b.support b.leftExponent b.rightExponent
+        b.leftBit b.rightBit I) (R b C I D) from rfl]
     ring
   · exact hK
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

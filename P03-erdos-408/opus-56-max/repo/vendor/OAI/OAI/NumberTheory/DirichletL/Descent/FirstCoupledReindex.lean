@@ -2,70 +2,19 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.FirstActualEnergy
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical
-open ActualEisensteinCubic FirstPassCubeLabels FirstCauchyArithmetic CoprimeMobiusExtension
-open RayFourExpansion MixedCrossSeparation
+open ActualEisensteinCubic FirstCauchyArithmetic CoprimeMobiusExtension RayFourExpansion MixedCrossSeparation
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
 
-theorem first_coprime_coupled_reindex {ι : Type*} [DecidableEq ι]
-    (P : ι → Ideal Eis) [∀ i, (P i).IsMaximal]
-    (hprime : ∀ i, Prime (P i)) (hinj : Function.Injective P)
-    (hg : ∀ i, ConcretePrimeRowBridge.goodLambda ∉ P i) (B : Finset ι)
-    (C₁ C₂ : Finset ι → ℂ) (H : Finset ι → Finset ι → ℂ) (h : Eis) :
-    (∑ S ∈ B.powerset, ∑ T ∈ B.powerset, if Disjoint S T then
-      H S T * star (supportMobius P S * C₁ S * star (finiteSquarefreeRow P hg S h)) *
-        (supportMobius P T * C₂ T * star (finiteSquarefreeRow P hg T h)) else 0) =
-    ∑ D ∈ B.powerset, supportMobius P D * rowCoprimeMask P D h *
-      ∑ U ∈ (B \ D).powerset, ∑ V ∈ (B \ D).powerset,
-        H (D ∪ U) (D ∪ V) *
-          star (supportMobius P U * C₁ (D ∪ U) * star (finiteSquarefreeRow P hg U h)) *
-            (supportMobius P V * C₂ (D ∪ V) * star (finiteSquarefreeRow P hg V h)) := by
-  rw [double_sum_disjoint_reindexed]
-  apply Finset.sum_congr rfl
-  intro D hD
-  rw [← prime_product_moebius P hprime hinj D]
-  change supportMobius P D * _ = _
-  rw [mul_assoc]
-  congr 1
-  simp only [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro U hU
-  apply Finset.sum_congr rfl
-  intro V hV
-  have hdU : Disjoint D U := Finset.disjoint_of_subset_right
-    (Finset.mem_powerset.mp hU) disjoint_sdiff_self_right
-  have hdV : Disjoint D V := Finset.disjoint_of_subset_right
-    (Finset.mem_powerset.mp hV) disjoint_sdiff_self_right
-  have hmu (S T : Finset ι) (hd : Disjoint S T) :
-      supportMobius P (S ∪ T) = supportMobius P S * supportMobius P T := by
-    simp only [supportMobius,prime_product_moebius P hprime hinj,
-      Finset.card_union_of_disjoint hd,pow_add]
-  have hrow (S T : Finset ι) (hd : Disjoint S T) :
-      finiteSquarefreeRow P hg (S ∪ T) h =
-        finiteSquarefreeRow P hg S h * finiteSquarefreeRow P hg T h := Finset.prod_union hd
-  rw [hmu D U hdU,hmu D V hdV,hrow D U hdU,hrow D V hdV]
-  simp only [star_mul,star_star,star_supportMobius]
-  have hm := supportMobius_sq P hprime hinj D
-  have hz := finiteSquarefreeRow_self_pair P hg D h
-  calc
-    _ = (supportMobius P D * supportMobius P D) *
-        (star (finiteSquarefreeRow P hg D h)*finiteSquarefreeRow P hg D h) *
-        (H (D ∪ U) (D ∪ V) *
-          (supportMobius P U * star (C₁ (D ∪ U)) * finiteSquarefreeRow P hg U h) *
-          (supportMobius P V * C₂ (D ∪ V) * star (finiteSquarefreeRow P hg V h))) := by ring
-    _ = _ := by rw [hm,hz]; ring
-
-theorem first_quadratic_coupled_reindex {ι : Type*} [DecidableEq ι]
+theorem first_quadratic_coupled_reindex {ι } [DecidableEq ι]
     (p : ι → Eis) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
     (hinj : Function.Injective (fun i => Ideal.span {p i}))
     (hg : ∀ i, ConcretePrimeRowBridge.goodLambda ∉ Ideal.span {p i})
-    (hc : ∀ i, ringChar (Eis ⧸ Ideal.span {p i}) ≠ 2) (B : Finset ι)
+    (hc : ∀ i, ringChar (Eis ⧸ Ideal.span {p i}) ≠ 2) (B)
     (C₁ C₂ : Finset ι → ℂ) (H : Finset ι → Finset ι → ℂ) (h : Eis) :
     (∑ S ∈ B.powerset, ∑ T ∈ B.powerset, if Disjoint S T then
       H S T * quadraticCrossPhase p hg S T *
@@ -106,8 +55,7 @@ theorem first_quadratic_coupled_reindex {ι : Type*} [DecidableEq ι]
     _ = ∑ S ∈ B.powerset, ∑ V ∈ B.powerset,
         ∑ r : RayCharacter × RayCharacter, crossCoeff r.1 r.2*T r S V := by
       apply Finset.sum_congr rfl
-      intro S hS
-      exact Finset.sum_congr rfl (fun V hV => he S V)
+      grind
     _ = ∑ r : RayCharacter × RayCharacter, crossCoeff r.1 r.2 *
         ∑ S ∈ B.powerset, ∑ V ∈ B.powerset, T r S V := by
       simp only [Finset.mul_sum]
@@ -122,9 +70,31 @@ theorem first_quadratic_coupled_reindex {ι : Type*} [DecidableEq ι]
       apply Finset.sum_congr rfl
       intro r hr
       congr 1
-      exact first_coprime_coupled_reindex P hprime hinj hg B _ _ H h
-
-end
-end SevenEighths.InverseMoment
-
-end OAI
+      rw [double_sum_disjoint_reindexed]
+      apply Finset.sum_congr rfl
+      intro D hD
+      rw [← prime_product_moebius P hprime hinj D]
+      change supportMobius P D * _ = _
+      rw [mul_assoc]
+      congr 1
+      simp only [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro U hU
+      apply Finset.sum_congr rfl
+      intro V hV
+      have hdU := Finset.disjoint_of_subset_right
+        (Finset.mem_powerset.mp hU) disjoint_sdiff_self_right
+      have hdV := Finset.disjoint_of_subset_right
+        (Finset.mem_powerset.mp hV) disjoint_sdiff_self_right
+      have hmu (S T : Finset ι) (hd : Disjoint S T) :
+          supportMobius P (S ∪ T) = supportMobius P S * supportMobius P T := by
+        simp only [supportMobius,prime_product_moebius P hprime hinj,
+          Finset.card_union_of_disjoint hd,pow_add]
+      have hrow (S T : Finset ι) (hd : Disjoint S T) :
+          finiteSquarefreeRow P hg (S ∪ T) h =
+            finiteSquarefreeRow P hg S h * finiteSquarefreeRow P hg T h := Finset.prod_union hd
+      rw [hmu D U hdU,hmu D V hdV,hrow D U hdU,hrow D V hdV]
+      simp only [star_mul,star_star,star_supportMobius]
+      have hm := supportMobius_sq P hprime hinj D
+      have hz := finiteSquarefreeRow_self_pair P hg D h
+      grind

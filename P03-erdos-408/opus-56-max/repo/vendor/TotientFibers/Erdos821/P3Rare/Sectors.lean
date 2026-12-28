@@ -6,193 +6,50 @@ public import Erdos821.P3Edge.Polylog
 public import Erdos821.P3Edge.PromoBound
 public import Erdos821.P3Edge.SmallFresh
 
-@[expose] public section
-
-set_option autoImplicit false
-
 /-! Final assembly of the rare-transfer estimate `MemoryRareTask`
 (source §2, `lem:memory-rare`): the promotion sector is sparse in source
 omissions and the store-only sector is sparse in target omissions; each is
 bounded by contextwise weighted Schur, and the context constants sum to the
 pattern mass times a `J`-independent power of `L(x)`. -/
 
-noncomputable section
-open scoped BigOperators
+public section
+
 attribute [local instance] Classical.propDecidable
 
 namespace Erdos821.P3Rare
 
-open Erdos821.Blueprint.Graph
-open Erdos821.S2Core
+open Erdos821.Blueprint.Graph Erdos821.S2Core
 
+section
+variable {F : FixedData} {P : PrimeGroups} {J m n : ℕ} (A : Model F P J m)
 
-/-- Projected sparse-row context Schur bound; the zero-support hypothesis is
-only required on retained sources. -/
-theorem normBound_sum_projected_contexts_sparseRows'
-    {α Ω κ : Type*} [Fintype Ω] [Fintype κ]
-    (mass w : α → ℝ) (keep : α → Prop)
-    (K : κ → Ω → α → α → ℝ) (bad : κ → α → Ω → Prop)
-    (R C : κ → ℝ) (B : ℕ)
-    (hm : ∀ a, 0 ≤ mass a) (hw : ∀ a, 0 < w a)
-    (hK : ∀ j ω a b, 0 ≤ K j ω a b)
-    (hR : ∀ j, 0 ≤ R j) (hC : ∀ j, 0 ≤ C j)
-    (hD : 0 < (Fintype.card Ω : ℝ))
-    (hrow : ∀ j a ω t, ∑ b ∈ t, K j ω a b * w b ≤ R j * w a)
-    (hcol : ∀ j b ω s, ∑ a ∈ s, mass a * K j ω a b * w a ≤ C j * mass b * w b)
-    (hbad : ∀ j a, (Finset.univ.filter (fun ω => keep a ∧ bad j a ω)).card ≤ B)
-    (hzero : ∀ j a ω, keep a → ¬ bad j a ω → ∀ b, K j ω a b = 0) :
-    NormBound mass
-      (fun a b => ∑ j,
-        (((Fintype.card Ω : ℝ)⁻¹ * ∑ ω,
-          (if keep a ∧ keep b then K j ω a b else 0) : ℝ) : ℂ))
-      (∑ j, Real.sqrt ((R j * ((B : ℝ) / (Fintype.card Ω : ℝ))) * C j)) := by
-  classical
-  let K' : κ → Ω → α → α → ℝ := fun j ω a b =>
-    if keep a ∧ keep b then K j ω a b else 0
-  let bad' : κ → α → Ω → Prop := fun j a ω => keep a ∧ bad j a ω
-  have hK' : ∀ j ω a b, 0 ≤ K' j ω a b := by
-    intro j ω a b
-    by_cases h : keep a ∧ keep b <;> simp [K', h, hK]
-  have hrow' : ∀ j a ω t, ∑ b ∈ t, K' j ω a b * w b ≤ R j * w a := by
-    intro j a ω t
-    by_cases ha : keep a
-    · simpa [K', ha, Finset.sum_filter] using hrow j a ω (t.filter keep)
-    · simpa [K', ha] using mul_nonneg (hR j) (hw a).le
-  have hcol' : ∀ j b ω s,
-      ∑ a ∈ s, mass a * K' j ω a b * w a ≤ C j * mass b * w b := by
-    intro j b ω s
-    by_cases hb : keep b
-    · simpa [K', hb, Finset.sum_filter] using hcol j b ω (s.filter keep)
-    · simpa [K', hb] using mul_nonneg (mul_nonneg (hC j) (hm b)) (hw b).le
-  have hbadConverted : ∀ j a,
-      (@Finset.filter Ω (fun ω => bad' j a ω)
-        (fun ω => Classical.propDecidable (bad' j a ω)) Finset.univ).card ≤ B := by
-    intro j a
-    have hf : (@Finset.filter Ω (fun ω => bad' j a ω)
-        (fun ω => Classical.propDecidable (bad' j a ω)) Finset.univ) =
-        Finset.univ.filter (fun ω => keep a ∧ bad j a ω) := by
-      ext ω
-      simp [bad']
-    rw [hf]
-    exact hbad j a
-  have hzero' : ∀ j a ω, ¬ bad' j a ω → ∀ b, K' j ω a b = 0 := by
-    intro j a ω hnot b
-    by_cases ha : keep a
-    · have hnb : ¬ bad j a ω := fun h => hnot (show keep a ∧ bad j a ω from ⟨ha, h⟩)
-      by_cases hb : keep b
-      · simp [K', ha, hb, hzero j a ω ha hnb b]
-      · simp [K', ha, hb]
-    · simp [K', ha]
-  simpa [K'] using normBound_sum_contexts_sparseRows mass w K' bad' R C B
-    hm hw hK' hR hC hD hrow' hcol' hbadConverted hzero'
+section
+variable (r : MemoryParameters F) (theta : ℝ) (i : Fin n)
 
-/-- Projected sparse-column context Schur bound; the zero-support hypothesis
-is only required on retained targets. -/
-theorem normBound_sum_projected_contexts_sparseCols'
-    {α Ω κ : Type*} [Fintype Ω] [Fintype κ]
-    (mass w : α → ℝ) (keep : α → Prop)
-    (K : κ → Ω → α → α → ℝ) (bad : κ → α → Ω → Prop)
-    (R C : κ → ℝ) (B : ℕ)
-    (hm : ∀ a, 0 ≤ mass a) (hw : ∀ a, 0 < w a)
-    (hK : ∀ j ω a b, 0 ≤ K j ω a b)
-    (hR : ∀ j, 0 ≤ R j) (hC : ∀ j, 0 ≤ C j)
-    (hD : 0 < (Fintype.card Ω : ℝ))
-    (hrow : ∀ j a ω t, ∑ b ∈ t, K j ω a b * w b ≤ R j * w a)
-    (hcol : ∀ j b ω s, ∑ a ∈ s, mass a * K j ω a b * w a ≤ C j * mass b * w b)
-    (hbad : ∀ j b, (Finset.univ.filter (fun ω => keep b ∧ bad j b ω)).card ≤ B)
-    (hzero : ∀ j b ω, keep b → ¬ bad j b ω → ∀ a, K j ω a b = 0) :
-    NormBound mass
-      (fun a b => ∑ j,
-        (((Fintype.card Ω : ℝ)⁻¹ * ∑ ω,
-          (if keep a ∧ keep b then K j ω a b else 0) : ℝ) : ℂ))
-      (∑ j, Real.sqrt (R j * (C j * ((B : ℝ) / (Fintype.card Ω : ℝ))))) := by
-  classical
-  let K' : κ → Ω → α → α → ℝ := fun j ω a b =>
-    if keep a ∧ keep b then K j ω a b else 0
-  let bad' : κ → α → Ω → Prop := fun j b ω => keep b ∧ bad j b ω
-  have hK' : ∀ j ω a b, 0 ≤ K' j ω a b := by
-    intro j ω a b
-    by_cases h : keep a ∧ keep b <;> simp [K', h, hK]
-  have hrow' : ∀ j a ω t, ∑ b ∈ t, K' j ω a b * w b ≤ R j * w a := by
-    intro j a ω t
-    by_cases ha : keep a
-    · simpa [K', ha, Finset.sum_filter] using hrow j a ω (t.filter keep)
-    · simpa [K', ha] using mul_nonneg (hR j) (hw a).le
-  have hcol' : ∀ j b ω s,
-      ∑ a ∈ s, mass a * K' j ω a b * w a ≤ C j * mass b * w b := by
-    intro j b ω s
-    by_cases hb : keep b
-    · simpa [K', hb, Finset.sum_filter] using hcol j b ω (s.filter keep)
-    · simpa [K', hb] using mul_nonneg (mul_nonneg (hC j) (hm b)) (hw b).le
-  have hbadConverted : ∀ j b,
-      (@Finset.filter Ω (fun ω => bad' j b ω)
-        (fun ω => Classical.propDecidable (bad' j b ω)) Finset.univ).card ≤ B := by
-    intro j b
-    have hf : (@Finset.filter Ω (fun ω => bad' j b ω)
-        (fun ω => Classical.propDecidable (bad' j b ω)) Finset.univ) =
-        Finset.univ.filter (fun ω => keep b ∧ bad j b ω) := by
-      ext ω
-      simp [bad']
-    rw [hf]
-    exact hbad j b
-  have hzero' : ∀ j b ω, ¬ bad' j b ω → ∀ a, K' j ω a b = 0 := by
-    intro j b ω hnot a
-    by_cases hb : keep b
-    · have hnb : ¬ bad j b ω := fun h => hnot (show keep b ∧ bad j b ω from ⟨hb, h⟩)
-      by_cases ha : keep a
-      · simp [K', ha, hb, hzero j b ω hb hnb a]
-      · simp [K', ha, hb]
-    · simp [K', hb]
-  simpa [K'] using normBound_sum_contexts_sparseCols mass w K' bad' R C B
-    hm hw hK' hR hC hD hrow' hcol' hbadConverted hzero'
+section
+variable (ctx : EdgeTransferContext A) (O : OmissionChoices P (J + F.ell) F.ell) (s t : P.MemoryState (J + F.ell))
 
-theorem promotionContextKernel_nonneg {F : FixedData} {P : PrimeGroups}
-    {J m n : ℕ} (A : Model F P J m) (r : MemoryParameters F) (theta : ℝ) (i : Fin n)
-    (ctx : EdgeTransferContext A) (O : OmissionChoices P (J + F.ell) F.ell)
-    (s t : P.MemoryState (J + F.ell)) :
+theorem promotionContextKernel_nonneg :
     0 ≤ promotionContextKernel A r theta i ctx O s t := by
   unfold promotionContextKernel
   apply mul_nonneg
   · exact mul_nonneg (Nat.cast_nonneg _) (edgeSymmetryFactor_nonneg P _)
-  · apply Finset.sum_nonneg
-    intro a _
-    apply Finset.sum_nonneg
-    intro b _
-    apply Finset.sum_nonneg
-    intro c _
-    dsimp only
-    split_ifs
-    · exact norm_nonneg _
-    · exact le_rfl
+  positivity
 
-theorem storeOnlyContextKernel_nonneg {F : FixedData} {P : PrimeGroups}
-    {J m n : ℕ} (A : Model F P J m) (r : MemoryParameters F) (theta : ℝ) (i : Fin n)
-    (ctx : EdgeTransferContext A) (O : OmissionChoices P (J + F.ell) F.ell)
-    (s t : P.MemoryState (J + F.ell)) :
+theorem storeOnlyContextKernel_nonneg :
     0 ≤ storeOnlyContextKernel A r theta i ctx O s t := by
   unfold storeOnlyContextKernel
   apply mul_nonneg
   · exact mul_nonneg (Nat.cast_nonneg _) (edgeSymmetryFactor_nonneg P _)
-  · apply Finset.sum_nonneg
-    intro a _
-    apply Finset.sum_nonneg
-    intro b _
-    apply Finset.sum_nonneg
-    intro c _
-    dsimp only
-    split_ifs
-    · exact norm_nonneg _
-    · exact le_rfl
+  positivity
+
+end
+
+section
+variable (keep : P.MemoryState (J + F.ell) → Prop) (mass w : P.MemoryState (J + F.ell) → ℝ) (R C : EdgeTransferContext A → ℝ) (B : ℕ) (hm : ∀ s, 0 ≤ mass s) (hw : ∀ s, 0 < w s) (hD : 0 < (Fintype.card (OmissionChoices P (J + F.ell) F.ell) : ℝ)) (hR : ∀ ctx, 0 ≤ R ctx) (hC : ∀ ctx, 0 ≤ C ctx)
+include hm hw hD hR hC
 
 theorem promotionOmissionAverage_projectedNormBound'
-    {F : FixedData} {P : PrimeGroups} {J m n : ℕ}
-    (A : Model F P J m) (r : MemoryParameters F) (theta : ℝ) (i : Fin n)
-    (keep : P.MemoryState (J + F.ell) → Prop)
-    (mass w : P.MemoryState (J + F.ell) → ℝ)
-    (R C : EdgeTransferContext A → ℝ) (B : ℕ)
-    (hm : ∀ s, 0 ≤ mass s) (hw : ∀ s, 0 < w s)
-    (hD : 0 < (Fintype.card (OmissionChoices P (J + F.ell) F.ell) : ℝ))
-    (hR : ∀ ctx, 0 ≤ R ctx) (hC : ∀ ctx, 0 ≤ C ctx)
     (hrow : ∀ ctx O s T,
       ∑ t ∈ T, promotionContextKernel A r theta i ctx O s t * w t ≤ R ctx * w s)
     (hcol : ∀ ctx O t S,
@@ -202,10 +59,10 @@ theorem promotionOmissionAverage_projectedNormBound'
       (Finset.univ.filter (fun O => keep s ∧ promotionContextBadOmission A i ctx s O)).card ≤ B) :
     NormBound mass
       (projectKernel keep (fun s t =>
-        (promotionOmissionAverageKernel A r.rho theta i s t : ℂ)))
+        (promotionOmissionAverageKernel A r.rho theta i s t)))
       (∑ ctx : EdgeTransferContext A,
-        Real.sqrt ((R ctx * ((B : ℝ) /
-          (Fintype.card (OmissionChoices P (J + F.ell) F.ell) : ℝ))) * C ctx)) := by
+        Real.sqrt (R ctx * (B /
+          Fintype.card (OmissionChoices P (J + F.ell) F.ell)) * C ctx)) := by
   classical
   let Ω := OmissionChoices P (J + F.ell) F.ell
   let K : EdgeTransferContext A → Ω → P.MemoryState (J + F.ell) →
@@ -214,8 +71,7 @@ theorem promotionOmissionAverage_projectedNormBound'
   let bad : EdgeTransferContext A → P.MemoryState (J + F.ell) → Ω → Prop :=
     fun ctx s O => promotionContextBadOmission A i ctx s O
   have hK' : ∀ ctx O s t, 0 ≤ K ctx O s t := by
-    intro ctx O s t
-    exact promotionContextKernel_nonneg A r theta i ctx O s t
+    grind [promotionContextKernel_nonneg]
   have hrow' : ∀ ctx s O T, ∑ t ∈ T, K ctx O s t * w t ≤ R ctx * w s := by
     intro ctx s O T
     simpa [K] using hrow ctx O s T
@@ -229,15 +85,71 @@ theorem promotionOmissionAverage_projectedNormBound'
     simpa [bad] using hbad ctx s
   have hzero' : ∀ ctx s O, keep s → ¬ bad ctx s O → ∀ t, K ctx O s t = 0 := by
     intro ctx s O _ hnot t
-    exact promotionContextKernel_zero_of_not_bad A r theta i ctx O s t hnot
-  have hbase := normBound_sum_projected_contexts_sparseRows' mass w keep K bad R C B
-    hm hw hK' hR hC hD hrow' hcol' hbad' hzero'
+    exact show promotionContextKernel A r theta i ctx O s t = 0 by
+        classical
+        unfold promotionContextKernel
+        have hsum :
+            (∑ πS : OmissionSmallFiber P J F.ell O,
+              ∑ τ : P.Permutations (J + F.ell),
+                ∑ tr : TransferChoice s,
+                  let c : EdgeChoice A s :=
+                    (combinePermutations P ctx.2.2 πS.1, τ, ctx.1, ctx.2.1, tr)
+                  if edgeChoiceValid A .dirty i s t c ∧ edgeHasPromotion c then
+                    ‖edgeChoiceCoefficient A n r.rho theta i s t c‖ else 0) = 0 := by
+          apply Finset.sum_eq_zero
+          intro πS hπS
+          apply Finset.sum_eq_zero
+          intro τ hτ
+          apply Finset.sum_eq_zero
+          intro tr htr
+          let c : EdgeChoice A s :=
+            (combinePermutations P ctx.2.2 πS.1, τ, ctx.1, ctx.2.1, tr)
+          by_cases hp : edgeChoiceValid A .dirty i s t c ∧ edgeHasPromotion c
+          · obtain ⟨idx, hW⟩ := show ∃ idx : OldMemoryIndex s, PromotionWitness A (A.pattern c.2.2.1) (edgeForward i) c.2.2.2.1 s (fun g => c.1 g.val) idx (omissionOfPerm P J F.ell c.1) by
+              classical
+              obtain ⟨g, hne⟩ := hp.2
+              obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+              let j' : {j : Fin (J + F.ell) // j ∈ c.2.2.2.2.2.1 g} := ⟨j, hj⟩
+              let idx : OldMemoryIndex s := ⟨g, c.2.2.2.2.2.2 g j'⟩
+              refine ⟨idx, c.1, permuteActive c.2.1 t, c.2.2.2.2, ?_, ?_, ?_⟩
+              · intro h
+                rfl
+              · simpa [edgeChoiceValid] using hp.1.1
+              grind
+            have hO : omissionOfPerm P J F.ell c.1 = O := by
+              rw [omissionOfPerm_combinePermutations]
+              exact πS.property
+            rw [show (fun g => c.1 g.val) = ctx.2.2 by
+                funext g
+                dsimp [c]
+                simp [combinePermutations, g.property]] at hW
+            exact False.elim (hnot ⟨idx, by grind⟩)
+          grind
+        grind
+  have hbase := show NormBound mass (fun a b => ∑ j, (((Fintype.card Ω : ℝ)⁻¹ * ∑ ω, if keep a ∧ keep b then K j ω a b else 0 : ℝ) : ℂ)) (∑ j, Real.sqrt (R j * ((B : ℝ) / (Fintype.card Ω : ℝ)) * C j)) by
+      classical
+      let K' : Erdos821.P3Rare.EdgeTransferContext A → Ω → P.MemoryState (J + F.ell) → P.MemoryState (J + F.ell) → ℝ := fun j ω a b =>
+        if keep a ∧ keep b then K j ω a b else 0
+      let bad' : Erdos821.P3Rare.EdgeTransferContext A → P.MemoryState (J + F.ell) → Ω → Prop := fun j a ω => keep a ∧ bad j a ω
+      simpa [K'] using normBound_sum_contexts_sparseRows mass w K' bad' R C B
+        hm hw (by grind) hR hC hD (by
+            intro j a ω t
+            by_cases ha : keep a
+            · simpa [K', ha, Finset.sum_filter] using hrow' j a ω (t.filter keep)
+            · simpa [K', ha] using mul_nonneg (hR j) (hw a).le) (by
+            intro j b ω s
+            by_cases hb : keep b
+            · simpa [K', hb, Finset.sum_filter] using hcol' j b ω (s.filter keep)
+            · simpa [K', hb] using mul_nonneg (mul_nonneg (hC j) (hm b)) (hw b).le) (by
+                intro j a
+                rw [show @Finset.filter Ω (bad' j a) (fun ω => Classical.propDecidable (bad' j a ω)) Finset.univ = Finset.univ.filter (fun ω => keep a ∧ bad j a ω) by grind]
+                exact hbad' j a) (by grind)
   have hEq (s t : P.MemoryState (J + F.ell)) :
       projectKernel keep (fun s t =>
         (promotionOmissionAverageKernel A r.rho theta i s t : ℂ)) s t =
       ∑ ctx : EdgeTransferContext A,
         (((Fintype.card Ω : ℝ)⁻¹ * ∑ O : Ω,
-          (if keep s ∧ keep t then K ctx O s t else 0) : ℝ) : ℂ) := by
+          if keep s ∧ keep t then K ctx O s t else 0 : ℝ) : ℂ) := by
     by_cases hs : keep s <;> by_cases ht : keep t
     · simp only [projectKernel, hs, ht, and_self, ite_true]
       rw [promotionOmissionAverageKernel_context_sum]
@@ -249,14 +161,6 @@ theorem promotionOmissionAverage_projectedNormBound'
   simpa only [hEq] using hbase S T f g
 
 theorem storeOnlyOmissionAverage_projectedNormBound'
-    {F : FixedData} {P : PrimeGroups} {J m n : ℕ}
-    (A : Model F P J m) (r : MemoryParameters F) (theta : ℝ) (i : Fin n)
-    (keep : P.MemoryState (J + F.ell) → Prop)
-    (mass w : P.MemoryState (J + F.ell) → ℝ)
-    (R C : EdgeTransferContext A → ℝ) (B : ℕ)
-    (hm : ∀ s, 0 ≤ mass s) (hw : ∀ s, 0 < w s)
-    (hD : 0 < (Fintype.card (OmissionChoices P (J + F.ell) F.ell) : ℝ))
-    (hR : ∀ ctx, 0 ≤ R ctx) (hC : ∀ ctx, 0 ≤ C ctx)
     (hrow : ∀ ctx O s T,
       ∑ t ∈ T, storeOnlyContextKernel A r theta i ctx O s t * w t ≤ R ctx * w s)
     (hcol : ∀ ctx O t S,
@@ -266,10 +170,10 @@ theorem storeOnlyOmissionAverage_projectedNormBound'
       (Finset.univ.filter (fun O => keep t ∧ storeOnlyContextBadOmission A i ctx t O)).card ≤ B) :
     NormBound mass
       (projectKernel keep (fun s t =>
-        (storeOnlyOmissionAverageKernel A r.rho theta i s t : ℂ)))
+        (storeOnlyOmissionAverageKernel A r.rho theta i s t)))
       (∑ ctx : EdgeTransferContext A,
-        Real.sqrt (R ctx * (C ctx * ((B : ℝ) /
-          (Fintype.card (OmissionChoices P (J + F.ell) F.ell) : ℝ))))) := by
+        Real.sqrt (R ctx * (C ctx * (B /
+          Fintype.card (OmissionChoices P (J + F.ell) F.ell))))) := by
   classical
   let Ω := OmissionChoices P (J + F.ell) F.ell
   let K : EdgeTransferContext A → Ω → P.MemoryState (J + F.ell) →
@@ -278,8 +182,7 @@ theorem storeOnlyOmissionAverage_projectedNormBound'
   let bad : EdgeTransferContext A → P.MemoryState (J + F.ell) → Ω → Prop :=
     fun ctx t O => storeOnlyContextBadOmission A i ctx t O
   have hK' : ∀ ctx O s t, 0 ≤ K ctx O s t := by
-    intro ctx O s t
-    exact storeOnlyContextKernel_nonneg A r theta i ctx O s t
+    grind [storeOnlyContextKernel_nonneg]
   have hrow' : ∀ ctx s O T, ∑ t ∈ T, K ctx O s t * w t ≤ R ctx * w s := by
     intro ctx s O T
     simpa [K] using hrow ctx O s T
@@ -293,15 +196,64 @@ theorem storeOnlyOmissionAverage_projectedNormBound'
     simpa [bad] using hbad ctx t
   have hzero' : ∀ ctx t O, keep t → ¬ bad ctx t O → ∀ s, K ctx O s t = 0 := by
     intro ctx t O _ hnot s
-    exact storeOnlyContextKernel_zero_of_not_bad A r theta i ctx O s t hnot
-  have hbase := normBound_sum_projected_contexts_sparseCols' mass w keep K bad R C B
-    hm hw hK' hR hC hD hrow' hcol' hbad' hzero'
+    exact show storeOnlyContextKernel A r theta i ctx O s t = 0 by
+        classical
+        unfold storeOnlyContextKernel
+        have hsum :
+            (∑ π : P.Permutations (J + F.ell),
+              ∑ τS : OmissionSmallFiber P J F.ell O,
+                ∑ tr : TransferChoice s,
+                  let c : EdgeChoice A s :=
+                    (π, combinePermutations P ctx.2.2 τS.1, ctx.1, ctx.2.1, tr)
+                  if edgeChoiceValid A .dirty i s t c ∧ edgeHasStoreOnly c then
+                    ‖edgeChoiceCoefficient A n r.rho theta i s t c‖ else 0) = 0 := by
+          apply Finset.sum_eq_zero
+          intro π hπ
+          apply Finset.sum_eq_zero
+          intro τS hτS
+          apply Finset.sum_eq_zero
+          intro tr htr
+          let c : EdgeChoice A s :=
+            (π, combinePermutations P ctx.2.2 τS.1, ctx.1, ctx.2.1, tr)
+          by_cases hp : edgeChoiceValid A .dirty i s t c ∧ edgeHasStoreOnly c
+          · have hBig : (fun g => c.2.1 g.val) = ctx.2.2 := by
+              funext g
+              dsimp [c]
+              simp [combinePermutations, g.property]
+            exact False.elim (hnot (by
+                refine ⟨s, c, rfl, rfl, ?_, hp.1, ?_, ?_⟩
+                · grind
+                · rcases hp.2 with ⟨hstore, _⟩
+                  simpa [edgeHasStore] using hstore
+                · exact (show omissionOfPerm P J F.ell c.2.1 = O by
+                    rw [omissionOfPerm_combinePermutations]
+                    exact τS.property).symm))
+          grind
+        grind
+  have hbase := show NormBound mass (fun a b => ∑ j, (((Fintype.card Ω : ℝ)⁻¹ * ∑ ω, if keep a ∧ keep b then K j ω a b else 0 : ℝ) : ℂ)) (∑ j, Real.sqrt (R j * (C j * ((B : ℝ) / (Fintype.card Ω : ℝ))))) by
+      classical
+      let K' : Erdos821.P3Rare.EdgeTransferContext A → Ω → P.MemoryState (J + F.ell) → P.MemoryState (J + F.ell) → ℝ := fun j ω a b =>
+        if keep a ∧ keep b then K j ω a b else 0
+      let bad' : Erdos821.P3Rare.EdgeTransferContext A → P.MemoryState (J + F.ell) → Ω → Prop := fun j b ω => keep b ∧ bad j b ω
+      simpa [K'] using normBound_sum_contexts_sparseCols mass w K' bad' R C B
+        hm hw (by grind) hR hC hD (by
+            intro j a ω t
+            by_cases ha : keep a
+            · simpa [K', ha, Finset.sum_filter] using hrow' j a ω (t.filter keep)
+            · simpa [K', ha] using mul_nonneg (hR j) (hw a).le) (by
+            intro j b ω s
+            by_cases hb : keep b
+            · simpa [K', hb, Finset.sum_filter] using hcol' j b ω (s.filter keep)
+            · simpa [K', hb] using mul_nonneg (mul_nonneg (hC j) (hm b)) (hw b).le) (by
+                intro j b
+                rw [show @Finset.filter Ω (bad' j b) (fun ω => Classical.propDecidable (bad' j b ω)) Finset.univ = Finset.univ.filter (fun ω => keep b ∧ bad j b ω) by grind]
+                exact hbad' j b) (by grind)
   have hEq (s t : P.MemoryState (J + F.ell)) :
       projectKernel keep (fun s t =>
         (storeOnlyOmissionAverageKernel A r.rho theta i s t : ℂ)) s t =
       ∑ ctx : EdgeTransferContext A,
         (((Fintype.card Ω : ℝ)⁻¹ * ∑ O : Ω,
-          (if keep s ∧ keep t then K ctx O s t else 0) : ℝ) : ℂ) := by
+          if keep s ∧ keep t then K ctx O s t else 0 : ℝ) : ℂ) := by
     by_cases hs : keep s <;> by_cases ht : keep t
     · simp only [projectKernel, hs, ht, and_self, ite_true]
       rw [storeOnlyOmissionAverageKernel_context_sum]
@@ -312,17 +264,20 @@ theorem storeOnlyOmissionAverage_projectedNormBound'
   intro S T f g
   simpa only [hEq] using hbase S T f g
 
+end
+
+end
+
 /-- Projected dirty edge kernel from projected sector bounds. -/
-theorem normBound_projected_dirty_of_sectorBounds {F : FixedData}
-    {P : PrimeGroups} {J m n : ℕ} (A : Model F P J m) (rho theta : ℝ)
-    (i : Fin n) (phi : (s t : P.MemoryState (J + F.ell)) → EdgeChoice A s → ℂ)
+theorem normBound_projected_dirty_of_sectorBounds (rho theta)
+    (i) (phi)
     (hphi : ∀ s t c, ‖phi s t c‖ ≤ 1)
-    (mass : P.MemoryState (J + F.ell) → ℝ) (keep : P.MemoryState (J + F.ell) → Prop)
-    (c₁ c₂ : ℝ) (hmass : ∀ s, 0 ≤ mass s)
+    (mass) (keep)
+    (c₁ c₂) (hmass : ∀ s, 0 ≤ mass s)
     (hprom : NormBound mass
-      (projectKernel keep (fun s t => (promotionOmissionAverageKernel A rho theta i s t : ℂ))) c₁)
+      (projectKernel keep (fun s t => (promotionOmissionAverageKernel A rho theta i s t))) c₁)
     (hstore : NormBound mass
-      (projectKernel keep (fun s t => (storeOnlyOmissionAverageKernel A rho theta i s t : ℂ))) c₂) :
+      (projectKernel keep (fun s t => (storeOnlyOmissionAverageKernel A rho theta i s t))) c₂) :
     NormBound mass (projectKernel keep (memoryEdgeKernel A n rho theta i .dirty phi))
       (c₁ + c₂) := by
   classical
@@ -330,12 +285,12 @@ theorem normBound_projected_dirty_of_sectorBounds {F : FixedData}
     if keep s ∧ keep t then promotionOmissionAverageKernel A rho theta i s t else 0
   let K₂ : P.MemoryState (J + F.ell) → P.MemoryState (J + F.ell) → ℝ := fun s t =>
     if keep s ∧ keep t then storeOnlyOmissionAverageKernel A rho theta i s t else 0
-  have e₁ : (fun s t => ((K₁ s t : ℝ) : ℂ)) =
-      projectKernel keep (fun s t => (promotionOmissionAverageKernel A rho theta i s t : ℂ)) := by
+  have e₁ : (fun s t => (K₁ s t : ℂ)) =
+      projectKernel keep (fun s t => (promotionOmissionAverageKernel A rho theta i s t)) := by
     funext s t
     simp only [K₁, projectKernel]
     split_ifs <;> simp
-  have e₂ : (fun s t => ((K₂ s t : ℝ) : ℂ)) =
+  have e₂ : (fun s t => (K₂ s t : ℂ)) =
       projectKernel keep (fun s t => (storeOnlyOmissionAverageKernel A rho theta i s t : ℂ)) := by
     funext s t
     simp only [K₂, projectKernel]
@@ -344,29 +299,43 @@ theorem normBound_projected_dirty_of_sectorBounds {F : FixedData}
   · intro s t
     simp only [K₁]
     split_ifs
-    · exact promotionOmissionAverageKernel_nonneg A rho theta i s t
+    · unfold promotionOmissionAverageKernel
+      apply mul_nonneg
+      · positivity
+      · apply Finset.sum_nonneg
+        grind [omissionRestrictedAbsoluteKernel_nonneg]
     · exact le_rfl
   · intro s t
     simp only [K₂]
     split_ifs
-    · exact storeOnlyOmissionAverageKernel_nonneg A rho theta i s t
+    · unfold storeOnlyOmissionAverageKernel
+      apply mul_nonneg
+      · positivity
+      · apply Finset.sum_nonneg
+        grind [omissionRestrictedAbsoluteKernel_nonneg]
     · exact le_rfl
   · intro s t
     simp only [K₁, K₂, projectKernel]
     split_ifs
     · simpa [promotionOmissionAverageKernel, storeOnlyOmissionAverageKernel] using
-        memoryEdgeKernel_dirty_omission_domination A rho theta i phi hphi s t
+        show ‖memoryEdgeKernel A n rho theta i .dirty phi s t‖ ≤ (Fintype.card (OmissionChoices P (J + F.ell) F.ell) : ℝ)⁻¹ * ∑ O : OmissionChoices P (J + F.ell) F.ell, omissionRestrictedAbsoluteKernel A n rho theta i .dirty true O (fun _ _ c => edgeHasPromotion c) s t + (Fintype.card (OmissionChoices P (J + F.ell) F.ell) : ℝ)⁻¹ * ∑ O : OmissionChoices P (J + F.ell) F.ell, omissionRestrictedAbsoluteKernel A n rho theta i .dirty false O (fun _ _ c => edgeHasStoreOnly c) s t by
+            calc
+              _ ≤ _ :=
+                memoryEdgeKernel_norm_le A n rho theta i .dirty phi hphi s t
+              _ = _ := by
+                  have hprom := omissionRestrictedAbsoluteKernel_average A rho theta i .dirty true
+                    (fun _ _ c => edgeHasPromotion c) s t
+                  have hstore := omissionRestrictedAbsoluteKernel_average A rho theta i .dirty false
+                    (fun _ _ c => edgeHasStoreOnly c) s t
+                  grind [absoluteMemoryEdgeKernel_dirty_split]
     · simp
-  · rw [e₁]
-    exact hprom
-  · rw [e₂]
-    exact hstore
+  · grind
+  grind
 
-theorem normBound_mono' {α : Type*} {mass : α → ℝ} {K : α → α → ℂ} {c c' : ℝ}
+end
+
+theorem normBound_mono' {α : Type*} {mass : α → ℝ} {K } {c c' }
     (h : NormBound mass K c) (hc : c ≤ c') : NormBound mass K c' := by
   intro S T f g
   refine le_trans (h S T f g) ?_
-  exact mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_right hc (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _)
-
-end Erdos821.P3Rare
+  gcongr

@@ -5,28 +5,34 @@ public import OAI.NumberTheory.DirichletL.Descent.ChildCutoff
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical
-open InverseSecondFibers ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic CompletedGauss
+open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic CompletedGauss
+
 open InverseInitialArithmetic (sourceIdeal sourceIdeal_gen)
+
 open ConcreteTraceCRT (eisEmbedding)
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 variable {ι : Type*} [DecidableEq ι] (p : ι → Eis)
   (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
 
-def actualSecondMultiplier {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn) : Eis :=
+section
+variable {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn)
+
+def actualSecondMultiplier  :=
   primeSubsetGenerator (fun i => Ideal.span {p i}) x.firstDivisor *
     primeSubsetGenerator (fun i => Ideal.span {p i}) x.second.divisor
 
 omit [DecidableEq ι] in
-theorem actualSecondMultiplier_ne_zero {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn) :
+theorem actualSecondMultiplier_ne_zero :
     actualSecondMultiplier p x ≠ 0 := by
   apply mul_ne_zero
   · exact primeSubsetGenerator_ne_zero _ _
   · exact primeSubsetGenerator_ne_zero _ _
+
+end
 
 include hp in
 
@@ -41,28 +47,21 @@ theorem actual_second_row_norm_sq
   simp only [map_mul,norm_mul,mul_pow,secondUnitFrequency_norm,actualSecondMultiplier,
     primeSubsetGenerator_norm_eq_productNorm,primeProductNorm]
 
-include hp in
-
-theorem actual_second_row_ball
-    (hpr : ∀ i, ConcretePrimeRowBridge.goodLambda^2 ∣ p i-1)
-    {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn) (u v : Eisˣ) (R : ℝ) :
-    x.second.frequency ∈ nonzeroChildFrequencyBall (actualSecondMultiplier p x) R ↔
-      (actualSecondChild p u v x).2.2 ∈ nonzeroChildFrequencyBall 1 R := by
-  rw [mem_nonzeroChildFrequencyBall _ (actualSecondMultiplier_ne_zero p x),
-    mem_nonzeroChildFrequencyBall _ one_ne_zero,one_mul,actual_second_row_norm_sq p hp hpr]
-
 omit [DecidableEq ι] in
 theorem actual_second_row_radius_one
-    {Jo Jn : ℕ} (source : Finset (MarkedSecondSource ι Jo Jn)) (R : ℝ)
+    {Jo Jn } (source : Finset (MarkedSecondSource ι Jo Jn)) (R)
     (hsource : source.Nonempty)
     (hrows : ∀ x ∈ source,
       x.second.frequency ∈ nonzeroChildFrequencyBall (actualSecondMultiplier p x) R) : 1 ≤ R := by
   obtain ⟨x,hx⟩ := hsource
   by_contra hR
-  have he := nonzeroChildFrequencyBall_empty _ (actualSecondMultiplier_ne_zero p x) R (lt_of_not_ge hR)
-  simpa [he] using hrows x hx
-
-end
-end SevenEighths.InverseMoment
-
-end OAI
+  have he := by
+      have ha := (actualSecondMultiplier_ne_zero p x)
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro k hk
+      have hm := (mem_nonzeroChildFrequencyBall (OAI.SevenEighths.InverseMoment.actualSecondMultiplier p x) ha R k).mp hk
+      exact (not_le_of_gt (lt_of_not_ge hR)) ((EisensteinSchwartzPoisson.one_le_eisenstein_norm_sq
+        (OAI.SevenEighths.InverseMoment.actualSecondMultiplier p x *k) (mul_ne_zero ha (by
+            intro hk
+            simp [hk] at hm))).trans hm.2)
+  grind

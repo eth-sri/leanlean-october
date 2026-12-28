@@ -3,23 +3,25 @@ module
 public import OAI.NumberTheory.DirichletL.PrimeRows.NonfloorNormalized
 public import OAI.NumberTheory.DirichletL.Detector.FinalAssemblyIntegral
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators Topology ContDiff
 open Filter Set
+
+open scoped ContDiff
+
 namespace SevenEighths.ProbeFinalAssembly
-open ProbeHighRowFamily
-open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeMellinBoundary
-open ProbeRaySlots HeckeDetectorPhysicalSelection HeckeDetectorAmplitudeFirst HeckeDetectorFiberPartition
-local notation "O" => HeckeFamily.O
+
+open ProbeHighRowFamily HeckeFamily HeckeInverseAmplification ProbePhysical ProbeMellinBoundary ProbeRaySlots
+
 variable (M : Ideal O) [NeZero M]
+
 local instance : Finite (O ⧸ M) := Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
+
 variable (H : Subgroup (O ⧸ M)ˣ) (hH : RayOrthogonality.globalUnits M≤H)
 
-theorem actual_normalized_nonfloor_cube (N n : ℕ) (e eps c b A R dmin dmax rmin τ ε κ cost mesh margin loss : ℝ)
+theorem actual_normalized_nonfloor_cube (N n : ℕ) (e eps c b A R dmin dmax rmin τ ε κ cost mesh margin loss)
     (he : 0<e) (he1 : e<1/1000) (heps : 0<eps) (hc : 0<c) (hcb : c≤b) (hA : 0≤A)
     (hR : 0≤R) (hdmin : 0<dmin) (hdmax : 0≤dmax) (hdRange : dmin≤dmax) (hrmin : 0<rmin)
     (hτ : 0<τ) (hε : 0<ε) (hκ : 0<κ) (hcost : 0≤cost) (hmesh : 0<mesh)
@@ -27,31 +29,31 @@ theorem actual_normalized_nonfloor_cube (N n : ℕ) (e eps c b A R dmin dmax rmi
     (hheight : 2*τ<dmin*cost) (hloss : τ*(2+4*eps)<loss)
     (S : Finset (Ideal O)) (hS : SourceExclusions S) (hfirst : FirstTail (4*e) S)
     (hmax : ∀P∈S,P.IsMaximal)
-    (ell : Fin N→ℝ) (hell : Function.Injective ell)
+    (ell) (hell : Function.Injective ell)
     (hello : ∀j,dmax*rmin≤ell j) (hellhi : ∀j,ell j≤dmin*R)
-    (W : Fin N→ℝ→ℝ)
+    (W)
     (hWs : ∀j,Function.support (W j)⊆Ioo c b) (hW : ∀j,ContDiff ℝ ∞ (W j)) (hWB : ∀j t,0≤W j t ∧ W j t≤A)
     (hcompact : ∀j,HasCompactSupport (W j)) (hne : ∀j,W j≠0)
     (hellsum : ∑j,ell j=1/6)
     (hdtop : dmax≤37/42) (hε1 : ε≤1/1000) (hκ1 : κ≤1)
     (hτzero : τ<dmin/2) (hτheight : 4*τ<dmin*cost)
-    (hwbudget : 12*e*((22:ℝ)+2)+8*κ+2*cost≤ε/2)
+    (hwbudget : 12*e*(22 +2)+8*κ+2*cost≤ε/2)
     (φ : ℝ→ℝ) (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
     (hφp : tsupport φ⊆Ioi 0) (hφ0 : ∀y,0≤φ y) (hφne : φ≠0)
-    (a₀ b₀ B₀ : ℝ) (ha₀ : 0<a₀) (hab₀ : a₀≤b₀) (hB₀ : 0<B₀)
+    (a₀ b₀ B₀) (ha₀ : 0<a₀) (hab₀ : a₀≤b₀) (hB₀ : 0<B₀)
     (hφs : Function.support φ⊆Ioo a₀ b₀) (hφB : ∀y,φ y≤B₀)
-    (εm Δ ν logCost heightCost momentCost : ℝ)
+    (εm Δ ν logCost heightCost momentCost)
     (hεm : 0<εm) (hΔ : 0≤Δ) (hΔ1 : Δ≤1/8) (hν : 0<ν)
     (hlog : 0<logCost) (hMomentHeight : τ<heightCost)
-    (ζ μ saving : ℝ) (hζ : 0≤ζ) (hζ1 : ζ≤3/16) (hμ : 0≤μ)
+    (ζ μ saving) (hζ : 0≤ζ) (hζ1 : ζ≤3/16) (hμ : 0≤μ)
     (hcount : 159*ε+εm+R+7*ν≤1/32)
-    (hfinal : (13/16)*(159*ε+εm+R+7*ν)+2*ζ+(3/2)*μ+
+    (hfinal : 13/16 *(159*ε+εm+R+7*ν)+2*ζ+ 3/2 *μ+
       (26*e+(N+8)*eps+loss+mesh/6)+(logCost+heightCost+momentCost)+saving≤49/440640)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
+    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1) (ha0 : 0<a0) (ha1 : 0<a1)
     (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
     (hr0 : ∀y,(W0 y).im=0) (hr1 : ∀y,(W1 y).im=0)
     (hp0 : ∀y,0≤(W0 y).re) (hp1 : ∀y,0≤(W1 y).re) (hn0 : W0≠0) (hn1 : W1≠0)
-    (nu : ℝ) (hnu : 0<nu) (counts : CountParameters M H εm) :
+    (nu) (hnu : 0<nu) (counts : CountParameters M H εm) :
     letI : NeZero (∏P∈S,P) := ⟨fixedPrimeProduct_ne_zero S hS.prime⟩
     ∃C : ℝ,0<C ∧
     ∀η : Character,∀ᶠZ : ℝ in atTop,
@@ -65,9 +67,9 @@ theorem actual_normalized_nonfloor_cube (N n : ℕ) (e eps c b A R dmin dmax rmi
         (3*(i+1:ℕ)*Z^τ)<a+2*e) →
       (∀u∈rows,a≤detectorMaximum (sourceDetectorFamily S hS.prime η u (rayCubeFamily M H hH u))
         ((3*i:ℕ)*Z^τ)) →
-      let Y : Fin N→ℝ := fun j=>Z^(ell j)
+      let Y : Fin N→ℝ := fun j=>Z^ ell j
       let T : Fin N→Finset ProbePhysical.PrimeIdeal := fun j=>pool (RayQuotient.identityClass M H) S c b (Y j)
-      (∀t : HeightSpace,((|t.1.1|≤(3*i+1:ℕ)*Z^τ ∧ |t.2|≤(3*i+1:ℕ)*Z^τ) ∧ |t.1.2|≤(3*i+1:ℕ)*Z^τ) →
+      (∀t : HeightSpace, (|t.1.1|≤(3*i+1:ℕ)*Z^τ ∧ |t.2|≤(3*i+1:ℕ)*Z^τ) ∧ |t.1.2|≤(3*i+1:ℕ)*Z^τ →
       SourceMomentsAt M H hH S hS.prime η rows ell (fun j y=>(W j y:ℂ)) Z d a ε τ dmax b R mesh i
         ((17/50:ℂ)+t.1.2*Complex.I) Δ
         (if 2*a-1≤5/6 then counts.cB else counts.cH) (if 2*a-1≤5/6 then counts.kB else counts.kH)
@@ -104,20 +106,12 @@ theorem actual_normalized_nonfloor_cube (N n : ℕ) (e eps c b A R dmin dmax rmi
     hr0 hr1 hp0 hp1 hn0 hn1 nu hnu
   refine ⟨C*Cn,mul_pos hC hCn,?_⟩
   intro η
-  filter_upwards [hbound η,hnormer,eventually_gt_atTop (0:ℝ)] with Z hb hn hZ
+  filter_upwards [hbound η,hnormer,eventually_gt_atTop 0] with Z hb hn hZ
   intro d hd hd' v a C0 hv hv' hdv ha ha' hC0 rows hrows hnorm i hi hnext hcurrent
   dsimp only at hn ⊢
   intro hmom
   refine ⟨hn.1,?_⟩
-  have hh := hb d hd hd' v a C0 hv hv' hdv ha ha' hC0 rows hrows hnorm i hi hnext hcurrent hmom
   rw [div_eq_mul_inv,norm_mul]
-  have hm := mul_le_mul hh hn.2 (norm_nonneg _) (by positivity)
-  apply hm.trans_eq
+  apply (mul_le_mul (hb d hd hd' v a C0 hv hv' hdv ha ha' hC0 rows hrows hnorm i hi hnext hcurrent hmom) hn.2 (norm_nonneg _) (by positivity)).trans_eq
   rw [Real.rpow_add hZ (3/16+Δ-saving) nu]
   ring
-
-end SevenEighths.ProbeFinalAssembly
-
-end
-
-end OAI

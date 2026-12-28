@@ -3,28 +3,31 @@ module
 public import OAI.NumberTheory.DirichletL.Detector.RowReflectedAllocation
 public import OAI.NumberTheory.DirichletL.PrimeRows.CentralSplit
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
+
 namespace SevenEighths.ProbeCentralRepeatedProduct
-open HeckeFamily HeckeInverseAmplification ProbeHighRowFamily ProbePhysical
-open CanonicalQuadraticSieve CompletedGauss ProbeRowReflectedAllocation
-open HeckeDeletionBounds HeckeReciprocalGrowth
+
+open HeckeFamily HeckeInverseAmplification ProbeHighRowFamily ProbePhysical CanonicalQuadraticSieve CompletedGauss ProbeRowReflectedAllocation HeckeDeletionBounds HeckeReciprocalGrowth
+
 local notation "O" => HeckeFamily.O
 
-def rowCost (S : Finset (Ideal O)) (hS : ∀P∈S,Prime P) (u : FreeRow)
-    (a e eps T : ℝ) : ℝ :=
-  ((ProbeRowRadicalConductor.fixedConductorConstant S:ℝ)*(Ideal.span {u.val}:Ideal O).absNorm)^(a-1/2+6*e)*
-    ((radical (rowCharacter S hS u).modulus).absNorm:ℝ)^(6*e+2*eps)*
-    (3+T)^2*(presentationComplexity (rowCharacter S hS u) T)^eps
+section
+variable (S : Finset (Ideal O)) (hS : ∀P∈S,Prime P) (u : FreeRow) (a e eps T : ℝ)
 
-lemma rowCost_nonneg (S : Finset (Ideal O)) (hS : ∀P∈S,Prime P) (u : FreeRow)
-    (a e eps T : ℝ) : 0≤rowCost S hS u a e eps T := by
+def rowCost  :=
+  (ProbeRowRadicalConductor.fixedConductorConstant S *(Ideal.span {u.val}:Ideal O).absNorm)^(a-1/2+6*e)*
+    (radical (rowCharacter S hS u).modulus).absNorm ^(6*e+2*eps)*
+    (3+T)^2* presentationComplexity (rowCharacter S hS u) T ^eps
+
+lemma rowCost_nonneg : 0≤rowCost S hS u a e eps T := by
   unfold rowCost presentationComplexity HeckeLogarithmic.complexity
   positivity
+
+end
 
 lemma repeated_weight_bound (η : Character) (u : FreeRow) (P : PrimeIdeal)
     (hs : Supported P.val) (hη : IsCoprime P.val η.modulus)
@@ -35,24 +38,23 @@ lemma repeated_weight_bound (η : Character) (u : FreeRow) (P : PrimeIdeal)
     (hx : x.re=a+16*e) (hw : w.re=1-a-6*e) (hz : z.re=17/50)
     (hr : repeatedRowPrime u P) :
     ‖W ((P.val.absNorm:ℝ)/Y)*(P.val.absNorm:ℂ)^(z-1)*centralRepeatedTerm η u P hs x w z‖≤
-      (812*B*(P.val.absNorm:ℝ)^z.re)*(P.val.absNorm:ℝ)^(-w.re) := by
+      812*B*(P.val.absNorm:ℝ)^z.re *(P.val.absNorm:ℝ)^(-w.re) := by
   have hp : (0:ℝ)<P.val.absNorm := by linarith
   have hb := (central_actual_local_bounds η u P hs hη a e x w z hQ hsmall ha ha1 he he1 hx hw hz).2.2
   rw [ite_eq_left hr] at hb
-  have hn : ‖(P.val.absNorm:ℂ)^(z-1)‖=(P.val.absNorm:ℝ)^(z.re-1) := by
-    rw [show (P.val.absNorm:ℂ)=(((P.val.absNorm:ℝ):ℂ)) by simp,
-      Complex.norm_cpow_eq_rpow_re_of_pos hp]
-    simp
-  rw [norm_mul,norm_mul,hn]
+  rw [norm_mul,norm_mul,show ‖(P.val.absNorm:ℂ)^(z-1)‖=P.val.absNorm^(z.re-1) by
+      rw [show P.val.absNorm= ((P.val.absNorm:ℝ):ℂ) by simp,
+        Complex.norm_cpow_eq_rpow_re_of_pos hp]
+      simp]
   calc
-    _ ≤ B*(P.val.absNorm:ℝ)^(z.re-1)*(812*(P.val.absNorm:ℝ)^(1-w.re)) := by
+    _ ≤ B*P.val.absNorm^(z.re-1)*(812*P.val.absNorm^(1-w.re)) := by
       gcongr
       exact hW _
     _ = _ := by
       calc
-        _ = 812*B*((P.val.absNorm:ℝ)^(z.re-1)*(P.val.absNorm:ℝ)^(1-w.re)) := by ring
-        _ = 812*B*(P.val.absNorm:ℝ)^(z.re-w.re) := by rw [←Real.rpow_add hp];congr 2;ring
-        _ = _ := by rw [show z.re-w.re=z.re+(-w.re) by ring,Real.rpow_add hp];ring
+        _ = 812*B*(P.val.absNorm^(z.re-1)*P.val.absNorm^(1-w.re)) := by ring
+        _ = 812*B*P.val.absNorm^(z.re-w.re) := by rw [←Real.rpow_add hp];simp
+        _ = _ := by rw [show z.re-w.re=z.re+ -w.re by ring,Real.rpow_add hp];ring
 
 theorem selected_repeated_product (e eps : ℝ) (he : 0<e) (he1 : e<1/1000)
     (heps : 0<eps) :
@@ -77,41 +79,29 @@ theorem selected_repeated_product (e eps : ℝ) (he : 0<e) (he1 : e<1/1000)
   refine ⟨C,hC,?_⟩
   intro S hS hmax hbad u hu ι _ η twists T a i hT ha ha1 hbin k P hs hdis hη hQ hsmall hr B W Y hB hW x w z hx hw hz hwi
   obtain ⟨ψ,hle,hprim,hmask,hactive,hb⟩ := hbound S hS hmax hbad u hu
-  have hi : Function.Injective (fun j=>(P j).val) := fun j l h=>hdis (Subtype.ext h)
   have hdiv (j : Fin k) := actual_multiplicity_divisor u (primaryGenerator (P j).val) (supported_primeGenerator_prime (P j) (hs j))
-  have hspan (j : Fin k) : (Ideal.span {primaryGenerator (P j).val}:Ideal O)=(P j).val := span_primaryGenerator_of_supported (P j).val (hs j)
-  have hb' := hb η twists T a i hT ha ha1 hbin k (fun j=>(P j).val) (fun j=>(P j).property) hi
-    (fun j=>multiplicity (primaryGenerator (P j).val) u.val) (fun j=>(hr j).2)
-    (fun j=>by have hd := (hdiv j).1;rw [hspan j] at hd;exact hd) w hw hwi
+  have hspan (j : Fin k) : Ideal.span {primaryGenerator (P j).val} =(P j).val := span_primaryGenerator_of_supported (P j).val (hs j)
   let q : Fin k→ℝ := fun j=>(P j).val.absNorm
-  have hq (j : Fin k) : 0<q j := by dsimp [q];have := hQ j;linarith
-  have hp : (∏j,‖W j (q j/Y j)*((P j).val.absNorm:ℂ)^(z-1)*centralRepeatedTerm η u (P j) (hs j) x w z‖)≤
-      (812*B)^k*(∏j,q j^z.re)*(∏j,q j^(-w.re)) := by
-    have ht := Finset.prod_le_prod₀ (s:=Finset.univ) (fun j (_:j∈Finset.univ)=>norm_nonneg _)
-      (fun j (_:j∈Finset.univ)=>repeated_weight_bound η u (P j) (hs j) (hη j)
-        a e B (Y j) (W j) x w z hB (hW j) (hQ j) (hsmall j) ha ha1 he he1.le hx hw hz (hr j))
-    simpa only [Finset.prod_mul_distrib,Finset.prod_const,Finset.card_univ,Fintype.card_fin,mul_pow] using ht
-  have hbc :
-      ‖star ((calibrationForSet S hmax).residueMonoid u.val)*HeckeOrigin.continued (rowCharacter S hS u) w‖*
-        ∏j,q j^(-w.re) ≤ C*rowCost S hS u a e eps ((3*i+2:ℕ)*T)*∏j,q j^(-(1/2:ℝ)) := by
-    convert hb' using 1 ; dsimp only [rowCost,q] ; ring
-  have heq : (∏j,q j^z.re)*(∏j,q j^(-(1/2:ℝ)))=∏j,q j^(z.re-1/2) := by
+  have hq (j : Fin k) : 0<q j := by dsimp [q];linarith [hQ j]
+  have heq : (∏j,q j^z.re)* ∏j,q j^(-(1/2:ℝ)) =∏j,q j^(z.re-1/2) := by
     rw [←Finset.prod_mul_distrib]
     apply Finset.prod_congr rfl
     intro j _
     rw [←Real.rpow_add (hq j)]
     congr 1
   calc
-    _ ≤ ‖star ((calibrationForSet S hmax).residueMonoid u.val)*HeckeOrigin.continued (rowCharacter S hS u) w‖*
-        ((812*B)^k*(∏j,q j^z.re)*(∏j,q j^(-w.re))) := mul_le_mul_of_nonneg_left hp (norm_nonneg _)
-    _ = ((812*B)^k*(∏j,q j^z.re))*(‖star ((calibrationForSet S hmax).residueMonoid u.val)*
+    _ ≤ _ := mul_le_mul_of_nonneg_left (by
+        simpa only [Finset.prod_mul_distrib,Finset.prod_const,Finset.card_univ,Fintype.card_fin,mul_pow] using Finset.prod_le_prod₀ (s:=Finset.univ) (fun j _=>norm_nonneg _)
+              (fun j _=>repeated_weight_bound η u _ (hs j) (hη j)
+                a e B (Y j) (W j) x w z hB (hW j) (hQ j) (hsmall j) ha ha1 he he1.le hx hw hz (hr j))) (norm_nonneg _)
+    _ = (812*B)^k*(∏j,q j^z.re) *(‖star ((calibrationForSet S hmax).residueMonoid u.val)*
         HeckeOrigin.continued (rowCharacter S hS u) w‖*∏j,q j^(-w.re)) := by ring
-    _ ≤ ((812*B)^k*(∏j,q j^z.re))*(C*rowCost S hS u a e eps ((3*i+2:ℕ)*T)*∏j,q j^(-(1/2:ℝ))) :=
-      mul_le_mul_of_nonneg_left hbc (by positivity)
-    _ = _ := by rw [show ((812*B)^k*(∏j,q j^z.re))*(C*rowCost S hS u a e eps ((3*i+2:ℕ)*T)*∏j,q j^(-(1/2:ℝ)))=
-      C*(812*B)^k*rowCost S hS u a e eps ((3*i+2:ℕ)*T)*((∏j,q j^z.re)*(∏j,q j^(-(1/2:ℝ)))) by ring,heq]
-end SevenEighths.ProbeCentralRepeatedProduct
-
-end
-
-end OAI
+    _ ≤ _ :=
+      mul_le_mul_of_nonneg_left (show ‖star ((calibrationForSet S hmax).residueMonoid u.val)*HeckeOrigin.continued (rowCharacter S hS u) w‖* ∏j,q j^(-w.re) ≤ C*rowCost S hS u a e eps ((3*i+2:ℕ)*T)*∏j,q j^(-(1/2:ℝ)) by
+          convert hb η twists T a i hT ha ha1 hbin k _ (fun j=>(P j).property) (show Function.Injective (fun j=>(P j).val) from fun j l h=>hdis (Subtype.ext h))
+                (fun j=>multiplicity (primaryGenerator (P j).val) u.val) (fun j=>(hr j).2)
+                (fun j=>by have hd := (hdiv j).1;rwa [hspan j] at hd) w hw hwi using 1
+          dsimp only [rowCost,q]
+          ring) (by positivity)
+    _ = _ := by rw [show (812*B)^k*(∏j,q j^z.re) *(C*rowCost S hS u a e eps ((3*i+2:ℕ)*T)*∏j,q j^(-(1/2:ℝ)))=
+      C*(812*B)^k*rowCost S hS u a e eps ((3*i+2:ℕ)*T)*((∏j,q j^z.re)* ∏j,q j^(-(1/2:ℝ))) by ring,heq]

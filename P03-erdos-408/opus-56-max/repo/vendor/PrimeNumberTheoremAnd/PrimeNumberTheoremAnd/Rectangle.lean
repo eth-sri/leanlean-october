@@ -13,19 +13,12 @@ open scoped Interval
 
 variable {z w : ℂ} {c : ℝ}
 
-namespace Rectangle
-
-lemma symm : Rectangle z w = Rectangle w z := by
-  simp [Rectangle, uIcc_comm]
-
-end Rectangle
-
 /-- A `RectangleBorder` has corners `z` and `w`. -/
-def RectangleBorder (z w : ℂ) : Set ℂ :=
+def RectangleBorder (z w : ℂ)  :=
   [[z.re, w.re]] ×ℂ {z.im} ∪ {z.re} ×ℂ [[z.im, w.im]] ∪
     [[z.re, w.re]] ×ℂ {w.im} ∪ {w.re} ×ℂ [[z.im, w.im]]
 
-def Square (p : ℂ) (c : ℝ) : Set ℂ := Rectangle (-c - c * I + p) (c + c * I + p)
+def Square (p) (c : ℝ)  := Rectangle (-c - c * I + p) (c + c * I + p)
 
 @[simp]
 theorem preimage_equivRealProdCLM_reProdIm (s t : Set ℝ) :
@@ -41,20 +34,20 @@ theorem ContinuousLinearEquiv.coe_toLinearEquiv_symm {R : Type*} {S : Type*} [Se
     ⇑e.toLinearEquiv.symm = e.symm :=
   rfl
 
-lemma mem_Rect {z w : ℂ} (zRe_lt_wRe : z.re ≤ w.re) (zIm_lt_wIm : z.im ≤ w.im) (p : ℂ) :
+lemma mem_Rect {z w } (zRe_lt_wRe : z.re ≤ w.re) (zIm_lt_wIm : z.im ≤ w.im) (p) :
     p ∈ Rectangle z w ↔
       z.re ≤ p.re ∧ p.re ≤ w.re ∧ z.im ≤ p.im ∧ p.im ≤ w.im := by
   rw [Rectangle, uIcc_of_le zRe_lt_wRe, uIcc_of_le zIm_lt_wIm]
   exact and_assoc
 
-lemma square_neg (p : ℂ) (c : ℝ) : Square p (-c) = Square p c := by
-  simpa [Square] using! Rectangle.symm
+lemma square_neg (p) (c) : Square p (-c) = Square p c := by
+  simpa [Square] using! by simp [Rectangle, uIcc_comm]
 
 theorem Set.left_not_mem_uIoo {a b : ℝ} : a ∉ Set.uIoo a b :=
-  fun ⟨h1, h2⟩ ↦ (left_lt_sup.mp h2) (le_of_not_ge (inf_lt_left.mp h1))
+  by simp
 
 theorem Set.right_not_mem_uIoo {a b : ℝ} : b ∉ Set.uIoo a b :=
-  fun ⟨h1, h2⟩ ↦ (right_lt_sup.mp h2) (le_of_not_ge (inf_lt_right.mp h1))
+  by simp
 
 theorem Set.ne_left_of_mem_uIoo {a b c : ℝ} (hc : c ∈ Set.uIoo a b) : c ≠ a :=
   fun h ↦ Set.left_not_mem_uIoo (h ▸ hc)
@@ -62,43 +55,29 @@ theorem Set.ne_left_of_mem_uIoo {a b c : ℝ} (hc : c ∈ Set.uIoo a b) : c ≠ 
 theorem Set.ne_right_of_mem_uIoo {a b c : ℝ} (hc : c ∈ Set.uIoo a b) : c ≠ b :=
   fun h ↦ Set.right_not_mem_uIoo (h ▸ hc)
 
-lemma left_mem_rect (z w : ℂ) : z ∈ Rectangle z w := ⟨left_mem_uIcc, left_mem_uIcc⟩
-
-lemma right_mem_rect (z w : ℂ) : w ∈ Rectangle z w := ⟨right_mem_uIcc, right_mem_uIcc⟩
-
-lemma rect_subset_iff {z w z' w' : ℂ} :
+lemma rect_subset_iff {z w z' w' } :
     Rectangle z' w' ⊆ Rectangle z w ↔ z' ∈ Rectangle z w ∧ w' ∈ Rectangle z w := by
-  use fun h ↦ ⟨h (left_mem_rect z' w'), h (right_mem_rect z' w')⟩
+  use fun h ↦ ⟨h (⟨left_mem_uIcc, left_mem_uIcc⟩), h (⟨right_mem_uIcc, right_mem_uIcc⟩)⟩
   intro ⟨⟨⟨hz're_ge, hz're_le⟩, ⟨hz'im_ge, hz'im_le⟩⟩,
     ⟨⟨hw're_ge, hw're_le⟩, ⟨hw'im_ge, hw'im_le⟩⟩⟩ x
     ⟨⟨hxre_ge, hxre_le⟩, ⟨hxim_ge, hxim_le⟩⟩
   refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
-  · exact (le_inf hz're_ge hw're_ge).trans hxre_ge
-  · exact (le_sup_iff.mp hxre_le).casesOn (fun h ↦ h.trans hz're_le)
-      (fun h ↦ h.trans hw're_le)
-  · exact (le_inf hz'im_ge hw'im_ge).trans hxim_ge
-  · exact (le_sup_iff.mp hxim_le).casesOn (fun h ↦ h.trans hz'im_le)
-      (fun h ↦ h.trans hw'im_le)
+  · grind
+  · grind
+  · grind
+  grind
 
-set_option linter.style.multiGoal false in
-lemma RectSubRect {x₀ x₁ x₂ x₃ y₀ y₁ y₂ y₃ : ℝ} (x₀_le_x₁ : x₀ ≤ x₁)
-    (x₁_le_x₂ : x₁ ≤ x₂) (x₂_le_x₃ : x₂ ≤ x₃) (y₀_le_y₁ : y₀ ≤ y₁)
-    (y₁_le_y₂ : y₁ ≤ y₂) (y₂_le_y₃ : y₂ ≤ y₃) :
-    Rectangle (x₁ + y₁ * I) (x₂ + y₂ * I) ⊆
-      Rectangle (x₀ + y₀ * I) (x₃ + y₃ * I) := by
-  rw [rect_subset_iff, mem_Rect, mem_Rect]
-  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
-  all_goals simpa using by linarith
-
-lemma RectSubRect' {z₀ z₁ z₂ z₃ : ℂ} (x₀_le_x₁ : z₀.re ≤ z₁.re)
+lemma RectSubRect' {z₀ z₁ z₂ z₃ } (x₀_le_x₁ : z₀.re ≤ z₁.re)
     (x₁_le_x₂ : z₁.re ≤ z₂.re) (x₂_le_x₃ : z₂.re ≤ z₃.re)
     (y₀_le_y₁ : z₀.im ≤ z₁.im) (y₁_le_y₂ : z₁.im ≤ z₂.im)
     (y₂_le_y₃ : z₂.im ≤ z₃.im) :
     Rectangle z₁ z₂ ⊆ Rectangle z₀ z₃ := by
   rw [← re_add_im z₀, ← re_add_im z₁, ← re_add_im z₂, ← re_add_im z₃]
-  exact RectSubRect x₀_le_x₁ x₁_le_x₂ x₂_le_x₃ y₀_le_y₁ y₁_le_y₂ y₂_le_y₃
+  rw [rect_subset_iff, mem_Rect, mem_Rect]
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  all_goals simpa using by linarith
 
-lemma rectangleBorder_subset_rectangle (z w : ℂ) : RectangleBorder z w ⊆ Rectangle z w := by
+lemma rectangleBorder_subset_rectangle (z w) : RectangleBorder z w ⊆ Rectangle z w := by
   intro x hx
   obtain ⟨⟨h | h⟩ | h⟩ | h := hx
   · exact ⟨h.1, h.2 ▸ left_mem_uIcc⟩
@@ -106,19 +85,7 @@ lemma rectangleBorder_subset_rectangle (z w : ℂ) : RectangleBorder z w ⊆ Rec
   · exact ⟨h.1, h.2 ▸ right_mem_uIcc⟩
   · exact ⟨h.1 ▸ right_mem_uIcc, h.2⟩
 
-/-- Note: try using `by simp` for `h`. -/
-lemma rectangle_disjoint_singleton {z w p : ℂ}
-    (h : (p.re < z.re ∧ p.re < w.re) ∨ (p.im < z.im ∧ p.im < w.im) ∨
-      (z.re < p.re ∧ w.re < p.re) ∨ (z.im < p.im ∧ w.im < p.im)) :
-    Disjoint (Rectangle z w) {p} := by
-  refine disjoint_singleton_right.mpr (not_and_or.mpr ?_)
-  obtain h | h | h | h := h
-  · exact Or.inl (notMem_uIcc_of_lt h.1 h.2)
-  · exact Or.inr (notMem_uIcc_of_lt h.1 h.2)
-  · exact Or.inl (notMem_uIcc_of_gt h.1 h.2)
-  · exact Or.inr (notMem_uIcc_of_gt h.1 h.2)
-
-lemma rectangleBorder_disjoint_singleton {z w p : ℂ}
+lemma rectangleBorder_disjoint_singleton {z w p }
     (h : p.re ≠ z.re ∧ p.re ≠ w.re ∧ p.im ≠ z.im ∧ p.im ≠ w.im) :
     Disjoint (RectangleBorder z w) {p} := by
   refine disjoint_singleton_right.mpr ?_
@@ -126,15 +93,21 @@ lemma rectangleBorder_disjoint_singleton {z w p : ℂ}
   exact ⟨⟨⟨fun hc ↦ h.2.2.1 hc.2, fun hc ↦ h.1 hc.1⟩, fun hc ↦ h.2.2.2 hc.2⟩,
     fun hc ↦ h.2.1 hc.1⟩
 
-lemma rectangle_subset_punctured_rect {z₀ z₁ z₂ z₃ p : ℂ}
+lemma rectangle_subset_punctured_rect {z₀ z₁ z₂ z₃ p }
     (hz : z₀.re ≤ z₁.re ∧ z₁.re ≤ z₂.re ∧ z₂.re ≤ z₃.re ∧
       z₀.im ≤ z₁.im ∧ z₁.im ≤ z₂.im ∧ z₂.im ≤ z₃.im)
-    (hp : (p.re < z₁.re ∧ p.re < z₂.re) ∨ (p.im < z₁.im ∧ p.im < z₂.im) ∨
-      (z₁.re < p.re ∧ z₂.re < p.re) ∨ (z₁.im < p.im ∧ z₂.im < p.im)) :
+    (hp : p.re < z₁.re ∧ p.re < z₂.re ∨ p.im < z₁.im ∧ p.im < z₂.im ∨
+      z₁.re < p.re ∧ z₂.re < p.re ∨ z₁.im < p.im ∧ z₂.im < p.im) :
     Rectangle z₁ z₂ ⊆ Rectangle z₀ z₃ \ {p} :=
-  Set.subset_sdiff.mpr ⟨by apply RectSubRect' <;> tauto, rectangle_disjoint_singleton hp⟩
+  Set.subset_sdiff.mpr ⟨by apply RectSubRect' <;> tauto, by
+      refine disjoint_singleton_right.mpr (not_and_or.mpr ?_)
+      obtain hp | hp | hp | hp := hp
+      · exact Or.inl (notMem_uIcc_of_lt hp.1 hp.2)
+      · exact Or.inr (notMem_uIcc_of_lt hp.1 hp.2)
+      · exact Or.inl (notMem_uIcc_of_gt hp.1 hp.2)
+      · exact Or.inr (notMem_uIcc_of_gt hp.1 hp.2)⟩
 
-lemma rectangleBorder_subset_punctured_rect {z₀ z₁ z₂ z₃ p : ℂ}
+lemma rectangleBorder_subset_punctured_rect {z₀ z₁ z₂ z₃ p }
     (hz : z₀.re ≤ z₁.re ∧ z₁.re ≤ z₂.re ∧ z₂.re ≤ z₃.re ∧
       z₀.im ≤ z₁.im ∧ z₁.im ≤ z₂.im ∧ z₂.im ≤ z₃.im)
     (hp : p.re ≠ z₁.re ∧ p.re ≠ z₂.re ∧ p.im ≠ z₁.im ∧ p.im ≠ z₂.im) :
@@ -143,32 +116,12 @@ lemma rectangleBorder_subset_punctured_rect {z₀ z₁ z₂ z₃ p : ℂ}
     (rectangleBorder_subset_rectangle _ _).trans (by apply RectSubRect' <;> tauto),
     rectangleBorder_disjoint_singleton hp⟩
 
-lemma rectangle_mem_nhds_iff {z w p : ℂ} :
-    Rectangle z w ∈ 𝓝 p ↔ p ∈ (Set.uIoo z.re w.re) ×ℂ (Set.uIoo z.im w.im) := by
+lemma rectangle_mem_nhds_iff {z w p } :
+    Rectangle z w ∈ 𝓝 p ↔ p ∈ Set.uIoo z.re w.re ×ℂ Set.uIoo z.im w.im := by
   simp_rw [← mem_interior_iff_mem_nhds, Rectangle, Complex.interior_reProdIm, uIoo, uIcc,
     interior_Icc]
 
-lemma mapsTo_rectangleBorder_left_re (z w : ℂ) :
-    MapsTo (fun (y : ℝ) => ↑z.re + ↑y * I) [[z.im, w.im]] (RectangleBorder z w) :=
-  (Set.mapsTo_image _ _).mono subset_rfl fun _ ↦
-    by simp_all [verticalSegment_eq, RectangleBorder]
-
-lemma mapsTo_rectangleBorder_right_re (z w : ℂ) :
-    MapsTo (fun (y : ℝ) => ↑w.re + ↑y * I) [[z.im, w.im]] (RectangleBorder z w) :=
-  (Set.mapsTo_image _ _).mono subset_rfl fun _ ↦
-    by simp_all [verticalSegment_eq, RectangleBorder]
-
-lemma mapsTo_rectangleBorder_left_im (z w : ℂ) :
-    MapsTo (fun (x : ℝ) => ↑x + z.im * I) [[z.re, w.re]] (RectangleBorder z w) :=
-  (Set.mapsTo_image _ _).mono subset_rfl fun _ ↦
-    by simp_all [horizontalSegment_eq, RectangleBorder]
-
-lemma mapsTo_rectangleBorder_right_im (z w : ℂ) :
-    MapsTo (fun (x : ℝ) => ↑x + w.im * I) [[z.re, w.re]] (RectangleBorder z w) :=
-  (Set.mapsTo_image _ _).mono subset_rfl fun _ ↦
-    by simp_all [horizontalSegment_eq, RectangleBorder]
-
-theorem not_mem_rectangleBorder_of_rectangle_mem_nhds {z w p : ℂ}
+theorem not_mem_rectangleBorder_of_rectangle_mem_nhds {z w p }
     (hp : Rectangle z w ∈ 𝓝 p) :
     p ∉ RectangleBorder z w := by
   refine Set.disjoint_right.mp (rectangleBorder_disjoint_singleton ?_) rfl
@@ -176,7 +129,7 @@ theorem not_mem_rectangleBorder_of_rectangle_mem_nhds {z w p : ℂ}
   exact ⟨Set.ne_left_of_mem_uIoo h1.1, Set.ne_right_of_mem_uIoo h1.1,
     Set.ne_left_of_mem_uIoo h1.2, Set.ne_right_of_mem_uIoo h1.2⟩
 
-theorem Complex.nhds_hasBasis_square (p : ℂ) : (𝓝 p).HasBasis (0 < ·) (Square p ·) := by
+theorem Complex.nhds_hasBasis_square (p) : (𝓝 p).HasBasis (0 < ·) (Square p ·) := by
   suffices
       (𝓝 p.re ×ˢ 𝓝 p.im).HasBasis (0 < ·)
         (equivRealProdCLM.symm.toHomeomorph ⁻¹' Square p ·)
@@ -189,13 +142,13 @@ theorem Complex.nhds_hasBasis_square (p : ℂ) : (𝓝 p).HasBasis (0 < ·) (Squ
     simpa [Square, Rectangle] using by ring_nf
   all_goals exact (antitone_const_tsub.Icc (monotone_id.const_add _)).monotoneOn _
 
-lemma square_mem_nhds (p : ℂ) {c : ℝ} (hc : c ≠ 0) :
+lemma square_mem_nhds (p) {c } (hc : c ≠ 0) :
     Square p c ∈ 𝓝 p := by
   wlog hc_pos : 0 < c generalizing c with h
   · rw [← square_neg]
-    exact h (neg_ne_zero.mpr hc) <| neg_pos.mpr <| hc.lt_of_le <| not_lt.mp hc_pos
+    grind
   exact (nhds_hasBasis_square p).mem_of_mem hc_pos
 
-lemma square_subset_square {p : ℂ} {c₁ c₂ : ℝ} (hc₁ : 0 < c₁) (hc : c₁ ≤ c₂) :
+lemma square_subset_square {p } {c₁ c₂ } (hc₁ : 0 < c₁) (hc : c₁ ≤ c₂) :
     Square p c₁ ⊆ Square p c₂ := by
   apply RectSubRect' <;> simpa using by linarith

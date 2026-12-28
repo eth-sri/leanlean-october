@@ -3,25 +3,26 @@ module
 public import OAI.NumberTheory.DirichletL.Reflection.WholePair
 public import OAI.NumberTheory.DirichletL.Reflection.TupleFamily
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators
 open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve InverseMoment
+
+open scoped Classical
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 variable {φ σ : Type*} [Fintype φ] [Fintype σ] {N a c : Eis} {mode : Bool}
 
 lemma slotProductCoefficient_norm (tuples : Finset (σ→Ideal Eis))
     (hinj : Set.InjOn slotTupleProduct (↑tuples : Set (σ→Ideal Eis)))
-    (aw : (σ→Ideal Eis)→ℂ) (haw : ∀ p∈tuples,‖aw p‖≤1)
-    (P : Ideal Eis) (hP : P∈tuples.image slotTupleProduct) :
+    (aw) (haw : ∀ p∈tuples,‖aw p‖≤1)
+    (P) (hP : P∈tuples.image slotTupleProduct) :
     ‖slotProductCoefficient tuples aw P‖≤1 := by
   obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hP
   rw [slotProductCoefficient_at_product tuples hinj aw p hp]
-  exact haw p hp
+  grind
 
 theorem literalWholeRow_eq_active_tuples
     (F : PrimeFamily φ) (rows : Finset (Ideal Eis))
@@ -44,14 +45,9 @@ theorem literalWholeRow_eq_active_tuples
         (F.reflected K.val (hrows K.val K.property) (tuplePrimeFamily tuples hne hmax hgood (slotTupleProduct p.val))).generator_good
         (reflectedExponent jF) (slotIndices φ (PrimeIndex K.val) σ)
         (CompletedHeight.normTwistedSource W θ) X else 0 := by
-  rw [literalWholeRow_eq_pairs F rows _ _ hrows jF D s hc W θ X r _ K,Finset.sum_image hinj]
-  rw [←Finset.sum_coe_sort tuples]
+  rw [literalWholeRow_eq_pairs F rows _ _ hrows jF D s hc W θ X r _ K,Finset.sum_image hinj, ←Finset.sum_coe_sort tuples]
   apply Finset.sum_congr rfl
   intro p hp
   simp only [literalPairEntry,dite_eq_left K.property,
     dite_eq_left (Finset.mem_image.mpr ⟨p.val,p.property,rfl⟩),
     slotProductCoefficient_at_product tuples hinj aw p.val p.property]
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

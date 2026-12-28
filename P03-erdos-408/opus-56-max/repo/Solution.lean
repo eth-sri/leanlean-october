@@ -16,6 +16,7 @@ statements in `Challenge.lean`.
 @[expose] public section
 
 open Filter
+
 open scoped Topology
 
 namespace Erdos408
@@ -57,5 +58,3 @@ theorem erdos_408.parts.ii :
     ∃ α : ℝ, ∀ ε > (0 : ℝ),
       HasDensity {n : ℕ | |(f n : ℝ) / Real.log n - α| < ε} 1 :=
   parts_ii_proved rectangleInput
-
-end Erdos408

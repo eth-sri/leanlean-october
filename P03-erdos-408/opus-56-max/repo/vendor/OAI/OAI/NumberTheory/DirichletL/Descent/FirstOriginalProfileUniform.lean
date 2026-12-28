@@ -3,24 +3,25 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.FirstUnequalPhysicalEnergy
 public import OAI.NumberTheory.DirichletL.Descent.FirstGlobalPush
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic FirstCauchyArithmetic RayFourExpansion
-open JointLogSeparation FourierBridge MeasureTheory
+open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic JointLogSeparation MeasureTheory
+
+open scoped SchwartzMap
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
-open InverseMomentFirstProfileUniform InverseAmbientProfileTower
+
+open InverseMomentFirstProfileUniform
+
 theorem actual_first_moving_family_two_energies_uniform
     (U₀ : Fin 9 → 𝓢(ℝ,ℂ)) (g₁ g₂ Φ : 𝓢(ℝ,ℂ))
-    (M₀ B₀ : Fin 9 → ℝ) (m₁ m₂ bcap : ℝ)
+    (M₀ B₀ : Fin 9 → ℝ) (m₁ m₂ bcap)
     (hM : ∀ i,0 ≤ M₀ i) (hB₀ : ∀ i,0 ≤ B₀ i)
     (hU : ∀ i,Function.support (U₀ i) ⊆ Set.Icc (-M₀ i) (M₀ i))
     (hg₁ : Function.support g₁ ⊆ Set.Icc (-m₁) m₁)
-    (hg₂ : Function.support g₂ ⊆ Set.Icc (-m₂) m₂) (Aker J : ℕ) :
+    (hg₂ : Function.support g₂ ⊆ Set.Icc (-m₂) m₂) (Aker J) :
     ∃ Cprofile : ℝ,0 ≤ Cprofile ∧ ∀ {ι κ : Type*} [DecidableEq ι] (p : ι → Eis) (_hp : ∀ i,p i ≠ 0)
     [∀ i,(Ideal.span {p i}).IsMaximal]
     (hg : ∀ i,ConcretePrimeRowBridge.goodLambda ∉ Ideal.span {p i})
@@ -42,7 +43,7 @@ theorem actual_first_moving_family_two_energies_uniform
     (_hcut : ∀ x∈source,∀ j∈firstCommonIndices F,
       selector x j.2.1*firstCommonWeight p hg (C₁ x) (C₂ x) (h x) j ≠ 0 →
       ω₁ (primeProductNorm p j.2.2.1/s 7) ≠ 0 → ω₂ (primeProductNorm p j.2.2.2/s 8) ≠ 0 →
-      ∀ i,U₀ i ((firstRelativeLog (firstCommonNorms p (A₁ x) (A₂ x) (C x) (R x) (d x) (h x) j) s i)+ρ i) = 1)
+      ∀ i,U₀ i (firstRelativeLog (firstCommonNorms p (A₁ x) (A₂ x) (C x) (R x) (d x) (h x) j) s i +ρ i) = 1)
     (B₁ B₂ : ℝ) (_hB₁ : 0 ≤ B₁) (_hB₂ : 0 ≤ B₂)
     (_hleft : ∀ z : Frequency × (Fin 9 → ℝ),
       firstFamilyEnergy p hg source F selector C₁ w true ω₁ (s 7)
@@ -53,37 +54,35 @@ theorem actual_first_moving_family_two_energies_uniform
         (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 8) h ≤
         B₂*(tripleHeight J z.1*coordinateHeight J z.2)),
     ‖firstFamilyPhysicalRows p hg source F selector C₁ C₂ w (positiveSource g₁ c₁ θ₁) (positiveSource g₂ c₂ θ₂) Φ A₁ A₂ C R K d h s‖ ≤
-      (Real.exp ((9/2:ℝ)*L)/firstRootScale s)*
-        ((Real.sqrt B₁*Real.sqrt B₂)*(Cprofile*((1+‖θ₁‖)^InverseClippingProfiles.momentOrder J *
+      Real.exp ((9/2:ℝ)*L)/firstRootScale s *
+        (Real.sqrt B₁*Real.sqrt B₂ *(Cprofile*((1+‖θ₁‖)^InverseClippingProfiles.momentOrder J *
           (1+‖θ₂‖)^InverseClippingProfiles.momentOrder J) /
-          (1+K*s 6/(s 3*s 4*(s 5)^2*s 7*s 8))^Aker)) := by
+          (1+K*s 6/(s 3*s 4* s 5 ^2*s 7*s 8))^Aker)) := by
   obtain ⟨Cprofile,hCprofile,hmeasure⟩ := InverseMomentFirstProfileUniform.first_profile_common_measure
     U₀ g₁ g₂ Φ M₀ B₀ m₁ m₂ bcap hM hB₀ hU hg₁ hg₂ Aker J
   refine ⟨Cprofile,hCprofile,?_⟩
   intro ι κ _ p hp _ hg source F selector C₁ C₂ w ω₁ ω₂ ρ c₁ c₂ θ₁ θ₂
     A₁ A₂ C R K L hK d h s hpos hs hρ hc₁ hc₂ hc₁b hc₂b hL
     hω₁ hω₂ hcut B₁ B₂ hB₁ hB₂ hleft hright
-  have hRad : 0 < K*s 6/(s 3*s 4*(s 5)^2*s 7*s 8) := by
-    exact div_pos (mul_pos hK (hs 6))
+  have hRad : 0 < K*s 6/(s 3*s 4* s 5 ^2*s 7*s 8) := div_pos (mul_pos hK (hs 6))
       (mul_pos (mul_pos (mul_pos (mul_pos (hs 3) (hs 4)) (sq_pos_of_pos (hs 5))) (hs 7)) (hs 8))
-  obtain ⟨b₃,hb₃⟩ := hmeasure (K*s 6/(s 3*s 4*(s 5)^2*s 7*s 8)) hRad
+  obtain ⟨b₃,hb₃⟩ := hmeasure _ hRad
   obtain ⟨hsep,hWeighted,hMoment⟩ := hb₃ ρ c₁ c₂ θ₁ θ₂ L hρ hc₁ hc₂ hc₁b hc₂b hL
   let g := fun i => rooted (U₀ i) (M₀ i) (InverseClippingProfiles.firstBalancedSlope i) (hU i)
   let f₁ := rooted g₁ m₁ (-(1/2:ℝ)) hg₁
   let f₂ := rooted g₂ m₂ (-(1/2:ℝ)) hg₂
   let den := density g f₁ f₂ b₃ ρ c₁ c₂ θ₁ θ₂ L
-  have hden : Integrable den := first_balanced_density_integrable g f₁ f₂ b₃ ρ c₁ c₂ θ₁ θ₂ L
-  have he := actual_first_family_two_energies p hg hp source F selector C₁ C₂ w
-    (positiveSource g₁ c₁ θ₁) (positiveSource g₂ c₂ θ₂) ω₁ ω₂ Φ (fun i y => U₀ i (y+ρ i))
-    A₁ A₂ C R K L d h s hpos hs den hden hsep hω₁ hω₂ hcut
-    J B₁ B₂ hB₁ hB₂ hWeighted hleft hright
-  have hd : (∫ z : Frequency × (Fin 9 → ℝ),tripleHeight J z.1*coordinateHeight J z.2*‖den z‖) ≤
+  have hden : Integrable den := (full_density_integrable _ _ _ _).const_mul _
+  have hd : ∫ z : Frequency × (Fin 9 → ℝ),tripleHeight J z.1*coordinateHeight J z.2*‖den z‖ ≤
       Cprofile*((1+‖θ₁‖)^InverseClippingProfiles.momentOrder J *
         (1+‖θ₂‖)^InverseClippingProfiles.momentOrder J) /
-        (1+K*s 6/(s 3*s 4*(s 5)^2*s 7*s 8))^Aker := by
-    apply (le_div_iff₀ (pow_pos (by linarith : 0 < 1+K*s 6/(s 3*s 4*(s 5)^2*s 7*s 8)) Aker)).mpr
+        (1+K*s 6/(s 3*s 4* s 5 ^2*s 7*s 8))^Aker := by
+    apply (le_div_iff₀ (pow_pos (by linarith : 0 < 1+K*s 6/(s 3*s 4* s 5 ^2*s 7*s 8)) Aker)).mpr
     exact (mul_comm _ _).le.trans hMoment
-  exact he.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hd (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)))
+  exact (actual_first_family_two_energies p hg hp source F selector C₁ C₂ w
+        (positiveSource g₁ c₁ θ₁) (positiveSource g₂ c₂ θ₂) ω₁ ω₂ Φ (fun i y => U₀ i (y+ρ i))
+        A₁ A₂ C R K L d h s hpos hs den hden hsep hω₁ hω₂ hcut
+        J B₁ B₂ hB₁ hB₂ hWeighted hleft hright).trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hd (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)))
     (by have := firstRootScale_pos s hs; positivity))
 
 theorem first_global_retained_push_uniform (ε:ℝ)(hε:0<ε):
@@ -119,11 +118,6 @@ theorem first_global_retained_push_uniform (ε:ℝ)(hε:0<ε):
   rw [Finset.mul_sum]
   apply Finset.sum_le_sum
   intro k hk
-  exact hpush p hp hinj hcop hg hc hpr F (cube k) (common k) Ψ₁ Ψ₂ hΨ₁ hΨ₂ m₁ m₂
-    (d k) (labels k) (a k) Γ Y hΓ hY (hs k hk) (hn k hk) (ha k hk)
-    negative (H k) (selector k) ω X t hX
-
-end
-end SevenEighths.InverseMoment
-
-end OAI
+  exact hpush p hp hinj hcop hg hc hpr F _ _ Ψ₁ Ψ₂ hΨ₁ hΨ₂ m₁ m₂
+    _ _ _ Γ Y hΓ hY (hs k hk) (hn k hk) (ha k hk)
+    negative _ _ ω X t hX

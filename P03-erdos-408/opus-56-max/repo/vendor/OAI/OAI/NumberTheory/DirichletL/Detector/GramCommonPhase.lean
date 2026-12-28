@@ -2,15 +2,12 @@ module
 
 public import OAI.NumberTheory.DirichletL.Detector.GramCommonActual
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbeGramCommon
 
-noncomputable section
-open scoped Classical
-namespace SevenEighths.ProbeGramCommon
-open CenteredMomentCorrelation CenteredMomentSupportedCorrelation CenteredMomentCommonSupport
-open CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss ConcreteTraceCRT
+open CenteredMomentSupportedCorrelation CanonicalQuadraticSieve CanonicalRowCompletion ConcreteTraceCRT
+
 local notation "O" => ActualEisensteinCubic.O
 
 lemma supported_bezout_inverse (n m a b : O) (hn : Supported (Ideal.span {n}))
@@ -29,33 +26,3 @@ lemma supported_bezout_inverse (n m a b : O) (hn : Supported (Ideal.span {n}))
     star (supportedModulusCharacter n hn (Ideal.Quotient.mk _ m))
   rw [MulChar.star_apply',MulChar.inv_apply_eq_inv']
   exact eq_inv_of_mul_eq_one_left he
-
-theorem actual_common_lift (C n₁ n₂ k : O)
-    (hC : Supported (Ideal.span {C})) (h₁ : Supported (Ideal.span {n₁}))
-    (h₂ : Supported (Ideal.span {n₂}))
-    (hp₁ : ConcretePrimeRowBridge.goodLambda^2∣n₁-1)
-    (hp₂ : ConcretePrimeRowBridge.goodLambda^2∣n₂-1) (hn : IsCoprime n₁ n₂) :
-    actualCorrelation (C*n₁) (C*n₂) (supported_mul_elements C n₁ hC h₁)
-      (supported_mul_elements C n₂ hC h₂) (C*k)=
-      idealRowHom k (Ideal.span {n₁})*star (idealRowHom (-k) (Ideal.span {n₂}))*
-        sexticReciprocityPhase n₁ n₂*actualCommon C hC n₁ n₂ k := by
-  obtain ⟨a,b,hab⟩ := hn
-  rw [actual_common_lift_bezout C n₁ n₂ a b k hC h₁ h₂ hab]
-  have h₁b := supported_bezout_inverse n₁ n₂ a b h₁ hab
-  have h₂a := supported_bezout_inverse n₂ n₁ b a h₂ (by simpa only [add_comm] using hab)
-  have he : idealRowHom (-a*k) (Ideal.span {n₂})=
-      idealRowHom a (Ideal.span {n₂})*idealRowHom (-k) (Ideal.span {n₂}) := by
-    rw [show -a*k=a*(-k) by ring,idealRowHom_argument_mul]
-  rw [idealRowHom_argument_mul,he,h₁b,h₂a,star_mul,star_star]
-  let := finite_quotient_span (supported_element_ne_zero n₁ h₁)
-  let : Fintype (ResidueQ n₁) := Fintype.ofFinite _
-  have hphase := supported_opposite_phase n₁ n₂ h₁ h₂ hp₁ hp₂ ⟨a,b,hab⟩
-  calc
-    _ = idealRowHom k (Ideal.span {n₁})*star (idealRowHom (-k) (Ideal.span {n₂}))*
-        (idealRowHom n₁ (Ideal.span {n₂})*star (idealRowHom n₂ (Ideal.span {n₁})))*actualCommon C hC n₁ n₂ k := by ring
-    _ = _ := by rw [hphase]
-
-end SevenEighths.ProbeGramCommon
-end
-
-end OAI

@@ -4,47 +4,45 @@ public import OAI.NumberTheory.DirichletL.Moments.FirstPhysicalSourceFixedFamily
 public import OAI.NumberTheory.DirichletL.Moments.FirstSourceReduction
 public import OAI.NumberTheory.DirichletL.Moments.AmplificationChildInput
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped Classical SchwartzMap
 
 namespace SevenEighths.CenteredMomentFirstPhysicalOriginalMask
-open HeckeFamily CanonicalQuadraticSieve ConcretePrimeRowBridge CenteredMomentCommonRadialData
-open CenteredMomentAmplificationChildInput CenteredMomentFirstPhysicalSource
-open CenteredMomentFirstMaskedFamily CenteredMomentSecondHeightFamily
-open CenteredMomentOriginalCommonHarmonic CenteredMomentCommonSupport
-open CenteredMomentFirstRetainedNorm CenteredMomentFirstSourceReduction
-open CenteredMomentCanonicalFirst CenteredMomentFirstSectors
+
+open HeckeFamily CanonicalQuadraticSieve ConcretePrimeRowBridge CenteredMomentCommonRadialData CenteredMomentAmplificationChildInput CenteredMomentFirstPhysicalSource CenteredMomentFirstMaskedFamily CenteredMomentSecondHeightFamily CenteredMomentFirstRetainedNorm CenteredMomentFirstSourceReduction CenteredMomentCanonicalFirst
+
 local notation "O" => HeckeFamily.O
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-local instance : DecidableEq (ι ⊕ Fin 2) := Classical.decEq _
+
+variable (s : Input ι) (R seed : Ideal O)
 
 omit [DecidableEq ι] in
-lemma original_coefficient (s : Input ι) (R seed C I : Ideal O)
-    (hI : Supported I) (t : ℝ) :
+lemma original_coefficient (C I : Ideal O)
+    (hI : Supported I) (t) :
     CenteredMomentFirstPhysicalSource.coefficient s.η (fixedBadMask*idealGenerator R) 1 t
       (CenteredMomentOriginalCommonHarmonic.coefficient s R seed) C I =
     CenteredMomentFirstPhysicalSource.coefficient s.η fixedBadMask 1 t
       (CenteredMomentOriginalCommonHarmonic.coefficient s R seed) C I := by
   unfold CenteredMomentFirstPhysicalSource.coefficient
   by_cases h : CenteredMomentOriginalCommonHarmonic.coefficient s R seed (C*I)=0
-  · simp [h]
-  · have hc : IsCoprime I R :=
-      (beta_coprime (original s R seed) (C*I) h).of_mul_left_right
-    have hw := rowWeight_mask_factor s.η (idealGenerator R) I hI t
+  · grind
+  · have hw := rowWeight_mask_factor s.η (idealGenerator R) I hI t
     change CenteredMomentHeckeExpansion.rowWeight s.η (fixedBadMask*idealGenerator R) 1 1 t I =
       idealMask (idealGenerator R) I * CenteredMomentHeckeExpansion.rowWeight s.η fixedBadMask 1 1 t I at hw
     rw [hw]
-    simp only [idealMask, span_idealGenerator, hc, ite_true, one_mul]
+    simp only [idealMask, span_idealGenerator, show IsCoprime I R from (beta_coprime (original s R seed) (C*I) h).of_mul_left_right, ite_true, one_mul]
+
+section
+variable (t : ℝ) (S : Finset (Ideal O)) (C D : Ideal O) (hC : Supported C) (hD : Supported D)
 
 omit [DecidableEq ι] in
-theorem original_block (s : Input ι) (R seed : Ideal O) (t : ℝ)
-    (S : Finset (Ideal O)) (C D : Ideal O) (hC : Supported C) (hD : Supported D)
-    (E : Finset (CommonIndex C D)) (rows : Finset O) (W : 𝓢(ℝ,ℂ))
-    (V : Fin 4→ℝ→ℂ) (K K₀ H₀ A₀ B₀ : ℝ) :
+theorem original_block
+    (E) (rows : Finset O) (W)
+    (V) (K K₀ H₀ A₀ B₀) :
     block s.η (fixedBadMask*idealGenerator R) 1 t S
       (CenteredMomentOriginalCommonHarmonic.coefficient s R seed)
       C D hC hD E rows W V K K₀ H₀ A₀ B₀ =
@@ -64,24 +62,19 @@ theorem original_block (s : Input ι) (R seed : Ideal O) (t : ℝ)
     original_coefficient s R seed D b (column_supported C D hD.1 S b) t]
 
 omit [DecidableEq ι] in
-lemma original_sectorMass (s : Input ι) (R seed : Ideal O) (t : ℝ)
-    (S : Finset (Ideal O)) (C D : Ideal O) (hC : Supported C) (hD : Supported D)
-    (W : 𝓢(ℝ,ℂ)) (K X Z ξ : ℝ) :
+lemma original_sectorMass
+    (W) (K X Z ξ) :
     sectorMass s R seed (fixedBadMask*idealGenerator R) 1 t S C D hC hD W K X Z ξ =
     sectorMass s R seed fixedBadMask 1 t S C D hC hD W K X Z ξ := by
   unfold sectorMass
   simp_rw [original_block]
 
+end
+
 omit [DecidableEq ι] in
-theorem original_physicalMass (s : Input ι) (R seed : Ideal O)
-    (W : 𝓢(ℝ,ℂ)) (K Z ξ : ℝ) :
+theorem original_physicalMass
+    (W) (K Z ξ) :
     physicalMass s R seed (fixedBadMask*idealGenerator R) 1 W K Z ξ =
     physicalMass s R seed fixedBadMask 1 W K Z ξ := by
   unfold physicalMass
   simp_rw [original_sectorMass]
-
-end SevenEighths.CenteredMomentFirstPhysicalOriginalMask
-
-end
-
-end OAI

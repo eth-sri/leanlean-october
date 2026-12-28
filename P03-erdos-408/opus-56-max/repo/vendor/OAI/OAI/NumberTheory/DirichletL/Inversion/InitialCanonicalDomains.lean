@@ -2,33 +2,31 @@ module
 
 public import OAI.NumberTheory.DirichletL.Inversion.InitialEnergyCallerWindowGeometry
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open scoped Classical
 
-open scoped Classical BigOperators
 namespace SevenEighths.InverseInitialCanonicalDomains
-open ActualEisensteinCubic CompletedGauss ConcreteTraceCRT InverseMoment
-open InverseInitialArithmetic InverseInitialQuotientGeometry InverseInitialProfile
-open InverseInitialEnergyCallerWindows InverseInitialEnergyCallerWindowGeometry
-open InverseInitialEnergyCallerSourceMask InverseInitialEnergyCallerRanges
-open InverseInitialEnergyCallerSource CanonicalQuadraticSieve
+
+open ConcreteTraceCRT InverseMoment InverseInitialArithmetic InverseInitialEnergyCallerWindows InverseInitialEnergyCallerWindowGeometry InverseInitialEnergyCallerSourceMask InverseInitialEnergyCallerRanges CanonicalQuadraticSieve
+
 local notation "O"=>ActualEisensteinCubic.O
+
 variable {ι:Type*}[DecidableEq ι](p:ι→O)(hp:∀i,p i≠0)
   [∀i,(Ideal.span {p i}).IsMaximal]
   (hcop:Pairwise (Function.onFun IsCoprime (fun i=>Ideal.span {p i})))
   (hg:∀i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
 
-omit [∀ (i : ι), (Ideal.span {p i}).IsMaximal] in
+omit [∀ i, (Ideal.span {p i}).IsMaximal] in
 theorem window_power_bounds
-    (S:Finset (Source (ι:=ι) 0))(ψ:Fin 4→ℝ→ℂ)(lo hi:Fin 4→ℝ)
+    (S:Finset (Source (ι:=ι) 0))(ψ)(lo hi:Fin 4→ℝ)
     (hψ:∀i,Function.support (ψ i)⊆Set.Icc (lo i) (hi i))
-    (Z D B v θ H η:ℝ)(hZ:0<Z)(hhi:∀i,hi i≤Z^η)
+    (Z D B v θ H η)(hZ:0<Z)(hhi:∀i,hi i≤Z^η)
     {x:Source (ι:=ι) 0}(hx:x∈windowSource p S ψ Z D B v θ H):
-    ((sourceIdeal p x.divisor).absNorm:ℝ)≤Z^(θ+η) ∧
-    ((sourceIdeal p x.overlap).absNorm:ℝ)≤Z^(v+η) ∧
+    (sourceIdeal p x.divisor).absNorm ≤Z^(θ+η) ∧
+    (sourceIdeal p x.overlap).absNorm ≤Z^(v+η) ∧
     ‖eisEmbedding x.frequency‖^2≤Z^(H+η) := by
   obtain ⟨_,_,hd,hv,hh⟩:=retained_source_windows p S ψ lo hi hψ Z D B v θ H hZ hx
   have hpow (i:Fin 4)(r:ℝ):hi i*Z^r≤Z^(r+η):=by
@@ -41,10 +39,10 @@ theorem actual_window_domains
     (hc:∀i,ringChar (O⧸Ideal.span {p i})≠2)
     (hpr:∀i,ConcretePrimeRowBridge.goodLambda^2∣p i-1)
     (S:Finset (Source (ι:=ι) 0))(hdiv:∀x∈S,x.divisor⊆x.common)(hf:∀x∈S,x.frequency≠0)
-    (ψ:Fin 4→ℝ→ℂ)(lo hi:Fin 4→ℝ)
+    (ψ)(lo hi:Fin 4→ℝ)
     (hψ:∀i,Function.support (ψ i)⊆Set.Icc (lo i) (hi i))
-    (Z D B v θ H η:ℝ)(hZ:0<Z)(hhi:∀i,hi i≤Z^η):
-    ∀x∈coprimeSource p (windowSource p S ψ Z D B v θ H),∀u:Oˣ,
+    (Z D B v θ H η)(hZ:0<Z)(hhi:∀i,hi i≤Z^η):
+    ∀x∈coprimeSource p (windowSource p S ψ Z D B v θ H),∀u,
       (initialChild (toTuple p (sectorSource u x))).2.1∈idealRange (Z^(θ+v+2*η)) ∧
       (initialChild (toTuple p (sectorSource u x))).2.2∈
         nonzeroChildFrequencyBall 1 (Z^(θ+H+2*η)) := by
@@ -57,9 +55,3 @@ theorem actual_window_domains
     exact (window_power_bounds p S ψ lo hi hψ Z D B v θ H η hZ hhi (Finset.mem_filter.mp hx).1).2.1
   · intro x hx
     exact (window_power_bounds p S ψ lo hi hψ Z D B v θ H η hZ hhi (Finset.mem_filter.mp hx).1).2.2
-
-end SevenEighths.InverseInitialCanonicalDomains
-
-end
-
-end OAI

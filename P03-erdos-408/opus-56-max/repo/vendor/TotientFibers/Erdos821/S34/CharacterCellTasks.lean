@@ -4,8 +4,6 @@ public import Erdos821.Blueprint.Classical
 
 @[expose] public section
 
-set_option autoImplicit false
-
 open Filter
 
 namespace Erdos821.S34Core
@@ -30,4 +28,3 @@ def CharacterCellTask : Prop :=
           star (charValue χ (product G k z)) * charValue ψ (product G k z) else 0)‖ ≤
           K * L x ^ (-D)
 
-end Erdos821.S34Core

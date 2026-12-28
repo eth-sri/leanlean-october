@@ -4,9 +4,8 @@ public import Erdos821.S2.SpanEdge
 
 /-! The remaining inverse-edge equality, separated from gates and hit tests. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-noncomputable section
 namespace Erdos821.S2Core
 
 open Erdos821.Blueprint.Graph
@@ -23,5 +22,3 @@ def SpanEdgeMemoryTask : Prop :=
           (retrievedIndices (Q.reconstructedTransferChoice S (fun _ _ => 0) i) g) +
           storedMemory (Q.source i g.val) (Q.storeSlots S i g))
 
-
-end Erdos821.S2Core

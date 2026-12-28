@@ -4,28 +4,30 @@ public import OAI.NumberTheory.DirichletL.Reflection.LowDyads
 public import OAI.NumberTheory.DirichletL.Reflection.DyadBudget
 public import OAI.NumberTheory.DirichletL.Reflection.MemberChoiceTransport
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators ContDiff
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CompletedDyadic CanonicalQuadraticSieve CanonicalRowCompletion InverseTerminalWidths InverseMoment
+open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve InverseTerminalWidths InverseMoment
+
+open scoped Classical ContDiff
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 universe v
+
 variable {Nlevel : Eis}
 
 theorem low_original_choice_energy
-    {γ : Type*} [Fintype γ] (a c₀ : γ→Eis) (mode : γ→Bool)
+    {γ } [Fintype γ] (a c₀ : γ→Eis) (mode : γ→Bool)
     [Fintype (Eis⧸Ideal.span {Nlevel^2})]
-    (lo hi : ℝ) (hlo : 0<lo)
-    (W : ℝ→ℂ) (hWs : Function.support W⊆Set.Icc lo hi) (hW : ContDiff ℝ ∞ W)
+    (lo hi) (hlo : 0<lo)
+    (W) (hWs : Function.support W⊆Set.Icc lo hi) (hW : ContDiff ℝ ∞ W)
     (s : ∀ i,FixedCuspShape (ControlledStratumArithmetic.fixedCusp (a i) (c₀ i) (mode i))) (hc₀ : ∀ i,c₀ i≠0)
     (hNlevel : ∀ i,(9:Eis)*c₀ i∣Nlevel)
     (hbase : ∀ i,if mode i then ConcretePrimeRowBridge.goodLambda^2∣a i-1 else ConcretePrimeRowBridge.goodLambda^2∣c₀ i-1)
     (hac : ∀ i,IsCoprime (a i) (c₀ i))
-    (Q : Ideal Eis) (hQ : Q≠0) (Ck η : ℝ) (hCk : 0<Ck) (hη : 0<η) (hη1 : η≤1) :
+    (Q) (hQ : Q≠0) (Ck η) (hCk : 0<Ck) (hη : 0<η) (hη1 : η≤1) :
     ∃ (degree : ℕ) (C Z₀ : ℝ),0<C ∧ 1<Z₀ ∧
     ∀ g : γ,∀ {σ : Type v} [Fintype σ] [DecidableEq σ],∀ (J F Q₀ : Ideal Eis)
       (_hJ : J≠0) (_hF : F≠0),
@@ -34,7 +36,7 @@ theorem low_original_choice_energy
       Z₀≤Z → 0≤d → d≤1/6 → 0≤ell0 → ell0≤1/6-d+η → |shift|≤η →
       O₀=normWidth Z (rowPowerfulPart J) →
     ∀ (parents rows : Finset (Ideal Eis)),
-      (∀ I∈parents,I≠0 ∧ (Ideal.absNorm I:ℝ)≤Ck*Z^(5/6-2*d)) →
+      (∀ I∈parents,I≠0 ∧ Ideal.absNorm I ≤Ck*Z^(5/6-2*d)) →
       rows⊆originalResidualRows parents J Q →
       (∀ P∈fixedBadPrimes,P∣Q) →
       let G := (poolPrimeFamily J Q Q₀).restrict A
@@ -45,7 +47,7 @@ theorem low_original_choice_energy
       (hgood : ∀ i,∀ P∈lists i,ConcretePrimeRowBridge.goodLambda∉P)
       (_hprime : ∀ i,∀ P∈lists i,Prime P)
       (hrows : ∀ K∈rows,Admissible K),
-      (∀ i,∀ P∈lists i,(Ideal.absNorm P:ℝ)≤H i) → (∏ i,H i)≤Z^ell0 →
+      (∀ i,∀ P∈lists i, Ideal.absNorm P ≤H i) → ∏ i,H i ≤Z^ell0 →
       (∀ f,IsCoprime (Ideal.span {Nlevel}) (G.ideal f)) →
       (∀ f,ringChar (Eis⧸G.ideal f)≠2) →
       (∀ K∈rows,(∀ f,IsCoprime (G.ideal f) K) ∧ IsCoprime (Ideal.span {Nlevel}) K) →
@@ -55,13 +57,13 @@ theorem low_original_choice_energy
       ControlledStratumArithmetic (G.reflected K.val (hrows K.val K.property)
         (slotChoiceFamily lists hmax hgood p.val)).generator Nlevel (a g) (c₀ g) (mode g),
     ∀ (θ : ℝ) (w : ∀ i,lists i→ℂ), (∀ i P,‖w i P‖≤1) →
-      (∑ K : rows,‖∑ p : supportedSlotChoices lists (poolPrimeFamily J Q Q₀).ideal K.val,
+      ∑ K : rows,‖∑ p : supportedSlotChoices lists (poolPrimeFamily J Q Q₀).ideal K.val,
         (∏ i,w i (p.val i))*mixedReflectedValue (D K p) (s g)
           (G.reflected K.val (hrows K.val K.property) (slotChoiceFamily lists hmax hgood p.val)).generator_ne_zero (hc₀ g)
           (G.reflected K.val (hrows K.val K.property) (slotChoiceFamily lists hmax hgood p.val)).generator_good
           (reflectedExponent jF) (slotIndices A (PrimeIndex K.val) σ)
-          (CompletedHeight.normTwistedSource W θ) (Z^(1+ell0+shift))‖^2)≤
-        C*(1+‖θ‖)^degree*Z^((5/6-2*d)+505*η-O₀/2) := by
+          (CompletedHeight.normTwistedSource W θ) (Z^(1+ell0+shift))‖^2 ≤
+        C*(1+‖θ‖)^degree*Z^(5/6-2*d +505*η-O₀/2) := by
   obtain ⟨degree,C,Z₀,hC,hZ₀,he⟩ := low_dyadic_geometry_uniform a c₀ mode lo hi hlo W hWs hW
     s hc₀ hNlevel hbase hac Q hQ Ck η hCk hη hη1
   obtain ⟨Cb,hCb,hbins⟩ := actual_dyad_count_budget 8 η (by norm_num) hη
@@ -106,7 +108,7 @@ theorem low_original_choice_energy
       let : P.IsMaximal := hmax i P hPi
       exact (primaryPrime_eq_primaryGenerator P).symm ▸ primaryPrime_ne_zero P (hgood i P hPi)
     · exact (slotTupleProduct_norm_bound lists H (fun i P hPi => (hprime i P hPi).ne_zero) hH p (htuples p hp)).2.trans hprod
-  let Hrow := (Ck*Z^(5/6-2*d))/((Ideal.absNorm (rowPowerfulPart J):ℝ)*(Ideal.absNorm (rowMaskPart J Q):ℝ))
+  let Hrow := Ck*Z^(5/6-2*d) /((Ideal.absNorm (rowPowerfulPart J):ℝ)*(Ideal.absNorm (rowMaskPart J Q):ℝ))
   let Hslot := Z^ell0
   obtain ⟨Dc,hDc⟩ := he g J F Q₀ hJ hF A Z d ell0 shift O₀
     hZbase hd hd1 hell hellcap hshift hOeq
@@ -118,9 +120,9 @@ theorem low_original_choice_energy
   refine ⟨D,?_⟩
   intro θ w hw
   have hsource (K : rows) :
-      (∑ p : tuples,dyadicPhysicalTerm G rows hrows tuples hm hg Hrow Hslot Dc (s g) (hc₀ g)
+      ∑ p : tuples,dyadicPhysicalTerm G rows hrows tuples hm hg Hrow Hslot Dc (s g) (hc₀ g)
         (fun b : A => completedLocalExponent J F b.val.val) W θ (Z^(1+ell0+shift)) (fun _ => 1)
-        (fixedTupleCoefficient lists w) K p)=
+        (fixedTupleCoefficient lists w) K p =
       ∑ p : supportedSlotChoices lists FF K.val,(∏ i,w i (p.val i))*mixedReflectedValue (D K p) (s g)
         (G.reflected K.val (hrows K.val K.property) (slotChoiceFamily lists hmax hgood p.val)).generator_ne_zero (hc₀ g)
         (G.reflected K.val (hrows K.val K.property) (slotChoiceFamily lists hmax hgood p.val)).generator_good
@@ -131,9 +133,9 @@ theorem low_original_choice_energy
       (s g) (hc₀ g) (fun b : A => completedLocalExponent J F b.val.val)
       (CompletedHeight.normTwistedSource W θ) (Z^(1+ell0+shift)) 1 w
   have hb := hDc θ (fun _ => 1) (fixedTupleCoefficient lists w) (by simp) (fun p hp => fixedTupleCoefficient_norm lists w hw p)
-  have hid : (∑ K : rows,‖∑ p : tuples,dyadicPhysicalTerm G rows hrows tuples hm hg Hrow Hslot Dc
+  have hid : ∑ K : rows,‖∑ p : tuples,dyadicPhysicalTerm G rows hrows tuples hm hg Hrow Hslot Dc
       (s g) (hc₀ g) (fun b : A => completedLocalExponent J F b.val.val) W θ (Z^(1+ell0+shift))
-      (fun _ => 1) (fixedTupleCoefficient lists w) K p‖^2)=
+      (fun _ => 1) (fixedTupleCoefficient lists w) K p‖^2 =
       ∑ K : rows,‖∑ p : supportedSlotChoices lists FF K.val,(∏ i,w i (p.val i))*mixedReflectedValue (D K p) (s g)
         (G.reflected K.val (hrows K.val K.property) (slotChoiceFamily lists hmax hgood p.val)).generator_ne_zero (hc₀ g)
         (G.reflected K.val (hrows K.val K.property) (slotChoiceFamily lists hmax hgood p.val)).generator_good
@@ -148,7 +150,7 @@ theorem low_original_choice_energy
   have hp : (1:ℝ)≤Ideal.absNorm (rowPowerfulPart J) := QuadraticMainBoundary.norm_one_le (rowPowerfulPart_ne_zero J)
   have hm' : (1:ℝ)≤Ideal.absNorm (rowMaskPart J Q) :=
     QuadraticMainBoundary.norm_one_le (squarefreeMaskPart_ne_zero (rowSimplePart J) Q)
-  have hRpos : 0<Hrow := by dsimp [Hrow];positivity
+  have hRpos : 0<Hrow := by positivity
   have hScap : Hslot≤Z^(8:ℝ) := Real.rpow_le_rpow_of_exponent_le hz.le (by linarith)
   have hRcap : Hrow≤Z^(8:ℝ) := by
     apply (div_le_self (by positivity) (one_le_mul_of_one_le_of_one_le hp hm')).trans
@@ -158,12 +160,8 @@ theorem low_original_choice_energy
       _ ≤ _ := Real.rpow_le_rpow_of_exponent_le hz.le (by linarith)
   have hcount := hbins Z Hrow Hslot hz.le hRpos (Real.rpow_pos_of_pos hzpos _) hRcap hScap
   calc
-    _ ≤ (Cb*Z^(η))*(C*(1+‖θ‖)^degree*Z^((5/6-2*d)+504*η-O₀/2)) :=
+    _ ≤ Cb*Z^ η *(C*(1+‖θ‖)^degree*Z^(5/6-2*d +504*η-O₀/2)) :=
       mul_le_mul_of_nonneg_right hcount (by positivity)
-    _ = (Cb*C)*(1+‖θ‖)^degree*Z^(η+((5/6-2*d)+504*η-O₀/2)) := by
+    _ = Cb*C *(1+‖θ‖)^degree*Z^(η+(5/6-2*d +504*η-O₀/2)) := by
       rw [Real.rpow_add hzpos];ring
     _ ≤ _ := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hz.le (by linarith)) (by positivity)
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

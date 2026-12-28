@@ -3,17 +3,16 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.SecondBlockEnergy
 public import OAI.NumberTheory.DirichletL.Descent.WholePriorityPhysical
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped SchwartzMap
 
 namespace SevenEighths.InverseMoment
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
-open InverseSecondPrincipalCaller InverseSecondProfileUniform
-open FourierBridge CompletedHeight SecondPassIntegration
+
+open FirstPassCubeLabels InverseSecondPrincipalCaller InverseSecondProfileUniform CompletedHeight SecondPassIntegration
+
 local notation "O" => ActualEisensteinCubic.O
 
 def priorityLogWindow (om:𝓢(ℝ,ℂ)) (a b:ℝ) (ha:0<a)
@@ -28,16 +27,13 @@ theorem priorityLogWindow_support (om:𝓢(ℝ,ℂ)) (a b:ℝ) (ha:0<a)
     Function.support (priorityLogWindow om a b ha hs negative)⊆
       Set.Icc (-(|Real.log a|+|Real.log b|)) (|Real.log a|+|Real.log b|) := by
   intro y hy
-  have hn:om (Real.exp y)≠0:=by
-    cases negative <;> simpa only [priorityLogWindow,Bool.false_eq_true,ite_true,ite_false,
-      conjugateProfile_apply,CubicReflectionKernel.logSchwartz_apply,Function.mem_support,star_ne_zero] using hy
-  have hh:=hs hn
+  have hh:=hs (by
+      cases negative <;> simpa only [priorityLogWindow,Bool.false_eq_true,ite_true,ite_false,
+        conjugateProfile_apply,CubicReflectionKernel.logSchwartz_apply,Function.mem_support,star_ne_zero] using hy)
   have hlo:=Real.log_le_log ha hh.1
   have hhi:=Real.log_le_log (Real.exp_pos y) hh.2
   rw [Real.log_exp] at hlo hhi
-  constructor
-  · linarith [neg_abs_le (Real.log a),abs_nonneg (Real.log b)]
-  · linarith [le_abs_self (Real.log b),abs_nonneg (Real.log a)]
+  grind
 
 theorem principalWindow_positiveSource (om:𝓢(ℝ,ℂ)) (a b:ℝ) (ha:0<a)
     (hs:Function.support om⊆Set.Icc a b) (negative:Bool) (t x:ℝ) (hx:0<x) :
@@ -70,11 +66,7 @@ theorem actualSecondProfileRow_congr_positive {ι σ:Type*} [DecidableEq ι] [De
   intro M hM
   congr 1
   unfold secondNormProfile
-  have h0 : secondActualNorms p x N M 0 = primeProductNorm p x.common := rfl
-  have h2 : secondActualNorms p x N M 2 = primeProductNorm p x.overlap := rfl
-  have h4 : secondActualNorms p x N M 4 = primeProductNorm p N := rfl
-  have h5 : secondActualNorms p x N M 5 = primeProductNorm p M := rfl
-  rw [h0,h2,h4,h5]
+  rw [show secondActualNorms p x N M 0 = primeProductNorm p x.common from rfl,show secondActualNorms p x N M 2 = primeProductNorm p x.overlap from rfl,show secondActualNorms p x N M 4 = primeProductNorm p N from rfl,show secondActualNorms p x N M 5 = primeProductNorm p M from rfl]
   dsimp only
   rw [h₁ _ (div_pos (mul_pos (mul_pos (primeProductNorm_pos p hp _) (primeProductNorm_pos p hp _))
       (primeProductNorm_pos p hp _)) hX),
@@ -95,17 +87,4 @@ theorem actual_priority_profile_common {ι σ:Type*} [DecidableEq ι] [Decidable
       (principalWindow om lo hi hlo hs negative t) (principalWindow om lo hi hlo hs negative t) Φ Y X =
       actualSecondProfileRow p hp hcop hg pool x slots₁ slots₂ lists₁ lists₂ a₁ a₂
         (fun y=>star (positiveSource (conjugateProfile g) 1 (-θ) y)) (positiveSource g 1 θ) Φ Y X := by
-  intro g θ
-  apply actualSecondProfileRow_congr_positive p hp hcop hg pool x slots₁ slots₂ lists₁ lists₂ a₁ a₂
-    _ _ _ _ Φ Y X hX
-  · intro y hy
-    rw [positiveSource_conjugate_one]
-    exact principalWindow_positiveSource om lo hi hlo hs negative t y hy
-  · intro y hy
-    exact principalWindow_positiveSource om lo hi hlo hs negative t y hy
-
-end SevenEighths.InverseMoment
-
-end
-
-end OAI
+  grind [actualSecondProfileRow_congr_positive, positiveSource_conjugate_one, principalWindow_positiveSource]

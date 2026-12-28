@@ -3,32 +3,23 @@ module
 public import OAI.NumberTheory.DirichletL.Moments.FirstAnnularActiveInput
 public import OAI.NumberTheory.DirichletL.Moments.AmplificationRadicalChoice
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap ContDiff
 open Filter
+
+open scoped Classical
+
 namespace SevenEighths.CenteredMomentFirstAnnularInput
-open HeckeFamily HeckeRowClosure CanonicalQuadraticSieve ConcreteTraceCRT
-open ConcretePrimeRowBridge CompletedGauss RayFourExpansion
-open CenteredMomentFirstAmplificationChoice CenteredMomentAmplificationRadicalFamily
-open CenteredMomentAmplifiedRetainedRadius CenteredMomentAmplificationActiveFactor
-open CenteredMomentPrimePool CenteredMomentPrimeElements CenteredMomentAmplificationEligibility
-open CenteredMomentAmplificationEnergy CenteredMomentGaussEnergy
-open CenteredMomentSourceRow CenteredMomentGaussNormalization
-open CenteredMomentAmplificationErrorEnergy CenteredMomentAmplificationGlobal
-open CenteredMomentSectorLocalization CenteredMomentOriginalChildEnergy
-open CenteredMomentFirstScale
-open CenteredMomentChildRows CenteredMomentHeckeExpansion
+
+open HeckeFamily CanonicalQuadraticSieve ConcretePrimeRowBridge RayFourExpansion CenteredMomentFirstAmplificationChoice CenteredMomentAmplificationRadicalFamily CenteredMomentAmplifiedRetainedRadius CenteredMomentAmplificationActiveFactor CenteredMomentPrimePool CenteredMomentPrimeElements CenteredMomentAmplificationErrorEnergy CenteredMomentSectorLocalization CenteredMomentFirstScale CenteredMomentChildRows
+
 local notation "O"=>ActualEisensteinCubic.O
-local instance {ι : Type*} : DecidableEq (ι ⊕ Fin 2) := Classical.decEq _
 
-open CenteredMomentAmplificationChildInput CenteredMomentCommonRadialData
-open CenteredMomentCommonAllocationSum CenteredMomentSecondHeightFamily
+open CenteredMomentAmplificationChildInput CenteredMomentCommonRadialData CenteredMomentCommonAllocationSum CenteredMomentSecondHeightFamily
 
-theorem eventually_input_amplification {ι : Type*} [Fintype ι]
+theorem eventually_input_amplification {ι } [Fintype ι]
     (M : Ideal O) [NeZero M] (H : Subgroup (O ⧸ M)ˣ)
     (hH : RayOrthogonality.globalUnits M≤H)
     (Sbad : Finset (Ideal O)) (hbad : fixedBadPrimes⊆Sbad)
@@ -37,29 +28,29 @@ theorem eventually_input_amplification {ι : Type*} [Fintype ι]
     (hC : 1≤Csec) (hxi : 0≤xi) (hreserve : 0<reserve) :
     ∀ᶠ Z : ℝ in atTop, 1<Z ∧
       let P := primePool M H Sbad (1/2) 1 (Z^(sigma/3))
-      P.Nonempty ∧ Z^(sigma/3-loss)≤(P.card:ℝ) ∧
+      P.Nonempty ∧ Z^(sigma/3-loss)≤ P.card ∧
       ∀ η : Character,
-      ∃ τ : (elementPool P) → Fin 3 → RayCharacter → Character,
+      ∃ τ : elementPool P → Fin 3 → RayCharacter → Character,
         (∀ (p : elementPool P) i χ,(τ p i χ).modulus.absNorm≤
           radicalBound (childCharacter η χ) fixedBadMask p.val (errorMovingExponent (errorIndex i))) ∧
         ∀ s : Input ι,s.η=η →
           (∀ i,Function.support (s.W i)⊆Set.Iic b) →
-          ∀ (z : ι→ℝ),(∀i,z i≤eta) → (∀i,s.P i=Z^(z i)) →
-          ∀ (R seed : Ideal O),R≠0 → seed≠0 → (R.absNorm:ℝ)≤Z^BR → (seed.absNorm:ℝ)≤Z^Bs →
+          ∀ (z : ι→ℝ),(∀i,z i≤eta) → (∀i,s.P i=Z^ z i) →
+          ∀ (R seed : Ideal O),R≠0 → seed≠0 → R.absNorm ≤Z^BR → seed.absNorm ≤Z^Bs →
           ∀ (d cLog : ℝ),∀ (I J E : Ideal O),E≠0 → ∀ (K X Tsec : ℝ),0<K → 0<X →
           Tsec≤Csec*firstNominalScale I J E K X →
           ∀ (H0 : ℝ),0<H0 → H0≤4*frequencyRadius Tsec Z xi → 8*H0≤Z^Mmax →
           normalizedGaussSource s R seed CenteredMomentFirstAnnularMajorant.profile H0≤
-            (56/(P.card:ℝ))*
-              (((Mmax+2*sigma)/(sigma/6))*
+            56/ P.card *
+              ((Mmax+2*sigma)/(sigma/6) *
                 normalizedGaussSource s R seed ballProfile
                   (mainCommonRadius Z d (nominalLog I J E K X Z) cLog sigma
                     (frequencyLoss Z (32*Csec) xi) reserve)+
                 ∑p : elementPool P,∑i : Fin 3,
-                  (16*(errorIndex i+2:ℝ)*localErrorCost p (errorIndex i))*
+                  16*(errorIndex i+2)*localErrorCost p (errorIndex i) *
                     ∑χ:RayCharacter,∑B:actualAllocations (activeInput s).pools
-                        ((Ideal.span {p.val})^(errorIndex i+1)),
-                      childNormalizedGaussSource (activeInput s) ((Ideal.span {p.val})^(errorIndex i+1))
+                        (Ideal.span {p.val} ^(errorIndex i+1)),
+                      childNormalizedGaussSource (activeInput s) (Ideal.span {p.val} ^(errorIndex i+1))
                         R seed B (τ p i χ) s.t ballProfile
                         (errorCommonRadius Z d (nominalLog I J E K X Z) cLog sigma
                           (frequencyLoss Z (32*Csec) xi) reserve p (errorIndex i+1))) := by
@@ -85,19 +76,12 @@ theorem eventually_input_amplification {ι : Type*} [Fintype ι]
   intro p _
   have hd:=elementPool_data _ (fun Q hQ=>(hdata Q hQ).1)
     (fun Q hQ=>(hdata Q hQ).2.1) p.val p.property
-  have hcop:∀i,∀Q∈(activeInput s).slots i,IsCoprime (Ideal.span {p.val}) Q:=by
-    exact original_slot_coprime (original s R seed).active Z sigma b eta hZ.le hb hsep z hz hlen
-      hsupp (original s R seed).active_slot
-      (fun i Q hQ=>s.prime i Q ((original s R seed).active_subset _ hQ))
-      (Ideal.span {p.val}) (hdata _ hd.2.1).1 (hdata _ hd.2.1).2.2.1
   apply Finset.sum_congr rfl
   intro i _
   rw [←original_active]
-  exact (original_childEnergy_eq_inputs (activeInput s) R seed (τ p i) p.val hd.1.ne_zero hcop
+  exact (original_childEnergy_eq_inputs (activeInput s) R seed (τ p i) p.val hd.1.ne_zero (by
+      exact original_slot_coprime (original s R seed).active Z sigma b eta hZ.le hb hsep z hz hlen
+        hsupp (original s R seed).active_slot
+        (fun i Q hQ=>s.prime i Q ((original s R seed).active_subset _ hQ))
+        (Ideal.span {p.val}) (hdata _ hd.2.1).1 (hdata _ hd.2.1).2.2.1)
     (errorIndex i) s.t _).symm
-
-end SevenEighths.CenteredMomentFirstAnnularInput
-
-end
-
-end OAI

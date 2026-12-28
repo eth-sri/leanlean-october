@@ -3,149 +3,114 @@ module
 public import OAI.NumberTheory.DirichletL.QuadraticSieve.GcdReduction
 public import OAI.NumberTheory.DirichletL.CubicSieve.RowMajorants
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open MulChar Filter Finset Complex ActualEisensteinCubic EisensteinEmbedding ConcreteTraceCRT Ideal NumberField Set
 
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
-open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
-open scoped BigOperators
+open scoped SchwartzMap
 
-open scoped BigOperators Classical
 namespace CanonicalQuadraticSieve
 
 section
 
-open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge
+open CompletedGauss ConcretePrimeRowBridge
 
 instance canonicalPoolMaximal (F : Finset (Ideal O)) (i : primePool F) : i.val.IsMaximal := by
   obtain ⟨I, hIF, hi⟩ := mem_primePool_iff.mp i.property
   have hp := UniqueFactorizationMonoid.prime_of_normalized_factor i.val hi
   exact (Ideal.isPrime_of_prime hp).isMaximal hp.ne_zero
 
-theorem poolGood (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I) (i : primePool F) :
+section
+variable (F : Finset (Ideal O))
+
+section
+variable (hF : ∀ I ∈ F, Admissible I) (i : primePool F)
+include hF
+
+theorem poolGood :
     lambda ∉ i.val := by
   obtain ⟨I, hIF, hi⟩ := mem_primePool_iff.mp i.property
   exact ((hF I hIF).2.2 i.val hi).1
 
-theorem poolOdd (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I) (i : primePool F) :
+theorem poolOdd :
     ringChar (O ⧸ i.val) ≠ 2 := by
   obtain ⟨I, hIF, hi⟩ := mem_primePool_iff.mp i.property
   exact ((hF I hIF).2.2 i.val hi).2
 
-def poolPrimary (F : Finset (Ideal O)) (i : primePool F) : O := primaryPrime i.val
+end
 
-theorem poolPrimary_ne_zero (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I)
-    (i : primePool F) : poolPrimary F i ≠ 0 := primaryPrime_ne_zero i.val (poolGood F hF i)
+def poolPrimary (i : primePool F) : O := primaryPrime i.val
 
-theorem poolPrimary_span (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I)
-    (i : primePool F) : Ideal.span {poolPrimary F i} = i.val :=
+section
+variable (hF : ∀ I ∈ F, Admissible I) (i : primePool F)
+include hF
+
+theorem poolPrimary_ne_zero : poolPrimary F i ≠ 0 := primaryPrime_ne_zero i.val (poolGood F hF i)
+
+theorem poolPrimary_span : Ideal.span {poolPrimary F i} = i.val :=
   (primaryPrime_spec i.val (poolPrimary_ne_zero F hF i)).2.2.1
+
+end
+
+end
 
 theorem primaryPrime_eq_primaryGenerator (P : Ideal O) [P.IsMaximal] :
     primaryPrime P = primaryGenerator P := by
-  have hp : Prime P := Ideal.prime_of_isPrime (NeZero.ne P) inferInstance
+  have hp := Ideal.prime_of_isPrime (NeZero.ne P) inferInstance
   rw [primaryGenerator, ite_eq_right hp.ne_zero, UniqueFactorizationMonoid.normalizedFactors_irreducible hp.irreducible,
     normalize_eq]
-  simp only [Multiset.map_singleton, Multiset.prod_singleton]
+  simp
 
-theorem primaryGenerator_eq_poolProduct (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I)
-    (I : Ideal O) (hIF : I ∈ F) :
+section
+variable (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I)
+include hF
+
+section
+variable (I : Ideal O) (hIF : I ∈ F)
+include hIF
+
+theorem primaryGenerator_eq_poolProduct :
     primaryGenerator I = ∏ i ∈ idealSupport F I, poolPrimary F i := by
   calc
-    _ = primaryGenerator (∏ i ∈ idealSupport F I, i.val) :=
+    _ = _ :=
       congrArg primaryGenerator (idealSupport_product_eq F hIF (hF I hIF).2.1).symm
-    _ = ∏ i ∈ idealSupport F I, primaryGenerator i.val := by
+    _ = _ := by
       change primaryGeneratorHom (∏ i ∈ idealSupport F I, i.val) =
         ∏ i ∈ idealSupport F I, primaryGeneratorHom i.val
-      rw [map_prod]
+      simp
     _ = _ := Finset.prod_congr rfl (fun i hi => (primaryPrime_eq_primaryGenerator i.val).symm)
 
-theorem quadraticRow_eq_pool (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I)
-    (I : Ideal O) (hIF : I ∈ F) (z : O) :
+theorem quadraticRow_eq_pool (z) :
     quadraticRow I z = QuadraticInitialBound.quadraticRow
-      (fun i : primePool F => i.val) (poolGood F hF) (idealSupport F I) z := by
+      (fun i => i.val) (poolGood F hF) (idealSupport F I) z := by
   rw [quadraticRow_eq F hF I hIF z]
   rfl
 
-theorem poolPrimary_coprime (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I) :
-    Pairwise (Function.onFun IsCoprime (fun i : primePool F => Ideal.span {poolPrimary F i})) := by
+end
+
+theorem poolPrimary_coprime :
+    Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {poolPrimary F i})) := by
   intro i j hij
   change IsCoprime (Ideal.span {poolPrimary F i}) (Ideal.span {poolPrimary F j})
   rw [poolPrimary_span F hF i, poolPrimary_span F hF j]
   exact Ideal.isCoprime_of_isMaximal (fun he => hij (Subtype.ext he))
 
-theorem poolPrimary_good (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I) (i : primePool F) :
+section
+variable (i : primePool F)
+
+theorem poolPrimary_good :
     lambda ∉ Ideal.span {poolPrimary F i} := by rw [poolPrimary_span F hF i]; exact poolGood F hF i
 
-theorem poolPrimary_odd (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I) (i : primePool F) :
+theorem poolPrimary_odd :
     ringChar (O ⧸ Ideal.span {poolPrimary F i}) ≠ 2 := by rw [poolPrimary_span F hF i]; exact poolOdd F hF i
 
-open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge ActualEisensteinCoordinates
+end
+
+end
+
+open ActualEisensteinCoordinates
 
 theorem quadraticRow_eq_primaryPool (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I)
     (I : Ideal O) (hIF : I ∈ F) (z : O) :
@@ -153,65 +118,56 @@ theorem quadraticRow_eq_primaryPool (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Ad
       fun i => by rw [poolPrimary_span F hF i]; infer_instance
     quadraticRow I z = QuadraticInitialBound.quadraticRow
       (fun i : primePool F => Ideal.span {poolPrimary F i}) (poolPrimary_good F hF) (idealSupport F I) z := by
-  have he : (fun i : primePool F => Ideal.span {poolPrimary F i}) = (fun i : primePool F => i.val) :=
-    funext (poolPrimary_span F hF)
-  simpa only [he] using quadraticRow_eq_pool F hF I hIF z
+  grind [poolPrimary_span, quadraticRow_eq_pool]
 
-theorem quadraticRow_eq_primeSubset (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I)
-    (I : Ideal O) (hIF : I ∈ F) (z : O) :
+section
+variable (F : Finset (Ideal O))
+
+theorem quadraticRow_eq_primeSubset (hF : ∀ I ∈ F, Admissible I)
+    (I) (hIF : I ∈ F) (z) :
     quadraticRow I z = finiteSexticRow
       (fun i : idealSupport F I => i.val.val) (fun i => poolGood F hF i.val) (fun _ => 3) z := by
   rw [quadraticRow_eq_pool F hF I hIF z, QuadraticInitialBound.quadraticRow_eq_canonical]
 
-theorem idealSupport_disjoint_of_coprime (F : Finset (Ideal O)) (I J : Ideal O)
+theorem idealSupport_disjoint_of_coprime (I J : Ideal O)
     (hIJ : IsCoprime I J) : Disjoint (idealSupport F I) (idealSupport F J) := by
   apply Finset.disjoint_left.mpr
   intro P hPI hPJ
   have hi := (mem_idealSupport_iff F I P).mp hPI
-  have hj := (mem_idealSupport_iff F J P).mp hPJ
-  have hp := UniqueFactorizationMonoid.prime_of_normalized_factor P.val hi
-  exact hp.not_isUnit (hIJ.isRelPrime
+  exact (UniqueFactorizationMonoid.prime_of_normalized_factor P.val hi).not_isUnit (hIJ.isRelPrime
     (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hi)
-    (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hj))
+    (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors ((mem_idealSupport_iff F J P).mp hPJ)))
 
-theorem primaryGenerator_unit_mod_four (I : Ideal O) (hI : Admissible I) :
+end
+
+theorem primaryGenerator_unit_mod_four (I) (hI : Admissible I) :
     IsUnit (Ideal.Quotient.mk (Ideal.span {(4 : O)}) (primaryGenerator I)) := by
   let F : Finset (Ideal O) := {I}
   have hF : ∀ J ∈ F, Admissible J := by
-    intro J hJ
-    have hJI : J = I := Finset.mem_singleton.mp hJ
-    simpa only [hJI] using hI
+    grind
   let : ∀ i : primePool F, (Ideal.span {poolPrimary F i}).IsMaximal :=
     fun i => by rw [poolPrimary_span F hF i]; infer_instance
   rw [primaryGenerator_eq_poolProduct F hF I (Finset.mem_singleton_self I)]
   exact RayFourExpansion.prime_product_unit_mod_four (poolPrimary F) (poolPrimary_odd F hF) _
 
-theorem columnRay_idealQuotient_eq (D I J : Ideal O) (hI : Admissible I) (_hJ : Admissible J)
+theorem columnRay_idealQuotient_eq (D I J) (hI : Admissible I) (_hJ : Admissible J)
     (hDI : D ∣ I) (hDJ : D ∣ J) (hIJ : columnRay I = columnRay J) :
     columnRay (idealQuotient D I) = columnRay (idealQuotient D J) := by
-  have hD : Admissible D := admissible_of_dvd hI hDI
-  have hu := primaryGenerator_unit_mod_four D hD
+  have hu := primaryGenerator_unit_mod_four D (admissible_of_dvd hI hDI)
   obtain ⟨u, hu⟩ := hu
-  have hray : residue (primaryGenerator I) = residue (primaryGenerator J) := hIJ
-  obtain ⟨z, hz⟩ := congr_mod_four_of_residue_eq hray
-  have hquot : Ideal.Quotient.mk (Ideal.span {(4 : O)}) (primaryGenerator I) =
-      Ideal.Quotient.mk (Ideal.span {(4 : O)}) (primaryGenerator J) := by
+  obtain ⟨z, hz⟩ := congr_mod_four_of_residue_eq hIJ
+  have hquot : Ideal.Quotient.mk (Ideal.span {4}) (primaryGenerator I) =
+      Ideal.Quotient.mk (Ideal.span {4}) (primaryGenerator J) := by
     apply Ideal.Quotient.eq.mpr
-    apply Ideal.mem_span_singleton.mpr
-    exact ⟨z, hz⟩
-  have hprodI : primaryGenerator I = primaryGenerator D * primaryGenerator (idealQuotient D I) := by
-    rw [← primaryGenerator_mul, idealQuotient_mul hDI]
-  have hprodJ : primaryGenerator J = primaryGenerator D * primaryGenerator (idealQuotient D J) := by
-    rw [← primaryGenerator_mul, idealQuotient_mul hDJ]
-  rw [hprodI, hprodJ, map_mul, map_mul, ← hu] at hquot
-  have heq := (Units.mul_right_inj u).mp hquot
-  exact QuadraticGaussRay.residue_eq_of_quotient_four_eq _ _ heq
+    exact Ideal.mem_span_singleton.mpr ⟨z, hz⟩
+  rw [show primaryGenerator I = primaryGenerator D * primaryGenerator (idealQuotient D I) by rw [← primaryGenerator_mul, idealQuotient_mul hDI], show primaryGenerator J = primaryGenerator D * primaryGenerator (idealQuotient D J) by rw [← primaryGenerator_mul, idealQuotient_mul hDJ], map_mul, map_mul, ← hu] at hquot
+  exact QuadraticGaussRay.residue_eq_of_quotient_four_eq _ _ ((Units.mul_right_inj u).mp hquot)
 
 end
+
 section
 
-open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge ActualEisensteinCoordinates
-open EisensteinSchwartzPoisson GaussGeneratorTransport
+open CompletedGauss ConcretePrimeRowBridge ActualEisensteinCoordinates EisensteinSchwartzPoisson GaussGeneratorTransport
 
 theorem quadraticRow_eq_primarySubset (F : Finset (Ideal O)) (hF : ∀ I ∈ F, Admissible I)
     (I : Ideal O) (hIF : I ∈ F) (z : O) :
@@ -220,79 +176,64 @@ theorem quadraticRow_eq_primarySubset (F : Finset (Ideal O)) (hF : ∀ I ∈ F, 
     quadraticRow I z = finiteSexticRow
       (fun i : idealSupport F I => Ideal.span {poolPrimary F i.val})
       (fun i => poolPrimary_good F hF i.val) (fun _ => 3) z := by
-  have he : (fun i : idealSupport F I => Ideal.span {poolPrimary F i.val}) =
-      (fun i : idealSupport F I => i.val.val) := funext (fun i => poolPrimary_span F hF i.val)
-  simpa only [he] using quadraticRow_eq_primeSubset F hF I hIF z
+  grind [poolPrimary_span, quadraticRow_eq_primeSubset]
 
 end
 
-open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge
+open CompletedGauss ConcretePrimeRowBridge
 
-theorem quadraticRow_zero_of_ne_one (I : Ideal O) (hI : Admissible I) (hI1 : I ≠ 1) :
+theorem quadraticRow_zero_of_ne_one (I) (hI : Admissible I) (hI1 : I ≠ 1) :
     quadraticRow I 0 = 0 := by
   let F : Finset (Ideal O) := {I}
-  have hIF : I ∈ F := Finset.mem_singleton_self I
-  have hF : ∀ J ∈ F, Admissible J := by
-    intro J hJ
-    have hJI := Finset.mem_singleton.mp hJ
-    simpa only [hJI] using hI
+  have hIF := Finset.mem_singleton_self I
   have hS : (idealSupport F I).Nonempty := by
     by_contra hn
-    have he : idealSupport F I = ∅ := Finset.not_nonempty_iff_eq_empty.mp hn
     have hp := idealSupport_product_eq F hIF hI.2.1
-    rw [he, Finset.prod_empty] at hp
+    rw [Finset.not_nonempty_iff_eq_empty.mp hn, Finset.prod_empty] at hp
     exact hI1 hp.symm
   let : Nonempty (idealSupport F I) := ⟨⟨hS.choose, hS.choose_spec⟩⟩
-  rw [quadraticRow_eq_primeSubset F hF I hIF]
+  rw [quadraticRow_eq_primeSubset F (by grind) I hIF]
   exact finiteSexticRow_zero _ _ _
 
-theorem quadratic_pair_zero_of_nontrivial (I J : Ideal O) (hI : Admissible I) (hJ : Admissible J)
+theorem quadratic_pair_zero_of_nontrivial (I J) (hI : Admissible I) (hJ : Admissible J)
     (h : I ≠ 1 ∨ J ≠ 1) : quadraticRow I 0 * quadraticRow J 0 = 0 := by
-  rcases h with h | h
-  · rw [quadraticRow_zero_of_ne_one I hI h, zero_mul]
-  · rw [quadraticRow_zero_of_ne_one J hJ h, mul_zero]
+  grind [quadraticRow_zero_of_ne_one]
 
 end CanonicalQuadraticSieve
 
-open scoped BigOperators Classical SchwartzMap
-namespace SecondPassArithmetic
-open ActualEisensteinCubic
-open ConcreteTraceCRT (eisEmbedding)
-open FirstPassCubeLabels (columnLog primeProductNorm)
-open EisensteinSchwartzPoisson (paperRadialFourier)
-
-variable {ι : Type*} [DecidableEq ι]
-  (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
-  (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
-  (hg : ∀ i, lambda ∉ Ideal.span {p i})
-
-end SecondPassArithmetic
-
-open scoped BigOperators Classical SchwartzMap ContDiff
 namespace SecondPassIntegration
-open ActualEisensteinCubic JointLogSeparation FirstPassCubeLabels
+
+open FirstPassCubeLabels
+
 open ConcreteTraceCRT (eisEmbedding)
 
-def elementNorm (a : O) : ℝ := ‖eisEmbedding a‖ ^ 2
+section
+variable (a : O)
 
-lemma elementNorm_pos (a : O) (ha : a ≠ 0) : 0 < elementNorm a := by
-  exact sq_pos_of_pos (norm_pos_iff.mpr (ConcreteTraceCRT.eisEmbedding_ne_zero ha))
+def elementNorm  := ‖eisEmbedding a‖ ^ 2
 
-def conjugateProfile (g : 𝓢(ℝ, ℂ)) : 𝓢(ℝ, ℂ) :=
+lemma elementNorm_pos (ha : a ≠ 0) : 0 < elementNorm a := sq_pos_of_pos (norm_pos_iff.mpr (ConcreteTraceCRT.eisEmbedding_ne_zero ha))
+
+end
+
+variable (g : 𝓢(ℝ, ℂ))
+
+def conjugateProfile  :=
   SchwartzMap.postcompCLM Complex.conjCLE.toContinuousLinearMap g
 
-@[simp] lemma conjugateProfile_apply (g : 𝓢(ℝ, ℂ)) (s : ℝ) :
+@[simp] lemma conjugateProfile_apply (s : ℝ) :
     conjugateProfile g s = star (g s) := rfl
 
 end SecondPassIntegration
 
-open scoped BigOperators Classical SchwartzMap
 namespace SecondPassArithmetic
 
 section
-open ActualEisensteinCubic
+
 open ConcreteTraceCRT (eisEmbedding eisEmbedding_ne_zero)
+
 open EisensteinSchwartzPoisson (paperRadialFourier)
+
 open FirstCauchyArithmetic (supportMobius activeGaussRowFactor)
 
 variable {ι : Type*} [DecidableEq ι]
@@ -300,66 +241,63 @@ variable {ι : Type*} [DecidableEq ι]
   (hg : ∀ i, lambda ∉ Ideal.span {p i})
   (hinj : Function.Injective (fun i => Ideal.span {p i}))
 
-private theorem active_row_norm_le_one (S T : Finset ι) (a : O) :
+section
+variable (S T : Finset ι)
+
+private theorem active_row_norm_le_one (a : O) :
     ‖finiteSexticRow (activePrimes (fun i => Ideal.span {p i}) S T)
       (fun i => hg i.val) (activeExponent S T) a‖ ≤ 1 := by
   rw [finiteSexticRow_activeSupport, norm_mul, norm_star]
   exact (mul_le_mul (finiteSquarefreeRow_norm_le_one _ hg _ _)
     (finiteSquarefreeRow_norm_le_one _ hg _ _) (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
 
-def secondPairRadialMode (S T : Finset ι) (e k : O) (W : 𝓢(ℝ, ℂ)) (Y : ℝ) : ℂ :=
+def secondPairRadialMode (e k : O) (W : 𝓢(ℝ, ℂ)) (Y)  :=
   let n := ∏ i : activeSupport T S, p i.val
-  ((Y : ℂ) / (‖eisEmbedding n‖ : ℂ)) *
+  Y / ‖eisEmbedding n‖ *
     paperRadialFourier W (Y * ‖eisEmbedding k‖ ^ 2 /
       (‖eisEmbedding e‖ ^ 2 * ‖eisEmbedding n‖ ^ 2)) *
     activeGaussRowFactor p hp hinj hg T S e k
 
-theorem secondPairRadialMode_summable (S T : Finset ι) (e : O) (he : e ≠ 0)
-    (W : 𝓢(ℝ, ℂ)) (Y : ℝ) (hY : 0 < Y) :
-    Summable (fun k : O => secondPairRadialMode p hp hg hinj S T e k W Y) := by
+theorem secondPairRadialMode_summable (e) (he : e ≠ 0)
+    (W) (Y) (hY : 0 < Y) :
+    Summable (fun k => secondPairRadialMode p hp hg hinj S T e k W Y) := by
   let n := ∏ i : activeSupport T S, p i.val
   let G := FiniteGaussPhase.canonicalProductGauss (fun i : activeSupport T S => p i.val)
     (fun i => hp i.val) (activePrimes_pairwise_isCoprime (fun i => Ideal.span {p i}) hinj T S)
     (fun i => hg i.val) (activeExponent T S)
-  have hn : n ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun i hi => hp i.val)
-  have hK : 0 < Y / (‖eisEmbedding e‖ ^ 2 * ‖eisEmbedding n‖ ^ 2) :=
-    div_pos hY (mul_pos (sq_pos_of_pos (norm_pos_iff.mpr (eisEmbedding_ne_zero he)))
-      (sq_pos_of_pos (norm_pos_iff.mpr (eisEmbedding_ne_zero hn))))
-  have hs := EisensteinSchwartzPoisson.paperRadialFourier_lattice_summable_norm W _ hK
+  have hs := EisensteinSchwartzPoisson.paperRadialFourier_lattice_summable_norm W _ (div_pos hY (mul_pos (sq_pos_of_pos (norm_pos_iff.mpr (eisEmbedding_ne_zero he)))
+        (sq_pos_of_pos (norm_pos_iff.mpr (eisEmbedding_ne_zero (show n ≠ 0 from Finset.prod_ne_zero_iff.mpr (fun i hi => hp i.val)))))))
   have hgk (k : O) : ‖activeGaussRowFactor p hp hinj hg T S e k‖ ≤ ‖G‖ := by
     simp only [activeGaussRowFactor, norm_mul, norm_star]
     change ‖G‖ * (_ * _) ≤ ‖G‖
-    have hb : ‖finiteSexticRow (activePrimes (fun i => Ideal.span {p i}) T S)
-        (fun i => hg i.val) (activeExponent T S) e‖ *
-        ‖finiteSexticRow (activePrimes (fun i => Ideal.span {p i}) T S)
-        (fun i => hg i.val) (activeExponent T S) k‖ ≤ 1 := by
-      simpa only [one_mul] using mul_le_mul (active_row_norm_le_one p hg T S e)
-        (active_row_norm_le_one p hg T S k) (norm_nonneg _) zero_le_one
-    exact mul_le_of_le_one_right (norm_nonneg _) hb
+    exact mul_le_of_le_one_right (norm_nonneg _) (by
+        simpa  using mul_le_mul (active_row_norm_le_one p hg T S e)
+          (active_row_norm_le_one p hg T S k) (norm_nonneg _) zero_le_one)
   have harg (k : O) : Y * ‖eisEmbedding k‖ ^ 2 / (‖eisEmbedding e‖ ^ 2 * ‖eisEmbedding n‖ ^ 2) =
-      (Y / (‖eisEmbedding e‖ ^ 2 * ‖eisEmbedding n‖ ^ 2)) * ‖eisEmbedding k‖ ^ 2 := by ring
+      Y / (‖eisEmbedding e‖ ^ 2 * ‖eisEmbedding n‖ ^ 2) * ‖eisEmbedding k‖ ^ 2 := by ring
   apply Summable.of_norm
   apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _
-    ((hs.mul_left ‖(Y : ℂ) / (‖eisEmbedding n‖ : ℂ)‖).mul_right ‖G‖)
+    ((hs.mul_left ‖Y / (‖eisEmbedding n‖ : ℂ)‖).mul_right ‖G‖)
   intro k
   simp only [secondPairRadialMode, norm_mul]
-  rw [show (∏ i : activeSupport T S, p i.val) = n from rfl, harg]
+  rw [show ∏ i : activeSupport T S, p i.val = n from rfl, harg]
   exact mul_le_mul_of_nonneg_left (hgk k) (by positivity)
 
-theorem maskedSecondDual_eq_modes (G S T : Finset ι) (W : 𝓢(ℝ, ℂ)) (Y : ℝ) :
+end
+
+theorem maskedSecondDual_eq_modes (G S T) (W) (Y) :
     maskedSecondDual p hg hp hinj G S T W Y =
       ∑ E ∈ G.powerset,
-        ((UniqueFactorizationMonoid.moebius (∏ i ∈ E, Ideal.span {p i}) : ℂ) /
-          (‖eisEmbedding (primeSubsetGenerator (fun i => Ideal.span {p i}) E)‖ ^ 2 : ℝ)) *
+        UniqueFactorizationMonoid.moebius (∏ i ∈ E, Ideal.span {p i}) /
+          (‖eisEmbedding (primeSubsetGenerator (fun i => Ideal.span {p i}) E)‖ ^ 2 : ℝ) *
         ∑' k : O, secondPairRadialMode p hp hg hinj S T
           (primeSubsetGenerator (fun i => Ideal.span {p i}) E) k W Y := by
   simp only [maskedSecondDual, secondPairRadialMode, mul_assoc, tsum_mul_left, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro E hE
-  ring
+  grind
 
-def residualSecondMode (F G : Finset ι) (Ψ₁ Ψ₂ : O →* ℂ) (m c d : O)
-    (H₁ H₂ : Finset ι → ℂ) (e k : O) (W : 𝓢(ℝ, ℂ)) (Y : ℝ) : ℂ :=
+variable (F G : Finset ι) (Ψ₁ Ψ₂ : O →* ℂ) (m c d : O) (H₁ H₂ : Finset ι → ℂ) (e : O)
+
+def residualSecondMode (k) (W) (Y)  :=
   ∑ S ∈ (F \ G).powerset, ∑ T ∈ (F \ G).powerset,
     if Disjoint S T then
       star (supportMobius (fun i => Ideal.span {p i}) S * secondInputCoefficient p hg Ψ₁ m c d H₁ S) *
@@ -367,9 +305,8 @@ def residualSecondMode (F G : Finset ι) (Ψ₁ Ψ₂ : O →* ℂ) (m c d : O)
       secondPairRadialMode p hp hg hinj S T e k W Y
     else 0
 
-theorem residualSecondMode_summable (F G : Finset ι) (Ψ₁ Ψ₂ : O →* ℂ) (m c d : O)
-    (H₁ H₂ : Finset ι → ℂ) (e : O) (he : e ≠ 0) (W : 𝓢(ℝ, ℂ)) (Y : ℝ) (hY : 0 < Y) :
-    Summable (fun k : O => residualSecondMode p hp hg hinj F G Ψ₁ Ψ₂ m c d H₁ H₂ e k W Y) := by
+theorem residualSecondMode_summable (he : e ≠ 0) (W) (Y) (hY : 0 < Y) :
+    Summable (fun k => residualSecondMode p hp hg hinj F G Ψ₁ Ψ₂ m c d H₁ H₂ e k W Y) := by
   apply summable_sum
   intro S hS
   apply summable_sum
@@ -382,10 +319,12 @@ theorem residualSecondMode_summable (F G : Finset ι) (Ψ₁ Ψ₂ : O →* ℂ)
 
 end
 
-open ActualEisensteinCubic
 open ConcreteTraceCRT (eisEmbedding)
+
 open EisensteinSchwartzPoisson (paperRadialFourier)
-open FirstCauchyArithmetic (supportMobius activeGaussRowFactor)
+
+open FirstCauchyArithmetic (supportMobius)
+
 open FirstPassCubeLabels (primeProductNorm)
 
 variable {ι : Type*} [DecidableEq ι]
@@ -393,25 +332,29 @@ variable {ι : Type*} [DecidableEq ι]
   (hg : ∀ i, lambda ∉ Ideal.span {p i})
   (hinj : Function.Injective (fun i => Ideal.span {p i}))
 
-def secondFrequencyKernel (F : Finset ι) (Ψ₁ Ψ₂ : O →* ℂ) (m r c d e k : O)
-    (H₁ H₂ : Finset ι → ℂ) (W : 𝓢(ℝ, ℂ)) (Y : ℝ) : ℂ :=
+variable (F : Finset ι)
+
+def secondFrequencyKernel (Ψ₁ Ψ₂) (m r c d e k : O)
+    (H₁ H₂) (W : 𝓢(ℝ, ℂ)) (Y)  :=
   ∑ S ∈ F.powerset, ∑ T ∈ F.powerset, if Disjoint S T then
-    ((Y : ℂ) / (‖eisEmbedding (∏ i ∈ S ∪ T, p i)‖ : ℂ)) *
+    Y / ‖eisEmbedding (∏ i ∈ S ∪ T, p i)‖ *
     paperRadialFourier W (Y * ‖eisEmbedding k‖ ^ 2 /
       (‖eisEmbedding e‖ ^ 2 * primeProductNorm p (S ∪ T))) *
     secondGaussTerm p hp hg hinj Ψ₁ Ψ₂ m r c d e k H₁ H₂ S T
   else 0
 
-theorem residualSecondMode_tsum (F G : Finset ι) (Ψ₁ Ψ₂ : O →* ℂ) (m c d : O)
-    (H₁ H₂ : Finset ι → ℂ) (e : O) (he : e ≠ 0) (W : 𝓢(ℝ, ℂ)) (Y : ℝ) (hY : 0 < Y) :
-    (∑' k : O, residualSecondMode p hp hg hinj F G Ψ₁ Ψ₂ m c d H₁ H₂ e k W Y) =
+variable (G : Finset ι)
+
+theorem residualSecondMode_tsum (Ψ₁ Ψ₂) (m c d)
+    (H₁ H₂) (e) (he : e ≠ 0) (W) (Y) (hY : 0 < Y) :
+    ∑' k : O, residualSecondMode p hp hg hinj F G Ψ₁ Ψ₂ m c d H₁ H₂ e k W Y =
       ∑ S ∈ (F \ G).powerset, ∑ T ∈ (F \ G).powerset,
         ∑' k : O, if Disjoint S T then
           star (supportMobius (fun i => Ideal.span {p i}) S * secondInputCoefficient p hg Ψ₁ m c d H₁ S) *
           (supportMobius (fun i => Ideal.span {p i}) T * secondInputCoefficient p hg Ψ₂ m c d H₂ T) *
           secondPairRadialMode p hp hg hinj S T e k W Y
         else 0 := by
-  have hs (S T : Finset ι) : Summable (fun k : O => if Disjoint S T then
+  have hs (S T : Finset ι) : Summable (fun k => if Disjoint S T then
       star (supportMobius (fun i => Ideal.span {p i}) S * secondInputCoefficient p hg Ψ₁ m c d H₁ S) *
       (supportMobius (fun i => Ideal.span {p i}) T * secondInputCoefficient p hg Ψ₂ m c d H₂ T) *
       secondPairRadialMode p hp hg hinj S T e k W Y else 0) := by
@@ -426,27 +369,28 @@ theorem residualSecondMode_tsum (F G : Finset ι) (Ψ₁ Ψ₂ : O →* ℂ) (m 
   intro S hS
   exact Summable.tsum_finsetSum (fun T _ => hs S T)
 
-def secondOverlapBlock (F G : Finset ι) (Ψ : O →* ℂ) (m c d : O)
-    (H : Finset ι → ℂ) (W : 𝓢(ℝ, ℂ)) (Y : ℝ) : ℂ :=
+section
+variable (Ψ : O →* ℂ) (m c d : O) (H : Finset ι → ℂ) (W : 𝓢(ℝ, ℂ)) (Y : ℝ)
+
+def secondOverlapBlock  :=
   ∑ S ∈ (F \ G).powerset, ∑ T ∈ (F \ G).powerset, if Disjoint S T then
     overlapPairWeight p hg Ψ m c d H G S T * maskedSecondDual p hg hp hinj G S T W Y
   else 0
 
-theorem secondOverlapBlock_eq_modes (F G : Finset ι) (Ψ : O →* ℂ) (m c d : O)
-    (H : Finset ι → ℂ) (W : 𝓢(ℝ, ℂ)) (Y : ℝ) (hY : 0 < Y) :
+theorem secondOverlapBlock_eq_modes (hY : 0 < Y) :
     secondOverlapBlock p hp hg hinj F G Ψ m c d H W Y =
-      (↑(‖secondInputCoefficient p hg Ψ m c d (fun _ => 1) G‖ ^ 2) : ℂ) *
+      ↑(‖secondInputCoefficient p hg Ψ m c d (fun _ => 1) G‖ ^ 2) *
         ∑ E ∈ G.powerset,
-          ((UniqueFactorizationMonoid.moebius (∏ i ∈ E, Ideal.span {p i}) : ℂ) /
-            (‖eisEmbedding (primeSubsetGenerator (fun i => Ideal.span {p i}) E)‖ ^ 2 : ℝ)) *
+          UniqueFactorizationMonoid.moebius (∏ i ∈ E, Ideal.span {p i}) /
+            (‖eisEmbedding (primeSubsetGenerator (fun i => Ideal.span {p i}) E)‖ ^ 2 : ℝ) *
           ∑' k : O, residualSecondMode p hp hg hinj F G Ψ Ψ m c d
             (fun U => H (G ∪ U)) (fun U => H (G ∪ U))
             (primeSubsetGenerator (fun i => Ideal.span {p i}) E) k W Y := by
-  let a := (↑(‖secondInputCoefficient p hg Ψ m c d (fun _ => 1) G‖ ^ 2) : ℂ)
-  let w := fun E : Finset ι =>
+  let a := (↑(‖secondInputCoefficient p hg Ψ m c d (fun _ => 1) G‖ ^ 2))
+  let w := fun E =>
     (UniqueFactorizationMonoid.moebius (∏ i ∈ E, Ideal.span {p i}) : ℂ) /
       (‖eisEmbedding (primeSubsetGenerator (fun i => Ideal.span {p i}) E)‖ ^ 2 : ℝ)
-  let f := fun (E S T : Finset ι) (k : O) => if Disjoint S T then
+  let f := fun (E S T) k => if Disjoint S T then
     star (supportMobius (fun i => Ideal.span {p i}) S *
       secondInputCoefficient p hg Ψ m c d (fun U => H (G ∪ U)) S) *
     (supportMobius (fun i => Ideal.span {p i}) T *
@@ -460,10 +404,7 @@ theorem secondOverlapBlock_eq_modes (F G : Finset ι) (Ψ : O →* ℂ) (m c d :
     by_cases hd : Disjoint S T
     · simp only [ite_eq_left hd, maskedSecondDual_eq_modes p hp hg hinj,
         overlapPairWeight, f, Finset.mul_sum, tsum_mul_left]
-      apply Finset.sum_congr rfl
-      intro E hE
-      dsimp only [a, w]
-      ring
+      grind
     · simp [hd, f]
   calc
     _ = a * ∑ S ∈ (F \ G).powerset, ∑ T ∈ (F \ G).powerset,
@@ -484,15 +425,17 @@ theorem secondOverlapBlock_eq_modes (F G : Finset ι) (Ψ : O →* ℂ) (m c d :
       apply Finset.sum_congr rfl
       intro E hE
       rw [residualSecondMode_tsum p hp hg hinj F G Ψ Ψ m c d
-        (fun U => H (G ∪ U)) (fun U => H (G ∪ U))
+        _ (fun U => H (G ∪ U))
         (primeSubsetGenerator (fun i => Ideal.span {p i}) E)
         (primeSubsetGenerator_ne_zero _ E) W Y hY]
       simp only [Finset.mul_sum]
       rfl
 
-theorem residualSecondMode_eq_frequencyKernel (F G E : Finset ι) (hEG : E ⊆ G)
-    (Ψ₁ Ψ₂ : O →* ℂ) (m c d : O) (H₁ H₂ : Finset ι → ℂ)
-    (k : O) (W : 𝓢(ℝ, ℂ)) (Y : ℝ) :
+end
+
+theorem residualSecondMode_eq_frequencyKernel (E) (hEG : E ⊆ G)
+    (Ψ₁ Ψ₂) (m c d) (H₁ H₂)
+    (k) (W) (Y) :
     residualSecondMode p hp hg hinj F G Ψ₁ Ψ₂ m c d H₁ H₂
       (primeSubsetGenerator (fun i => Ideal.span {p i}) E) k W Y =
     secondFrequencyKernel p hp hg hinj F Ψ₁ Ψ₂ m (secondMaskQuotient p E G hEG) c d
@@ -506,17 +449,10 @@ theorem residualSecondMode_eq_frequencyKernel (F G E : Finset ι) (hEG : E ⊆ G
   intro T hT
   by_cases hd : Disjoint S T
   · rw [ite_eq_left hd, ite_eq_left hd]
-    have hn : (∏ i : activeSupport T S, p i.val) = ∏ i ∈ S ∪ T, p i := by
-      rw [Finset.prod_coe_sort]
-      simp only [activeSupport, Finset.sdiff_eq_self_of_disjoint hd,
-        Finset.sdiff_eq_self_of_disjoint hd.symm, Finset.union_comm T S]
-    simp only [secondPairRadialMode, secondGaussTerm, hn, primeProductNorm,
+    simp only [secondPairRadialMode, secondGaussTerm, show ∏ i : activeSupport T S, p i.val = ∏ i ∈ S ∪ T, p i by
+        rw [Finset.prod_coe_sort]
+        simp only [activeSupport, Finset.sdiff_eq_self_of_disjoint hd,
+          Finset.sdiff_eq_self_of_disjoint hd.symm, Finset.union_comm T S], primeProductNorm,
       ← secondMaskQuotient_spec p E G hEG]
     ring
-  · simp [hd]
-
-end SecondPassArithmetic
-
-end
-
-end OAI
+  grind

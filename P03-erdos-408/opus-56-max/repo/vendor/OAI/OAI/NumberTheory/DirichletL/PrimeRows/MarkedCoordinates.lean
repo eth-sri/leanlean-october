@@ -3,15 +3,12 @@ module
 public import OAI.NumberTheory.DirichletL.PrimeRows.MarkedCompensation
 public import OAI.NumberTheory.DirichletL.PrimeRows.Continuation
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbeHighRowFamily
 
-noncomputable section
-open scoped Classical BigOperators
-namespace SevenEighths.ProbeHighRowFamily
-open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeEuler ProbeRow
-open CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss ConcretePrimeRowBridge
+open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeEuler ProbeRow CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss
+
 local notation "O" => HeckeFamily.O
 
 def continuedMarkedLocal (η : Character) (u : FreeRow) (P : PrimeIdeal) (hs : Supported P.val)
@@ -46,7 +43,6 @@ theorem idealRowMarkedLocalFactor_eq_source (η : Character) (u : FreeRow) (P : 
   have hsp : Supported (Ideal.span {p}) := hspan.symm ▸ hs
   have hg := supported_prime_data p hp hsp
   have hprimary := (primaryGenerator_spec P.val (supported_primaryGenerator_ne_zero P.val hs)).2
-  unfold idealRowMarkedLocalFactor rowMarkedSeries rowInner
   apply Finset.sum_congr rfl
   intro e he
   apply tsum_congr
@@ -87,20 +83,10 @@ theorem continuedMarkedLocal_eq_initial (η : Character) (u : FreeRow) (P : Prim
     HeckeDyadic.norm_pos ⟨Ideal.span {p},Ideal.span_singleton_eq_bot.not.mpr hp.ne_zero⟩
   have he := evenRatio_eq_coordR (Ideal.absNorm (Ideal.span {p}):ℝ) hQ0 (actualACube η p) x z
   simp only [Complex.ofReal_natCast] at he
-  have hR : ‖evenRatio (Ideal.absNorm (Ideal.span {p})) (actualACube η p)
-      ((Ideal.absNorm (Ideal.span {p}):ℂ)^(-x)) (coordV (Ideal.absNorm (Ideal.span {p})) z)‖<1 := by
-    rw [he]
-    exact hgeom.2.1
   rw [idealRowMarkedLocalFactor_eq_source η u P hs x w z]
   unfold continuedMarkedLocal
   symm
   simpa only [hspan] using rowMarkedSeries_eq_closed p hp hg.1 hg.2 (targetMonoid η p)
-    (actualACube η p) ((Ideal.absNorm (Ideal.span {p}):ℂ)^(-x))
-    ((Ideal.absNorm (Ideal.span {p}):ℂ)^(-w)) (coordV (Ideal.absNorm (Ideal.span {p})) z)
-    _ hρ hgeom.1 hR (multiplicity p u.val) (multiplicity_lt_six u p hp)
-
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI
+    (actualACube η p) (Ideal.absNorm (Ideal.span {p}) ^(-x))
+    (Ideal.absNorm (Ideal.span {p}) ^(-w)) (coordV (Ideal.absNorm (Ideal.span {p})) z)
+    _ hρ hgeom.1 (by grind) (multiplicity p u.val) (multiplicity_lt_six u p hp)

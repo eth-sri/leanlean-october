@@ -14,9 +14,7 @@ expands such products into histories.
   applied to `f` at `s` is `∑_h ∏_j G_j(visit_j, h.1 j) ∏_j E_j(…, h.2 j) f(end(s, h))`.
 -/
 
-@[expose] public section
-
-noncomputable section
+public section
 
 namespace Erdos408.OneSided
 
@@ -24,15 +22,17 @@ open Finset
 
 variable {K : ℕ}
 
-section History
+section
 
 variable {x : ℝ} {d : Data K} {Y d₀ u v r : ℝ} {B : ℕ}
 
+section
+variable {N : ℕ} (s : ChainState x d Y d₀ u v r B) (c : GhostChoice x d) (e : EdgeChoice x d Y d₀ u v r) (h : History x d Y d₀ u v r N)
+
 /-- The visits of a history after its first edge are the visits of its tail from the state
 after that edge. -/
-private theorem chainVisit_cons_succ {N : ℕ} (s : ChainState x d Y d₀ u v r B)
-    (c : GhostChoice x d) (e : EdgeChoice x d Y d₀ u v r) (h : History x d Y d₀ u v r N)
-    (j : Fin (N + 1)) :
+private theorem chainVisit_cons_succ
+    (j) :
     chainVisit (N := N + 1) s (Fin.cons c h.1, Fin.cons e h.2) j.succ =
       chainVisit (chainEdgeOut x d Y d₀ u v r B (chainGhostOut x d Y d₀ u v r B s c) e) h j := by
   induction j using Fin.induction with
@@ -43,12 +43,13 @@ private theorem chainVisit_cons_succ {N : ℕ} (s : ChainState x d Y d₀ u v r 
     simp
 
 /-- The end of a history is the end of its tail from the state after its first edge. -/
-private theorem chainEnd_cons {N : ℕ} (s : ChainState x d Y d₀ u v r B)
-    (c : GhostChoice x d) (e : EdgeChoice x d Y d₀ u v r) (h : History x d Y d₀ u v r N) :
+private theorem chainEnd_cons :
     chainEnd (N := N + 1) s (Fin.cons c h.1, Fin.cons e h.2) =
       chainEnd (chainEdgeOut x d Y d₀ u v r B (chainGhostOut x d Y d₀ u v r B s c) e) h := by
   rw [chainEnd, ← Fin.succ_last, chainVisit_cons_succ]
   rfl
+
+end
 
 /-- A history with no edges is a single ghost choice. -/
 private theorem sum_histories_zero (F : History x d Y d₀ u v r 0 → ℂ) :
@@ -63,15 +64,14 @@ private theorem sum_histories_zero (F : History x d Y d₀ u v r 0 → ℂ) :
     exact ⟨fun _ => hc, fun i => i.elim0⟩
   · intro h _
     exact Prod.ext (funext fun k => by rw [Fin.fin_one_eq_zero k]) (Subsingleton.elim _ _)
-  · intro c _
-    rfl
+  · simp
   · intro h _
     congr 1
     exact Prod.ext (funext fun k => by rw [Fin.fin_one_eq_zero k]) (Subsingleton.elim _ _)
 
 /-- A history with `N + 1` edges is a first ghost choice, a first edge choice, and a history
 with `N` edges. -/
-private theorem sum_histories_succ {N : ℕ} (F : History x d Y d₀ u v r (N + 1) → ℂ) :
+private theorem sum_histories_succ {N } (F : History x d Y d₀ u v r (N + 1) → ℂ) :
     ∑ h ∈ histories x d Y d₀ u v r B (N + 1), F h =
       ∑ c ∈ multBox B ×ˢ multBox B, ∑ e ∈ edgeChoices x d Y d₀ u v r,
         ∑ h ∈ histories x d Y d₀ u v r B N, F (Fin.cons c h.1, Fin.cons e h.2) := by
@@ -83,18 +83,15 @@ private theorem sum_histories_succ {N : ℕ} (F : History x d Y d₀ u v r (N + 
     exact ⟨hh.1 0, hh.2 0, fun i => hh.1 _, fun i => hh.2 _⟩
   · intro t ht
     simp only [histories, mem_product, Fintype.mem_piFinset] at ht ⊢
-    exact ⟨fun i => Fin.cases ht.1 ht.2.2.1 i, fun i => Fin.cases ht.2.1 ht.2.2.2 i⟩
-  · intro h _
-    simp
-  · intro t _
-    simp
-  · intro h _
-    simp
+    exact ⟨Fin.cases ht.1 ht.2.2.1, Fin.cases ht.2.1 ht.2.2.2⟩
+  · simp
+  · simp
+  simp
 
 /-- The history expansion with visit-dependent coefficients: with ghost coefficients `G j` at
 the visits and edge coefficients `E j` at the edges, `𝒢^{G₀} ℰ^{E₀} ⋯ ℰ^{E_{N-1}} 𝒢^{G_N} f (s)`
 is `∑_h ∏_j G_j(visit_j(s, h), h.1 j) ∏_j E_j(…, h.2 j) f(end(s, h))`. -/
-theorem foldr_finRange_eq_sum_history (f : ChainState x d Y d₀ u v r B → ℂ) (N : ℕ) :
+theorem foldr_finRange_eq_sum_history (f) (N) :
     ∀ (G : Fin (N + 1) → ChainState x d Y d₀ u v r B → GhostChoice x d → ℂ)
       (E : Fin N → ChainState x d Y d₀ u v r B → EdgeChoice x d Y d₀ u v r → ℂ)
       (s : ChainState x d Y d₀ u v r B),
@@ -122,14 +119,8 @@ theorem foldr_finRange_eq_sum_history (f : ChainState x d Y d₀ u v r B → ℂ
     -- peel off `𝒢^{G₀} ℰ^{E₀}` and expand the rest from the state after the first edge
     rw [List.finRange_succ, List.foldr_cons, List.foldr_map, sum_histories_succ]
     simp only [← Fin.succ_castSucc, ← Fin.succ_last, Fin.castSucc_zero]
-    rw [funext (ih (fun j => G j.succ) (fun j => E j.succ))]
-    have h0 : ∀ h : History x d Y d₀ u v r N, ∀ c e,
-        chainVisit (N := N + 1) s (Fin.cons c h.1, Fin.cons e h.2) 0 = s := fun _ _ _ => rfl
+    rw [funext (ih (fun j => G j.succ) _)]
     simp only [choiceOp, Fin.prod_univ_succ (n := N + 1), Fin.prod_univ_succ (n := N),
       ← Fin.succ_castSucc, Fin.castSucc_zero, chainVisit_cons_succ, chainEnd_cons, Fin.cons_succ,
-      Fin.cons_zero, h0, mul_sum]
+      Fin.cons_zero, show ∀ h : History x d Y d₀ u v r N, ∀ c e, chainVisit (N := N + 1) s (Fin.cons c h.1, Fin.cons e h.2) 0 = s from fun _ _ _ => rfl, mul_sum]
     exact sum_congr rfl fun c _ => sum_congr rfl fun e _ => sum_congr rfl fun h _ => by ring
-
-end History
-
-end Erdos408.OneSided

@@ -26,76 +26,33 @@ public import OAI.NumberTheory.DirichletL.Energy.CanonicalUniformReference
 public import OAI.NumberTheory.DirichletL.Moments.FirstAmplifiedPaidAdmission
 public import OAI.NumberTheory.DirichletL.Energy.AmplifiedRayDictionary
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap ContDiff
+open scoped Classical ContDiff
 
 namespace SevenEighths.CenteredMomentEnergyCanonicalAnnularPower
-open HeckeFamily ConcreteTraceCRT
-open CenteredMomentEnergyAllocatedChildren CenteredMomentAllocatedNaturalSource
-open CenteredMomentAllocatedNaturalRadial CenteredMomentOriginalRadialComparison
-open CenteredMomentDivisorAllocation CenteredMomentDivisorRaw CenteredMomentRetainedProfile
-open CenteredMomentRadialEligibleEnergy
+
+open HeckeFamily CenteredMomentAllocatedNaturalSource
+
 local notation "O"=>HeckeFamily.O
+
 variable {α:Type*}[Fintype α][DecidableEq α]
-local instance {ι:Type*} : DecidableEq (ι⊕Fin 2) := Classical.decEq _
 
-open CenteredMomentEnergyCanonicalLiveBound CenteredMomentEnergyCanonicalLiveCapacity
-open CenteredMomentEnergyCanonicalPaidSource CenteredMomentEnergyCanonicalCommonPaid
-open CenteredMomentEnergyCanonicalReferencePaid CenteredMomentEnergyBandSubtypeTransport
-open CenteredMomentFirstAmplifiedCapacityCommon (ratioPenalty)
-open CenteredMomentEnergyAllocatedClipped CenteredMomentEnergyAllocatedHomogeneous
-open CenteredMomentEnergyChildState CenteredMomentSecondNonexceptionalChosenBlock
-open HeckeFamily CenteredMomentEnergyState CenteredMomentEnergyBands
-open CenteredMomentEnergyAllocatedPaid CenteredMomentEnergyAllocatedProfiles
-open CenteredMomentEnergyAllocatedChildren CenteredMomentEnergyAllocatedZero
-open CenteredMomentInductionEnergy CenteredMomentFiniteProfileExceptional
-open CenteredMomentNaturalFixedRaySource CenteredMomentCommonRadialData
-open CenteredMomentCommonHeightEnvelope CenteredMomentCommonAllocationSum
-open CenteredMomentDivisorAllocation CenteredMomentDivisorRaw
-open CenteredMomentAllocatedNaturalSource CenteredMomentRetainedProfile
-open CenteredMomentAllocatedRayDictionary QuadraticInitialBound
+open CenteredMomentEnergyBands CenteredMomentFiniteProfileExceptional CenteredMomentNaturalFixedRaySource CenteredMomentCommonRadialData CenteredMomentCommonAllocationSum CenteredMomentAllocatedRayDictionary CenteredMomentSectorLocalization
 
-open CenteredMomentEnergyCanonicalChildBound CenteredMomentSectorLocalization
 variable (M:Ideal O)[NeZero M]
+
 local instance : Finite (O⧸M) := Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
+
 variable (H:Subgroup (O⧸M)ˣ)(hH:RayOrthogonality.globalUnits M≤H)
 
-open CenteredMomentEnergyCanonicalUniformReference CenteredMomentEnergyAmplifiedRayDictionary
-open CenteredMomentFirstAmplifiedPaidAdmission CenteredMomentFirstAmplifiedCapacityCommon
-open CenteredMomentAmplificationChildInput CenteredMomentAmplificationChildSourceCaps
-open CenteredMomentCanonicalFirst CenteredMomentSecondExceptionalFamily CenteredMomentSourceLiveColumn
-open CenteredMomentSecondPhysicalBlock CenteredMomentSecondCanonical CanonicalQuadraticSieve CompletedGauss
-open CanonicalRowCompletion ConcretePrimeRowBridge ActualEisensteinCubic
-open CenteredMomentSecondHeightFamily
-open CenteredMomentFirstCanonicalFamily CenteredMomentFirstScale CenteredMomentAmplifiedRetainedRadius
+open CenteredMomentAmplificationChildInput CenteredMomentCanonicalFirst CenteredMomentSourceLiveColumn CanonicalQuadraticSieve CompletedGauss ConcretePrimeRowBridge ActualEisensteinCubic CenteredMomentSecondHeightFamily CenteredMomentFirstScale CenteredMomentAmplifiedRetainedRadius RayFourExpansion Filter CenteredMomentOriginalCommonHarmonic CenteredMomentFirstChildProfileControl CenteredMomentSecondChildPowerBudget CenteredMomentFirstSecondInputGates CenteredMomentFirstAmplifiedFourCoefficients CenteredMomentFirstSecondActiveErrorGates CenteredMomentFirstAnnularInput
 
-open RayFourExpansion CenteredMomentSourceMass CenteredMomentSecondRetainedAggregate
-open CenteredMomentSecondEnergySplit CenteredMomentGaussNormalization
-open Filter CenteredMomentOriginalCommonHarmonic CenteredMomentActiveSource
-open CenteredMomentSecondLiveBlock CenteredMomentSecondBlockAggregate CenteredMomentSecondWindowSource
-open CenteredMomentFirstChildProfileControl CenteredMomentSecondChildPowerBudget
-open CenteredMomentSecondSourceSeededPowerDescent CenteredMomentSecondReferenceNormalization
-open CenteredMomentFirstSeededGaussianPower CenteredMomentFirstSecondInputGates
+open CenteredMomentFirstAmplificationChoice (errorRemoval)
 
-open CenteredMomentEnergyFirstGaussianCoefficients CenteredMomentFirstAmplifiedFourCoefficients
-
-open CenteredMomentFirstSecondActiveErrorGates CenteredMomentFirstAnnularInput
-open CenteredMomentFirstAmplificationChoice (errorMoving errorRemoval)
-
-open CenteredMomentEnergyAmplifiedChildWidth
-open CenteredMomentEnergyCanonicalAmplifiedUniform CenteredMomentEnergyAmplifierFamilyAdmission
-open CenteredMomentEnergyFirstLiveAdmission CenteredMomentEnergyFirstAnnularAdmission
-open CenteredMomentEnergyFirstRawScaleAdmission CenteredMomentEnergyInputParentCapacity
-open CenteredMomentFirstReferenceSource CenteredMomentFirstNonexceptionalWeightSum
-open CenteredMomentPrimePool CenteredMomentPrimeElements CenteredMomentAmplificationRadicalFamily
-open CenteredMomentAmplificationActiveFactor CenteredMomentAmplificationEligibility
-open CenteredMomentFirstPhysicalSource CenteredMomentFirstPhysicalDyadicRows
-open CenteredMomentFirstAmplifiedPowerBudget CenteredMomentFirstAmplificationChoice
-open CenteredMomentSecondRetainedRows CenteredMomentLogDyadic
+open CenteredMomentEnergyAmplifiedChildWidth CenteredMomentEnergyCanonicalAmplifiedUniform CenteredMomentEnergyAmplifierFamilyAdmission CenteredMomentEnergyFirstLiveAdmission CenteredMomentEnergyFirstAnnularAdmission CenteredMomentEnergyFirstRawScaleAdmission CenteredMomentPrimePool CenteredMomentPrimeElements CenteredMomentAmplificationRadicalFamily CenteredMomentAmplificationActiveFactor CenteredMomentFirstPhysicalSource CenteredMomentFirstAmplifiedPowerBudget CenteredMomentFirstAmplificationChoice
 
 theorem actual_original_subsets_annular_power
     (Wslot:ℝ→ℂ)(aslot bslot Mcap Lslot εremove lo hi κ:ℝ)
@@ -143,14 +100,14 @@ theorem actual_original_subsets_annular_power
     ∀K H0:ℝ,0<K → 0<H0 →
     H0≤4*frequencyRadius
       (firstNominalScale C D (Ideal.span {primeSubsetGenerator (fun P:CommonIndex C D=>P.val) E}) K (volume src)) Z ξ →
-    8*H0≤Z^(amplifierCap A 0 ξ) →
+    8*H0≤Z^ amplifierCap A 0 ξ →
     ∀(B:actualAllocations src.pools C)(t:ℝ),
     frozenCoefficient B.val C R0 src.ν src.W src.P≠0 →
     ∀seed:Ideal O,Squarefree seed → seed≠0 → (seed.absNorm:ℝ)≤Z^Bseed →
     ∀p:Profiles a b,p.profile 0=src.W₁ → p.profile 1=src.W₂ →
     src.X₁≤Z^L → src.X₂≤Z^L → src.Y₁≤Z^L → src.Y₂≤Z^L →
     ∀Mdecl Mwidth θclip:ℝ,0≤θclip →
-    length Z src.X₁+length Z src.X₂+6*κ*(∑i,w i)≤Mdecl →
+    length Z src.X₁+length Z src.X₂+6*κ* ∑i,w i ≤Mdecl →
     Real.logb Z K+Real.logb Z (src.η.modulus.absNorm:ℝ)≤Mdecl →
     Real.logb Z K+Real.logb Z (src.η.modulus.absNorm:ℝ)≤Mwidth →
     Mwidth-sigma/2≤Mcap →
@@ -159,11 +116,11 @@ theorem actual_original_subsets_annular_power
     Ready (child src C R0 B τ t) (R0*C)
       (mainRadius C D E K (volume src) Z sigma (frequencyLoss Z 32 ξ) reserve) Z ξ (readyBudget A Pcap) →
     (∀prime:elementPool P,∀i:Fin 3,∀χ:RayCharacter,
-      ∀Bp:actualAllocations (activeInput (child src C R0 B τ t)).pools ((Ideal.span {prime.val})^(errorIndex i+1)),
+      ∀Bp:actualAllocations (activeInput (child src C R0 B τ t)).pools (Ideal.span {prime.val} ^(errorIndex i+1)),
       let d:=errorInput src C R0 B τ t (Ideal.span {prime.val}) (errorIndex i+1) Bp
         (υ Aorig (CenteredMomentCommonProfile.liveIndices B.val) prime i χ) t;
-      (∀I:Ideal O,coefficient d ((R0*C)*(Ideal.span {prime.val})^(errorIndex i+1)) seed I=0) ∨
-      Ready d ((R0*C)*(Ideal.span {prime.val})^(errorIndex i+1))
+      (∀I:Ideal O,coefficient d (R0*C * Ideal.span {prime.val} ^(errorIndex i+1)) seed I=0) ∨
+      Ready d (R0*C * Ideal.span {prime.val} ^(errorIndex i+1))
         (errorRadius C D E K (volume src) Z sigma (frequencyLoss Z 32 ξ) reserve prime (errorIndex i+1))
         Z ξ (readyBudget A Pcap)) →
     let input:=child src C R0 B τ t;
@@ -173,8 +130,8 @@ theorem actual_original_subsets_annular_power
     let deficit:=Mdecl-(Real.logb Z K+Real.logb Z (src.η.modulus.absNorm:ℝ));
     let rmain:=parentLower src Z-Real.logb Z (C.absNorm:ℝ);
     let Kmain:=mainRadius C D E K (volume src) Z sigma delta reserve;
-    let Hcoef:=fun j=>Cbound*(C₀+C₁+1)*(p.control Uprofile)^2*(1+|t|+height)^Jheight*
-      Z^(CenteredMomentEnergyFirstGaussianProfileWeights.losses εsrc δsrc θsrc Bcap j)/(seed.absNorm:ℝ);
+    let Hcoef:=fun j=>Cbound*(C₀+C₁+1)* p.control Uprofile ^2*(1+|t|+height)^Jheight*
+      Z^ CenteredMomentEnergyFirstGaussianProfileWeights.losses εsrc δsrc θsrc Bcap j /(seed.absNorm:ℝ);
     let amain:=fun j=>Hcoef j*mainPowers (τ.modulus.absNorm:ℝ) Z Kmain (sigma/3) deficit paid saving rmain j;
     let aerror:=fun (prime:elementPool P)(i:Fin 3)(_χ:RayCharacter)(j:Fin 4)=>
       Hcoef j*errorPowers prime (errorIndex i+1) (τ.modulus.absNorm:ℝ) Z
@@ -183,15 +140,17 @@ theorem actual_original_subsets_annular_power
     childNormalizedGaussSource src C R0 seed B τ t CenteredMomentFirstAnnularMajorant.profile
       H0≤
       (∑j,sourceCoefficients P ((amplifierCap A 0 ξ+2*sigma)/(sigma/6)) amain aerror (powers εsrc) j*
-        (volume input)^(powers εsrc j))*mass input^2 :=by
+        volume input ^ powers εsrc j)*mass input^2 :=by
   let Bcap:=readyBudget A Pcap
-  have hBcap:0≤Bcap:=readyBudget_nonneg A Pcap hA hPcap
+  have hBcap:0≤Bcap:=show 0 ≤ readyBudget A Pcap by
+      unfold readyBudget
+      linarith
   have hAmp:0≤amplifierCap A 0 ξ:=by unfold amplifierCap;positivity
   obtain ⟨U,J,huniform⟩:=actual_original_subsets_amplified_power (α:=α) M H hH
     Wslot aslot bslot Mcap Lslot εremove lo hi κ a b Mslot εmask hMslot hεmask haPlain hbPlain
     L hL degree S ha hWs hW hMcap hLs hε hκsmall hbeta hκ N lower upper a0 θsource
     hlower hupper ha0 hθsource lows highs hhighs εsrc δsrc θsrc Bcap Bseed ξ saving
-    hεsrc hδsrc hθsrc hBcap hξ sigma referenceCost hsigma hξsmall referenceCost_ge_one
+    hεsrc hδsrc hθsrc hBcap hξ sigma referenceCost hsigma hξsmall (le_max_left _ _)
   refine ⟨U,J,?_⟩
   intro η₀ Q hQM hQ0 hQt hQ72
   obtain ⟨Cbound,hCbound,Zbase,hZbase,hm,he⟩:=huniform η₀ Q hQM hQ0 hQt hQ72
@@ -230,7 +189,7 @@ theorem actual_original_subsets_annular_power
     rw [hRC,Nat.cast_mul]
     calc
       _≤Z^Pcap*Z^(A+1):=mul_le_mul hRcap hNC (Nat.cast_nonneg _) (Real.rpow_nonneg (by linarith) _)
-      _=Z^(Pcap+A+1):=by rw [←Real.rpow_add (by linarith:0<Z)];congr 1;ring
+      _=Z^(Pcap+A+1):=by rw [←Real.rpow_add (by linarith:0<Z)];ring
   have hmainlower:=main_minimum_lower src C R0 hC.1 B τ t Z hZ
   have hmain:=hm Aorig θ Z hZZbase εchild C₀ C₁ hC₀ hC₁ hzero hpos
     w σ freq height mesh hmesh hw hwm hwL hσlo hσhi hheight hfreq src hmatch hhi hMs
@@ -243,8 +202,8 @@ theorem actual_original_subsets_annular_power
   let deficit:=Mdecl-(Real.logb Z K+Real.logb Z (src.η.modulus.absNorm:ℝ))
   let rmain:=parentLower src Z-Real.logb Z (C.absNorm:ℝ)
   let Kmain:=mainRadius C D E K (volume src) Z sigma delta reserve
-  let Hcoef:=fun j=>Cbound*(C₀+C₁+1)*(p.control U)^2*(1+|t|+height)^J*
-    Z^(CenteredMomentEnergyFirstGaussianProfileWeights.losses εsrc δsrc θsrc Bcap j)/(seed.absNorm:ℝ)
+  let Hcoef:=fun j=>Cbound*(C₀+C₁+1)* p.control U ^2*(1+|t|+height)^J*
+    Z^ CenteredMomentEnergyFirstGaussianProfileWeights.losses εsrc δsrc θsrc Bcap j /(seed.absNorm:ℝ)
   let amain:=fun j=>Hcoef j*mainPowers (τ.modulus.absNorm:ℝ) Z Kmain (sigma/3) deficit paid saving rmain j
   let aerror:=fun (prime:elementPool (primePool M H fixedBadPrimes (1/2) 1 (Z^(sigma/3))))
     (i:Fin 3)(χ:RayCharacter)(j:Fin 4)=>Hcoef j*
@@ -263,19 +222,19 @@ theorem actual_original_subsets_annular_power
     exact ((src.support i.val hx).2.trans (hhi i.val)).trans (le_max_right _ _)
   let z:CenteredMomentCommonProfile.liveIndices B.val→ℝ:=fun i=>w i.val
   have hz:∀i,z i≤eta:=fun i=>hweta i.val
-  have hlen:∀i,input.P i=Z^(z i):=fun i=>hmatch.scale i.val
+  have hlen:∀i,input.P i=Z^ z i :=fun i=>hmatch.scale i.val
   obtain ⟨_,_,_,hsep,hdata,_⟩:=hsepdata
   have herror:∀prime:elementPool (primePool M H fixedBadPrimes (1/2) 1 (Z^(sigma/3))),
       ∀i:Fin 3,∀χ:RayCharacter,
-      ∀Bp:actualAllocations (activeInput input).pools ((Ideal.span {prime.val})^(errorIndex i+1)),
-      childNormalizedGaussSource (activeInput input) ((Ideal.span {prime.val})^(errorIndex i+1))
+      ∀Bp:actualAllocations (activeInput input).pools (Ideal.span {prime.val} ^(errorIndex i+1)),
+      childNormalizedGaussSource (activeInput input) (Ideal.span {prime.val} ^(errorIndex i+1))
         (R0*C) seed Bp (υ Aorig (CenteredMomentCommonProfile.liveIndices B.val) prime i χ) input.t
         CenteredMomentFirstAmplificationChoice.ballProfile
         (errorRadius C D E K (volume src) Z sigma delta reserve prime (errorIndex i+1))≤
-      (∑j,aerror prime i χ j*(volume (child (activeInput input)
-        ((Ideal.span {prime.val})^(errorIndex i+1)) (R0*C) Bp
-        (υ Aorig (CenteredMomentCommonProfile.liveIndices B.val) prime i χ) input.t))^(powers εsrc j))*
-        mass (child (activeInput input) ((Ideal.span {prime.val})^(errorIndex i+1)) (R0*C) Bp
+      (∑j,aerror prime i χ j* volume (child (activeInput input)
+        (Ideal.span {prime.val} ^(errorIndex i+1)) (R0*C) Bp
+        (υ Aorig (CenteredMomentCommonProfile.liveIndices B.val) prime i χ) input.t) ^ powers εsrc j)*
+        mass (child (activeInput input) (Ideal.span {prime.val} ^(errorIndex i+1)) (R0*C) Bp
         (υ Aorig (CenteredMomentCommonProfile.liveIndices B.val) prime i χ) input.t)^2:=by
     intro prime i χ Bp
     have hd:=elementPool_data _ (fun Q hQ=>(hdata Q hQ).1)
@@ -297,8 +256,15 @@ theorem actual_original_subsets_annular_power
       apply (CenteredMomentFirstSecondInputGates.normalized_zero _ _ _ hdead _ _).le.trans
       exact mul_nonneg (Finset.sum_nonneg (fun j _=>mul_nonneg (haerror prime i χ j)
         (Real.rpow_nonneg (volume_pos _).le _))) (sq_nonneg _)
-    · have hlower:=error_minimum_lower src C R0 hC.1 B τ t prime.val hprime
-        (errorIndex i+1) Bp (υ Aorig (CenteredMomentCommonProfile.liveIndices B.val) prime i χ) t Z hZ
+    · have hlower:=by
+        have h:=parent_lower_scales src Z hZ
+        have hc:=OAI.SevenEighths.CenteredMomentFirstChildLower.child_lower src C R0 hC.1 B τ t Z (OAI.SevenEighths.CenteredMomentEnergyFirstRawScaleAdmission.parentLower src Z) hZ h.1 h.2.1 h.2.2.1 h.2.2.2
+        have hh:=OAI.SevenEighths.CenteredMomentFirstChildLower.child_lower (activeInput (OAI.SevenEighths.CenteredMomentAmplificationChildInput.child src C R0 B τ t)) (Ideal.span {prime.val} ^(errorIndex i+1)) (R0*C)
+          (pow_ne_zero (errorIndex i+1) (Ideal.span_singleton_eq_bot.not.mpr hprime)) Bp (υ Aorig (CenteredMomentCommonProfile.liveIndices B.val) prime i χ) t Z (OAI.SevenEighths.CenteredMomentEnergyFirstRawScaleAdmission.parentLower src Z -Real.logb Z C.absNorm) hZ
+          hc.1 hc.2.1 hc.2.2.1 hc.2.2.2
+        simpa only [show Real.logb Z ((Ideal.span {prime.val} ^(errorIndex i+1)).absNorm)=errorRemoval prime.val Z (errorIndex i+1) by
+            rw [map_pow,Nat.cast_pow,Real.logb_pow]
+            rfl] using hh
       have hprimeScale: sigma/6≤Real.logb Z (normValue prime.val):=by
         have hh:=Real.logb_le_logb_of_le hZ
           (Real.rpow_pos_of_pos (zero_lt_one.trans hZ) (sigma/6)) (hdata _ hd.2.1).2.2.1
@@ -318,16 +284,10 @@ theorem actual_original_subsets_annular_power
     (R0*C) seed (mul_ne_zero hR0 hC.1) hseedne hRcommon hseedcap
     (Real.logb Z (D.absNorm:ℝ)) (Real.logb Z (C.absNorm:ℝ)) C D
     (Ideal.span {primeSubsetGenerator (fun P:CommonIndex C D=>P.val) E}) hE K (volume src) _
-    hK (volume_pos src) (by simp only [one_mul];exact le_rfl) H0 hH0 houter hHcap
+    hK (volume_pos src) (by simp) H0 hH0 houter hHcap
     amain aerror (powers εsrc) haerror (by simpa only [mul_one,nominalLog,input,amain,Hcoef,Kmain,mainRadius,paid,deficit,rmain,delta] using hmain)
     (by simpa only [mul_one,nominalLog,errorRadius,delta] using herror)
   apply hann.trans_eq
   rw [source_coefficients_identity _ _ _ (volume_pos input).le]
   dsimp only [normValue]
   ring
-
-end SevenEighths.CenteredMomentEnergyCanonicalAnnularPower
-
-end
-
-end OAI

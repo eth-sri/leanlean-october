@@ -3,18 +3,15 @@ module
 public import OAI.NumberTheory.DirichletL.Detector.LocalPhysical
 public import OAI.NumberTheory.DirichletL.Detector.SourceLocal
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbePhysical
 
-noncomputable section
-open scoped Classical BigOperators
-namespace SevenEighths.ProbePhysical
-open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge CanonicalRowCompletion
-open CubicEisenstein GaussianShiftedPartition ProbePrimePower ProbeEuler ProbeLocal
+open ConcretePrimeRowBridge CanonicalRowCompletion GaussianShiftedPartition ProbeEuler
+
 local notation "O" => ActualEisensteinCubic.O
 
-lemma outerQuotient_mk (s H : O) :
+lemma outerQuotient_mk (s H) :
     outerQuotient s (Ideal.Quotient.mk _ H)=idealRowHom H (Ideal.span {s}) := by
   unfold outerQuotient
   apply idealRowHom_congr_mod
@@ -36,11 +33,18 @@ theorem bareCongruenceCoefficient_all_prime_powers (p : O) (hp : Prime p)
     · rw [ite_eq_right hk, ← Ideal.span_singleton_pow, map_pow, idealRowHom_prime _ _ hg,
         MulChar.pow_apply' _ hk]
   | succ n =>
-    rw [bareCongruenceCoefficient_prime_power p hp hg n k j]
+    rw [show bareCongruenceCoefficient (p^(n+1)) (p^k) (pow_ne_zero _ hp.ne_zero) (p^j) = OAI.SevenEighths.ProbePrimePower.positiveScalar p hp.ne_zero (OAI.CompletedGauss.actualSextic (Ideal.span {p}) hg) n k j by
+        by_cases hk : k=0
+        · subst k
+          rw [pow_zero, bareCongruenceCoefficient_outer_one, sexticGauss_prime_power p hp hg,
+            OAI.SevenEighths.ProbePrimePower.positiveScalar_kzero]
+        · unfold bareCongruenceCoefficient congruenceCoefficient
+          rw [OAI.SevenEighths.ProbePrimePower.positiveScalar, ite_eq_right hk]
+          apply tsum_congr
+          intro d
+          rw [outerQuotient_prime_power p hg k hk]
+          split_ifs with hd
+          · rw [rawFourier_outer, sexticGauss_prime_power p hp hg]
+          · ring]
     simp only [sourceScalar, Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ite_false,
       Nat.add_sub_cancel]
-
-end SevenEighths.ProbePhysical
-end
-
-end OAI

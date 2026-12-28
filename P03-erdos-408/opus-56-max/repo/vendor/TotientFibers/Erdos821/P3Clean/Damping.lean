@@ -5,10 +5,7 @@ public import Erdos821.P3Clean.Contractions
 
 /-! The damping factors of a literal clean edge. -/
 
-@[expose] public section
-
-noncomputable section
-open scoped BigOperators
+@[expose] public noncomputable section
 
 namespace Erdos821.P3Clean
 
@@ -16,63 +13,66 @@ open Erdos821.Blueprint.Graph Erdos821.S2Core
 
 variable {P : PrimeGroups} {F : FixedData}
 
-def pendingDamping {M : ℕ} (rho : ℝ) (s : P.MemoryState M) : ℝ :=
-  rho ^ (∑ g : P.BigGroup, (zeroMemoryIndices (s.2.2 g)).card)
+section
+variable {M : ℕ}
 
-theorem pendingDamping_nonneg {M : ℕ} (r : MemoryParameters F) (s : P.MemoryState M) :
+def pendingDamping (rho : ℝ) (s : P.MemoryState M)  :=
+  rho ^ ∑ g : P.BigGroup, (zeroMemoryIndices (s.2.2 g)).card
+
+section
+variable (r : MemoryParameters F) (s : P.MemoryState M)
+
+theorem pendingDamping_nonneg :
     0 ≤ pendingDamping r.rho s := pow_nonneg r.rho_pos.le _
 
-theorem pendingDamping_le_one {M : ℕ} (r : MemoryParameters F) (s : P.MemoryState M) :
+theorem pendingDamping_le_one :
     pendingDamping r.rho s ≤ 1 := pow_le_one₀ r.rho_pos.le r.rho_lt.le
 
-theorem rawEdgeWeight_rho {J m : ℕ} (A : Model F P J m) (n : ℕ) (rho : ℝ)
-    (ν : Pattern P J F.ell m) (u : P.Aux J)
-    (s t : P.MemoryState (J + F.ell)) (c : TransferChoice s) :
-    rawEdgeWeight A n rho ν u s t c =
-      pendingDamping rho s * rawEdgeWeight A n 1 ν u s t c * pendingDamping rho t := by
-  simp only [rawEdgeWeight, one_pow, mul_one, pendingDamping, pow_add]
-  ring
+end
 
-theorem edgeChoiceCoefficient_rho {J m : ℕ} (A : Model F P J m) (n : ℕ)
-    (rho theta : ℝ) (i : Fin n) (s t : P.MemoryState (J + F.ell)) (c : EdgeChoice A s) :
+end
+
+section
+variable {J m : ℕ} (A : Model F P J m) (n : ℕ) (rho theta : ℝ) (i : Fin n)
+
+theorem edgeChoiceCoefficient_rho (s t) (c) :
     edgeChoiceCoefficient A n rho theta i s t c =
-      (pendingDamping rho s : ℂ) * edgeChoiceCoefficient A n 1 theta i s t c *
-        (pendingDamping rho t : ℂ) := by
+      pendingDamping rho s * edgeChoiceCoefficient A n 1 theta i s t c *
+        pendingDamping rho t := by
   simp only [edgeChoiceCoefficient]
-  rw [rawEdgeWeight_rho A n rho (A.pattern c.2.2.1) c.2.2.2.1
-    (permuteActive c.1 s) (permuteActive c.2.1 t) c.2.2.2.2]
+  rw [show rawEdgeWeight A n rho (A.pattern c.2.2.1) c.2.2.2.1 (permuteActive c.1 s) (permuteActive c.2.1 t) c.2.2.2.2 = pendingDamping rho (permuteActive c.1 s) * rawEdgeWeight A n 1 (A.pattern c.2.2.1) c.2.2.2.1 (permuteActive c.1 s) (permuteActive c.2.1 t) c.2.2.2.2 * pendingDamping rho (permuteActive c.2.1 t) by
+      simp only [rawEdgeWeight, one_pow, mul_one, pendingDamping, pow_add]
+      ring]
   simp only [Complex.ofReal_mul]
-  change ((pendingDamping rho s : ℂ) * _ * (pendingDamping rho t : ℂ)) * _ * _ = _
+  change (pendingDamping rho s : ℂ) * _ * pendingDamping rho t * _ * _ = _
   ring
 
-theorem memoryEdgeKernel_rho {J m : ℕ} (A : Model F P J m) (n : ℕ)
-    (rho theta : ℝ) (i : Fin n) (mode : TransferMode)
-    (phi : (s t : P.MemoryState (J + F.ell)) → EdgeChoice A s → ℂ)
-    (s t : P.MemoryState (J + F.ell)) :
+theorem memoryEdgeKernel_rho (mode)
+    (phi)
+    (s t) :
     memoryEdgeKernel A n rho theta i mode phi s t =
-      (pendingDamping rho s : ℂ) * memoryEdgeKernel A n 1 theta i mode phi s t *
-        (pendingDamping rho t : ℂ) := by
+      pendingDamping rho s * memoryEdgeKernel A n 1 theta i mode phi s t *
+        pendingDamping rho t := by
   classical
   have hc (c : EdgeChoice A s) :
       (if edgeChoiceValid A mode i s t c then
         edgeChoiceCoefficient A n rho theta i s t c * phi s t c else 0) =
-      (pendingDamping rho s : ℂ) *
+      pendingDamping rho s *
         (if edgeChoiceValid A mode i s t c then
           edgeChoiceCoefficient A n 1 theta i s t c * phi s t c else 0) *
-        (pendingDamping rho t : ℂ) := by
-    by_cases h : edgeChoiceValid A mode i s t c
-    · rw [ite_eq_left h, ite_eq_left h, edgeChoiceCoefficient_rho]
-      ring
-    · simp only [ite_eq_right h, mul_zero, zero_mul]
+        pendingDamping rho t := by
+    grind [edgeChoiceCoefficient_rho]
   simp only [memoryEdgeKernel]
   simp_rw [hc]
   rw [← Finset.sum_mul, ← Finset.mul_sum]
   ring
 
-theorem memoryMass_nonneg (J n : ℕ)
+end
+
+theorem memoryMass_nonneg (J n)
     (hV : ∀ g, 0 < P.V g)
     (hb : ∀ g : P.BigGroup, ∀ p : P.Prime g.val, 0 < baselinePrime F n p.val)
-    (s : P.MemoryState (J + F.ell)) : 0 ≤ P.memoryMass F J n s := by
+    (s) : 0 ≤ P.memoryMass F J n s := by
   classical
   have ht (g : P.BigGroup) (p : P.Prime g.val) : 0 ≤ tiltedMu F P n g.val p := by
     unfold tiltedMu
@@ -85,7 +85,7 @@ theorem memoryMass_nonneg (J n : ℕ)
     · apply Multiset.prod_nonneg
       intro z hz
       obtain ⟨p, _, rfl⟩ := Multiset.mem_map.mp hz
-      exact ht g p.1
+      grind
     · positivity
   unfold PrimeGroups.memoryMass
   split_ifs
@@ -96,6 +96,4 @@ theorem memoryMass_nonneg (J n : ℕ)
         · exact Finset.prod_nonneg (fun g _ => zpow_nonneg (hV g.val).le _)
       · exact Finset.prod_nonneg (fun g _ => Finset.prod_nonneg (fun i _ => ht g _))
     · exact Finset.prod_nonneg (fun g _ => hg g)
-  · exact le_refl 0
-
-end Erdos821.P3Clean
+  positivity

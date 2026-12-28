@@ -2,16 +2,14 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.ReopenedSeparation
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-noncomputable section
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory ActualEisensteinCubic CompletedGauss CanonicalRowCompletion
-open ConcretePrimeRowBridge CanonicalQuadraticSieve SecondPassArithmetic FirstPassCubeLabels
-open CanonicalCubeSeparation JointLogSeparation
+open MeasureTheory CompletedGauss CanonicalRowCompletion ConcretePrimeRowBridge CanonicalQuadraticSieve FirstPassCubeLabels CanonicalCubeSeparation JointLogSeparation
+
+open scoped SchwartzMap ContDiff
+
 local notation "O" => ActualEisensteinCubic.O
 
 theorem markedReopenedCubeBin_separated {σ : Type*} [DecidableEq σ]
@@ -46,8 +44,6 @@ theorem markedReopenedCubeBin_separated {σ : Type*} [DecidableEq σ]
     fun i=>by rw [poolPrimary_span F hF i];infer_instance
   let β := fun v=>reopenedCubeCoefficient H₀ (rowTwist Ψ (m*excludedGenerator S) f 1) (cubeIdeal F v)
   let n := fun v=>(Ideal.absNorm (cubeIdeal F v):ℝ)
-  have hXp : 0<X := hX ▸ mul_pos (pow_pos hB _) hell
-  have hupper : ∀ t,W t≠0→t≤b := fun t ht=>(hs ht).2
   dsimp only
   rw [←varying_canonical_bin_separation (poolPrimary F) (poolPrimary_ne_zero F hF)
     (poolPrimary_coprime F hF) (poolPrimary_good F hF) W a b ha hs hW V hV
@@ -57,17 +53,11 @@ theorem markedReopenedCubeBin_separated {σ : Type*} [DecidableEq σ]
   dsimp only
   apply Finset.sum_congr rfl
   intro v hv
-  rw [reopened_marked_global_column S D hbad hSp Ψ m f z W b X hb hXp hupper hD slots lists weights v]
-  rw [cubeWeight_row_factor,cubeIdeal_row F hF v z]
-  have hc := cube_coefficient_restore H₀ (rowTwist Ψ (m*excludedGenerator S) f 1)
-    (cubeIdeal F v) (cubeIdeal_ne_zero F v)
-  have hc' : β v*(n v:ℂ)⁻¹=largeCubeCoefficient H₀ (cubeIdeal F v)*
-      cubeWeight (rowTwist Ψ (m*excludedGenerator S) f 1) (cubeIdeal F v) := by
-    simpa only [β,n,Complex.ofReal_natCast] using hc
-  rw [hc']
+  rw [reopened_marked_global_column S D hbad hSp Ψ m f z W b X hb (hX ▸ mul_pos (pow_pos hB _) hell) (show ∀ t,W t≠0→t≤b from fun t ht=>(hs ht).2) hD slots lists weights v, cubeWeight_row_factor,cubeIdeal_row F hF v z]
+  have hc := show reopenedCubeCoefficient H₀ (rowTwist Ψ (m*excludedGenerator S) f 1) (cubeIdeal F v) * (Ideal.absNorm (cubeIdeal F v) : ℂ)⁻¹ = largeCubeCoefficient H₀ (cubeIdeal F v) * cubeWeight (rowTwist Ψ (m*excludedGenerator S) f 1) (cubeIdeal F v) by
+      have hN : Ideal.absNorm (cubeIdeal F v) ≠ 0 := by
+        exact_mod_cast ne_of_gt (lt_of_lt_of_le zero_lt_one (norm_at_least_one (cubeIdeal F v) (cubeIdeal_ne_zero F v)))
+      unfold reopenedCubeCoefficient cubePhase
+      field_simp
+  rw [show β v*(n v:ℂ)⁻¹=largeCubeCoefficient H₀ (cubeIdeal F v)* cubeWeight (rowTwist Ψ (m*excludedGenerator S) f 1) (cubeIdeal F v) by omega]
   ring
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

@@ -2,17 +2,16 @@ module
 
 public import OAI.NumberTheory.DirichletL.Inversion.InitialTotalEnergy
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open scoped SchwartzMap
 
-open scoped Classical BigOperators SchwartzMap ContDiff
 namespace SevenEighths.DetectorDictionaryInverseRawInputBound
-open ConcretePrimeRowBridge ActualEisensteinCubic ConcreteTraceCRT CompletedGauss SecondPassArithmetic CanonicalQuadraticSieve CanonicalRowCompletion
-open CanonicalCoefficientClass InverseMoment InverseInitialProfile InverseInitialRayAttachment
-open InverseInitialQuotientGeometry InverseInitialProfileBounds
+
+open ConcretePrimeRowBridge ConcreteTraceCRT SecondPassArithmetic CanonicalQuadraticSieve CanonicalRowCompletion CanonicalCoefficientClass InverseMoment InverseInitialRayAttachment InverseInitialQuotientGeometry InverseInitialProfileBounds
+
 local notation "O"=>ActualEisensteinCubic.O
 
 theorem raw_input_bound
@@ -34,10 +33,9 @@ theorem raw_input_bound
         (initialTest p (fun _=>1) (childLogTest W t) Z r) u‖^2:ℝ)‖≤
       C*Z^(1+15*η+π+eps+loss)*(1+‖t‖)^(2*J) := by
   have hB:0≤SchwartzMap.seminorm ℝ 0 0 W:=apply_nonneg _ _
-  have hb:∀x,‖W x‖≤SchwartzMap.seminorm ℝ 0 0 W:=fun x=>by
-    simpa only [pow_zero,one_mul,norm_iteratedFDeriv_zero] using W.le_seminorm ℝ 0 0 x
   obtain ⟨degree,Btree,hBtree,hbound⟩:=InverseInitialTotalEnergy.original_input_bound
-    W a b 1 ha le_rfl hs (W.smooth ⊤) Φ _ hB hb 2 gap eps π η τ loss
+    W a b 1 ha le_rfl hs (W.smooth ⊤) Φ _ hB (fun x=>by
+          simpa  using W.le_seminorm ℝ 0 0 x) 2 gap eps π η τ loss
     (by norm_num) hgap heps hπ hη hηone hηsmall hτ hτsmall hloss 0
   refine ⟨InverseClippingProfiles.momentOrder (4*degree),Btree,hBtree,?_⟩
   intro q hq
@@ -58,16 +56,8 @@ theorem raw_input_bound
     (by simpa [assignedCenter] using hr₂) (by simpa [assignedCenter] using hrcap)
     1 t le_rfl le_rfl
   simp only [Finset.sdiff_self,assignedElement,Finset.prod_empty] at h
-  have hemark : primeMark (∅:Finset (Fin 0)) (fun _=> (∅:Finset (primePool F)))
-      (fun _ _=> (0:ℂ))=(fun _=>1) := by
-    funext A
-    exact primeMark_empty _ _ A
-  rw [hemark] at h
+  rw [show primeMark (∅) (fun _=> (∅)) (fun _ _=> 0)= fun _=>1 by
+      funext A
+      simp] at h
   simpa only [
     Real.rpow_one,←childLogTest_eq_clipped] using h
-
-end SevenEighths.DetectorDictionaryInverseRawInputBound
-
-end
-
-end OAI

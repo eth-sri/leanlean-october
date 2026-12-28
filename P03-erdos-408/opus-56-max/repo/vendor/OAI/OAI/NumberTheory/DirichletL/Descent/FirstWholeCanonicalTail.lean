@@ -2,18 +2,21 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.FirstWholeMarkedColumns
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
 open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+
+open scoped SchwartzMap
+
 open ConcreteTraceCRT (eisEmbedding)
+
 noncomputable section
+
 local notation "O" => ActualEisensteinCubic.O
 
-theorem first_whole_cube_canonical_tail (ε : ℝ) (hε : 0<ε) (order : ℕ) :
+theorem first_whole_cube_canonical_tail (ε : ℝ) (hε : 0<ε) (order) :
     ∃ (s : Finset (ℕ×ℕ)) (Ct Cm : ℝ),0<Ct ∧ 0<Cm ∧
     ∀ {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
       (p : ι→O) (hp : ∀ i,p i≠0) [∀ i,(Ideal.span {p i}).IsMaximal]
@@ -56,8 +59,8 @@ theorem first_whole_cube_canonical_tail (ε : ℝ) (hε : 0<ε) (order : ℕ) :
         (fun i=>b.leftExponent i+b.rightExponent i) b.leftBit b.rightBit C₁ C₂ W
         (fun _=>1) (fun _=>1) 1 1 (Z^M)
         (primeSubsetGenerator (fun i=>Ideal.span {p i}) divisor) h.val‖ ≤
-      (128*U₁)*(128*U₂)*(G₁'*G₂'*Z^M)*
-        ((Ct*s.sup (schwartzSeminormFamily ℝ ℝ ℂ) W)/((min 1 slow)^2*(1+Z^tau)^order)) := by
+      128*U₁ *(128*U₂)*(G₁'*G₂'*Z^M)*
+        (Ct*s.sup (schwartzSeminormFamily ℝ ℝ ℂ) W /(min 1 slow ^2*(1+Z^tau)^order)) := by
   obtain ⟨s,Ct,hCt,htail⟩ := full_first_physical_tail order
   obtain ⟨Cm,hCm,hmark⟩ := whole_cube_marked_test_uniform ε hε
   refine ⟨s,Ct,Cm,hCt,hCm,?_⟩
@@ -70,7 +73,7 @@ theorem first_whole_cube_canonical_tail (ε : ℝ) (hε : 0<ε) (order : ℕ) :
     exact (Finset.mem_sdiff.mp hi).2 hi2
   apply htail p hp hinj hcop hg hchar residualPool b.support common divisor b.leftExponent b.rightExponent
     b.leftBit b.rightBit b.support_pos (hdis.mono_right Finset.subset_union_left) f hf0 C₁ C₂ W
-    G₁' G₂' Z M r ell V delta B j eta tau (by dsimp [G₁']; positivity) (by dsimp [G₂']; positivity) hZ
+    G₁' G₂' Z M r ell V delta B j eta tau (by positivity) (by positivity) hZ
   · intro N hN
     exact (canonical_residual_norm p hg b common true Ψ₁ hΨ₁ m₁ _ _ N).trans
       (hmark p hp hcop slots lists a hslots ha extra₁ test₁ E G₁ (Z^(r+eta)) hE hG₁
@@ -86,23 +89,12 @@ theorem first_whole_cube_canonical_tail (ε : ℝ) (hε : 0<ε) (order : ℕ) :
   · exact hc
   · exact hj
   · intro N hN hn
-    have ht := canonical_residual_test_nonzero p hg b common true Ψ₁ m₁
-      (ConcretePrimeRowBridge.idealGenerator f) _ N hn
-    have hn' := hs₁ _ (mul_ne_zero_iff.mp ht).2
     have he := cube_whole_column_norm p b hb common N hcommon
       (hdis.mono_left (Finset.mem_powerset.mp hN)) true
-    simp only [ite_true] at he
-    exact he ▸ hn'
+    exact he ▸ hs₁ _ (mul_ne_zero_iff.mp (canonical_residual_test_nonzero p hg b common true Ψ₁ m₁
+              (ConcretePrimeRowBridge.idealGenerator f) _ N hn)).2
   · intro N hN hn
-    have ht := canonical_residual_test_nonzero p hg b common false Ψ₂ m₂
-      (ConcretePrimeRowBridge.idealGenerator f) _ N hn
-    have hn' := hs₂ _ (mul_ne_zero_iff.mp ht).2
     have he := cube_whole_column_norm p b hb common N hcommon
       (hdis.mono_left (Finset.mem_powerset.mp hN)) false
-    simp only [ite_false,Bool.false_eq_true] at he
-    exact he ▸ hn'
-
-end
-end SevenEighths.InverseMoment
-
-end OAI
+    exact he ▸ hs₂ _ (mul_ne_zero_iff.mp (canonical_residual_test_nonzero p hg b common false Ψ₂ m₂
+          (ConcretePrimeRowBridge.idealGenerator f) _ N hn)).2

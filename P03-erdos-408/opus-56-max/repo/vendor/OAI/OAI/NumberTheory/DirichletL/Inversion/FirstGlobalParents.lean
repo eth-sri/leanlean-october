@@ -3,21 +3,19 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.FirstGlobalSourceEnergy
 public import OAI.NumberTheory.DirichletL.Descent.GlobalParentEnergy
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped Classical
 
 namespace SevenEighths.InverseFirstGlobalParents
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
-open FirstCauchyArithmetic RayFourExpansion InverseMoment
-open InverseFirstPriorityParents InverseMomentWholePriorityParents
-open InverseWholePriorityValidSource InversePrioritySecondSource
-open InverseInitialArithmetic (sourceIdeal)
+
+open SecondPassArithmetic InverseMoment InverseFirstPriorityParents InversePrioritySecondSource
+
 local notation "O" => ActualEisensteinCubic.O
-variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
+
+variable {ι : Type*} [DecidableEq ι]
 
 def ofOriginal (k : FirstOriginalOuter ι) : Source ι 0 where
   cube := k.1
@@ -41,11 +39,11 @@ omit [DecidableEq ι] in
 theorem ofOriginal_injective : Function.Injective (ofOriginal (ι:=ι)) :=
   Function.LeftInverse.injective toOriginal_ofOriginal
 
-def originalOuterSource (pool : Finset ι) (Q : Finset (ι→₀ℕ)) : Finset (Source ι 0) :=
+def originalOuterSource (pool) (Q : Finset (ι→₀ℕ))  :=
   (firstOriginalOuter pool Q).image ofOriginal
 
 def originalSelector (selector : FirstOriginalOuter ι→Finset ι→ℂ)
-    (x : Source ι 0) (D : Finset ι) : ℂ := selector (toOriginal x) D
+    (x) (D)  := selector (toOriginal x) D
 
 omit [DecidableEq ι] in
 @[simp] theorem originalSelector_ofOriginal (selector : FirstOriginalOuter ι→Finset ι→ℂ)
@@ -58,12 +56,12 @@ omit [DecidableEq ι] in
     (k : FirstOriginalOuter ι) : originalSelector selector (ofOriginal k)=selector k :=
   funext (originalSelector_ofOriginal selector k)
 
-def originalParentSource (pool : Finset ι) (Q : Finset (ι→₀ℕ))
-    (selector : FirstOriginalOuter ι→Finset ι→ℂ) : Finset (Source ι 0) :=
+def originalParentSource (pool) (Q)
+    (selector : FirstOriginalOuter ι→Finset ι→ℂ)  :=
   globalParentSource (originalOuterSource pool Q) pool (originalSelector selector)
 
-theorem mem_originalParentSource (pool : Finset ι) (Q : Finset (ι→₀ℕ))
-    (selector : FirstOriginalOuter ι→Finset ι→ℂ) (x : Source ι 0) :
+theorem mem_originalParentSource (pool : Finset ι) (Q)
+    (selector) (x) :
     x∈originalParentSource pool Q selector ↔
       ∃k∈firstOriginalOuter pool Q,∃D∈pool.powerset,
         selector k D≠0 ∧ fillFirstQuotient (ofOriginal k) D=x := by
@@ -75,8 +73,8 @@ theorem mem_originalParentSource (pool : Finset ι) (Q : Finset (ι→₀ℕ))
   · rintro ⟨k,hk,D,hD,hs,he⟩
     exact ⟨ofOriginal k,⟨k,hk,rfl⟩,D,⟨hD,by simpa using hs⟩,he⟩
 
-theorem original_fill_valid (p : ι→O) (pool : Finset ι) (Q : Finset (ι→₀ℕ))
-    (k : FirstOriginalOuter ι) (hk : k∈firstOriginalOuter pool Q) (D : Finset ι) :
+theorem original_fill_valid (p) (pool) (Q)
+    (k : FirstOriginalOuter ι) (hk : k∈firstOriginalOuter pool Q) (D) :
     SourceValid p (fillFirstQuotient (ofOriginal k) D) := by
   obtain ⟨hb,hC,hE⟩:=(mem_firstOriginalOuter pool Q k).mp hk
   refine ⟨reopenedCubeFamily_admissible Q k.1 hb,?_,?_,?_⟩
@@ -84,14 +82,4 @@ theorem original_fill_valid (p : ι→O) (pool : Finset ι) (Q : Finset (ι→�
       (Finset.mem_sdiff.mp (Finset.mem_powerset.mp hC hi)).2 hiB)
   · exact (Finset.mem_powerset.mp hE).trans
       (Finset.union_subset_union_right (Finset.filter_subset _ _))
-  · exact fun i=>Fin.elim0 i
-
-variable (p : ι→O) [∀i,(Ideal.span {p i}).IsMaximal]
-
-variable (hg : ∀i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
-
-end SevenEighths.InverseFirstGlobalParents
-
-end
-
-end OAI
+  simp

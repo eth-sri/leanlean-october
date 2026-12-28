@@ -3,15 +3,15 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.SecondVaryingDensity
 public import OAI.NumberTheory.DirichletL.Inversion.SecondProfileUniform
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
-open MeasureTheory JointLogSeparation ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+open MeasureTheory JointLogSeparation FirstPassCubeLabels
+
+open scoped SchwartzMap
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
 
 variable {κ ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
   (p : ι → Eis) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
@@ -40,8 +40,8 @@ theorem actual_second_varying_balanced_source (source : Finset κ) (F : Finset �
     (hcut : ∀ j ∈ secondProfileIndices source F x,
       ω₁ (primeProductNorm p j.2.1/X₀) ≠ 0 → ω₂ (primeProductNorm p j.2.2/X₀) ≠ 0 → ∀ i,
       V i (secondRelativeLog (secondActualNorms p (x j.1) j.2.1 j.2.2) G₀ E₀ V₀ K₀ X₀ i) = 1) :
-    (Real.exp (-6*L):ℂ) * (∑ j ∈ source,w j * actualSecondProfileRow p hp hcop hg F (x j)
-      slots₁ slots₂ (lists₁ j) (lists₂ j) a₁ a₂ W₁ W₂ Φ Y (G₀*V₀*X₀)) =
+    (Real.exp (-6*L):ℂ) * ∑ j ∈ source,w j * actualSecondProfileRow p hp hcop hg F (x j)
+      slots₁ slots₂ (lists₁ j) (lists₂ j) a₁ a₂ W₁ W₂ Φ Y (G₀*V₀*X₀) =
     ((E₀*V₀*X₀:ℝ):ℂ)⁻¹ * ∫ t : Frequency × (Fin 6 → ℝ),density t *
       ∑ j ∈ source,w j * secondSeparatedPair p hp hcop hg F (x j)
         slots₁ slots₂ (lists₁ j) (lists₂ j) a₁ a₂ ω₁ ω₂ G₀ E₀ V₀ K₀ X₀ t := by
@@ -49,25 +49,22 @@ theorem actual_second_varying_balanced_source (source : Finset κ) (F : Finset �
     slots₁ slots₂ lists₁ lists₂ a₁ a₂ W₁ W₂ ω₁ ω₂ Φ Y G₀ E₀ V₀ K₀ X₀ density hDensity
   intro j hj
   obtain ⟨hjS,hN,hM⟩ := (mem_secondProfileIndices source F x j).mp hj
-  have h1 : star (W₁ (primeProductNorm p (x j.1).common*primeProductNorm p (x j.1).overlap*
-      primeProductNorm p j.2.1/(G₀*V₀*X₀))) ≠ 0 → star (ω₁ (primeProductNorm p j.2.1/X₀)) = 1 := by
-    intro hh
-    rw [hω₁ j.1 hjS j.2.1 hN (star_ne_zero.mp hh),star_one]
-  have h2 := hω₂ j.1 hjS j.2.2 hM
-  have h3 : star (ω₁ (primeProductNorm p j.2.1/X₀)) ≠ 0 → ω₂ (primeProductNorm p j.2.2/X₀) ≠ 0 → ∀ i,
-      V i (secondRelativeLog (secondActualNorms p (x j.1) j.2.1 j.2.2) G₀ E₀ V₀ K₀ X₀ i) = 1 :=
-    fun ha hb => hcut j hj (star_ne_zero.mp ha) hb
   have he := InverseSecondProfileUniform.fresh_physical_profile
     (fun x => star (W₁ x)) W₂ Φ V G₀ E₀ V₀ K₀ X₀ Y L hG hE hV hK hX
     (fun x => star (ω₁ x)) ω₂ (secondActualNorms p (x j.1) j.2.1 j.2.2)
-    (secondActualNorms_pos p hp (x j.1) (hn j.1 hjS).1 (hn j.1 hjS).2 j.2.1 j.2.2)
-    (by simpa [secondActualNorms] using h1)
-    (by simpa [secondActualNorms] using h2)
-    (by simpa [secondActualNorms] using h3)
+    (by
+        intro i
+        fin_cases i
+        · exact primeProductNorm_pos p hp (x j.1).common
+        · exact sq_pos_of_pos (norm_pos_iff.mpr (ConcreteTraceCRT.eisEmbedding_ne_zero ((hn j.1 hjS).1)))
+        · exact primeProductNorm_pos p hp (x j.1).overlap
+        · exact sq_pos_of_pos (norm_pos_iff.mpr (ConcreteTraceCRT.eisEmbedding_ne_zero ((hn j.1 hjS).2)))
+        · exact primeProductNorm_pos p hp j.2.1
+        · exact primeProductNorm_pos p hp j.2.2)
+    (by simpa [secondActualNorms] using (show star (W₁ (primeProductNorm p (x j.1).common*primeProductNorm p (x j.1).overlap* primeProductNorm p j.2.1/(G₀*V₀*X₀))) ≠ 0 → star (ω₁ (primeProductNorm p j.2.1/X₀)) = 1 by
+        intro hh
+        rw [hω₁ j.1 hjS j.2.1 hN (star_ne_zero.mp hh),star_one]))
+    (by simpa [secondActualNorms] using hω₂ j.1 hjS j.2.2 hM)
+    (by simpa [secondActualNorms] using show star (ω₁ (primeProductNorm p j.2.1/X₀)) ≠ 0 → ω₂ (primeProductNorm p j.2.2/X₀) ≠ 0 → ∀ i, V i (secondRelativeLog (secondActualNorms p (x j.1) j.2.1 j.2.2) G₀ E₀ V₀ K₀ X₀ i) = 1 by grind)
   rw [hsep] at he
   simpa [secondActualNorms] using he
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

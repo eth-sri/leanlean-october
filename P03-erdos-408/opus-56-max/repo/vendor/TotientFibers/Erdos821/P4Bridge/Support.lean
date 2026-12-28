@@ -8,5 +8,4 @@ public import Erdos821.P4Marg.PatternAveraging
 public import Erdos821.P4Independent.DisjointMarginal
 public import Erdos821.P4Shared.SharedPairing
 
-@[expose] public section
 

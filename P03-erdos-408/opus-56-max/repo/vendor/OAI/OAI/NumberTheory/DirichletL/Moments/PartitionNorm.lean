@@ -3,64 +3,47 @@ module
 public import OAI.NumberTheory.DirichletL.Moments.Partition
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentPartitionNorm
 
-noncomputable section
-open scoped BigOperators Classical
-namespace SevenEighths.CenteredMomentPartitionNorm
 open CenteredMomentPartition CanonicalQuadraticSieve
+
 local notation "O" => ActualEisensteinCubic.O
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-def commonIdeal (p : ι → O) (c d : ι → ℕ) : Ideal O :=
+variable (p : ι → O)
+
+def commonIdeal (c d : ι → ℕ)  :=
   ∏ i, Ideal.span {p i} ^ min (c i) (d i)
 
-def unitIdeal (p : ι → O) (U : Finset ι) : Ideal O := ∏ i ∈ U, Ideal.span {p i}
-
-omit [DecidableEq ι] in
-theorem commonIdeal_norm_pos (p : ι → O) (hp : ∀ i, Supported (Ideal.span {p i}))
-    (c d : ι → ℕ) : 0 < (Ideal.absNorm (commonIdeal p c d) : ℝ) := by
-  simp only [commonIdeal, map_prod, map_pow, Nat.cast_prod, Nat.cast_pow]
-  apply Finset.prod_pos
-  intro i hi
-  apply pow_pos
-  exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr (hp i).1)
+def unitIdeal (U)  := ∏ i ∈ U, Ideal.span {p i}
 
 omit [Fintype ι] [DecidableEq ι] in
-theorem unitIdeal_norm_pos (p : ι → O) (hp : ∀ i, Supported (Ideal.span {p i}))
-    (U : Finset ι) : 0 < (Ideal.absNorm (unitIdeal p U) : ℝ) := by
+theorem unitIdeal_norm_pos (hp : ∀ i, Supported (Ideal.span {p i}))
+    (U) : 0 < (Ideal.absNorm (unitIdeal p U) : ℝ) := by
   simp only [unitIdeal, map_prod, Nat.cast_prod]
   apply Finset.prod_pos
   intro i hi
   exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr (hp i).1)
 
-theorem partitionNormalizer_mul_unit_norm (p : ι → O) (c d : ι → ℕ)
-    (hc : ∀ i, 1 ≤ c i) (hd : ∀ i, 1 ≤ d i) (U : Finset ι) :
-    partitionNormalizer p c d U * (Ideal.absNorm (unitIdeal p U) : ℝ) =
-      (Ideal.absNorm (commonIdeal p c d) : ℝ) := by
+theorem partitionNormalizer_mul_unit_norm (c d)
+    (hc : ∀ i, 1 ≤ c i) (hd : ∀ i, 1 ≤ d i) (U) :
+    partitionNormalizer p c d U * Ideal.absNorm (unitIdeal p U) =
+      Ideal.absNorm (commonIdeal p c d) := by
   simp only [unitIdeal, commonIdeal, map_prod, map_pow, Nat.cast_prod, Nat.cast_pow]
-  have hU : (∏ i ∈ U, (Ideal.absNorm (Ideal.span {p i}) : ℝ)) =
-      ∏ i, if i ∈ U then (Ideal.absNorm (Ideal.span {p i}) : ℝ) else 1 := by simp
-  rw [hU, partitionNormalizer, ← Finset.prod_mul_distrib]
+  rw [show ∏ i ∈ U, (Ideal.absNorm (Ideal.span {p i}) : ℝ) = ∏ i, if i ∈ U then (Ideal.absNorm (Ideal.span {p i}) : ℝ) else 1 by simp, partitionNormalizer, ← Finset.prod_mul_distrib]
   apply Finset.prod_congr rfl
   intro i hi
   by_cases hmem : i ∈ U
   · simp only [ite_eq_left hmem]
     rw [← pow_succ, Nat.sub_add_cancel (le_min (hc i) (hd i))]
-  · simp only [ite_eq_right hmem, Nat.sub_zero, mul_one]
+  grind
 
-theorem partitionNormalizer_eq_norm_ratio (p : ι → O)
-    (hp : ∀ i, Supported (Ideal.span {p i})) (c d : ι → ℕ)
-    (hc : ∀ i, 1 ≤ c i) (hd : ∀ i, 1 ≤ d i) (U : Finset ι) :
+theorem partitionNormalizer_eq_norm_ratio
+    (hp : ∀ i, Supported (Ideal.span {p i})) (c d)
+    (hc : ∀ i, 1 ≤ c i) (hd : ∀ i, 1 ≤ d i) (U) :
     partitionNormalizer p c d U =
-      (Ideal.absNorm (commonIdeal p c d) : ℝ) / Ideal.absNorm (unitIdeal p U) := by
-  apply (eq_div_iff (unitIdeal_norm_pos p hp U).ne').mpr
-  exact partitionNormalizer_mul_unit_norm p c d hc hd U
-
-end SevenEighths.CenteredMomentPartitionNorm
-
-end
-
-end OAI
+      Ideal.absNorm (commonIdeal p c d) / Ideal.absNorm (unitIdeal p U) := by
+  grind [unitIdeal_norm_pos, partitionNormalizer_mul_unit_norm]

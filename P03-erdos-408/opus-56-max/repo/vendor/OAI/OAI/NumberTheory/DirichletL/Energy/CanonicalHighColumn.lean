@@ -32,82 +32,33 @@ public import OAI.NumberTheory.DirichletL.Energy.CanonicalUniformReference
 public import OAI.NumberTheory.DirichletL.Moments.FirstAmplifiedPaidAdmission
 public import OAI.NumberTheory.DirichletL.Energy.AmplifiedRayDictionary
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap ContDiff
+open scoped ContDiff
 
 namespace SevenEighths.CenteredMomentEnergyCanonicalHighColumn
-open HeckeFamily ConcreteTraceCRT
-open CenteredMomentEnergyAllocatedChildren CenteredMomentAllocatedNaturalSource
-open CenteredMomentAllocatedNaturalRadial CenteredMomentOriginalRadialComparison
-open CenteredMomentDivisorAllocation CenteredMomentDivisorRaw CenteredMomentRetainedProfile
-open CenteredMomentRadialEligibleEnergy
+
+open HeckeFamily CenteredMomentAllocatedNaturalSource
+
 local notation "O"=>HeckeFamily.O
+
 variable {α:Type*}[Fintype α][DecidableEq α]
-local instance {ι:Type*} : DecidableEq (ι⊕Fin 2) := Classical.decEq _
 
-open CenteredMomentEnergyCanonicalLiveBound CenteredMomentEnergyCanonicalLiveCapacity
-open CenteredMomentEnergyCanonicalPaidSource CenteredMomentEnergyCanonicalCommonPaid
-open CenteredMomentEnergyCanonicalReferencePaid CenteredMomentEnergyBandSubtypeTransport
-open CenteredMomentFirstAmplifiedCapacityCommon (ratioPenalty)
-open CenteredMomentEnergyAllocatedClipped CenteredMomentEnergyAllocatedHomogeneous
-open CenteredMomentEnergyChildState CenteredMomentSecondNonexceptionalChosenBlock
-open HeckeFamily CenteredMomentEnergyState CenteredMomentEnergyBands
-open CenteredMomentEnergyAllocatedPaid CenteredMomentEnergyAllocatedProfiles
-open CenteredMomentEnergyAllocatedChildren CenteredMomentEnergyAllocatedZero
-open CenteredMomentInductionEnergy CenteredMomentFiniteProfileExceptional
-open CenteredMomentNaturalFixedRaySource CenteredMomentCommonRadialData
-open CenteredMomentCommonHeightEnvelope CenteredMomentCommonAllocationSum
-open CenteredMomentDivisorAllocation CenteredMomentDivisorRaw
-open CenteredMomentAllocatedNaturalSource CenteredMomentRetainedProfile
-open CenteredMomentAllocatedRayDictionary QuadraticInitialBound
+open CenteredMomentEnergyBands CenteredMomentFiniteProfileExceptional CenteredMomentNaturalFixedRaySource CenteredMomentCommonRadialData CenteredMomentCommonAllocationSum CenteredMomentAllocatedRayDictionary CenteredMomentSectorLocalization
 
-open CenteredMomentEnergyCanonicalChildBound CenteredMomentSectorLocalization
 variable (M:Ideal O)[NeZero M]
+
 local instance : Finite (O⧸M) := Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
+
 variable (H:Subgroup (O⧸M)ˣ)(hH:RayOrthogonality.globalUnits M≤H)
 
-open CenteredMomentEnergyCanonicalUniformReference CenteredMomentEnergyAmplifiedRayDictionary
-open CenteredMomentFirstAmplifiedPaidAdmission CenteredMomentFirstAmplifiedCapacityCommon
-open CenteredMomentAmplificationChildInput CenteredMomentAmplificationChildSourceCaps
-open CenteredMomentCanonicalFirst CenteredMomentSecondExceptionalFamily CenteredMomentSourceLiveColumn
-open CenteredMomentSecondPhysicalBlock CenteredMomentSecondCanonical CanonicalQuadraticSieve CompletedGauss
-open CanonicalRowCompletion ConcretePrimeRowBridge ActualEisensteinCubic
-open CenteredMomentSecondHeightFamily
-open CenteredMomentFirstCanonicalFamily CenteredMomentFirstScale CenteredMomentAmplifiedRetainedRadius
+open CenteredMomentAmplificationChildInput CenteredMomentCanonicalFirst CenteredMomentSourceLiveColumn CanonicalQuadraticSieve CompletedGauss ConcretePrimeRowBridge ActualEisensteinCubic CenteredMomentSecondHeightFamily CenteredMomentFirstScale CenteredMomentAmplifiedRetainedRadius RayFourExpansion CenteredMomentOriginalCommonHarmonic CenteredMomentFirstChildProfileControl CenteredMomentSecondChildPowerBudget CenteredMomentFirstSecondInputGates CenteredMomentFirstAmplifiedFourCoefficients CenteredMomentFirstSecondActiveErrorGates CenteredMomentFirstAnnularInput
 
-open RayFourExpansion CenteredMomentSourceMass CenteredMomentSecondRetainedAggregate
-open CenteredMomentSecondEnergySplit CenteredMomentGaussNormalization
-open Filter CenteredMomentOriginalCommonHarmonic CenteredMomentActiveSource
-open CenteredMomentSecondLiveBlock CenteredMomentSecondBlockAggregate CenteredMomentSecondWindowSource
-open CenteredMomentFirstChildProfileControl CenteredMomentSecondChildPowerBudget
-open CenteredMomentSecondSourceSeededPowerDescent CenteredMomentSecondReferenceNormalization
-open CenteredMomentFirstSeededGaussianPower CenteredMomentFirstSecondInputGates
+open CenteredMomentFirstAmplificationChoice (errorRemoval)
 
-open CenteredMomentEnergyFirstGaussianCoefficients CenteredMomentFirstAmplifiedFourCoefficients
-
-open CenteredMomentFirstSecondActiveErrorGates CenteredMomentFirstAnnularInput
-open CenteredMomentFirstAmplificationChoice (errorMoving errorRemoval)
-
-open CenteredMomentEnergyAmplifiedChildWidth
-open CenteredMomentEnergyCanonicalAmplifiedUniform CenteredMomentEnergyAmplifierFamilyAdmission
-open CenteredMomentEnergyFirstLiveAdmission CenteredMomentEnergyFirstAnnularAdmission
-open CenteredMomentEnergyFirstRawScaleAdmission CenteredMomentEnergyInputParentCapacity
-open CenteredMomentFirstReferenceSource CenteredMomentFirstNonexceptionalWeightSum
-open CenteredMomentPrimePool CenteredMomentPrimeElements CenteredMomentAmplificationRadicalFamily
-open CenteredMomentAmplificationActiveFactor CenteredMomentAmplificationEligibility
-open CenteredMomentFirstPhysicalSource CenteredMomentFirstPhysicalDyadicRows
-open CenteredMomentFirstAmplifiedPowerBudget CenteredMomentFirstAmplificationChoice
-open CenteredMomentSecondRetainedRows CenteredMomentLogDyadic
-
-open CenteredMomentEnergyCanonicalAnnularPower CenteredMomentEnergyCanonicalAmplifiedColumn
-open CenteredMomentFirstCommonReferencePower CenteredMomentEnergyFirstLowHomogeneousPowers
-
-open CenteredMomentEnergyCanonicalLowColumn CenteredMomentEnergyCanonicalAnnularLower
-open CenteredMomentEnergyFirstHighGaussianUniformPowers
+open CenteredMomentEnergyAmplifiedChildWidth CenteredMomentEnergyFirstLiveAdmission CenteredMomentEnergyFirstAnnularAdmission CenteredMomentPrimePool CenteredMomentPrimeElements CenteredMomentAmplificationRadicalFamily CenteredMomentAmplificationActiveFactor CenteredMomentFirstPhysicalSource CenteredMomentFirstAmplificationChoice CenteredMomentEnergyCanonicalAnnularPower CenteredMomentEnergyCanonicalAmplifiedColumn CenteredMomentFirstCommonReferencePower CenteredMomentEnergyCanonicalLowColumn CenteredMomentEnergyCanonicalAnnularLower CenteredMomentEnergyFirstHighGaussianUniformPowers
 
 theorem actual_admitted_subsets_high_column
     (Wslot:ℝ→ℂ)(aslot bslot Mcap Lslot εremove lo hi κ:ℝ)
@@ -155,7 +106,7 @@ theorem actual_admitted_subsets_high_column
     ∀K H0:ℝ,0<K → 0<H0 →
     H0≤4*frequencyRadius
       (firstNominalScale C D (Ideal.span {primeSubsetGenerator (fun P:CommonIndex C D=>P.val) E}) K (volume src)) Z ξ →
-    8*H0≤Z^(amplifierCap A 0 ξ) →
+    8*H0≤Z^ amplifierCap A 0 ξ →
     ∀(t:ℝ)(seed0:Ideal O),seed0∣C →
     ∀seed:Ideal O,Squarefree seed → seed≠0 → (seed.absNorm:ℝ)≤Z^Bseed →
     ∀p:Profiles a b,p.profile 0=src.W₁ → p.profile 1=src.W₂ →
@@ -164,7 +115,7 @@ theorem actual_admitted_subsets_high_column
     Mwidth≤Mdecl →
     Z^(Mwidth/4)≤src.X₁ → Z^(Mwidth/4)≤src.X₂ →
     Z^(Mwidth/4)≤src.Y₁ → Z^(Mwidth/4)≤src.Y₂ →
-    length Z src.X₁+length Z src.X₂+6*κ*(∑i,w i)≤Mdecl →
+    length Z src.X₁+length Z src.X₂+6*κ* ∑i,w i ≤Mdecl →
     Real.logb Z K+Real.logb Z (src.η.modulus.absNorm:ℝ)≤Mdecl →
     Real.logb Z K+Real.logb Z (src.η.modulus.absNorm:ℝ)≤Mwidth →
     Mwidth-sigma/2≤Mcap →
@@ -174,22 +125,22 @@ theorem actual_admitted_subsets_high_column
       frozenCoefficient B.val C R0 src.ν src.W src.P≠0 →
       Ready (child src C R0 B τ t) (R0*C)
       (mainRadius C D E K (volume src) Z sigma (frequencyLoss Z 32 ξ) reserve) Z ξ (readyBudget A Pcap) ∧
-    (∀prime:elementPool P,∀i:Fin 3,∀χ:RayCharacter,
-      ∀Bp:actualAllocations (activeInput (child src C R0 B τ t)).pools ((Ideal.span {prime.val})^(errorIndex i+1)),
+    ∀prime:elementPool P,∀i:Fin 3,∀χ:RayCharacter,
+      ∀Bp:actualAllocations (activeInput (child src C R0 B τ t)).pools (Ideal.span {prime.val} ^(errorIndex i+1)),
       let d:=errorInput src C R0 B τ t (Ideal.span {prime.val}) (errorIndex i+1) Bp
         (υ Aorig (CenteredMomentCommonProfile.liveIndices B.val) prime i χ) t;
-      (∀I:Ideal O,coefficient d ((R0*C)*(Ideal.span {prime.val})^(errorIndex i+1)) seed I=0) ∨
-      Ready d ((R0*C)*(Ideal.span {prime.val})^(errorIndex i+1))
+      (∀I:Ideal O,coefficient d (R0*C * Ideal.span {prime.val} ^(errorIndex i+1)) seed I=0) ∨
+      Ready d (R0*C * Ideal.span {prime.val} ^(errorIndex i+1))
         (errorRadius C D E K (volume src) Z sigma (frequencyLoss Z 32 ξ) reserve prime (errorIndex i+1))
-        Z ξ (readyBudget A Pcap))) →
+        Z ξ (readyBudget A Pcap)) →
     let delta:=frequencyLoss Z 32 ξ;
     let Bcap:=readyBudget A Pcap;
     let paid:=(Bcap+Bcap)*εmask+εchild+εremove+(delta+reserve+θsource)/6+θclip/3+κ*mesh;
     let deficit:=Mdecl-(Real.logb Z K+Real.logb Z (src.η.modulus.absNorm:ℝ));
-    let ref:=(τ.modulus.absNorm:ℝ)*(volume src/(C.absNorm:ℝ))^2*Z^(CenteredMomentFirstMixedAllowance.allowance C D Z);
+    let ref:=(τ.modulus.absNorm:ℝ)*(volume src/(C.absNorm:ℝ))^2*Z^ CenteredMomentFirstMixedAllowance.allowance C D Z ;
     (commonEnergy (original src R0 seed0) C hC τ t seed
       CenteredMomentFirstAnnularMajorant.profile H0).re≤
-      (ref/(seed.absNorm:ℝ))*(Cbound*(C₀+C₁+1)*(p.control Uprofile)^2*(1+height)^Jheight*
+      ref/(seed.absNorm:ℝ) *(Cbound*(C₀+C₁+1)* p.control Uprofile ^2*(1+height)^Jheight*
         Z^(deficit+εsrc*(A+1)+primeLoss)*
         ∑j:Fin 4,Z^(CenteredMomentEnergyFirstGaussianProfileWeights.losses εsrc δsrc θsrc Bcap j+
           lossVector sigma delta reserve paid εsrc A saving j))*(1+|t|)^(2*Jheight) :=by
@@ -203,13 +154,13 @@ theorem actual_admitted_subsets_high_column
   let Mamp:=amplifierCap A 0 ξ
   let avg:=56*((Mamp+2*sigma)/(sigma/6)+1872*(Fintype.card RayCharacter:ℝ))
   have hMamp:0≤Mamp:=by dsimp [Mamp,amplifierCap];positivity
-  have havg:0<avg:=by dsimp [avg];positivity
-  have hmcap:0<(max 1 Mslot)^(2*N):=pow_pos (lt_of_lt_of_le zero_lt_one (le_max_left _ _)) _
+  have havg:0<avg:=by positivity
+  have hmcap:0< max 1 Mslot ^(2*N):=by positivity
   refine ⟨U,J,?_⟩
   intro η₀ Q hQM hQ0 hQt hQ72
   obtain ⟨Ca,hCa,Z₀,hZ₀,hannZ⟩:=hann η₀ Q hQM hQ0 hQt hQ72
-  let Ccolumn:=Cb*upper^N*avg*Ca*(max 1 Mslot)^(2*N)
-  have hCcolumn:0<Ccolumn:=by dsimp [Ccolumn];positivity
+  let Ccolumn:=Cb*upper^N*avg*Ca* max 1 Mslot ^(2*N)
+  have hCcolumn:0<Ccolumn:=by positivity
   refine ⟨Ccolumn,hCcolumn,Z₀,hZ₀,?_⟩
   intro Z hZZ
   have hZ:1<Z:=hZ₀.trans_le hZZ
@@ -237,9 +188,9 @@ theorem actual_admitted_subsets_high_column
     errorRadius C D E K (volume src) Z sigma delta reserve prime (errorIndex i+1)
   let rerror:=fun (prime:elementPool P)(i:Fin 3)(_:RayCharacter)=>
     rmain-errorRemoval prime Z (errorIndex i+1)
-  let front:=Ca*(C₀+C₁+1)*(p.control U)^2*(1+|t|+height)^J
+  let front:=Ca*(C₀+C₁+1)* p.control U ^2*(1+|t|+height)^J
   let Hcoef:=fun j:Fin 4=>front*
-    Z^(CenteredMomentEnergyFirstGaussianProfileWeights.losses εsrc δsrc θsrc Bcap j)/(seed.absNorm:ℝ)
+    Z^ CenteredMomentEnergyFirstGaussianProfileWeights.losses εsrc δsrc θsrc Bcap j /(seed.absNorm:ℝ)
   let amain:=fun j=>Hcoef j*mainPowers (τ.modulus.absNorm:ℝ) Z Kmain (sigma/3) deficit paid saving rmain j
   let aerror:=fun (prime:elementPool P)(i:Fin 3)(χ:RayCharacter)(j:Fin 4)=>
     Hcoef j*errorPowers prime (errorIndex i+1) (τ.modulus.absNorm:ℝ) Z
@@ -260,7 +211,7 @@ theorem actual_admitted_subsets_high_column
   have hchildren (B:actualAllocations src.pools C)
       (hB:frozenCoefficient B.val C R0 src.ν src.W src.P≠0):
       childNormalizedGaussSource src C R0 seed B τ t CenteredMomentFirstAnnularMajorant.profile H0≤
-        (∑j,coeff j*(volume (child src C R0 B τ t))^(powers εsrc j))*mass (child src C R0 B τ t)^2:=by
+        (∑j,coeff j* volume (child src C R0 B τ t) ^ powers εsrc j)*mass (child src C R0 B τ t)^2:=by
     have hann:=henergy Aorig θ εchild C₀ C₁ hC₀ hC₁ hzero hpos w σ freq height mesh
       hmesh hw hwm hweta hwL hσlo hσhi hheight hfreq src hmatch hhi hMs hloSrc hhiSrc
       hcard hlowerSrc hupperSrc hb1 hb2 hb1max hb2max C D R0 hC hD hCD hR0 hRcap hNC E hmod
@@ -268,9 +219,26 @@ theorem actual_admitted_subsets_high_column
       Mdecl Mwidth θclip hθclip hcap hMdecl hMwidth hdrop hclip hsourceLower
       (hpackets B hB).1 (hpackets B hB).2
     apply hann.trans
-    exact actual_high_annular_sum src P C D R0 E B τ t
-      K Z sigma delta reserve Mamp deficit paid saving Mwidth εsrc hZ hsigma hMamp
-      hrawX₁ hrawX₂ hrawY₁ hrawY₂ Hcoef hHcoef
+    exact show let input:=OAI.SevenEighths.CenteredMomentAmplificationChildInput.child src C R0 B τ t; let q:ℝ:=τ.modulus.absNorm; let Kmain:=mainRadius C D E K (volume src) Z sigma delta reserve; let Kerr:=fun p:elementPool P=>fun i:Fin 3=>errorRadius C D E K (volume src) Z sigma delta reserve p (errorIndex i+1); let oldr:=OAI.SevenEighths.CenteredMomentEnergyFirstRawScaleAdmission.parentLower src Z-Real.logb Z (C.absNorm:ℝ); let newr:=Mwidth/4-Real.logb Z (C.absNorm:ℝ); (∑j,sourceCoefficients P ((Mamp+2*sigma)/(sigma/6)) (fun j=>Hcoef j*mainPowers q Z Kmain (sigma/3) deficit paid saving oldr j) (fun p i _χ j=>Hcoef j*errorPowers p (errorIndex i+1) q Z (Kerr p i) deficit paid saving (oldr-errorRemoval p Z (errorIndex i+1)) j) (powers εsrc) j* volume input ^ powers εsrc j)*mass input^2≤ (∑j,sourceCoefficients P ((Mamp+2*sigma)/(sigma/6)) (fun j=>Hcoef j*mainPowers q Z Kmain (sigma/3) deficit paid saving newr j) (fun p i _χ j=>Hcoef j*errorPowers p (errorIndex i+1) q Z (Kerr p i) deficit paid saving (newr-errorRemoval p Z (errorIndex i+1)) j) (powers εsrc) j* volume input ^ powers εsrc j)*mass input^2 by
+        dsimp only
+        apply mul_le_mul_of_nonneg_right _ (sq_nonneg _)
+        exact Finset.sum_le_sum (fun j _=>mul_le_mul_of_nonneg_right ((show let Kmain:=mainRadius C D E K (volume src) Z sigma delta reserve; let Kerr:=fun p:elementPool P=>fun i:Fin 3=>errorRadius C D E K (volume src) Z sigma delta reserve p (errorIndex i+1); let oldr:=OAI.SevenEighths.CenteredMomentEnergyFirstRawScaleAdmission.parentLower src Z-Real.logb Z (C.absNorm:ℝ); let newr:= Mwidth / 4 -Real.logb Z (C.absNorm:ℝ); ∀j,sourceCoefficients P ((Mamp+2*sigma)/(sigma/6)) (fun j=>Hcoef j*mainPowers τ.modulus.absNorm Z Kmain (sigma/3) deficit paid saving oldr j) (fun p i _χ j=>Hcoef j*errorPowers p (errorIndex i+1) τ.modulus.absNorm Z (Kerr p i) deficit paid saving (oldr-errorRemoval p Z (errorIndex i+1)) j) (powers εsrc) j≤ sourceCoefficients P ((Mamp+2*sigma)/(sigma/6)) (fun j=>Hcoef j*mainPowers τ.modulus.absNorm Z Kmain (sigma/3) deficit paid saving newr j) (fun p i _χ j=>Hcoef j*errorPowers p (errorIndex i+1) τ.modulus.absNorm Z (Kerr p i) deficit paid saving (newr-errorRemoval p Z (errorIndex i+1)) j) (powers εsrc) j by
+            dsimp only
+            have hr:=by
+                have h (x:ℝ)(hx:Z^(Mwidth / 4)≤x): Mwidth / 4 ≤Real.logb Z x:=by
+                  have hh:=Real.logb_le_logb_of_le hZ (Real.rpow_pos_of_pos (zero_lt_one.trans hZ) (Mwidth / 4)) hx
+                  simpa only [Real.logb_rpow (zero_lt_one.trans hZ) hZ.ne'] using hh
+                exact le_min (le_min (h _ hrawX₁) (h _ hrawX₂)) (le_min (h _ hrawY₁) (h _ hrawY₂))
+            apply source_coefficients_mono P _ (by positivity)
+            · intro j
+              exact mul_le_mul_of_nonneg_left (main_powers_antitone τ.modulus.absNorm Z _ _ _ _ _ _ _ hZ.le
+                (by unfold mainRadius CenteredMomentAmplifiedRetainedRadius.mainCommonRadius;positivity)
+                (sub_le_sub_right hr _) j) (hHcoef j)
+            · intro p i χ j
+              exact mul_le_mul_of_nonneg_left (error_powers_antitone p _ τ.modulus.absNorm Z _ _ _ _ _ _ hZ.le
+                (by unfold errorRadius CenteredMomentAmplifiedRetainedRadius.errorCommonRadius;positivity)
+                (sub_le_sub_right (sub_le_sub_right hr _) _) j) (hHcoef j)) j)
+          (Real.rpow_nonneg (volume_pos _).le _))
   have hcommonBound:=hcommon src hcard hlowerSrc hupperSrc C R0 seed0 hC hseed0 τ t seed
     CenteredMomentFirstAnnularMajorant.profile H0 Z (CenteredMomentFirstMixedAllowance.allowance C D Z)
     hH0 hZpos (fun z=>CenteredMomentFirstAnnularMajorant.profile_nonneg _) 4 coeff (powers εsrc)
@@ -282,53 +250,46 @@ theorem actual_admitted_subsets_high_column
   have hlogs:∀i,Real.logb Z (src.P i)=w i:=by
     intro i
     rw [hmatch.scale i,Real.logb_rpow hZpos hZ.ne']
-  have hVcap:=CenteredMomentEnergyInputParentCapacity.original_volume_cap src Z κ Mdecl hZ hκsmall hPsrc
-    (by simpa only [hlogs] using hcap)
-  have hvolume:Real.logb Z (volume src)≤Mdecl:=by
-    have hh:=Real.logb_le_logb_of_le hZ (volume_pos src) hVcap
-    simpa only [Real.logb_rpow hZpos hZ.ne'] using hh
   have hscalar:=actual_high_homogeneous_four_powers M H fixedBadPrimes (Finset.Subset.refl _)
     src.η τ C D hC hD hCD E K (volume src) Z sigma delta reserve paid εsrc saving Mdecl Mwidth A Mamp primeLoss
-    hK (volume_pos src) hZ hsigma hεsrc.le hMdecl0 hMA hMwidth hwidthle hvolume hPrimeLoss.le hMamp hPcard hmod
-    upper N hupper Hcoef hHcoef front (seed.absNorm:ℝ) (A+1)
+    hK (volume_pos src) hZ hsigma hεsrc.le hMdecl0 hMA hMwidth hwidthle (by
+        simpa only [Real.logb_rpow hZpos hZ.ne'] using Real.logb_le_logb_of_le hZ (volume_pos src) (CenteredMomentEnergyInputParentCapacity.original_volume_cap src Z κ Mdecl hZ hκsmall hPsrc
+              (by simpa only [hlogs] using hcap))) hPrimeLoss.le hMamp hPcard hmod
+    upper N hupper Hcoef hHcoef front seed.absNorm (A+1)
     (CenteredMomentEnergyFirstGaussianProfileWeights.losses εsrc δsrc θsrc Bcap)
     hfront hNseed heps1 hNC (fun j=>le_rfl)
   dsimp only at hscalar
   have hmass:=source_mass_cap src N Mslot hcard hMs
-  have hmass2:mass src^2≤(max 1 Mslot)^(2*N):=by
-    calc
-      _≤((max 1 Mslot)^N)^2:=pow_le_pow_left₀ (mass_nonneg src) hmass 2
-      _=_:=by rw [←pow_mul];congr 1;omega
-  have hheightSplit:=inherited_height_split t height J hheight
   let ref:=(τ.modulus.absNorm:ℝ)*(volume src/(C.absNorm:ℝ))^2*
-    Z^(CenteredMomentFirstMixedAllowance.allowance C D Z)
+    Z^ CenteredMomentFirstMixedAllowance.allowance C D Z
   have href:0≤ref:=by dsimp [ref];positivity
   have hsum:0≤∑j:Fin 4,Z^(CenteredMomentEnergyFirstGaussianProfileWeights.losses εsrc δsrc θsrc Bcap j+
       lossVector sigma delta reserve paid εsrc A saving j):=Finset.sum_nonneg (fun _ _=>Real.rpow_nonneg hZpos.le _)
   calc
-    _≤ref*(Cb*mass src^2*∑j,normalizedPower upper (volume src) (C.absNorm:ℝ)
-        (τ.modulus.absNorm:ℝ) Z (CenteredMomentFirstMixedAllowance.allowance C D Z)
-        εsrc (coeff j) N (powers εsrc j)):=hcommonBound
-    _≤ref*(Cb*mass src^2*((upper^N*avg*front/(seed.absNorm:ℝ))*
+    _≤_:=hcommonBound
+    _≤ref*(Cb*mass src^2*(upper^N*avg*front/seed.absNorm *
         Z^(deficit+εsrc*(A+1)+primeLoss)*
         ∑j:Fin 4,Z^(CenteredMomentEnergyFirstGaussianProfileWeights.losses εsrc δsrc θsrc Bcap j+
           lossVector sigma delta reserve paid εsrc A saving j))):=by
       apply mul_le_mul_of_nonneg_left _ href
       apply mul_le_mul_of_nonneg_left hscalar
-      exact mul_nonneg hCb.le (sq_nonneg _)
-    _≤ref*(Cb*(max 1 Mslot)^(2*N)*((upper^N*avg*
-        (Ca*(C₀+C₁+1)*(p.control U)^2*((1+height)^J*(1+|t|)^(2*J)))/(seed.absNorm:ℝ))*
+      positivity
+    _≤ref*(Cb* max 1 Mslot ^(2*N)*(upper^N*avg*
+        (Ca*(C₀+C₁+1)* p.control U ^2*((1+height)^J*(1+|t|)^(2*J)))/seed.absNorm *
         Z^(deficit+εsrc*(A+1)+primeLoss)*
         ∑j:Fin 4,Z^(CenteredMomentEnergyFirstGaussianProfileWeights.losses εsrc δsrc θsrc Bcap j+
           lossVector sigma delta reserve paid εsrc A saving j))):=by
-      have hfrontBound:front≤Ca*(C₀+C₁+1)*(p.control U)^2*
+      have hfrontBound:front≤Ca*(C₀+C₁+1)* p.control U ^2*
           ((1+height)^J*(1+|t|)^(2*J)):=
-        mul_le_mul_of_nonneg_left hheightSplit
+        mul_le_mul_of_nonneg_left (inherited_height_split t height J hheight)
           (mul_nonneg (mul_nonneg hCa.le
             (add_nonneg (add_nonneg hC₀ hC₁) zero_le_one)) (sq_nonneg _))
       apply mul_le_mul_of_nonneg_left _ href
       apply mul_le_mul
-      · exact mul_le_mul_of_nonneg_left hmass2 hCb.le
+      · exact mul_le_mul_of_nonneg_left (by
+          calc
+            _≤_:=pow_le_pow_left₀ (mass_nonneg src) hmass 2
+            _=_:=by ring) hCb.le
       · apply mul_le_mul_of_nonneg_right _ hsum
         apply mul_le_mul_of_nonneg_right _ (Real.rpow_nonneg hZpos.le _)
         apply div_le_div_of_nonneg_right _ hNseed.le
@@ -338,11 +299,5 @@ theorem actual_admitted_subsets_high_column
           (div_nonneg (mul_nonneg
             (mul_nonneg (pow_nonneg (zero_le_one.trans hupper) _) havg.le) hfront) hNseed.le)
           (Real.rpow_nonneg hZpos.le _)) hsum
-      · exact mul_nonneg hCb.le hmcap.le
+      positivity
     _=_:=by dsimp only [Ccolumn,ref,deficit,paid,Bcap,delta];ring
-
-end SevenEighths.CenteredMomentEnergyCanonicalHighColumn
-
-end
-
-end OAI

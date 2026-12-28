@@ -3,17 +3,18 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.FirstOriginalProfileFiltered
 public import OAI.NumberTheory.DirichletL.Descent.FirstHeightBudget
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
-open ActualEisensteinCubic FirstPassCubeLabels FirstCauchyArithmetic RayFourExpansion
-open JointLogSeparation FourierBridge MeasureTheory
+open ActualEisensteinCubic FirstPassCubeLabels JointLogSeparation
+
+open scoped SchwartzMap
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
-open InverseMomentFirstProfileUniform InverseAmbientProfileTower
+
+open InverseMomentFirstProfileUniform
+
 theorem actual_first_original_subset_physical_budget (ε : ℝ) (hε : 0<ε)
     (U₀ : Fin 9 → 𝓢(ℝ,ℂ)) (g₁ g₂ Φ : 𝓢(ℝ,ℂ))
     (M₀ B₀ : Fin 9 → ℝ) (m₁ m₂ bcap : ℝ)
@@ -58,25 +59,25 @@ theorem actual_first_original_subset_physical_budget (ε : ℝ) (hε : 0<ε)
     (_hcut : ∀ x∈source,∀ j∈firstCommonIndices F,
       selector x.1 j.2.1*firstCommonWeight p hg (C₁ x) (C₂ x) x.2.2 j ≠ 0 →
       ω₁ (primeProductNorm p j.2.2.1/s 7) ≠ 0 → ω₂ (primeProductNorm p j.2.2.2/s 8) ≠ 0 →
-      ∀ i,U₀ i ((firstRelativeLog (firstCommonNorms p (A₁ x) (A₂ x) (C x) (R x) (dd x.1) x.2.2 j) s i)+ρ i) = 1)
+      ∀ i,U₀ i (firstRelativeLog (firstCommonNorms p (A₁ x) (A₂ x) (C x) (R x) (dd x.1) x.2.2 j) s i +ρ i) = 1)
     (Benergy : ℝ) (_hBenergy : 0 ≤ Benergy)
     (Z M r ell V delta aa₁ aa₂ bb rr tq hh eta:ℝ) (_hZ:0<Z)
-    (_hscale:s=fun i=>Z^(![aa₁,aa₂,bb,delta,rr,tq,hh,r-aa₁-bb-tq,r-aa₂-bb-tq] i))
+    (_hscale:s=fun i=>Z^ ![aa₁,aa₂,bb,delta,rr,tq,hh,r-aa₁-bb-tq,r-aa₂-bb-tq] i)
     (_hLe:L=eta*Real.log Z)
     (_hleft : ∀ z : Frequency × (Fin 9 → ℝ),
-      (Z^(firstKappa M r ell V delta aa₁ bb rr)*Real.exp ((9/2:ℝ)*(eta*Real.log Z)))*
-      (∑k∈outer,firstCanonicalSecondEnergy p hp hg hinj F (b k) (common k) true Ψ₁ mleft (dd k) (H₁ k) (selector k) ω₁ (s 7)
-        (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 7) Y) ≤
+      Z^ firstKappa M r ell V delta aa₁ bb rr *Real.exp ((9/2:ℝ)*(eta*Real.log Z)) *
+      ∑k∈outer,firstCanonicalSecondEnergy p hp hg hinj F (b k) (common k) true Ψ₁ mleft (dd k) (H₁ k) (selector k) ω₁ (s 7)
+        (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 7) Y ≤
         Benergy*(tripleHeight J z.1*coordinateHeight J z.2))
     (_hright : ∀ z : Frequency × (Fin 9 → ℝ),
-      (Z^(firstKappa M r ell V delta aa₂ bb rr)*Real.exp ((9/2:ℝ)*(eta*Real.log Z)))*
-      (∑k∈outer,firstCanonicalSecondEnergy p hp hg hinj F (b k) (common k) false Ψ₂ mright (dd k) (H₂ k) (selector k) ω₂ (s 8)
-        (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 8) Y) ≤
+      Z^ firstKappa M r ell V delta aa₂ bb rr *Real.exp ((9/2:ℝ)*(eta*Real.log Z)) *
+      ∑k∈outer,firstCanonicalSecondEnergy p hp hg hinj F (b k) (common k) false Ψ₂ mright (dd k) (H₂ k) (selector k) ω₂ (s 8)
+        (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 8) Y ≤
         Benergy*(tripleHeight J z.1*coordinateHeight J z.2)),
-    (Z^(-r-2*ell-V)*Z^M)*‖firstFamilyPhysicalRows p hg source F (fun x=>selector x.1) C₁ C₂ w (positiveSource g₁ c₁ θ₁) (positiveSource g₂ c₂ θ₂) Φ A₁ A₂ C R K (fun x=>dd x.1) (fun x=>x.2.2) s‖ ≤
-      ((Γ*Kpush*Y^ε*Benergy)*(Cprofile*((1+‖θ₁‖)^InverseClippingProfiles.momentOrder J *
+    Z^(-r-2*ell-V)*Z^M *‖firstFamilyPhysicalRows p hg source F (fun x=>selector x.1) C₁ C₂ w (positiveSource g₁ c₁ θ₁) (positiveSource g₂ c₂ θ₂) Φ A₁ A₂ C R K (fun x=>dd x.1) (fun x=>x.2.2) s‖ ≤
+      Γ*Kpush*Y^ε*Benergy *(Cprofile*((1+‖θ₁‖)^InverseClippingProfiles.momentOrder J *
           (1+‖θ₂‖)^InverseClippingProfiles.momentOrder J) /
-          (1+K*s 6/(s 3*s 4*(s 5)^2*s 7*s 8))^Aker)) := by
+          (1+K*s 6/(s 3*s 4* s 5 ^2*s 7*s 8))^Aker) := by
   obtain ⟨Cprofile,Kpush,hCprofile,hKpush,he⟩:=actual_first_original_subset_two_energies ε hε
     U₀ g₁ g₂ Φ M₀ B₀ m₁ m₂ bcap hM hB₀ hU hg₁ hg₂ Aker J
   refine ⟨Cprofile,Kpush,hCprofile,hKpush,?_⟩
@@ -84,35 +85,32 @@ theorem actual_first_original_subset_physical_budget (ε : ℝ) (hε : 0<ε)
     hΨ₁ hΨ₂ hΓ hY hlabels hn ha ω₁ ω₂ ρ c₁ c₂ θ₁ θ₂ A₁ A₂ C R K L hK s hs selected hselected
     source C₁ C₂ w hpos hρ hc₁ hc₂ hc₁b hc₂b hL hω₁ hω₂ hcut Benergy hBenergy
     Z M r ell V delta aa₁ aa₂ bb rr tq hh eta hZ hscale hLe hleft hright
-  let P₁:=Z^(firstKappa M r ell V delta aa₁ bb rr)*Real.exp ((9/2:ℝ)*(eta*Real.log Z))
-  let P₂:=Z^(firstKappa M r ell V delta aa₂ bb rr)*Real.exp ((9/2:ℝ)*(eta*Real.log Z))
-  have hp₁:0<P₁:=by dsimp [P₁];positivity
-  have hp₂:0<P₂:=by dsimp [P₂];positivity
+  let P₁:=Z^ firstKappa M r ell V delta aa₁ bb rr *Real.exp ((9/2:ℝ)*(eta*Real.log Z))
+  let P₂:=Z^ firstKappa M r ell V delta aa₂ bb rr *Real.exp ((9/2:ℝ)*(eta*Real.log Z))
   have hb:=he p hp hg hinj hcop hc hpr F outer b common Ψ₁ Ψ₂ mleft mright dd H₁ H₂ selector labels a Γ Y
     hΨ₁ hΨ₂ hΓ hY hlabels hn ha ω₁ ω₂ ρ c₁ c₂ θ₁ θ₂ A₁ A₂ C R K L hK s hs selected hselected
     hpos hρ hc₁ hc₂ hc₁b hc₂b hL hω₁ hω₂ hcut (Benergy/P₁) (Benergy/P₂) (by positivity) (by positivity)
-    (by intro z;rw [div_mul_eq_mul_div];apply (le_div_iff₀ hp₁).mpr;convert hleft z using 1 ; dsimp only [P₁] ; ring)
-    (by intro z;rw [div_mul_eq_mul_div];apply (le_div_iff₀ hp₂).mpr;convert hright z using 1 ; dsimp only [P₂] ; ring)
-  have hroot:Real.sqrt (Benergy/P₁)*Real.sqrt (Benergy/P₂)=Benergy*(Real.sqrt P₁⁻¹*Real.sqrt P₂⁻¹):=by
-    simp only [div_eq_mul_inv,Real.sqrt_mul hBenergy]
-    calc
-      _=(Real.sqrt Benergy)^2*(Real.sqrt P₁⁻¹*Real.sqrt P₂⁻¹):=by ring
-      _= _:=by rw [Real.sq_sqrt hBenergy]
-  rw [hroot] at hb
-  have hcancel:(Z^(-r-2*ell-V)*Z^M/firstRootScale s)*Real.exp ((9/2:ℝ)*L)*
-      (Real.sqrt P₁⁻¹*Real.sqrt P₂⁻¹)=1:=by
-    rw [hscale,hLe]
-    exact first_unequal_prefactor Z hZ M r ell V delta aa₁ aa₂ bb rr tq hh eta
-  have hnorm:0≤Z^(-r-2*ell-V)*Z^M:=by positivity
-  apply (mul_le_mul_of_nonneg_left hb hnorm).trans_eq
+    (by intro z;rw [div_mul_eq_mul_div];apply (le_div_iff₀ (by positivity)).mpr;convert hleft z using 1 ; ring)
+    (by intro z;rw [div_mul_eq_mul_div];apply (le_div_iff₀ (by positivity)).mpr;convert hright z using 1 ; ring)
+  rw [show Real.sqrt (Benergy/P₁)*Real.sqrt (Benergy/P₂)=Benergy*(Real.sqrt P₁⁻¹*Real.sqrt P₂⁻¹) by
+      simp only [div_eq_mul_inv,Real.sqrt_mul hBenergy]
+      calc
+        _= Real.sqrt Benergy ^2*(Real.sqrt P₁⁻¹*Real.sqrt P₂⁻¹):=by ring
+        _= _:=by rw [Real.sq_sqrt hBenergy]] at hb
+  apply (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq
   calc
-    _=((Z^(-r-2*ell-V)*Z^M/firstRootScale s)*Real.exp ((9/2:ℝ)*L)*
-      (Real.sqrt P₁⁻¹*Real.sqrt P₂⁻¹))*
-      ((Γ*Kpush*Y^ε*Benergy)*(Cprofile*((1+‖θ₁‖)^InverseClippingProfiles.momentOrder J *
+    _= Z^(-r-2*ell-V)*Z^M/firstRootScale s *Real.exp ((9/2:ℝ)*L)*
+      (Real.sqrt P₁⁻¹*Real.sqrt P₂⁻¹) *
+      (Γ*Kpush*Y^ε*Benergy *(Cprofile*((1+‖θ₁‖)^InverseClippingProfiles.momentOrder J *
           (1+‖θ₂‖)^InverseClippingProfiles.momentOrder J) /
-          (1+K*s 6/(s 3*s 4*(s 5)^2*s 7*s 8))^Aker)):=by ring
-    _= _:=by rw [hcancel,one_mul]
-end
-end SevenEighths.InverseMoment
-
-end OAI
+          (1+K*s 6/(s 3*s 4* s 5 ^2*s 7*s 8))^Aker)):=by ring
+    _= _:=by rw [show Z^(-r-2*ell-V)*Z^M/firstRootScale s *Real.exp ((9/2:ℝ)*L)* (Real.sqrt P₁⁻¹*Real.sqrt P₂⁻¹)=1 by
+        rw [hscale,hLe]
+        exact show Z^(-r-2*ell-V)*Z^M/firstRootScale (fun i=>Z^ ![aa₁,aa₂,bb,delta,rr,tq,hh,r-aa₁-bb-tq,r-aa₂-bb-tq] i) * Real.exp ((9/2:ℝ)*(eta*Real.log Z))* (Real.sqrt ((Z^ firstKappa M r ell V delta aa₁ bb rr *Real.exp ((9/2:ℝ)*(eta*Real.log Z)))⁻¹)* Real.sqrt ((Z^ firstKappa M r ell V delta aa₂ bb rr *Real.exp ((9/2:ℝ)*(eta*Real.log Z)))⁻¹))=1 by
+            rw [first_physical_scalar Z hZ, show Real.exp (9/2 *(eta*Real.log Z))=Z^(9/2 *eta) by
+                rw [Real.rpow_def_of_pos hZ]
+                ring,←Real.rpow_add hZ,←Real.rpow_add hZ,←Real.rpow_add hZ, ←Real.rpow_neg hZ.le,←Real.rpow_neg hZ.le,Real.sqrt_eq_rpow,Real.sqrt_eq_rpow,
+              ←Real.rpow_mul hZ.le,←Real.rpow_mul hZ.le,←Real.rpow_add hZ,←Real.rpow_add hZ]
+            convert Real.rpow_zero Z using 1
+            congr 1
+            ring,one_mul]

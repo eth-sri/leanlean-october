@@ -2,15 +2,12 @@ module
 
 public import OAI.NumberTheory.DirichletL.PrimeRows.Selected
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbeHighRowFamily
 
-noncomputable section
-open scoped Classical ComplexConjugate
-namespace SevenEighths.ProbeHighRowFamily
-open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeEuler ProbeRow
-open CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss ConcretePrimeRowBridge
+open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeEuler ProbeRow CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss
+
 local notation "O" => HeckeFamily.O
 
 theorem continuedMarkedLocal_unramified (η : Character) (u : FreeRow) (P : PrimeIdeal)
@@ -21,17 +18,15 @@ theorem continuedMarkedLocal_unramified (η : Character) (u : FreeRow) (P : Prim
       unramifiedMarked P.val.absNorm (actualAPhase η (primaryGenerator P.val))
         (idealCoeff η P.val) (idealRowHom u.val P.val) x w z := by
   let p := primaryGenerator P.val
-  have hp : Prime p := supported_primeGenerator_prime P hs
+  have hp := supported_primeGenerator_prime P hs
   have hspan : Ideal.span {p}=P.val := span_primaryGenerator_of_supported P.val hs
   let : (Ideal.span {p}:Ideal O).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hp.irreducible
   have hsp : Supported (Ideal.span {p}) := hspan.symm ▸ hs
   have hg := supported_prime_data p hp hsp
-  have hnot : ¬p∣u.val := by
-    intro hd
-    apply hn
-    rw [Ideal.dvd_iff_le,←hspan,Ideal.span_singleton_le_span_singleton]
-    exact hd
-  have hj := multiplicity_eq_zero_of_not_dvd hnot
+  have hj := multiplicity_eq_zero_of_not_dvd (by
+      intro hd
+      apply hn
+      rwa [Ideal.dvd_iff_le,←hspan,Ideal.span_singleton_le_span_singleton])
   have hb : unitPart u p hp=u.val := by
     have he := (unitPart_spec u p hp).1
     rw [hj,pow_zero,one_mul] at he
@@ -46,7 +41,7 @@ theorem continuedMarkedLocal_unramified (η : Character) (u : FreeRow) (P : Prim
       ((Ideal.absNorm (Ideal.span {p}):ℂ)^(-x)) (coordV (Ideal.absNorm (Ideal.span {p})) z)‖<1 := by
     rw [hr,actualACube_sq,hspan]
     exact hR
-  have hv' : ‖coordV (Ideal.absNorm (Ideal.span {p})) z‖<1 := by rw [hspan];exact hV
+  have hv' : ‖coordV (Ideal.absNorm (Ideal.span {p})) z‖<1 := by grind
   have hh := rowClosedMarked_unramified p hp hg.1 hg.2 (targetMonoid η p) (actualACube η p)
     ((Ideal.absNorm (Ideal.span {p}):ℂ)^(-x)) ((Ideal.absNorm (Ideal.span {p}):ℂ)^(-w))
     (coordV (Ideal.absNorm (Ideal.span {p})) z) _ hρ hv' hR'
@@ -64,11 +59,11 @@ theorem continuedMarkedLocal_unramified (η : Character) (u : FreeRow) (P : Prim
   simp only [hspan] at hh hr hk
   unfold continuedMarkedLocal
   change rowClosedMarked p hp hg.1 (targetMonoid η p) (actualACube η p)
-    ((P.val.absNorm:ℂ)^(-x)) ((P.val.absNorm:ℂ)^(-w)) (coordV P.val.absNorm z)
+    (P.val.absNorm^(-x)) (P.val.absNorm^(-w)) (coordV P.val.absNorm z)
     (actualSextic (Ideal.span {p}) hg.1 (Ideal.Quotient.mk _ (unitPart u p hp))) (multiplicity p u.val)=_
   rw [hj,hb,hh,hr,←hk,actualACube_sq,heta,hphase]
   simp only [unramifiedMarked,coordD,coordW,div_eq_mul_inv,hi,Complex.ofReal_natCast]
-  congr 1; ring
+  grind
 
 theorem continuedCompensatedLocal_unramified (η : Character) (u : FreeRow) (P : PrimeIdeal)
     (hs : Supported P.val) (hn : ¬P.val∣Ideal.span {u.val}) (x w z : ℂ)
@@ -80,9 +75,3 @@ theorem continuedCompensatedLocal_unramified (η : Character) (u : FreeRow) (P :
         (idealCoeff η P.val) (idealRowHom u.val P.val) x w z := by
   rw [continuedCompensatedLocal,continuedMarkedLocal_unramified η u P hs hn x w z hV hR]
   rfl
-
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI

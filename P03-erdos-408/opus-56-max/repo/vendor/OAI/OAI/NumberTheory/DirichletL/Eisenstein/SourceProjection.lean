@@ -3,91 +3,23 @@ module
 public import OAI.NumberTheory.DirichletL.Eisenstein.RamifiedGaussSeries
 public import OAI.NumberTheory.DirichletL.Reciprocity.KubotaCharacter
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open MulChar AddChar Filter MeasureTheory Real Finset Complex ActualEisensteinCubic ShortDraftLatticeCount ConcreteTraceCRT Ideal NumberField RingOfIntegers Set
 
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
 open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
-open scoped BigOperators
-open scoped BigOperators
-open scoped BigOperators Classical SchwartzMap
-open scoped BigOperators Classical
 
-open scoped BigOperators Classical
 namespace CubicEisenstein
 
 section
-open ActualEisensteinCubic ConcreteTraceCRT CubicJacobiGlobal CompletedGauss
-local notation "Eis" => ActualEisensteinCubic.O
 
-private theorem finite_tsum_comp_addHom {R S : Type*} [AddGroup R] [AddGroup S]
+open CubicJacobiGlobal
+
+private theorem finite_tsum_comp_addHom {R S } [AddGroup R] [AddGroup S]
     [Finite R] [Finite S] (f:R→+S) (hf:Function.Surjective f) (F:S→ℂ) :
-    (∑'x:R,F (f x))=(Nat.card f.ker:ℂ)*∑'y:S,F y := by
+    ∑'x:R,F (f x) =(Nat.card f.ker:ℂ)*∑'y:S,F y := by
   let:Fintype R:=Fintype.ofFinite _
   let:Fintype S:=Fintype.ofFinite _
   let:Fintype f.ker:=Fintype.ofFinite _
@@ -97,7 +29,10 @@ private theorem finite_tsum_comp_addHom {R S : Type*} [AddGroup R] [AddGroup S]
   simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,hc,Nat.card_eq_fintype_card]
   rw [Finset.mul_sum]
 
-lemma ramified_affine_isUnit (u:Eisˣ) (n:ℕ)
+section
+variable (u : Eisˣ) (n : ℕ)
+
+lemma ramified_affine_isUnit
     (x:Eis⧸Ideal.span {u.val*lambda^n}) : IsUnit (1+3*x) := by
   obtain ⟨d,rfl⟩:=Ideal.Quotient.mk_surjective x
   have hh:denominatorCondition (u.val*lambda^n) (1+3*d):=
@@ -105,9 +40,10 @@ lemma ramified_affine_isUnit (u:Eisˣ) (n:ℕ)
   simpa only [map_add,map_one,map_mul,map_ofNat] using
     (isUnit_quotient_span_iff _ _).mpr hh.1
 
-def ramifiedAffineEquiv (u:Eisˣ) (n:ℕ) :
-    (Eis⧸Ideal.span {u.val*lambda^n})≃AdmissibleResidue (u.val*lambda^n):=
+def ramifiedAffineEquiv :=
   (Equiv.subtypeUnivEquiv (ramified_affine_isUnit u n)).symm.trans (affineResidueEquiv _)
+
+end
 
 theorem ramified_arithmetic_affine (h:Eis) (u:Eisˣ) (n:ℕ) (hn:2≤n) :
     arithmeticResidueSum h (u.val*lambda^n)=
@@ -121,33 +57,36 @@ theorem ramified_arithmetic_affine (h:Eis) (u:Eisˣ) (n:ℕ) (hn:2≤n) :
   intro x
   let a:=u.val*lambda^n
   let d:=1+3*GaussianShiftedPartition.representative a x
-  have hd:(3:Eis)∣d-1:=⟨_,by dsimp [d];ring⟩
   have hrep:3*a∣denominatorRep a ((ramifiedAffineEquiv u n) x).val-d:=
     denominatorRep_mk_congr a d
   change eisEmbedding (symbol a (denominatorRep a ((ramifiedAffineEquiv u n) x).val))*
     residueAdditive h a (denominatorRep a ((ramifiedAffineEquiv u n) x).val)=_
-  rw [row_symbol_congr_modulus a _ d (ramifiedElement_level u n hn) hd hrep,
+  rw [row_symbol_congr_modulus a _ d (ramifiedElement_level u n hn) ⟨_,by dsimp [d];ring⟩ hrep,
     residueAdditive_congr h a _ d (ramifiedElement_ne_zero u n) hrep]
 
-def ramifiedReduction (u:Eisˣ) (n:ℕ) (hn:2≤n) :
-    (Eis⧸Ideal.span {u.val*lambda^n})→+*(Eis⧸Ideal.span {(3:Eis)}):=
+section
+variable (u : Eisˣ) (n : ℕ) (hn : 2≤n)
+
+def ramifiedReduction :
+    Eis⧸Ideal.span {u.val*lambda^n} →+* Eis⧸Ideal.span {(3:Eis)} :=
   Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr
     (ramifiedElement_level u n hn))
 
-lemma ramifiedReduction_surjective (u:Eisˣ) (n:ℕ) (hn:2≤n) :
+lemma ramifiedReduction_surjective :
     Function.Surjective (ramifiedReduction u n hn):=
   Ideal.Quotient.factor_surjective _
 
-lemma ramifiedReduction_rep (u:Eisˣ) (n:ℕ) (hn:2≤n)
-    (x:Eis⧸Ideal.span {u.val*lambda^n}) :
-    (3:Eis)∣GaussianShiftedPartition.representative (u.val*lambda^n) x-
+lemma ramifiedReduction_rep
+    (x) :
+    3 ∣GaussianShiftedPartition.representative (u.val*lambda^n) x-
       GaussianShiftedPartition.representative 3 (ramifiedReduction u n hn x) := by
   apply Ideal.mem_span_singleton.mp
   apply (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mp
   rw [GaussianShiftedPartition.representative_spec]
-  have hh:=congrArg (ramifiedReduction u n hn)
-    (GaussianShiftedPartition.representative_spec (u.val*lambda^n) x)
-  exact hh
+  exact congrArg (ramifiedReduction u n hn)
+        (GaussianShiftedPartition.representative_spec (u.val*lambda^n) x)
+
+end
 
 lemma residueAdditive_ramified_scale (h k a d:Eis) (ha:a≠0) (hk:3*h=a*k) :
     residueAdditive h a d=residueAdditive k 3 d := by
@@ -157,31 +96,28 @@ lemma residueAdditive_ramified_scale (h k a d:Eis) (ha:a≠0) (hk:3*h=a*k) :
   simp only [map_mul,map_ofNat] at he
   have ha':eisEmbedding a≠0:=eisEmbedding_ne_zero ha
   simp only [map_ofNat]
-  field_simp
-  linear_combination eisLam⁻¹*eisEmbedding d*he
+  grind
 
-def ramifiedNineSum (k:Eis) (u:Eisˣ) (n:ℕ):ℂ:=
-  ∑'x:Eis⧸Ideal.span {(3:Eis)},
+def ramifiedNineSum (k) (u:Eisˣ) (n:ℕ) :=
+  ∑'x:Eis⧸Ideal.span { 3 },
     eisEmbedding (symbol (u.val*lambda^n)
       (1+3*GaussianShiftedPartition.representative 3 x))*
       residueAdditive k 3 (1+3*GaussianShiftedPartition.representative 3 x)
 
-lemma ramifiedReduction_kernel_card (u:Eisˣ) (n:ℕ) (hn:2≤n) :
+lemma ramifiedReduction_kernel_card (u) (n) (hn:2≤n) :
     Nat.card (ramifiedReduction u n hn).toAddMonoidHom.ker=3^(n-2) := by
   have hc:=card_ring_eq_card_mul_kernel (ramifiedReduction u n hn)
     (ramifiedReduction_surjective u n hn)
   change Ideal.absNorm (Ideal.span {u.val*lambda^n})=
-    Ideal.absNorm (Ideal.span {(3:Eis)})*Nat.card (ramifiedReduction u n hn).toAddMonoidHom.ker at hc
+    Ideal.absNorm (Ideal.span {3})*Nat.card (ramifiedReduction u n hn).toAddMonoidHom.ker at hc
   rw [ramifiedElement_absNorm,three_absNorm] at hc
-  have hn':n=2+(n-2):=by omega
-  have hp:(3:ℕ)^n=9*3^(n-2):=by
-    conv_lhs => rw [hn']
-    rw [pow_add]
-    norm_num
+  have hp:3^n=9*3^(n-2):=by
+    conv_lhs => rw [show n=2+(n-2) by omega]
+    ring
   omega
 
 theorem ramified_arithmetic_nine_sum (h k:Eis) (u:Eisˣ) (n:ℕ) (hn:2≤n)
-    (hk:3*h=(u.val*lambda^n)*k) :
+    (hk:3*h= u.val*lambda^n *k) :
     arithmeticResidueSum h (u.val*lambda^n)=
       ((3^(n-2):ℕ):ℂ)*ramifiedNineSum k u n := by
   let a:=u.val*lambda^n
@@ -194,65 +130,70 @@ theorem ramified_arithmetic_nine_sum (h k:Eis) (u:Eisˣ) (n:ℕ) (hn:2≤n)
         residueAdditive h a (1+3*GaussianShiftedPartition.representative a x)=F (f x):=by
     let d:=1+3*GaussianShiftedPartition.representative a x
     let e:=1+3*GaussianShiftedPartition.representative 3 (f x)
-    have hd:(3:Eis)∣d-1:=⟨_,by dsimp [d];ring⟩
-    have he:(3:Eis)∣e-1:=⟨_,by dsimp [e];ring⟩
-    have h9:(9:Eis)∣d-e:=by
+    have h9:9∣d-e:=by
       obtain ⟨w,hw⟩:=ramifiedReduction_rep u n hn x
-      exact ⟨w,by dsimp [d,e,f,a] at *;linear_combination 3*hw⟩
-    change eisEmbedding (symbol a d)*residueAdditive h a d=F (f x)
-    rw [ramified_symbol_congr_mod_nine u n d e hd he h9,
+      exact ⟨w,by grind⟩
+    change eisEmbedding (symbol a d)*residueAdditive h a d=F _
+    rw [ramified_symbol_congr_mod_nine u n d e (⟨_,by dsimp [d];ring⟩) ⟨_,by dsimp [e];ring⟩ h9,
       residueAdditive_ramified_scale h k a d (ramifiedElement_ne_zero u n) hk,
-      residueAdditive_congr k 3 d e (by norm_num) (by convert h9 using 1 ;norm_num)]
+      residueAdditive_congr k 3 d e (by norm_num) (by grind)]
   let:Finite (Eis⧸Ideal.span {a}):=finite_quotient_span (ramifiedElement_ne_zero u n)
   let:Finite (Eis⧸Ideal.span {(3:Eis)}):=finite_quotient_span (by norm_num)
   rw [ramified_arithmetic_affine h u n hn]
   calc
-    _=∑'x:Eis⧸Ideal.span {a},F (f x):=tsum_congr hpoint
-    _=(Nat.card f.toAddMonoidHom.ker:ℂ)*∑'x,F x:=
+    _=_:=tsum_congr hpoint
+    _=_:=
       finite_tsum_comp_addHom f.toAddMonoidHom (ramifiedReduction_surjective u n hn) F
     _=_:=by rw [ramifiedReduction_kernel_card u n hn];rfl
 
 end
 
-open ActualEisensteinCubic ConcreteTraceCRT CubicJacobiGlobal CompletedGauss
-local notation "Eis" => ActualEisensteinCubic.O
+open CubicJacobiGlobal
 
-def ramifiedLinearChar (u:Eisˣ) (n:ℕ):AddChar Eis ℂ where
+section
+variable (u : Eisˣ) (n : ℕ)
+
+def ramifiedLinearChar:AddChar Eis ℂ where
   toFun x:=eisEmbedding (symbol (u.val*lambda^n) (1+3*x))
   map_zero_eq_one':=by simp
   map_add_eq_mul':=by
     intro x y
-    have hp (z:Eis):(3:Eis)∣1+3*z-1:=⟨z,by ring⟩
+    have hp (z:Eis):(3:Eis)∣1+3*z-1:=by simp
     have hprod:(3:Eis)∣(1+3*x)*(1+3*y)-1:=⟨x+y+3*x*y,by ring⟩
     rw [ramified_symbol_congr_mod_nine u n (1+3*(x+y))
       ((1+3*x)*(1+3*y)) (hp _) hprod ⟨-x*y,by ring⟩,
       symbol_mul_denominator,map_mul]
 
-lemma ramifiedLinearChar_period (u:Eisˣ) (n:ℕ) (x:Eis)
-    (hx:x∈Ideal.span {(3:Eis)}) : ramifiedLinearChar u n x=1 := by
+lemma ramifiedLinearChar_period (x)
+    (hx:x∈Ideal.span { 3 }) : ramifiedLinearChar u n x=1 := by
   obtain ⟨w,rfl⟩:=Ideal.mem_span_singleton.mp hx
   change eisEmbedding (symbol (u.val*lambda^n) (1+3*(3*w)))=1
   rw [ramified_symbol_congr_mod_nine u n _ 1 ⟨3*w,by ring⟩ (by simp) ⟨w,by ring⟩]
   simp
 
-def ramifiedQuotientChar (u:Eisˣ) (n:ℕ):AddChar (Eis⧸Ideal.span {(3:Eis)}) ℂ:=
+def ramifiedQuotientChar :=
   IdealGaussCRT.quotientAddChar _ (ramifiedLinearChar u n) (ramifiedLinearChar_period u n)
 
-lemma ramifiedQuotientChar_rep (u:Eisˣ) (n:ℕ) (x:Eis⧸Ideal.span {(3:Eis)}) :
+lemma ramifiedQuotientChar_rep (x) :
     ramifiedQuotientChar u n x=
       eisEmbedding (symbol (u.val*lambda^n)
         (1+3*GaussianShiftedPartition.representative 3 x)) := by
   conv_lhs => rw [←GaussianShiftedPartition.representative_spec 3 x]
   rfl
 
-def ramifiedFrequencyChar (k:Eis) (u:Eisˣ) (n:ℕ):
+end
+
+section
+variable (k : Eis) (u : Eisˣ) (n : ℕ)
+
+def ramifiedFrequencyChar:
     AddChar (Eis⧸Ideal.span {(3:Eis)}) ℂ:=
   ramifiedQuotientChar u n *
     (eisTraceModChar ShortDraftTrace.breveE ConcreteBreveE.breveE_period_coordinates
       3 (by norm_num)).mulShift (Ideal.Quotient.mk _ k)
 
-lemma ramifiedFrequencyChar_rep (k:Eis) (u:Eisˣ) (n:ℕ)
-    (x:Eis⧸Ideal.span {(3:Eis)}) :
+lemma ramifiedFrequencyChar_rep
+    (x) :
     ramifiedFrequencyChar k u n x=
       eisEmbedding (symbol (u.val*lambda^n)
         (1+3*GaussianShiftedPartition.representative 3 x))*
@@ -266,41 +207,37 @@ lemma ramifiedFrequencyChar_rep (k:Eis) (u:Eisˣ) (n:ℕ)
   congr 1
   field_simp
 
-theorem ramifiedNineSum_eq_character_test (k:Eis) (u:Eisˣ) (n:ℕ) :
+theorem ramifiedNineSum_eq_character_test :
     ramifiedNineSum k u n=
       if ramifiedFrequencyChar k u n=1 then 9*residueAdditive k 3 1 else 0 := by
   let:Finite (Eis⧸Ideal.span {(3:Eis)}):=finite_quotient_span (by norm_num)
   let:Fintype (Eis⧸Ideal.span {(3:Eis)}):=Fintype.ofFinite _
-  have hcard:(Fintype.card (Eis⧸Ideal.span {(3:Eis)}):ℂ)=9:=by
-    have hh:=three_absNorm
-    change Nat.card (Eis⧸Ideal.span {(3:Eis)})=9 at hh
-    exact_mod_cast (show Fintype.card (Eis⧸Ideal.span {(3:Eis)})=9 by
-      simpa only [Nat.card_eq_fintype_card] using hh)
-  have he:ramifiedNineSum k u n=residueAdditive k 3 1*
-      ∑'x:Eis⧸Ideal.span {(3:Eis)},ramifiedFrequencyChar k u n x:=by
-    rw [ramifiedNineSum,←tsum_mul_left]
-    apply tsum_congr
-    intro x
-    rw [ramifiedFrequencyChar_rep,residueAdditive_add]
-    ring
-  rw [he,tsum_fintype]
+  rw [show ramifiedNineSum k u n=residueAdditive k 3 1* ∑'x:Eis⧸Ideal.span {(3:Eis)},ramifiedFrequencyChar k u n x by
+      rw [ramifiedNineSum,←tsum_mul_left]
+      apply tsum_congr
+      intro x
+      rw [ramifiedFrequencyChar_rep,residueAdditive_add]
+      ring,tsum_fintype]
   split_ifs with hchar
-  · rw [AddChar.sum_eq_card_of_eq_one hchar,hcard]
+  · rw [AddChar.sum_eq_card_of_eq_one hchar,show Fintype.card (Eis⧸Ideal.span {(3:Eis)}) =9 by
+      have hh:=three_absNorm
+      change Nat.card (Eis⧸Ideal.span {(3:Eis)})=9 at hh
+      exact_mod_cast by
+        simpa  using hh]
     ring
   · rw [AddChar.sum_eq_zero_of_ne_one hchar,mul_zero]
 
+end
+
 theorem ramified_arithmetic_character_test (h k:Eis) (u:Eisˣ) (n:ℕ) (hn:2≤n)
-    (hk:3*h=(u.val*lambda^n)*k) :
+    (hk:3*h= u.val*lambda^n *k) :
     arithmeticResidueSum h (u.val*lambda^n)=
       if ramifiedFrequencyChar k u n=1 then ((3^n:ℕ):ℂ)*residueAdditive k 3 1 else 0 := by
   rw [ramified_arithmetic_nine_sum h k u n hn hk,ramifiedNineSum_eq_character_test]
-  have hp:(3:ℕ)^n=3^(n-2)*9:=by
-    have hn':n=(n-2)+2:=by omega
-    conv_lhs => rw [hn']
-    rw [pow_add]
-    norm_num
   split_ifs
-  · rw [hp,Nat.cast_mul]
+  · rw [show 3^n=3^(n-2)*9 by
+      have hn':n= n-2 +2:=by omega
+      grind,Nat.cast_mul]
     norm_num
     ring
   · ring
@@ -309,13 +246,13 @@ end CubicEisenstein
 
 namespace CubicKubota
 
-open scoped Classical MatrixGroups
+open scoped MatrixGroups
 
 section
-open ActualEisensteinCubic
+
 open CubicEisenstein
 
-def levelThreeInTwo : Subgroup levelTwo := levelThree.comap levelTwo.subtype
+def levelThreeInTwo  := levelThree.comap levelTwo.subtype
 
 instance levelThreeInTwo_normal : levelThreeInTwo.Normal := by
   constructor
@@ -332,7 +269,7 @@ def rationalLift : SL(2,ℤ)→*levelTwo where
   map_one' := Subtype.ext (map_one _)
   map_mul' _ _ := Subtype.ext (map_mul _ _ _)
 
-def rationalQuotient : SL(2,ℤ)→*(levelTwo ⧸ levelThreeInTwo) :=
+def rationalQuotient  :=
   (QuotientGroup.mk' levelThreeInTwo).comp rationalLift
 
 theorem rationalQuotient_surjective : Function.Surjective rationalQuotient := by
@@ -340,72 +277,49 @@ theorem rationalQuotient_surjective : Function.Surjective rationalQuotient := by
   obtain ⟨g,rfl⟩ := QuotientGroup.mk'_surjective levelThreeInTwo q
   obtain ⟨n,r,hr⟩ := g.property
   refine ⟨r,?_⟩
-  let n2 : levelTwo := ⟨(n:SL(2,ActualEisensteinCubic.O)),levelThree_le_levelTwo n.property⟩
-  have he : g=n2*rationalLift r := Subtype.ext hr.symm
-  have hn : QuotientGroup.mk' levelThreeInTwo n2=1 :=
-    (QuotientGroup.eq_one_iff n2).mpr n.property
+  let n2 : levelTwo := ⟨n,levelThree_le_levelTwo n.property⟩
   change QuotientGroup.mk' levelThreeInTwo (rationalLift r)=_
-  rw [he,map_mul,hn,one_mul]
+  rw [show g=n2*rationalLift r from Subtype.ext hr.symm,map_mul,show QuotientGroup.mk' levelThreeInTwo n2=1 from (QuotientGroup.eq_one_iff n2).mpr n.property,one_mul]
 
-def rationalCongruenceThree : Subgroup (SL(2,ℤ)) := rationalQuotient.ker
+def rationalCongruenceThree  := rationalQuotient.ker
 
-instance rationalCongruenceThree_normal : rationalCongruenceThree.Normal := by
-  unfold rationalCongruenceThree
-  infer_instance
-
-theorem mem_rationalCongruenceThree (r : SL(2,ℤ)) :
+theorem mem_rationalCongruenceThree (r) :
     r∈rationalCongruenceThree ↔ rationalEmbedding r∈levelThree := by
-  change QuotientGroup.mk' levelThreeInTwo (rationalLift r)=1 ↔ _
   exact QuotientGroup.eq_one_iff _
-
-instance rationalCongruenceThree_finiteIndex : rationalCongruenceThree.FiniteIndex := by
-  have he : rationalCongruenceThree=levelThree.comap rationalEmbedding := by
-    ext r
-    exact mem_rationalCongruenceThree r
-  rw [he]
-  let : levelThree.FiniteIndex := levelThree_finiteIndex
-  infer_instance
 
 end
 
-open ActualEisensteinCubic
-
-lemma three_dvd_intCast_iff (a : ℤ) : (3:ActualEisensteinCubic.O)∣(a:ActualEisensteinCubic.O) ↔ (3:ℤ)∣a := by
+lemma three_dvd_intCast_iff (a : ℤ) : 3 ∣(a:ActualEisensteinCubic.O) ↔ 3 ∣a := by
   constructor
   · rintro ⟨x,hx⟩
     obtain ⟨u,v,huv⟩ := ActualEisensteinCoordinates.exists_coordinates x
     have he : ActualEisensteinCoordinates.eval a 0=
         ActualEisensteinCoordinates.eval (3*u) (3*v) := by
       dsimp [ActualEisensteinCoordinates.eval]
-      rw [hx,huv]
-      push_cast
-      ring
+      grind
     exact ⟨u,(ActualEisensteinCoordinates.unique_coordinates he).1⟩
   · rintro ⟨b,hb⟩
     refine ⟨(b:ActualEisensteinCubic.O),?_⟩
     simpa only [Int.cast_mul,Int.cast_ofNat] using congrArg (fun z : ℤ => (z:ActualEisensteinCubic.O)) hb
 
 lemma mem_levelThree_iff_entries (g : SL(2,ActualEisensteinCubic.O)) : g∈levelThree ↔
-    ∀i j,(3:ActualEisensteinCubic.O)∣g i j-(if i=j then 1 else 0) := by
+    ∀i j,(3:ActualEisensteinCubic.O)∣g i j- if i=j then 1 else 0 := by
   constructor
   · intro hg i j
     exact levelThree_entry ⟨g,hg⟩ i j
   · intro h
-    change Matrix.SpecialLinearGroup.map (n:=Fin 2)
-      (Ideal.Quotient.mk (Ideal.span {(3:ActualEisensteinCubic.O)})) g=1
     apply Matrix.SpecialLinearGroup.ext
     intro i j
-    change Ideal.Quotient.mk (Ideal.span {(3:ActualEisensteinCubic.O)}) (g i j)=
+    change Ideal.Quotient.mk (Ideal.span {3}) (g i j)=
       (1:Matrix (Fin 2) (Fin 2) (ActualEisensteinCubic.O ⧸ Ideal.span {(3:ActualEisensteinCubic.O)})) i j
     rw [Matrix.one_apply]
-    have he := (Ideal.Quotient.mk_eq_mk_iff_sub_mem (g i j) (if i=j then 1 else 0)).mpr
-      (Ideal.mem_span_singleton.mpr (h i j))
-    simpa only [apply_ite,map_one,map_zero] using he
+    simpa  using (Ideal.Quotient.mk_eq_mk_iff_sub_mem (g i j) (if i=j then 1 else 0)).mpr
+          (Ideal.mem_span_singleton.mpr (h i j))
 
 def rationalReductionThree : SL(2,ℤ)→*SL(2,ZMod 3) :=
   Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod 3))
 
-lemma rationalReductionThree_eq_one_iff (g : SL(2,ℤ)) :
+lemma rationalReductionThree_eq_one_iff (g) :
     rationalReductionThree g=1 ↔ g∈rationalCongruenceThree := by
   rw [mem_rationalCongruenceThree,mem_levelThree_iff_entries]
   constructor
@@ -413,63 +327,61 @@ lemma rationalReductionThree_eq_one_iff (g : SL(2,ℤ)) :
     have he := congrArg (fun h : SL(2,ZMod 3) => h i j) hg
     change (g i j:ZMod 3)=(1:Matrix (Fin 2) (Fin 2) (ZMod 3)) i j at he
     rw [Matrix.one_apply] at he
-    have hd : (3:ℤ)∣g i j-(if i=j then 1 else 0) := by
+    have hd : (3:ℤ)∣g i j- if i=j then 1 else 0 := by
       apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ 3).mp
       simpa only [Int.cast_sub,Int.cast_ite,Int.cast_one,Int.cast_zero] using sub_eq_zero.mpr he
-    have hO := (three_dvd_intCast_iff (g i j-(if i=j then 1 else 0))).mpr hd
+    have hO := (three_dvd_intCast_iff (g i j- if i=j then 1 else 0)).mpr hd
     simpa only [rationalEmbedding,Matrix.SpecialLinearGroup.map_apply_coe,
       RingHom.mapMatrix_apply,Matrix.map_apply,Int.coe_castRingHom,
       Int.cast_sub,Int.cast_ite,Int.cast_one,Int.cast_zero] using hO
   · intro hg
     apply Matrix.SpecialLinearGroup.ext
     intro i j
-    change (g i j:ZMod 3)=(1:Matrix (Fin 2) (Fin 2) (ZMod 3)) i j
+    change g i j =(1:Matrix (Fin 2) (Fin 2) (ZMod 3)) i j
     rw [Matrix.one_apply]
     apply sub_eq_zero.mp
-    have hd : (3:ℤ)∣g i j-(if i=j then 1 else 0) := by
-      apply (three_dvd_intCast_iff _).mp
-      simpa only [rationalEmbedding,Matrix.SpecialLinearGroup.map_apply_coe,
-      RingHom.mapMatrix_apply,Matrix.map_apply,Int.coe_castRingHom,
-        Int.cast_sub,Int.cast_ite,Int.cast_one,Int.cast_zero] using hg i j
-    have hz := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 3).mpr hd
-    simpa only [Int.cast_sub,Int.cast_ite,Int.cast_one,Int.cast_zero] using hz
+    simpa  using (ZMod.intCast_zmod_eq_zero_iff_dvd _ 3).mpr (show (3:ℤ)∣g i j- if i=j then 1 else 0 by
+            apply (three_dvd_intCast_iff _).mp
+            simpa only [rationalEmbedding,Matrix.SpecialLinearGroup.map_apply_coe,
+            RingHom.mapMatrix_apply,Matrix.map_apply,Int.coe_castRingHom,
+              Int.cast_sub,Int.cast_ite,Int.cast_one,Int.cast_zero] using hg i j)
 
-abbrev RationalBruhatIndex := Fin 2 × (Fin 3 ⊕ (Fin 3 × Fin 3))
+abbrev RationalBruhatIndex := Fin 2 × (Fin 3 ⊕ Fin 3 × Fin 3)
 
-def rationalBruhatRep (i : RationalBruhatIndex) : SL(2,ℤ) :=
+def rationalBruhatRep (i : RationalBruhatIndex)  :=
   ModularGroup.S^(2*i.1.val) * match i.2 with
     | Sum.inl a => ModularGroup.T^a.val
     | Sum.inr ab => ModularGroup.T^ab.1.val*ModularGroup.S*ModularGroup.T^ab.2.val
 
-lemma rationalBruhat_complete : ∀g : SL(2,ZMod 3),
-    ∃i : RationalBruhatIndex,rationalReductionThree (rationalBruhatRep i)=g := by
+lemma rationalBruhat_complete : ∀g,
+    ∃i,rationalReductionThree (rationalBruhatRep i)=g := by
   decide +kernel
 
 lemma rationalReductionThree_surjective : Function.Surjective rationalReductionThree := by
   intro g
   obtain ⟨i,hi⟩ := rationalBruhat_complete g
-  exact ⟨rationalBruhatRep i,hi⟩
+  grind
 
 lemma rationalBruhat_injective : Function.Injective
-    (fun i : RationalBruhatIndex => rationalReductionThree (rationalBruhatRep i)) := by
+    (fun i => rationalReductionThree (rationalBruhatRep i)) := by
   decide +kernel
 
 end CubicKubota
 
-open scoped BigOperators Classical MatrixGroups
+open scoped MatrixGroups
+
 namespace CubicKubota
-open ActualEisensteinCubic
+
 open CubicEisenstein
 
-lemma rationalQuotient_eq_iff_reduction (r s : SL(2,ℤ)) :
+lemma rationalQuotient_eq_iff_reduction (r s) :
     rationalQuotient r=rationalQuotient s ↔
       rationalReductionThree r=rationalReductionThree s := by
-  have hleft : rationalQuotient r=rationalQuotient s ↔ r*s⁻¹∈rationalCongruenceThree := by
-    change _ ↔ rationalQuotient (r*s⁻¹)=1
-    rw [map_mul,map_inv,mul_inv_eq_one]
-  rw [hleft,←rationalReductionThree_eq_one_iff,map_mul,map_inv,mul_inv_eq_one]
+  rw [show rationalQuotient r=rationalQuotient s ↔ r*s⁻¹∈rationalCongruenceThree by
+      change _ ↔ rationalQuotient (r*s⁻¹)=1
+      rw [map_mul,map_inv,mul_inv_eq_one],←rationalReductionThree_eq_one_iff,map_mul,map_inv,mul_inv_eq_one]
 
-lemma levelTwoComplexCharacter_rationalLift (r : SL(2,ℤ)) :
+lemma levelTwoComplexCharacter_rationalLift (r) :
     levelTwoComplexCharacter (rationalLift r)=1 := levelTwoComplexCharacter_rational r
 
 def rationalCosetEquiv : RationalBruhatIndex ≃ (levelTwo ⧸ levelThreeInTwo) :=
@@ -483,75 +395,78 @@ def rationalCosetEquiv : RationalBruhatIndex ≃ (levelTwo ⧸ levelThreeInTwo) 
 
 instance sourceQuotientFintype : Fintype (levelTwo ⧸ levelThreeInTwo) := Fintype.ofFinite _
 
-def sourceRationalSection (q : levelTwo ⧸ levelThreeInTwo) : SL(2,ℤ) :=
+section
+variable (q : levelTwo ⧸ levelThreeInTwo)
+
+def sourceRationalSection  :=
   rationalBruhatRep (rationalCosetEquiv.symm q)
 
-lemma sourceRationalSection_spec (q : levelTwo ⧸ levelThreeInTwo) :
+lemma sourceRationalSection_spec :
     rationalQuotient (sourceRationalSection q)=q := rationalCosetEquiv.apply_symm_apply q
 
-def sourceProjection (f : HyperbolicSpace→ℂ) (w : HyperbolicSpace) : ℂ :=
-  (24:ℂ)⁻¹ * ∑q : levelTwo ⧸ levelThreeInTwo,
+end
+
+section
+variable (f : HyperbolicSpace→ℂ)
+
+section
+variable (w : HyperbolicSpace)
+
+def sourceProjection  :=
+  24 ⁻¹ * ∑q : levelTwo ⧸ levelThreeInTwo,
     f (integralComplexMatrix (rationalEmbedding (sourceRationalSection q)) • w)
 
-lemma sourceProjection_eq_twentyFour (f : HyperbolicSpace→ℂ) (w : HyperbolicSpace) :
-    sourceProjection f w=(24:ℂ)⁻¹ * ∑i : RationalBruhatIndex,
+lemma sourceProjection_eq_twentyFour :
+    sourceProjection f w= 24 ⁻¹ * ∑i : RationalBruhatIndex,
       f (integralComplexMatrix (rationalEmbedding (rationalBruhatRep i)) • w) := by
   unfold sourceProjection
   congr 1
   rw [←rationalCosetEquiv.sum_comp]
   simp only [sourceRationalSection,Equiv.symm_apply_apply]
 
-lemma sourceSection_translate (f : HyperbolicSpace→ℂ)
-    (hf : ∀n : levelThree,∀w,f (complexMatrix n • w)=complexCharacter n*f w)
-    (q : levelTwo ⧸ levelThreeInTwo) (g : levelTwo) (w : HyperbolicSpace) :
+end
+
+section
+variable (hf : ∀n : levelThree,∀w,f (complexMatrix n • w)=complexCharacter n*f w)
+include hf
+
+lemma sourceSection_translate
+    (q) (g : levelTwo) (w) :
     f (integralComplexMatrix (rationalEmbedding (sourceRationalSection q)) •
-      (integralComplexMatrix (g:SL(2,ActualEisensteinCubic.O)) • w)) =
+      integralComplexMatrix (g:SL(2,ActualEisensteinCubic.O)) • w) =
     levelTwoComplexCharacter g *
       f (integralComplexMatrix (rationalEmbedding (sourceRationalSection
         (q*QuotientGroup.mk' levelThreeInTwo g))) • w) := by
   let r := sourceRationalSection q
   let s := sourceRationalSection (q*QuotientGroup.mk' levelThreeInTwo g)
   let n2 : levelTwo := rationalLift r*g*(rationalLift s)⁻¹
-  have hn2 : n2∈levelThreeInTwo := by
-    apply (QuotientGroup.eq_one_iff (N:=levelThreeInTwo) n2).mp
-    change QuotientGroup.mk' levelThreeInTwo (rationalLift r*g*(rationalLift s)⁻¹)=1
-    rw [map_mul,map_mul,map_inv]
-    change rationalQuotient r * QuotientGroup.mk' levelThreeInTwo g *
-      (rationalQuotient s)⁻¹=1
-    rw [sourceRationalSection_spec,sourceRationalSection_spec,mul_inv_cancel]
-  let n : levelThree := ⟨(n2:SL(2,ActualEisensteinCubic.O)),hn2⟩
-  have hc : complexCharacter n=levelTwoComplexCharacter g := by
-    rw [←levelTwoComplexCharacter_restrict n]
-    change levelTwoComplexCharacter (rationalLift r*g*(rationalLift s)⁻¹)=_
-    rw [map_mul,map_mul,←map_inv rationalLift]
-    change levelTwoComplexCharacter (rationalLift r)*levelTwoComplexCharacter g*
-      levelTwoComplexCharacter (rationalLift s⁻¹)=_
-    rw [levelTwoComplexCharacter_rationalLift,levelTwoComplexCharacter_rationalLift,one_mul,mul_one]
-  have he : rationalEmbedding r*(g:SL(2,ActualEisensteinCubic.O))=(n:SL(2,ActualEisensteinCubic.O))*rationalEmbedding s := by
-    change _=(rationalEmbedding r*(g:SL(2,ActualEisensteinCubic.O))*(rationalEmbedding s)⁻¹)*rationalEmbedding s
-    group
-  change f (integralComplexMatrix (rationalEmbedding r) •
-    (integralComplexMatrix (g:SL(2,ActualEisensteinCubic.O)) • w))=
-    levelTwoComplexCharacter g*f (integralComplexMatrix (rationalEmbedding s) • w)
-  rw [←mul_smul,←map_mul,he,map_mul,integralComplexMatrix_levelThree,mul_smul,hf,hc]
+  let n : levelThree := ⟨n2,by
+      apply (QuotientGroup.eq_one_iff (N:=levelThreeInTwo) n2).mp
+      change QuotientGroup.mk' levelThreeInTwo (rationalLift r*g*(rationalLift s)⁻¹)=1
+      rw [map_mul,map_mul,map_inv]
+      change rationalQuotient r * QuotientGroup.mk' levelThreeInTwo g *
+        (rationalQuotient s)⁻¹=1
+      rw [sourceRationalSection_spec,sourceRationalSection_spec,mul_inv_cancel]⟩
+  rw [←mul_smul,←map_mul,show rationalEmbedding r*g=n*rationalEmbedding s by
+      change _= rationalEmbedding r*g*(rationalEmbedding s)⁻¹ *rationalEmbedding s
+      group,map_mul,integralComplexMatrix_levelThree,mul_smul,hf,show complexCharacter n=levelTwoComplexCharacter g by
+      rw [←levelTwoComplexCharacter_restrict n]
+      rw [map_mul,map_mul,←map_inv rationalLift]
+      rw [levelTwoComplexCharacter_rationalLift,levelTwoComplexCharacter_rationalLift,one_mul,mul_one]]
 
-theorem sourceProjection_automorphy (f : HyperbolicSpace→ℂ)
-    (hf : ∀n : levelThree,∀w,f (complexMatrix n • w)=complexCharacter n*f w)
-    (g : levelTwo) (w : HyperbolicSpace) :
+theorem sourceProjection_automorphy
+    (g : levelTwo) (w) :
     sourceProjection f (integralComplexMatrix (g:SL(2,ActualEisensteinCubic.O)) • w)=
       levelTwoComplexCharacter g * sourceProjection f w := by
   unfold sourceProjection
   simp_rw [sourceSection_translate f hf]
-  rw [←Finset.mul_sum]
-  rw [Function.Bijective.sum_comp
+  rw [←Finset.mul_sum, Function.Bijective.sum_comp
     (Group.mulRight_bijective (QuotientGroup.mk' levelThreeInTwo g))
     (fun q => f (integralComplexMatrix (rationalEmbedding (sourceRationalSection q)) • w))]
   ring
 
-def sourceEisenstein (s : ℂ) : HyperbolicSpace→ℂ := sourceProjection (hyperbolicEisenstein s)
-
-end CubicKubota
+end
 
 end
 
-end OAI
+def sourceEisenstein (s)  := sourceProjection (hyperbolicEisenstein s)

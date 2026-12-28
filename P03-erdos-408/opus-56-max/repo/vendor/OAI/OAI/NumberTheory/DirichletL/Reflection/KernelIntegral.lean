@@ -2,33 +2,20 @@ module
 
 public import OAI.NumberTheory.DirichletL.Reflection.KernelWeights
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators ContDiff
-open MeasureTheory FourierBridge InverseKernelSourceUniform
+open MeasureTheory
+
 noncomputable section
 
-lemma reflected_density_integrable (U W : ℝ→ℂ) (hU : Measurable U)
-    (a b : ℝ) (ha : 0<a) (hWs : Function.support W ⊆ Set.Icc a b)
-    (hW : ContDiff ℝ ∞ W) (θ R : ℝ) (hR : 0<R) (J : ℕ)
-    (hi : Integrable (fun t : ℝ => (1+‖t‖)^J*‖twistedDensity U W θ R t‖)) :
-    Integrable (twistedDensity U W θ R) := by
-  have hm := (twistedDensity_joint_stronglyMeasurable U W hU a b ha hWs hW R hR).comp_measurable
-    (measurable_const.prodMk measurable_id : Measurable (fun t : ℝ => (θ,t)))
-  apply hi.mono' hm.aestronglyMeasurable
-  apply Filter.Eventually.of_forall
-  intro t
-  exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ (by linarith [norm_nonneg t]))
-
-lemma kernel_mode_integrable (density : ℝ→ℂ) (hi : Integrable density)
-    (windows : Fin 4→ℝ→ℂ) (QK QP Qn Qb k p n b : ℝ) :
-    Integrable (fun t : ℝ => density t *
+lemma kernel_mode_integrable (density) (hi : Integrable density)
+    (windows) (QK QP Qn Qb k p n b) :
+    Integrable (fun t => density t *
       (kernelCoordinateWeight (windows 0) (-2) QK t k *
         kernelCoordinateWeight (windows 1) (-2) QP t p * kernelDualWeight windows Qn Qb t n b)) := by
-  have hc : Continuous (fun t : ℝ => kernelCoordinateWeight (windows 0) (-2) QK t k *
+  have hc : Continuous (fun t => kernelCoordinateWeight (windows 0) (-2) QK t k *
       kernelCoordinateWeight (windows 1) (-2) QP t p * kernelDualWeight windows Qn Qb t n b) :=
     ((kernelCoordinateWeight_continuous _ _ _ _).mul (kernelCoordinateWeight_continuous _ _ _ _)).mul
       ((kernelCoordinateWeight_continuous _ _ _ _).mul (kernelCoordinateWeight_continuous _ _ _ _))
@@ -38,14 +25,14 @@ lemma kernel_mode_integrable (density : ℝ→ℂ) (hi : Integrable density)
   intro t
   exact le_of_eq (by simp only [kernelDualWeight,norm_mul,kernelCoordinateWeight_norm])
 
-theorem kernel_finite_contraction {κ : Type*} (source : Finset κ) (coeff value : κ→ℂ)
-    (density : ℝ→ℂ) (hi : Integrable density) (scalar : ℂ)
-    (windows : Fin 4→ℝ→ℂ) (QK QP Qn Qb : ℝ) (k p n b : κ→ℝ)
+theorem kernel_finite_contraction {κ } (source) (coeff value : κ→ℂ)
+    (density) (hi : Integrable density) (scalar)
+    (windows) (QK QP Qn Qb) (k p n b : κ→ℝ)
     (he : ∀ j ∈ source, value j = scalar*∫ t : ℝ,
-      (kernelCoordinateWeight (windows 0) (-2) QK t (k j)*
+      kernelCoordinateWeight (windows 0) (-2) QK t (k j)*
         kernelCoordinateWeight (windows 1) (-2) QP t (p j)*
-        kernelDualWeight windows Qn Qb t (n j) (b j))*density t) :
-    (∑ j ∈ source, coeff j*value j) = scalar*∫ t : ℝ, density t*
+        kernelDualWeight windows Qn Qb t (n j) (b j) *density t) :
+    ∑ j ∈ source, coeff j*value j = scalar*∫ t : ℝ, density t*
       ∑ j ∈ source, coeff j*(kernelCoordinateWeight (windows 0) (-2) QK t (k j)*
         kernelCoordinateWeight (windows 1) (-2) QP t (p j)*
         kernelDualWeight windows Qn Qb t (n j) (b j)) := by
@@ -60,14 +47,7 @@ theorem kernel_finite_contraction {κ : Type*} (source : Finset κ) (coeff value
   rw [integral_finsetSum source (fun j _ => hint j),Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro j hj
-  rw [he j hj]
-  rw [← mul_assoc,mul_comm (coeff j) scalar,mul_assoc]
-  apply congrArg (fun z : ℂ => scalar*z)
+  rw [he j hj, ← mul_assoc,mul_comm (coeff j) scalar,mul_assoc]
+  apply congrArg (fun z => scalar*z)
   rw [← integral_const_mul]
-  apply integral_congr_ae
-  exact Filter.Eventually.of_forall (fun t => by dsimp only; ring)
-
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI
+  grind

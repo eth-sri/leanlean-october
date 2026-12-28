@@ -3,19 +3,19 @@ module
 public import OAI.NumberTheory.DirichletL.Inversion.InitialHighFrequencyTailFiber
 public import OAI.NumberTheory.DirichletL.Inversion.InitialHighFrequencyTailAggregate
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open scoped SchwartzMap
 
-open scoped Classical BigOperators SchwartzMap
 namespace SevenEighths.InverseInitialHighFrequencyTail
-open ActualEisensteinCubic ConcreteTraceCRT FirstPassCubeLabels SecondPassArithmetic
-open InverseMoment InverseInitialArithmetic InverseInitialPhysicalMeasure
+
+open ConcreteTraceCRT FirstPassCubeLabels SecondPassArithmetic InverseMoment InverseInitialPhysicalMeasure
+
 local notation "O"=>ActualEisensteinCubic.O
 
-theorem original_physical_tail (A : ℕ) :
+theorem original_physical_tail (A) :
     ∃ (s : Finset (ℕ×ℕ)) (C₀ : ℝ), 0<C₀ ∧
     ∀ {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
       (p : ι→O) (hp : ∀i,p i≠0) [∀i,(Ideal.span {p i}).IsMaximal]
@@ -35,21 +35,20 @@ theorem original_physical_tail (A : ℕ) :
     (∀x∈S,∀i,primeProductNorm p (sourceKey x i)≤L) →
     (∀x∈S,primeProductNorm p x.common*primeProductNorm p x.overlap*primeProductNorm p x.left≤L) →
     (∀x∈S,primeProductNorm p x.common*primeProductNorm p x.overlap*primeProductNorm p x.right≤L) →
-    (∀x∈S,T≤(Z^m/(primeProductNorm p x.divisor*(primeProductNorm p x.overlap)^2*
-      primeProductNorm p x.left*primeProductNorm p x.right))*‖eisEmbedding x.frequency‖^2) →
+    (∀x∈S,T≤ Z^m/(primeProductNorm p x.divisor* primeProductNorm p x.overlap ^2*
+      primeProductNorm p x.left*primeProductNorm p x.right) *‖eisEmbedding x.frequency‖^2) →
     ‖physicalBlock p hp hcop hg S w Ψ j (primeMark slots lists a) W₁ W₂ Φ Z D m‖ ≤
       (128*L)^7*Γ*(∑ρ : SecondRayIndex,‖secondRayCoefficient ρ‖)*Z^(m-D)*B₁*B₂*
         (C₀*s.sup (schwartzSeminormFamily ℝ ℝ ℂ) Φ)/
-        ((min 1 (Z^m/L^3))^2*(1+T)^A) := by
+        (min 1 (Z^m/L^3) ^2*(1+T)^A) := by
   obtain ⟨s,C₀,hC₀,hfiber⟩ := original_frequency_fiber_tail A
   refine ⟨s,C₀,hC₀,?_⟩
   intro ι σ _ _ p hp _ hcop hg hinj hc Ψ hΨ j slots lists a hdis ha W₁ W₂ Φ
     Z D m L T Γ B₁ B₂ hZ hL hT hΓ hB₁ hB₂ hW₁ hW₂ pool S w hvalid hw hpool hnorm hleft hright htail
   let R : ℝ := Z^(m-D)*B₁*B₂*(C₀*s.sup (schwartzSeminormFamily ℝ ℝ ℂ) Φ)/
-    ((min 1 (Z^m/L^3))^2*(1+T)^A)
-  have hR : 0≤R := by dsimp [R]; positivity
+    (min 1 (Z^m/L^3) ^2*(1+T)^A)
+  have hR : 0≤R := by positivity
   let B : ℝ := Γ*(128*L)^2*R
-  have hB : 0≤B := by dsimp [B]; positivity
   have hkey (k) (hk : k∈sourceKeys S) (ρ : SecondRayIndex) :
       ‖∑h∈sourceFrequencies S k,
         w (sourcePoint k h)*physicalTerm p hp hcop hg Ψ j (primeMark slots lists a)
@@ -57,36 +56,30 @@ theorem original_physical_tail (A : ℕ) :
     obtain ⟨x,hx,hk'⟩ := Finset.mem_image.mp hk
     have hkN (i) : keyNorms p k i=primeProductNorm p (sourceKey x i) := by rw [←hk'];rfl
     have hf (h) (hh : h∈sourceFrequencies S k) := (mem_sourceFrequencies S k h).mp hh
-    have hkl : keyNorms p k 0*keyNorms p k 2*keyNorms p k 3≤L := by
-      simpa [←hk',keyNorms,sourceKey] using hleft x hx
-    have hkr : keyNorms p k 0*keyNorms p k 2*keyNorms p k 4≤L := by
-      simpa [←hk',keyNorms,sourceKey] using hright x hx
-    have htailk : ∀h∈sourceFrequencies S k,T≤(Z^m/(keyNorms p k 1*(keyNorms p k 2)^2*
-        keyNorms p k 3*keyNorms p k 4))*‖eisEmbedding h‖^2 := by
-      intro h hh
-      simpa only [sourcePoint,keyNorms] using htail (sourcePoint k h) (hf h hh)
-    have hb := hfiber p hp hcop hg hinj hc Ψ hΨ j slots lists a hdis ha W₁ W₂ Φ
-      Z D m L T Γ B₁ B₂ hZ hL hT hΓ hB₁ hB₂ hW₁ hW₂ k (sourceFrequencies S k) w ρ
-      (by rw [hkN];exact hnorm x hx 1) hkl hkr
-      (fun h hh=>hvalid (sourcePoint k h) (hf h hh))
-      (fun h hh=>hw (sourcePoint k h) (hf h hh)) htailk
-    apply hb.trans_eq
-    dsimp [B,R]
+    apply (hfiber p hp hcop hg hinj hc Ψ hΨ j slots lists a hdis ha W₁ W₂ Φ
+          Z D m L T Γ B₁ B₂ hZ hL hT hΓ hB₁ hB₂ hW₁ hW₂ k _ w ρ
+          (by rw [hkN];exact hnorm x hx 1) (by simpa [←hk',keyNorms,sourceKey] using hleft x hx) (by simpa [←hk',keyNorms,sourceKey] using hright x hx)
+          (fun h hh=>hvalid (sourcePoint k h) (hf h hh))
+          (fun h hh=>hw (sourcePoint k h) (hf h hh)) (by
+              intro h hh
+              simpa only [sourcePoint,keyNorms] using htail (sourcePoint k h) (hf h hh))).trans_eq
     ring
-  have hsum := original_source_norm_fibers S Finset.univ
-    (fun x ρ=>w x*physicalTerm p hp hcop hg Ψ j (primeMark slots lists a) W₁ W₂ Φ Z D m x ρ)
-    (fun ρ=>B*‖secondRayCoefficient ρ‖) (fun k hk ρ _=>hkey k hk ρ)
   change ‖∑x∈S,∑ρ : SecondRayIndex,w x*physicalTerm p hp hcop hg Ψ j
     (primeMark slots lists a) W₁ W₂ Φ Z D m x ρ‖≤_
-  apply hsum.trans
+  apply (original_source_norm_fibers S Finset.univ
+        (fun x ρ=>w x*physicalTerm p hp hcop hg Ψ j (primeMark slots lists a) W₁ W₂ Φ Z D m x ρ)
+        (fun ρ=>B*‖secondRayCoefficient ρ‖) (fun k hk ρ _=>hkey k hk ρ)).trans
   rw [←Finset.mul_sum]
   calc
-    _ ≤ (128*L)^5*(B*(∑ρ : SecondRayIndex,‖secondRayCoefficient ρ‖)) :=
-      mul_le_mul_of_nonneg_right (sourceKeys_card p hp hinj pool S L hL hpool hnorm) (by positivity)
-    _ = _ := by dsimp [B,R]; ring
-
-end SevenEighths.InverseInitialHighFrequencyTail
-
-end
-
-end OAI
+    _ ≤ _ :=
+      mul_le_mul_of_nonneg_right (by
+          let T := boundedPrimeSupports p pool L
+          have hc := Finset.card_le_card (show sourceKeys S⊆Fintype.piFinset (fun _ : Fin 5=>T) by
+              intro k hk
+              obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hk
+              rw [Fintype.mem_piFinset]
+              intro i
+              exact Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (hpool x hx i),hnorm x hx i⟩)
+          exact (show ((sourceKeys S).card:ℝ)≤(T.card:ℝ)^5 by exact_mod_cast by simpa using hc).trans (pow_le_pow_left₀ (by positivity)
+            (boundedPrimeSupports_card p hinj pool L hL) 5)) (by positivity)
+    _ = _ := by ring

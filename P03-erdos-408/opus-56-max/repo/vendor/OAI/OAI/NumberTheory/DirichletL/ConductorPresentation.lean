@@ -5,9 +5,7 @@ public import OAI.NumberTheory.DirichletL.CharacterTransport
 
 @[expose] public section
 
-namespace OAI
-
-namespace SevenEighths
+namespace OAI.SevenEighths
 
 namespace FiniteConductor
 
@@ -17,53 +15,54 @@ theorem FactorsThroughIdeal.bot (χ : MulChar R ℂ) : FactorsThroughIdeal χ �
   rw [factorsThroughIdeal_iff]
   intro u hu
   have hu1 : (u : R) = 1 := sub_eq_zero.mp hu
-  rw [hu1, map_one]
-
-theorem FactorsThroughIdeal.pow {χ : MulChar R ℂ} {I : Ideal R}
-    (hχ : FactorsThroughIdeal χ I) (n : ℕ) : FactorsThroughIdeal (χ ^ n) I := by
-  rw [factorsThroughIdeal_iff] at hχ ⊢
-  intro u hu
-  rw [MulChar.pow_apply_coe, hχ u hu, one_pow]
+  grind
 
 end FiniteConductor
 
 namespace ConductorPresentation
 
 open SevenEighths.FiniteFourier SevenEighths.FiniteConductor
+
 open scoped Classical
 
 noncomputable section
 
-section Transport
+section
 
 variable {A : Type*} [CommRing A]
 
-def quotientCharacter (M : Ideal A) (I : Ideal (A ⧸ M))
-    (φ : MulChar ((A ⧸ M) ⧸ I) ℂ) : MulChar (A ⧸ I.comap (Ideal.Quotient.mk M)) ℂ :=
+variable (M : Ideal A) (I : Ideal (A ⧸ M))
+
+section
+variable (φ : MulChar ((A ⧸ M) ⧸ I) ℂ)
+
+def quotientCharacter  :=
   CharacterTransport.pullback (quotientComapEquiv M I) φ
 
-@[simp] theorem quotientCharacter_mk (M : Ideal A) (I : Ideal (A ⧸ M))
-    (φ : MulChar ((A ⧸ M) ⧸ I) ℂ) (a : A) :
+@[simp] theorem quotientCharacter_mk (a : A) :
     quotientCharacter M I φ (Ideal.Quotient.mk _ a) =
       φ (Ideal.Quotient.mk I (Ideal.Quotient.mk M a)) := rfl
 
-theorem primitive_quotientCharacter (M : Ideal A) (I : Ideal (A ⧸ M))
-    (φ : MulChar ((A ⧸ M) ⧸ I) ℂ) (hφ : IsPrimitiveOnIdeals φ) :
+theorem primitive_quotientCharacter (hφ : IsPrimitiveOnIdeals φ) :
     IsPrimitiveOnIdeals (quotientCharacter M I φ) :=
   CharacterTransport.primitive_pullback _ _ hφ
 
-theorem source_le_comap (M : Ideal A) (I : Ideal (A ⧸ M)) :
+end
+
+theorem source_le_comap :
     M ≤ I.comap (Ideal.Quotient.mk M) := by
   intro a ha
   change Ideal.Quotient.mk M a ∈ I
   rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha]
   exact I.zero_mem
 
-end Transport
+end
 
 variable {A : Type*} [CommRing A] [IsDedekindDomain A] [Infinite A]
 
-theorem comap_ne_bot (M : Ideal A) [Finite (A ⧸ M)] (I : Ideal (A ⧸ M)) :
+variable (M : Ideal A) [Finite (A ⧸ M)]
+
+theorem comap_ne_bot (I : Ideal (A ⧸ M)) :
     I.comap (Ideal.Quotient.mk M) ≠ ⊥ := by
   let : Finite ((A ⧸ M) ⧸ I) :=
     Finite.of_surjective _ (Ideal.Quotient.mk_surjective (I := I))
@@ -72,10 +71,11 @@ theorem comap_ne_bot (M : Ideal A) [Finite (A ⧸ M)] (I : Ideal (A ⧸ M)) :
     exact Nat.card_pos
   intro hzero
   rw [hzero, Ideal.absNorm_bot] at hpos
-  exact (lt_irrefl 0) hpos
+  grind
+
+variable (χ : MulChar (A ⧸ M) ℂ)
 
 theorem exists_primitive_presentation_above_quotient
-    (M : Ideal A) [Finite (A ⧸ M)] (χ : MulChar (A ⧸ M) ℂ)
     (J : Ideal (A ⧸ M)) (hJ : FactorsThroughIdeal χ J) :
     ∃ (K : Ideal A) (φ : MulChar (A ⧸ K) ℂ),
       M ≤ K ∧ J.comap (Ideal.Quotient.mk M) ≤ K ∧ K ≠ ⊥ ∧
@@ -88,10 +88,9 @@ theorem exists_primitive_presentation_above_quotient
     source_le_comap M I, Ideal.comap_mono hJI, comap_ne_bot M I,
     primitive_quotientCharacter M I ψ hprimitive, hnorm, ?_⟩
   intro a
-  simpa only [quotientCharacter_mk] using hmask (Ideal.Quotient.mk M a)
+  simpa  using hmask _
 
-theorem exists_primitive_presentation (M : Ideal A) [Finite (A ⧸ M)]
-    (χ : MulChar (A ⧸ M) ℂ) :
+theorem exists_primitive_presentation :
     ∃ (K : Ideal A) (φ : MulChar (A ⧸ K) ℂ),
       M ≤ K ∧ K ≠ ⊥ ∧ IsPrimitiveOnIdeals φ ∧ K.absNorm ≤ M.absNorm ∧
       ∀ a : A, χ (Ideal.Quotient.mk M a) =
@@ -100,11 +99,3 @@ theorem exists_primitive_presentation (M : Ideal A) [Finite (A ⧸ M)]
     exists_primitive_presentation_above_quotient M χ ⊥ (FactorsThroughIdeal.bot χ)
   refine ⟨K, φ, hMK, hK, hprimitive, ?_, hmask⟩
   simpa only [← RingHom.ker_eq_comap_bot, Ideal.mk_ker] using hnorm
-
-end
-
-end ConductorPresentation
-
-end SevenEighths
-
-end OAI

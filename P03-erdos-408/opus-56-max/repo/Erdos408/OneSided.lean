@@ -40,19 +40,15 @@ theorem oneSidedTypeII : OneSidedTypeII := by
   let d : Data K := ⟨a, γ, Hm, Hn, F, α, β⟩
   have hd : Admissible C CX alo ahi g x d :=
     ⟨ha, hgap, hγ, hHm, hHn, hX₁, hX₂, hF, hFinv, hα, hβ⟩
-  have hx0 : 0 < x := (Real.exp_pos 1).trans_le hx
   have hL : 1 ≤ Real.log x := by
-    rw [← Real.log_exp 1]; exact Real.log_le_log (Real.exp_pos 1) hx
-  have hX : 0 < d.X := lt_of_lt_of_le (div_pos hx0 (by linarith)) hd.X_ge
+    rw [← Real.log_exp 1]; gcongr
+  have hX : 0 < d.X := lt_of_lt_of_le (div_pos ((Real.exp_pos 1).trans_le hx) (by linarith)) hd.X_ge
   refine h₁ d hd fun j => ?_
   -- `‖Q_Y‖ ≤ ‖Q_Y - Q_Y^maj‖ + ‖Q_Y^maj‖`
-  calc ‖cauchySquare x d (2 ^ j)‖
-      = ‖(cauchySquare x d (2 ^ j) - majorSquare (arcExp Dstar C) x d (2 ^ j)) +
-          majorSquare (arcExp Dstar C) x d (2 ^ j)‖ := by rw [sub_add_cancel]
-    _ ≤ ‖cauchySquare x d (2 ^ j) - majorSquare (arcExp Dstar C) x d (2 ^ j)‖ +
-          ‖majorSquare (arcExp Dstar C) x d (2 ^ j)‖ := norm_add_le _ _
-    _ ≤ C₂ * d.X * 2 ^ j * Real.log x ^ (-(squarePrec Dstar + 1)) +
-          C₃ * d.X * 2 ^ j * Real.log x ^ (-(squarePrec Dstar + 1)) :=
+  calc _
+      = _ := by simp
+    _ ≤ _ := norm_add_le _ _
+    _ ≤ _ :=
         add_le_add (h₂ d hd j) (h₃ d hd hP4 hG j)
     _ = (C₂ + C₃) * (d.X * 2 ^ j * Real.log x ^ (-(squarePrec Dstar + 1))) := by ring
     _ ≤ (|C₂| + |C₃|) * (d.X * 2 ^ j * Real.log x ^ (-(squarePrec Dstar + 1))) := by
@@ -61,5 +57,3 @@ theorem oneSidedTypeII : OneSidedTypeII := by
         gcongr
         linarith
     _ = (|C₂| + |C₃|) * d.X * 2 ^ j * Real.log x ^ (-squarePrec Dstar) := by ring
-
-end Erdos408

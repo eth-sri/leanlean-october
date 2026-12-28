@@ -2,30 +2,25 @@ module
 
 public import OAI.NumberTheory.DirichletL.Hecke.DeletionBounds
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.HeckeDeletionDerivative
 
-noncomputable section
-open scoped Classical BigOperators
-namespace SevenEighths.HeckeDeletionDerivative
 open HeckeFamily HeckeDeletionBounds
 
-theorem factor_deriv {N : ℝ} (hN : 0 < N) (a s : ℂ) :
-    deriv (EulerFactors.factor N a) s = a*(N : ℂ)^(-s)*Complex.log (N : ℂ) := by
-  have h := (hasDerivAt_const s (1 : ℂ)).sub
+theorem factor_deriv {N } (hN : 0 < N) (a s) :
+    deriv (EulerFactors.factor N a) s = a* N ^(-s)*Complex.log N := by
+  have h := (hasDerivAt_const s 1).sub
     (((hasDerivAt_id s).neg.const_cpow (Or.inl (Complex.ofReal_ne_zero.mpr hN.ne'))).const_mul a)
-  have h' : HasDerivAt (EulerFactors.factor N a)
-      (a*(N : ℂ)^(-s)*Complex.log (N : ℂ)) s := by
-    convert h using 1
-    · funext z
-      rfl
-    · dsimp
-      ring
-  exact h'.deriv
+  exact (show HasDerivAt (EulerFactors.factor N a) (a*(N : ℂ)^(-s)*Complex.log (N : ℂ)) s by
+      convert h using 1
+      · funext z
+        rfl
+      · dsimp
+        ring).deriv
 
-theorem factor_logDeriv_norm {σ N : ℝ} (hσ : 0 < σ) (hN : 2 ≤ N)
-    {a s : ℂ} (ha : ‖a‖ ≤ 1) (hs : σ ≤ s.re) :
+theorem factor_logDeriv_norm {σ N } (hσ : 0 < σ) (hN : 2 ≤ N)
+    {a s } (ha : ‖a‖ ≤ 1) (hs : σ ≤ s.re) :
     ‖logDeriv (EulerFactors.factor N a) s‖ ≤ localBound σ * Real.log N := by
   have hn0 : 0 < N := by linarith
   have hl : 0 ≤ Real.log N := Real.log_nonneg (by linarith)
@@ -37,16 +32,16 @@ theorem factor_logDeriv_norm {σ N : ℝ} (hσ : 0 < σ) (hN : 2 ≤ N)
     ← Complex.ofReal_log hn0.le, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hl]
   have hterm : ‖a*(N : ℂ)^(-s)‖ ≤ 1 := ht.trans hδ
   calc
-    _ ≤ (1*Real.log N)*localBound σ := by gcongr
+    _ ≤ 1*Real.log N *localBound σ := by gcongr
     _ = _ := by ring
 
-theorem factors_logDeriv_norm (σ : ℝ) (hσ : 0 < σ) (M : Ideal O)
-    (ψ : Character) {s : ℂ} (hs : σ ≤ s.re) :
+theorem factors_logDeriv_norm (σ) (hσ : 0 < σ) (M)
+    (ψ) {s } (hs : σ ≤ s.re) :
     ‖logDeriv (HeckeFiniteDeletion.factors M ψ) s‖ ≤
-      localBound σ * Real.log ((radical M).absNorm : ℝ) := by
+      localBound σ * Real.log ((radical M).absNorm) := by
   have hp0 (P : SmoothMobiusCorrection.PrimeIdeal) : 0 < (P.val.absNorm : ℝ) := by
     have h := SmoothMobiusCorrection.prime_norm_two_le P
-    exact_mod_cast (by omega : 0 < P.val.absNorm)
+    positivity
   have hp2 (P : SmoothMobiusCorrection.PrimeIdeal) : 2 ≤ (P.val.absNorm : ℝ) := by
     exact_mod_cast SmoothMobiusCorrection.prime_norm_two_le P
   have he : logDeriv (HeckeFiniteDeletion.factors M ψ) s =
@@ -54,7 +49,7 @@ theorem factors_logDeriv_norm (σ : ℝ) (hσ : 0 < σ) (M : Ideal O)
         logDeriv (EulerFactors.factor (P.val.absNorm : ℝ) (idealCoeff ψ P.val)) s := by
     apply logDeriv_fun_prod
     · intro P _
-      exact EulerFactors.factor_ne_zero (by linarith [hp2 P]) (idealCoeff_norm_le_one ψ P.val)
+      exact EulerFactors.factor_ne_zero (by grind) (idealCoeff_norm_le_one ψ P.val)
         (hσ.trans_le hs)
     · intro P _
       exact EulerFactors.differentiable_factor (hp0 P) _ s
@@ -65,12 +60,6 @@ theorem factors_logDeriv_norm (σ : ℝ) (hσ : 0 < σ) (M : Ideal O)
       apply Finset.sum_le_sum
       intro P _
       exact factor_logDeriv_norm hσ (hp2 P) (idealCoeff_norm_le_one ψ P.val) hs
-    _ = localBound σ * Real.log ((radical M).absNorm : ℝ) := by
+    _ = _ := by
       rw [← Finset.mul_sum, ← Real.log_prod (fun P _ => (hp0 P).ne')]
       simp only [radical, SmoothMobiusCorrection.primeProduct, map_prod, Nat.cast_prod]
-
-end SevenEighths.HeckeDeletionDerivative
-
-end
-
-end OAI

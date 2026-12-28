@@ -3,35 +3,38 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.FirstDyadicRadius
 public import OAI.NumberTheory.DirichletL.Descent.FirstOriginalProfileLiveParents
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
 
 namespace SevenEighths.InverseMoment
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
-open InverseFirstGlobalCaps InverseSecondSourceBlocks InverseMomentFirstChildWindows
-open InverseMomentFirstOriginalProfile
+
+open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic InverseFirstGlobalCaps InverseSecondSourceBlocks InverseMomentFirstChildWindows InverseMomentFirstOriginalProfile
+
 open ConcreteTraceCRT (eisEmbedding)
+
 local notation "O"=>ActualEisensteinCubic.O
+
 variable {ι:Type*}[DecidableEq ι]
+
 variable (p:ι→O)
 
-def firstCellRadius (Z M r ell V eta tau:ℝ)(k:SourceIndex)(j:ℕ):ℝ:=
+def firstCellRadius (Z M r ell V eta tau)(k:SourceIndex)(j) :=
   Z^(firstPhysicalHeight M r ell V (dyadicExponent Z (k 3))
     (dyadicExponent Z (k 2)) (dyadicExponent Z j)+12*eta+tau)
 
-theorem first_dyadic_radius_cell (pool:Finset ι)(Q:Finset (ι→₀ℕ))
-    (k:SourceIndex)(j:ℕ)(x:FirstOriginalOuter ι)
+variable (pool : Finset ι) (Q : Finset (ι→₀ℕ)) (k : SourceIndex) (j : ℕ)
+
+theorem first_dyadic_radius_cell(x)
     (hx:x∈refinedOuter p pool Q k (labelGate p j))
-    (Z M r ell V eta tau:ℝ):
+    (Z M r ell V eta tau):
     firstDyadicRadius p x.1 x.2.1 x.2.2 Z M r ell V eta tau=
-      firstCellRadius Z M r ell V eta tau k j:=by
+      firstCellRadius Z M r ell V eta tau k j :=by
   rw [refinedOuter_label] at hx
   obtain ⟨hx,hj⟩:=Finset.mem_filter.mp hx
-  have hg:outerGate p k x:=(Finset.mem_filter.mp hx).2
+  have hg := (Finset.mem_filter.mp hx).2
   have hC:=hg 2
   have hD:=hg 3
   change dyadIndex (primeProductNorm p x.2.1)=k 2 at hC
@@ -41,18 +44,10 @@ theorem first_dyadic_radius_cell (pool:Finset ι)(Q:Finset (ι→₀ℕ))
   rw [hD,hC]
   change dyadIndex (‖eisEmbedding (jLabel p x.1.support
     (fun i=>x.1.leftExponent i+x.1.rightExponent i) x.1.leftBit x.1.rightBit)‖^2)=j at hj
-  rw [hj]
+  grind
 
-theorem first_dyadic_refined_cutoff (pool:Finset ι)(Q:Finset (ι→₀ℕ))
-    (k:SourceIndex)(j:ℕ)(Z M r ell V eta tau:ℝ):
+theorem first_dyadic_refined_cutoff(Z M r ell V eta tau):
     ∀x∈refinedOuter p pool Q k (labelGate p j),∀_I:Ideal O,
       firstDyadicRadius p x.1 x.2.1 x.2.2 Z M r ell V eta tau≤
-        firstCellRadius Z M r ell V eta tau k j:=by
-  intro x hx I
-  exact (first_dyadic_radius_cell p pool Q k j x hx Z M r ell V eta tau).le
-
-end SevenEighths.InverseMoment
-
-end
-
-end OAI
+        firstCellRadius Z M r ell V eta tau k j :=by
+  grind [first_dyadic_radius_cell]

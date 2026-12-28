@@ -2,22 +2,18 @@ module
 
 public import OAI.NumberTheory.DirichletL.Detector.CalibrationCRT
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentFirstMixed
 
-noncomputable section
-open scoped BigOperators Classical
+open CubicEisenstein CenteredMomentCommonSupport CenteredMomentFourier
 
-namespace SevenEighths.CenteredMomentFirstMixed
-open ActualEisensteinCubic ConcreteTraceCRT CubicEisenstein
-open CenteredMomentCorrelation CenteredMomentCommonSupport CenteredMomentFourier
 local notation "O" => ActualEisensteinCubic.O
 
-theorem frequencyReduction_comp (d n M : O) (hd : d∣n) (hn : n∣M) (x : Residue M) :
+theorem frequencyReduction_comp (d n M) (hd : d∣n) (hn : n∣M) (x) :
     frequencyReduction d n hd (frequencyReduction n M hn x)=frequencyReduction d M (hd.trans hn) x := by
   obtain ⟨x,rfl⟩ := Ideal.Quotient.mk_surjective x
-  simp only [frequencyReduction_mk]
+  simp
 
 theorem three_factor_mixed_fourier (a b c : O) (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
     (habc : IsCoprime a (b*c)) (hbc : IsCoprime b c)
@@ -25,16 +21,16 @@ theorem three_factor_mixed_fourier (a b c : O) (ha : a ≠ 0) (hb : b ≠ 0) (hc
     [Fintype (Residue (b*c))] [Fintype (Residue (a*(b*c)))]
     (χa : MulChar (Residue a) ℂ) (χb : MulChar (Residue b) ℂ) (G : Residue c → ℂ)
     (h : Residue (a*(b*c))) :
-    (∑ x : Residue (a*(b*c)),
+    ∑ x : Residue (a*(b*c)),
       χa (frequencyReduction a (a*(b*c)) (dvd_mul_right _ _) x)*
       χb (frequencyReduction b (a*(b*c)) (dvd_mul_of_dvd_right (dvd_mul_right _ _) _) x)*
       G (frequencyReduction c (a*(b*c)) (dvd_mul_of_dvd_right (dvd_mul_left _ _) _) x)*
-        quotientTrace (a*(b*c)) (mul_ne_zero ha (mul_ne_zero hb hc)) (h*x)) =
+        quotientTrace (a*(b*c)) (mul_ne_zero ha (mul_ne_zero hb hc)) (h*x) =
       χa (Ideal.Quotient.mk _ (b*c))*χb (Ideal.Quotient.mk _ (a*c))*
         residueGauss a ha χa (frequencyReduction a (a*(b*c)) (dvd_mul_right _ _) h)*
         residueGauss b hb χb (frequencyReduction b (a*(b*c)) (dvd_mul_of_dvd_right (dvd_mul_right _ _) _) h)*
-        (∑ y : Residue c,G (Ideal.Quotient.mk _ (a*b)*y)*
-          quotientTrace c hc (frequencyReduction c (a*(b*c)) (dvd_mul_of_dvd_right (dvd_mul_left _ _) _) h*y)) := by
+        ∑ y : Residue c,G (Ideal.Quotient.mk _ (a*b)*y)*
+          quotientTrace c hc (frequencyReduction c (a*(b*c)) (dvd_mul_of_dvd_right (dvd_mul_left _ _) _) h*y) := by
   let F : Residue (b*c) → ℂ := fun y =>
     χb (frequencyReduction b (b*c) (dvd_mul_right _ _) y)*
       G (frequencyReduction c (b*c) (dvd_mul_left _ _) y)
@@ -64,9 +60,3 @@ theorem three_factor_mixed_fourier (a b c : O) (ha : a ≠ 0) (hb : b ≠ 0) (hc
   rw [hh]
   simp only [h',frequencyReduction_comp,map_mul,mul_assoc]
   ring
-
-end SevenEighths.CenteredMomentFirstMixed
-
-end
-
-end OAI

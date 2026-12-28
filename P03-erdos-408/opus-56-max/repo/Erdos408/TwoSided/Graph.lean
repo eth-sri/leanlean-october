@@ -68,35 +68,14 @@ theorem eventually_raw_add_comparison_le (hG : GraphTransference)
   set L := Real.log x
   set e := Real.exp (-L ^ (0.27 : ℝ))
   have h₀ := hbd r a u v Bc G Ψ hin hsl hBc hco hcu
-  have h₁ := hraw P big hadm r a u v Bc G Ψ hin hsl hBc hco hcu
-  have h₂ := fun ν => hcmp P big hadm r a u v Bc G Ψ hin hsl hBc hco hcu (Aν ν) (Bν ν) (β ν)
-    (φ ν) (φ' ν) (ψ ν) (ψ' ν) (U ν) (U' ν) (hpat ν)
   rw [one_mul] at he₁ he₂
   -- `S_raw + ∑ β S_ν = (Π_raw + ∑ Π_ν) - (Π_raw - S_raw) - ∑ (Π_ν - β S_ν)`
-  have hid : (twoSidedSum x q q₀ κ a u v Bc P G Ψ : ℂ) +
-        ∑ ν, β ν * strippedComparison x q₀ P (Aν ν) (Bν ν) (φ ν) (φ' ν) (ψ ν) (ψ' ν) F G Ψ =
-      (cutoffPairing x q₀ P (fun _ => (∅ : Finset (Fin J))) (fun _ _ _ => 1) F G Ψ +
-          ∑ ν, cutoffPairing x q₀ P (fun h => Aν ν h ∪ Bν ν h)
-            (comparisonKernel (Aν ν) (Bν ν) (β ν) (φ ν) (φ' ν) (ψ ν) (ψ' ν)) F G Ψ) -
-        (cutoffPairing x q₀ P (fun _ => (∅ : Finset (Fin J))) (fun _ _ _ => 1) F G Ψ -
-          (twoSidedSum x q q₀ κ a u v Bc P G Ψ : ℂ)) -
-        ∑ ν, (cutoffPairing x q₀ P (fun h => Aν ν h ∪ Bν ν h)
-            (comparisonKernel (Aν ν) (Bν ν) (β ν) (φ ν) (φ' ν) (ψ ν) (ψ' ν)) F G Ψ -
-          β ν * strippedComparison x q₀ P (Aν ν) (Bν ν) (φ ν) (φ' ν) (ψ ν) (ψ' ν) F G Ψ) := by
-    rw [Finset.sum_sub_distrib]
-    ring
-  rw [hid]
-  calc _ ≤ ‖cutoffPairing x q₀ P (fun _ => (∅ : Finset (Fin J))) (fun _ _ _ => 1) F G Ψ +
-            ∑ ν, cutoffPairing x q₀ P (fun h => Aν ν h ∪ Bν ν h)
-              (comparisonKernel (Aν ν) (Bν ν) (β ν) (φ ν) (φ' ν) (ψ ν) (ψ' ν)) F G Ψ‖ +
-          ‖cutoffPairing x q₀ P (fun _ => (∅ : Finset (Fin J))) (fun _ _ _ => 1) F G Ψ -
-            (twoSidedSum x q q₀ κ a u v Bc P G Ψ : ℂ)‖ +
-          ∑ ν, ‖cutoffPairing x q₀ P (fun h => Aν ν h ∪ Bν ν h)
-              (comparisonKernel (Aν ν) (Bν ν) (β ν) (φ ν) (φ' ν) (ψ ν) (ψ' ν)) F G Ψ -
-            β ν * strippedComparison x q₀ P (Aν ν) (Bν ν) (φ ν) (φ' ν) (ψ ν) (ψ' ν) F G Ψ‖ :=
+  rw [show (twoSidedSum x q q₀ κ a u v Bc P G Ψ) + ∑ ν, β ν * strippedComparison x q₀ P (Aν ν) (Bν ν) (φ ν) (φ' ν) (ψ ν) (ψ' ν) F G Ψ = (cutoffPairing x q₀ P (fun _ => (∅ : Finset (Fin J))) (fun _ _ _ => 1) F G Ψ + ∑ ν, cutoffPairing x q₀ P (fun h => Aν ν h ∪ Bν ν h) (comparisonKernel (Aν ν) (Bν ν) (β ν) (φ ν) (φ' ν) (ψ ν) (ψ' ν)) F G Ψ) - (cutoffPairing x q₀ P (fun _ => (∅ : Finset (Fin J))) (fun _ _ _ => 1) F G Ψ - (twoSidedSum x q q₀ κ a u v Bc P G Ψ)) - ∑ ν, (cutoffPairing x q₀ P (fun h => Aν ν h ∪ Bν ν h) (comparisonKernel (Aν ν) (Bν ν) (β ν) (φ ν) (φ' ν) (ψ ν) (ψ' ν)) F G Ψ - β ν * strippedComparison x q₀ P (Aν ν) (Bν ν) (φ ν) (φ' ν) (ψ ν) (ψ' ν) F G Ψ) by simp]
+  calc _ ≤ _ :=
         (norm_sub_le _ _).trans (add_le_add (norm_sub_le _ _) (norm_sum_le _ _))
-    _ ≤ Cres * L ^ (-A) + L ^ Cr * e + ∑ ν, ‖β ν‖ * L ^ Cr' * e :=
-        add_le_add (add_le_add h₀ h₁) (Finset.sum_le_sum fun ν _ => h₂ ν)
+    _ ≤ _ :=
+        add_le_add (add_le_add h₀ (hraw P big hadm r a u v Bc G Ψ hin hsl hBc hco hcu)) (Finset.sum_le_sum fun ν _ => (fun ν => hcmp P big hadm r a u v Bc G Ψ hin hsl hBc hco hcu (Aν ν) (Bν ν) (β ν)
+              (φ ν) (φ' ν) (ψ ν) (ψ' ν) (U ν) (U' ν) (hpat ν)) ν)
     _ = Cres * L ^ (-A) + L ^ Cr * e + (∑ ν, ‖β ν‖) * (L ^ Cr' * e) := by
         rw [Finset.sum_mul]
         exact congrArg _ (Finset.sum_congr rfl fun ν _ => by ring)
@@ -107,5 +86,3 @@ theorem eventually_raw_add_comparison_le (hG : GraphTransference)
         ring
     _ ≤ Cres * L ^ (-A) + L ^ (-A) + L ^ (-A) := by gcongr
     _ = (Cres + 2) * L ^ (-A) := by ring
-
-end Erdos408.TwoSided

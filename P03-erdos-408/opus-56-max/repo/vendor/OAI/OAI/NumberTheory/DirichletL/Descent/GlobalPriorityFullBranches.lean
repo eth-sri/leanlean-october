@@ -4,20 +4,18 @@ public import OAI.NumberTheory.DirichletL.Descent.GlobalPriorityZeroPhysical
 public import OAI.NumberTheory.DirichletL.Descent.GlobalPriorityAggregate
 public import OAI.NumberTheory.DirichletL.Descent.GlobalPriorityTailPhysical
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap
+open scoped SchwartzMap
 
 namespace SevenEighths.InverseMoment
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
-open InverseInitialArithmetic InverseFirstPriorityParents InverseMomentWholePriorityParents
-open InverseWholePriorityValidSource InverseWholePriorityRetainedSource RayFourExpansion FirstCauchyArithmetic
-open InverseMomentWholePriorityPhysical InversePrioritySecondSource InverseSecondPrincipalCaller
-local notation "Eis"=>ActualEisensteinCubic.O
+
+open SecondPassArithmetic InverseInitialArithmetic InverseFirstPriorityParents InverseMomentWholePriorityParents InverseWholePriorityRetainedSource RayFourExpansion InversePrioritySecondSource InverseSecondPrincipalCaller
+
 variable {ι σ:Type*} [DecidableEq ι] [DecidableEq σ] {Jo:ℕ}
+
 variable (p:ι→Eis) [∀i,(Ideal.span {p i}).IsMaximal]
   (hg:∀i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
 
@@ -26,12 +24,12 @@ theorem global_priority_slice_full_tail
     (hinj:Function.Injective (fun i=>Ideal.span {p i}))
     (hc:∀i,ringChar (Eis⧸Ideal.span {p i})≠2)
     (hpr:∀i,ConcretePrimeRowBridge.goodLambda^2∣p i-1)
-    (extra:CubeCoordinates ι→Finset ι) (pool:Finset ι)
-    (original:Finset (Source ι Jo)) (w:Source ι Jo→ℂ) (negative:Bool) (Ψ:Eis→*ℂ) (m:Eis)
-    (ray:RayCharacter×RayCharacter) (core:FirstCoreIndex)
-    (slots assigned:Finset σ) (lists:σ→Finset ι) (a:σ→ι→ℂ)
-    (om:𝓢(ℝ,ℂ)) (lo hi:ℝ) (hlo:0<lo) (hs:Function.support om⊆Set.Icc lo hi)
-    (X t Y:ℝ) (hX:0<X) (hY:0<Y) (R:Finset ι→Finset ι→ℝ):
+    (extra:CubeCoordinates ι→Finset ι) (pool)
+    (original:Finset (Source ι Jo)) (w) (negative:Bool) (Ψ:Eis→*ℂ) (m)
+    (ray) (core:FirstCoreIndex)
+    (slots assigned:Finset σ) (lists) (a)
+    (om:𝓢(ℝ,ℂ)) (lo hi) (hlo:0<lo) (hs:Function.support om⊆Set.Icc lo hi)
+    (X t Y) (hX:0<X) (hY:0<Y) (R):
     let V:=principalWindow om lo hi hlo hs negative t
     let Ψ₀:=firstCoreTwist negative (if negative then ray.1 else ray.2) Ψ core
     let parents:=wholeAssignedParents p (fun x=>extra x.cube) original negative assigned lists
@@ -39,9 +37,9 @@ theorem global_priority_slice_full_tail
     ‖∑x∈original,globalPriorityOuter p hg negative Ψ m ray core w x*
       (‖primeMark assigned lists a (wholeExtractedSupport (fun x=>extra x.cube) negative x)‖^2:ℝ)*
       parentPoisson p hp hg hinj pool negative Ψ m slots assigned (fun i=>lists i\extra x.cube) a om X t Y ray core (parent p x)‖≤
-    (∑x∈original,‖globalPriorityOuter p hg negative Ψ m ray core w x‖*
+    ∑x∈original,‖globalPriorityOuter p hg negative Ψ m ray core w x‖*
       ‖primeMark assigned lists a (wholeExtractedSupport (fun x=>extra x.cube) negative x)‖^2*
-      ‖priorityZeroParent p hg extra pool negative Ψ₀ m slots assigned lists a V X Y R (parent p x)‖)+
+      ‖priorityZeroParent p hg extra pool negative Ψ₀ m slots assigned lists a V X Y R (parent p x)‖ +
     ‖∑z:SecondRayIndex,(Y:ℂ)*secondRayCoefficient z * ∑x∈source,
       globalPriorityWeight p hg negative Ψ m ray core w assigned a x *
         wholeRow p hp hcop hg extra pool negative Ψ₀ m slots assigned lists a V X Y z x‖+
@@ -57,13 +55,5 @@ theorem global_priority_slice_full_tail
       ∑x∈original,‖globalPriorityOuter p hg negative Ψ m ray core w x‖*
         ‖primeMark assigned lists a (wholeExtractedSupport (fun x=>extra x.cube) negative x)‖^2*‖H x‖:=by
     apply (norm_sum_le _ _).trans
-    apply Finset.sum_le_sum
-    intro x hx
-    rw [norm_mul,norm_mul,Complex.norm_real,Real.norm_of_nonneg (sq_nonneg _)]
+    simp
   exact (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add (hn _) (le_refl _))) (le_refl _))
-
-end SevenEighths.InverseMoment
-
-end
-
-end OAI

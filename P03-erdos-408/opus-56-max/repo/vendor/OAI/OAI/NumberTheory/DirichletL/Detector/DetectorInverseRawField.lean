@@ -5,32 +5,25 @@ public import OAI.NumberTheory.DirichletL.Dictionary.InverseRawUniform
 public import OAI.NumberTheory.DirichletL.Detector.FinalAssemblyCountParameters
 public import OAI.NumberTheory.DirichletL.Detector.DetectorMomentData
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbeDetectorInverseRawField
 
-noncomputable section
+open HeckeFamily HeckeInverseAmplification HeckeDetectorBatch HeckeDetectorCoefficientTransfer HeckeDetectorInverseFiberCount DetectorDictionaryInverseClippedUniform ProbeHighRowFamily ProbeFinalAssembly
 
-open scoped Classical BigOperators
-namespace SevenEighths.ProbeDetectorInverseRawField
-open HeckeFamily HeckeDyadic HeckeInverseAmplification InverseMoment
-open HeckeDetectorRawFiber HeckeDetectorBatch HeckeDetectorCoefficientTransfer
-open HeckeDetectorInverseFiberCount DetectorDictionaryInverseClippedUniform
-open ProbeHighRowFamily ProbeFinalAssembly
-
-private theorem raw_mono (data:RowData)(W:ℝ→ℂ)(c κ A B:ℝ)
-    (hAB:A≤B)(h:RawMoment data W c κ A):RawMoment data W c κ B:=by
+private theorem raw_mono (data)(W)(c κ A B)
+    (hAB:A≤B)(h:RawMoment data W c κ A):RawMoment data W c κ B :=by
   intro H D hH hD hcap rows hrows
   apply (h H D hH hD hcap rows hrows).trans
   gcongr
 
-theorem fixed_raw_profiles (c κ:ℝ)(hc:0<c)(hκ:0<κ):
-    ∃J:ℕ,∀data:RowData,∃C:ℝ,0<C ∧
-      ∀reverse:Bool,∀n:ℕ,n≤2→∀U:ℝ,0<U→∀tstar r:ℝ,
-      ∀s∈Set.Icc (0:ℝ) 1,∀height t:ℝ,0≤height→t∈Set.Icc (-height) height→
+theorem fixed_raw_profiles (c κ)(hc:0<c)(hκ:0<κ):
+    ∃J,∀data,∃C,0<C ∧
+      ∀reverse,∀n,n≤2→∀U,0<U→∀tstar r,
+      ∀s∈Set.Icc 0 1,∀height t,0≤height→t∈Set.Icc (-height) height→
       let W:=twistProfile (logTest (orientedProfile reverse (inverseTest U tstar r)) n) s t;
       RawMoment data W c κ (C*(1+height)^J) ∧
-      RawMoment data (scaleProfile W) c κ (C*(1+height)^J):=by
+      RawMoment data (scaleProfile W) c κ (C*(1+height)^J) :=by
   obtain ⟨J,hreference⟩:=DetectorDictionaryInverseRawReference.raw_reference_moment
     referenceWindow (1/18) (13/4) c κ (by norm_num) (by norm_num)
     (fun x hx=>referenceWindow_support (subset_tsupport _ hx)) hc hκ
@@ -41,12 +34,15 @@ theorem fixed_raw_profiles (c κ:ℝ)(hc:0<c)(hκ:0<κ):
   exact ⟨A*C,mul_pos hA hC,hfamily data c κ A hA.le href⟩
 
 variable (M:Ideal O)[NeZero M]
+
 local instance:Finite (O⧸M):=Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
+
 variable (H:Subgroup (O⧸M)ˣ)(hH:RayOrthogonality.globalUnits M≤H)
+
 local instance:Fintype (Sum Bool (RayQuotient.Characters M H)):=Fintype.ofFinite _
 
 theorem source_batch_inverse_raw
-    (S:Finset (Ideal O))(hS:∀P∈S,Prime P)(εm:ℝ)(counts:CountParameters M H εm):
+    (S)(hS:∀P∈S,Prime P)(εm)(counts:CountParameters M H εm):
     ∃J:ℕ,∀η:Character,∃C:ℝ,0<C ∧
     ∀{Slot:Type*}{U a ε tstar T allowance:ℝ}{i:ℕ},0<U→
     ∀(B:Batch M H (Sum Bool (RayQuotient.Characters M H)) Slot U a ε tstar T allowance i),
@@ -58,24 +54,22 @@ theorem source_batch_inverse_raw
       RawMoment F.rowData W (if 2*a-1≤5/6 then counts.cB else counts.cH)
         (if 2*a-1≤5/6 then counts.kB else counts.kH) (C*(1+height)^J) ∧
       RawMoment F.rowData (scaleProfile W) (if 2*a-1≤5/6 then counts.cB else counts.cH)
-        (if 2*a-1≤5/6 then counts.kB else counts.kH) (C*(1+height)^J):=by
+        (if 2*a-1≤5/6 then counts.kB else counts.kH) (C*(1+height)^J) :=by
   obtain ⟨JB,hB⟩:=fixed_raw_profiles counts.cB counts.kB counts.cB_pos counts.kB_pos
   obtain ⟨JH,hHraw⟩:=fixed_raw_profiles counts.cH counts.kH counts.cH_pos counts.kH_pos
   refine ⟨JB+JH,?_⟩
   intro η
   let data:=sourceMomentData M H hH S hS η
-  choose CB hCB hb using (fun label=>hB (data label))
-  choose CH hCH hh using (fun label=>hHraw (data label))
-  let C:ℝ:=1+(∑label,CB label)+(∑label,CH label)
+  choose CB hCB hb using fun label=>hB (data label)
+  choose CH hCH hh using fun label=>hHraw (data label)
+  let C:ℝ:=1+ ∑label,CB label + ∑label,CH label
   have hsumB:0≤∑label,CB label:=Finset.sum_nonneg (fun j _=>(hCB j).le)
   have hsumH:0≤∑label,CH label:=Finset.sum_nonneg (fun j _=>(hCH j).le)
-  have hC:0<C:=by dsimp [C];linarith
+  have hC:0<C:=by positivity
   have hCBound (label):CB label≤C:=by
-    have he:=Finset.single_le_sum (fun j (_:j∈Finset.univ)=>(hCB j).le) (Finset.mem_univ label)
-    dsimp [C];linarith
+    linarith [Finset.single_le_sum (fun j _=>(hCB j).le) (Finset.mem_univ label)]
   have hCHound (label):CH label≤C:=by
-    have he:=Finset.single_le_sum (fun j (_:j∈Finset.univ)=>(hCH j).le) (Finset.mem_univ label)
-    dsimp [C];linarith
+    linarith [Finset.single_le_sum (fun j _=>(hCH j).le) (Finset.mem_univ label)]
   refine ⟨C,hC,?_⟩
   intro Slot U a ε tstar T allowance i hU B hdata bin label left right hne height hheight n hn s hs t ht F W
   have hd:F.rowData=data label:=by
@@ -97,9 +91,3 @@ theorem source_batch_inverse_raw
         (by positivity) hC.le
     rw [hd]
     exact ⟨raw_mono _ _ _ _ _ _ hconstant hpair.1,raw_mono _ _ _ _ _ _ hconstant hpair.2⟩
-
-end SevenEighths.ProbeDetectorInverseRawField
-
-end
-
-end OAI

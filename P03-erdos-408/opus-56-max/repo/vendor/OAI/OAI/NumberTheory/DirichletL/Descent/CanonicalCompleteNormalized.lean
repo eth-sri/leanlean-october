@@ -4,16 +4,12 @@ public import OAI.NumberTheory.DirichletL.Descent.CanonicalLongNormalization
 public import OAI.NumberTheory.DirichletL.Descent.CanonicalPunctureMaskEnergy
 public import OAI.NumberTheory.DirichletL.Descent.CompletedReopening
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-noncomputable section
+open CompletedGauss ConcretePrimeRowBridge CanonicalQuadraticSieve InverseInitialClippedColumns
 
-open scoped BigOperators Classical
-namespace SevenEighths.InverseMoment
-open ActualEisensteinCubic CompletedGauss CanonicalRowCompletion ConcretePrimeRowBridge
-open CanonicalQuadraticSieve FirstPassCubeLabels SecondPassArithmetic InverseInitialClippedColumns
 local notation "O"=>ActualEisensteinCubic.O
 
 theorem normalizedColumnEnergy_eq_generator_sum {ι σ:Type*}[DecidableEq ι][DecidableEq σ]
@@ -25,15 +21,14 @@ theorem normalizedColumnEnergy_eq_generator_sum {ι σ:Type*}[DecidableEq ι][De
     (weight:Ideal O→ℝ)(W:ℝ→ℂ)(X Z F R:ℝ)(hZ:0<Z) :
     normalizedColumnEnergy p hp hcop hg pool Ψ m slots lists a labels
       (nonzeroChildFrequencyBall 1 R) weight W X Z F=
-    Z^(-F)*(∑I∈labels,weight I*∑k∈nonzeroChildFrequencyBall 1 R,
-      ‖finiteCanonicalMarkedRow p hp hcop hg pool Ψ m (idealGenerator I) k slots lists a W X‖^2) := by
-  have hn:‖((Z^(-F/2):ℝ):ℂ)‖^2=Z^(-F) := by
-    rw [Complex.norm_real,Real.norm_eq_abs,abs_of_pos (Real.rpow_pos_of_pos hZ _),
-      ←Real.rpow_mul_natCast hZ.le]
-    congr 1
-    ring
+    Z^(-F)* ∑I∈labels,weight I*∑k∈nonzeroChildFrequencyBall 1 R,
+      ‖finiteCanonicalMarkedRow p hp hcop hg pool Ψ m (idealGenerator I) k slots lists a W X‖^2 := by
   unfold normalizedColumnEnergy
-  simp only [norm_mul,mul_pow,hn,←Finset.mul_sum]
+  simp only [norm_mul,mul_pow,show ‖((Z^(-F/2):ℝ):ℂ)‖^2=Z^(-F) by
+      rw [Complex.norm_real,Real.norm_eq_abs,abs_of_pos (Real.rpow_pos_of_pos hZ _),
+        ←Real.rpow_mul_natCast hZ.le]
+      congr 1
+      ring,←Finset.mul_sum]
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro I hI
@@ -51,22 +46,15 @@ theorem outside_complete_normalized_energy {σ:Type*}[DecidableEq σ]
     let hF:=InitialMeanSquare.outsideSquarefree_admissible S D hbad
     letI : ∀i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal:=
       fun i=>by rw [poolPrimary_span F hF i];infer_instance
-    Z^(-Fexp)*(∑I∈labels,weight I*∑k∈nonzeroChildFrequencyBall 1 R,
-      ‖outsideCanonicalMarkedRow S D hbad Ψ m (idealGenerator I) k slots lists a W X‖^2)=
+    Z^(-Fexp)* ∑I∈labels,weight I*∑k∈nonzeroChildFrequencyBall 1 R,
+      ‖outsideCanonicalMarkedRow S D hbad Ψ m (idealGenerator I) k slots lists a W X‖^2 =
     normalizedColumnEnergy (poolPrimary F) (poolPrimary_ne_zero F hF)
       (poolPrimary_coprime F hF) (poolPrimary_good F hF) Finset.univ Ψ m slots lists a labels
       (nonzeroChildFrequencyBall 1 R) weight W X Z Fexp := by
   let F:=InitialMeanSquare.outsideSquarefreeIdeals S D
-  have hF:=InitialMeanSquare.outsideSquarefree_admissible S D hbad
   let : ∀i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal:=
-    fun i=>by rw [poolPrimary_span F hF i];infer_instance
+    fun i=>by rw [poolPrimary_span F (InitialMeanSquare.outsideSquarefree_admissible S D hbad) i];infer_instance
   dsimp only
-  exact (normalizedColumnEnergy_eq_generator_sum (poolPrimary F) (poolPrimary_ne_zero F hF)
-    (poolPrimary_coprime F hF) (poolPrimary_good F hF) Finset.univ Ψ m slots lists a labels
+  exact (normalizedColumnEnergy_eq_generator_sum _ _
+    _ _ Finset.univ Ψ m slots lists a labels
     (fun I hI=>supported_primaryGenerator_ne_zero I (hlabels I hI)) weight W X Z Fexp R hZ).symm
-
-end SevenEighths.InverseMoment
-
-end
-
-end OAI

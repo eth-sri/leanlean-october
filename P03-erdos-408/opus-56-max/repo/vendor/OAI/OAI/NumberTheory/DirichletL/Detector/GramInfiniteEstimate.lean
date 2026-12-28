@@ -2,36 +2,23 @@ module
 
 public import OAI.NumberTheory.DirichletL.Detector.GramSourceEstimate
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical SchwartzMap ContDiff Topology
+open scoped ContDiff Topology
+
 namespace SevenEighths.ProbeGramCommon
-open Filter ProbePhysical CanonicalQuadraticSieve CompletedGauss RayFourExpansion
-open CenteredMomentGaussEnergy
+
+open Filter ProbePhysical CanonicalQuadraticSieve CompletedGauss RayFourExpansion CenteredMomentGaussEnergy
+
 local notation "O" => ActualEisensteinCubic.O
+
 local notation "Id" => Ideal O
 
-lemma sourceTruncation_tendsto (S : Finset Id) (hS : ∀p∈S,p.IsMaximal) (σ : RayRing)
-    (F : Finset SupportedIdeal) (W : ℝ→ℂ) (hW : HasCompactSupport W)
-    (Y Q : ℝ) (hY : 0<Y) (hQ : 0<Q) (U : SchwartzMap ℝ ℂ) (v : ℝ) :
-    Tendsto (fun E : Finset GramFrequency=>sourceTruncation S hS σ F E W hW Y Q hY U v) atTop
-      (𝓝 (((Q/Y^3:ℝ):ℂ)*∑C∈F,∑'k : GramFrequency,originalCommonBlock S hS σ C k W hW Y Q hY U v)) := by
-  have hs (C : SupportedIdeal) : Summable (fun k : GramFrequency=>originalCommonBlock S hS σ C k W hW Y Q hY U v) :=
-    originalCommonBlock_summable S hS σ C W hW Y Q hY hQ U v
-  have hh := (summable_sum (s:=F) (fun C hC=>hs C)).hasSum.mul_left ((Q/Y^3:ℝ):ℂ)
-  rw [Summable.tsum_finsetSum (fun C hC=>hs C)] at hh
-  change Tendsto _ atTop (𝓝 _) at hh
-  convert hh using 1
-  funext E
-  unfold sourceTruncation
-  rw [←Finset.mul_sum,Finset.sum_comm]
-
 theorem original_energy_nonzero_bound (δ ε : ℝ) (hδ : 0<δ) (hδ1 : δ<1)
-    (hε : 0<ε) (hε1 : ε<1/6) (a b M₀ : ℝ) (ha : 0<a) (hab : a<b) (hM₀ : 0≤M₀)
-    (W : ℝ→ℂ) (hcompact : HasCompactSupport W) (hs : Function.support W⊆Set.Icc a b)
+    (hε : 0<ε) (hε1 : ε<1/6) (a b M₀) (ha : 0<a) (hab : a<b) (hM₀ : 0≤M₀)
+    (W) (hcompact : HasCompactSupport W) (hs : Function.support W⊆Set.Icc a b)
     (hW : ContDiff ℝ ∞ W) (hWM : ∀x,‖W x‖≤M₀) :
     ∃(J : ℕ)(H₁ H₂ : Finset (ℕ×ℕ))(K₁ K₂ : ℝ),0<K₁ ∧ 0<K₂ ∧
       ∀(S : Finset Id)(hS : ∀p∈S,p.IsMaximal),fixedBadPrimes⊆S→∀(σ : RayRing)
@@ -48,10 +35,28 @@ theorem original_energy_nonzero_bound (δ ε : ℝ) (hδ : 0<δ) (hδ1 : δ<1)
   refine ⟨J,H₁,H₂,K₁,K₂,hK₁,hK₂,?_⟩
   intro S hS hbad σ U v Y Q hY hQ
   rw [original_energy_common_blocks S hS σ W hcompact Y Q hY hQ U v,add_sub_cancel_left]
-  exact le_of_tendsto (sourceTruncation_tendsto S hS σ _ W hcompact Y Q hY hQ U v).norm
+  exact le_of_tendsto (show Tendsto (fun E : Finset GramFrequency=>sourceTruncation S hS σ (OAI.SevenEighths.ProbeGramCommon.commonPool (OAI.SevenEighths.ProbePhysical.lowGaussColumns W hcompact Y hY)) E W hcompact Y Q hY U v) atTop (𝓝 (((Q/Y^3:ℝ):ℂ)*∑C∈ OAI.SevenEighths.ProbeGramCommon.commonPool (OAI.SevenEighths.ProbePhysical.lowGaussColumns W hcompact Y hY),∑'k : GramFrequency,originalCommonBlock S hS σ C k W hcompact Y Q hY U v)) by
+      have hs (C : SupportedIdeal) : Summable (fun k : GramFrequency=>originalCommonBlock S hS σ C k W hcompact Y Q hY U v) :=
+        by
+            unfold originalCommonBlock
+            apply summable_sum
+            intro I hI
+            apply summable_sum
+            intro J hJ
+            by_cases hij : IsCoprime I.val J.val
+            · simp only [hij,ite_true]
+              simpa only [Function.comp_def,mul_assoc] using ((actual_correlation_radial_summable (supportedIdealProduct C I) (supportedIdealProduct C J)
+                    (primaryGenerator C.val) (supported_primaryGenerator_ne_zero _ C.property) U Q hQ).subtype (fun k : O=>k≠0)).mul_left
+                (lowGramCoefficient (calibrationForSet S hS) σ (supportedIdealProduct C I)*
+                  lowGramProfile W v ((Ideal.absNorm (supportedIdealProduct C I).val:ℝ)/Y) *
+                 star (lowGramCoefficient (calibrationForSet S hS) σ (supportedIdealProduct C J)*
+                  lowGramProfile W v ((Ideal.absNorm (supportedIdealProduct C J).val:ℝ)/Y)))
+            · simpa only [hij,ite_false] using (summable_zero : Summable (fun _ : GramFrequency=>(0:ℂ)))
+      have hh := (summable_sum (s:=(OAI.SevenEighths.ProbeGramCommon.commonPool (OAI.SevenEighths.ProbePhysical.lowGaussColumns W hcompact Y hY))) (fun C hC=>hs C)).hasSum.mul_left ((Q/Y^3:ℝ):ℂ)
+      rw [Summable.tsum_finsetSum (fun C hC=>hs C)] at hh
+      change Tendsto _ atTop (𝓝 _) at hh
+      convert hh using 1
+      funext E
+      unfold sourceTruncation
+      rw [←Finset.mul_sum,Finset.sum_comm]).norm
     (Eventually.of_forall (fun E=>hbound S hS hbad σ _ E U v Y Q hY hQ))
-
-end SevenEighths.ProbeGramCommon
-end
-
-end OAI

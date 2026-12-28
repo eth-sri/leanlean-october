@@ -8,47 +8,35 @@ public import OAI.NumberTheory.DirichletL.Moments.SecondMaskedWindow
 public import OAI.NumberTheory.DirichletL.Moments.SecondRadicalColumns
 public import OAI.NumberTheory.DirichletL.Moments.SecondWindowBudget
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped SchwartzMap
 
 namespace SevenEighths.CenteredMomentSecondOriginalChildren
-open HeckeFamily CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss ConcreteTraceCRT
-open CenteredMomentSecondSectorColumns CenteredMomentSecondCanonical CenteredMomentCanonicalFirst
-open CenteredMomentSecondCanonicalFrequency CenteredMomentSecondCanonicalNonunit CenteredMomentSecondCanonicalScalar
-open CenteredMomentLogDyadic CenteredMomentSmooth CenteredMomentSupport
-open CenteredMomentSecondNonexceptional CenteredMomentRestrictedEnergy CenteredMomentSecondScaled
-open CenteredMomentChildAssembly CenteredMomentMobiusRegroup CenteredMomentRowNorm
-open CenteredMomentHeckeColumnWindow CenteredMomentSectorLocalization RayFourExpansion
-open CenteredMomentSecondMaskedWindow CenteredMomentSecondRadicalColumns CenteredMomentSecondWindowBudget
-open CenteredMomentRestrictedSource CenteredMomentFirstSectors CenteredMomentSecondWindowSource
-open CenteredMomentSecondIdealBlockBound
+
+open CenteredMomentSectorLocalization
+
 local notation "O" => ActualEisensteinCubic.O
 
-open Filter
-open CenteredMomentCommonHeightEnvelope CenteredMomentCommonRadialData CenteredMomentCommonRadialPointwise
-open CenteredMomentRadialEligibleEnergy CenteredMomentSourceMass CenteredMomentSourceProfileMass
-open CenteredMomentCommonAllocationSum CenteredMomentEligibleEnergy
-variable {ι:Type*} [Fintype ι] [DecidableEq ι]
-local instance : DecidableEq (ι⊕Fin 2) := Classical.decEq _
+open CenteredMomentCommonHeightEnvelope CenteredMomentCommonRadialData CenteredMomentCommonRadialPointwise CenteredMomentRadialEligibleEnergy
 
-def core (s:Input ι) (C:Ideal O) (C0 Z δ E:ℝ) : ℝ :=
-  C0*Z^δ*(profileCost s*E)*(s.X₁*s.X₂*∏i,s.P i)/(Ideal.absNorm C:ℝ)
+variable {ι:Type*} [Fintype ι] [DecidableEq ι]
+
+section
+variable (s : Input ι) (C : Ideal O)
+
+def core (C0 Z δ E:ℝ)  :=
+  C0*Z^δ*(profileCost s*E)*(s.X₁*s.X₂*∏i,s.P i)/ Ideal.absNorm C
 
 omit [DecidableEq ι] in
-lemma envelope_eq_core (s:Input ι) (C L:Ideal O) (C0 Z δ E:ℝ) :
-    envelope s C L C0 Z δ E=core s C C0 Z δ E/(Ideal.absNorm L:ℝ):=by
+lemma envelope_eq_core (L) (C0 Z δ E) :
+    envelope s C L C0 Z δ E=core s C C0 Z δ E/ Ideal.absNorm L :=by
   unfold envelope core;ring
+
+end
 
 def sourceRadial (keep:O→Prop) (Φ:𝓢(ℝ,ℂ)) (H:ℝ) (hH:0<H)
     (hΦ:∀z:O,0≤(Φ (normValue z/H)).re) : Radial :=
   ⟨keep,Φ,H,hH,fun z=>by simpa only [normValue_eq_embedding] using hΦ z⟩
-
-end SevenEighths.CenteredMomentSecondOriginalChildren
-
-end
-
-end OAI

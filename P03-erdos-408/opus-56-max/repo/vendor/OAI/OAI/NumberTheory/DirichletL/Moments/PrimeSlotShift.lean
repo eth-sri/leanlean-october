@@ -2,22 +2,19 @@ module
 
 public import OAI.NumberTheory.DirichletL.Moments.PrimeSlot
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
 
 namespace SevenEighths.CenteredMomentPrimeSlotShift
-open HeckeFamily HeckeRowClosure HeckePrimeRay HeckePrimeAnnular HeckeDyadic
-open CenteredMomentHeckeSlots CenteredMomentWholeSlotDeletion CenteredMomentTwist
-open CenteredMomentPrimeSlot
-local notation "O" => HeckeFamily.O
+
+open HeckeFamily HeckeRowClosure HeckePrimeRay HeckePrimeAnnular HeckeDyadic CenteredMomentHeckeSlots CenteredMomentWholeSlotDeletion CenteredMomentPrimeSlot
 
 lemma norm_height_split (N D σ t v:ℝ) (hN:0<N) (hD:0<D) :
-    (((N/D:ℝ):ℂ)^(-shift σ v))*(N:ℂ)^(Complex.I*t)=
-      (D:ℂ)^(Complex.I*t)*((N/D:ℝ):ℂ)^(-shift σ (t+v)) := by
+    (N/D:ℝ) ^(-shift σ v) * N ^(Complex.I*t)=
+      D ^(Complex.I*t)*((N/D:ℝ):ℂ)^(-shift σ (t+v)) := by
   rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr (div_pos hN hD).ne'),
     Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hN.ne'),
     Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hD.ne'),
@@ -28,34 +25,28 @@ lemma norm_height_split (N D σ t v:ℝ) (hN:0<N) (hD:0<D) :
   simp only [HeckeDyadic.shift,Complex.ofReal_sub,Complex.ofReal_add]
   ring
 
-theorem normalizedSlot_eq_ray (M:Ideal O) (H:Subgroup (O⧸M)ˣ)
-    (η χ:Character) (m A z:O)
+theorem normalizedSlot_eq_ray (M) (H)
+    (η χ) (m A z:O)
     (hrow:∀n:O,elementCoeff χ n=CanonicalRowCompletion.rowTwist (elementHom η) m 1 (A*z) n)
-    (W:ℝ→ℂ) (b D σ t v:ℝ) (hD:0<D) :
+    (W) (b D σ t v) (hD:0<D) :
     normalizedSlot η m A z (primePool M H b D) (annularWeight W D σ v) t D=
-      (D:ℂ)^(Complex.I*t)*rayPrimePolynomial M H χ W b D σ (t+v) := by
+      D ^(Complex.I*t)*rayPrimePolynomial M H χ W b D σ (t+v) := by
   unfold normalizedSlot rowSlot rayPrimePolynomial primePool
   rw [sqrt_inverse_cpow D hD]
   simp only [Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro I hI
-  have hp:Prime I := (Finset.mem_filter.mp hI).2.1
+  have hp:Prime I := by grind
   have hN:0<(I.absNorm:ℝ) := norm_pos ⟨I,hp.ne_zero⟩
   have hc:=idealCoeff_eq_row η χ m 1 (A*z) hrow I
   simp only [one_pow,mul_one] at hc
   rw [←hc]
-  change (D:ℂ)^(-(1/2:ℂ))*
-    ((W ((I.absNorm:ℝ)/D)*(((I.absNorm:ℝ)/D:ℝ):ℂ)^(-shift σ v))*idealCoeff χ I*
-      (I.absNorm:ℂ)^(Complex.I*t))=_
-  have hn:=norm_height_split (I.absNorm:ℝ) D σ t v hN hD
+  change D^(-(1/2))*
+    (W _*(I.absNorm/D:ℝ)^(-shift σ v) *idealCoeff χ I*
+      I.absNorm^(Complex.I*t))=_
+  have hn:=norm_height_split _ D σ t v hN hD
   simp only [Complex.ofReal_natCast] at hn
   calc
-    _=(D:ℂ)^(-(1/2:ℂ))*(W ((I.absNorm:ℝ)/D)*idealCoeff χ I)*
+    _=(D:ℂ)^(-(1/2:ℂ))*(W _*idealCoeff χ I)*
       ((((I.absNorm:ℝ)/D:ℝ):ℂ)^(-shift σ v)*(I.absNorm:ℂ)^(Complex.I*t)) := by ring
     _=_ := by rw [hn]; unfold annularWeight; ring
-
-end SevenEighths.CenteredMomentPrimeSlotShift
-
-end
-
-end OAI

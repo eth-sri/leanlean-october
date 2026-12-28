@@ -3,23 +3,14 @@ module
 public import OAI.NumberTheory.DirichletL.Detector.Physical
 public import OAI.NumberTheory.DirichletL.Descent.Completion
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbePhysical
 
-noncomputable section
-open scoped Classical
-namespace SevenEighths.ProbePhysical
-open ProbeRow ProbeCompleted CanonicalRowCompletion CanonicalQuadraticSieve CompletedGauss
-open RayFourExpansion InitialMeanSquare SecondPassArithmetic
+open ProbeRow CanonicalRowCompletion CanonicalQuadraticSieve InitialMeanSquare
+
 local notation "O" => ActualEisensteinCubic.O
-local notation "Id" => Ideal O
 
-def physicalRowBase (η : HeckeFamily.Character) (Xi : O→*ℂ)
-    (s : O) (hs : Supported (Ideal.span {s})) : O→*ℂ :=
+def physicalRowBase (η) (Xi : O→*ℂ)
+    (s : O) (hs : Supported (Ideal.span {s}))  :=
   targetMonoid η*conjugateMonoid Xi*reciprocityPhaseMonoid s hs
-
-end SevenEighths.ProbePhysical
-end
-
-end OAI

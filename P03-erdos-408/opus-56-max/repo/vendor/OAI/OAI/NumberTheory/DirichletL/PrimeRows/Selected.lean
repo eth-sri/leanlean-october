@@ -5,15 +5,12 @@ public import OAI.NumberTheory.DirichletL.PrimeRows.Agreement
 public import OAI.NumberTheory.DirichletL.Detector.HighRowsSelectedActual
 public import OAI.NumberTheory.DirichletL.Detector.HighRowsSelectedRamified
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbeHighRowFamily
 
-noncomputable section
-open scoped Classical ComplexConjugate
-namespace SevenEighths.ProbeHighRowFamily
-open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeEuler ProbeRow
-open CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss ConcretePrimeRowBridge
+open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeEuler ProbeRow CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss
+
 local notation "O" => HeckeFamily.O
 
 def continuedCompensatedLocal (η : Character) (u : FreeRow) (P : PrimeIdeal) (hs : Supported P.val)
@@ -29,13 +26,10 @@ theorem localNormalization_coordinates (η : Character) (u : FreeRow) (P : Prime
         (1-coordD P.val.absNorm (idealCoeff η P.val) (idealRowHom u.val P.val) x) := by
   unfold localNormalization coordV coordW coordD CubicEisenstein.fullIdealWeight
   simp only [P.property.ne_zero,ite_false,Complex.ofReal_natCast]
-  rw [show -(6*z)=(-6:ℂ)*z by ring]
-  rfl
+  simp
 
 theorem row_phase_ramified (u : FreeRow) (P : PrimeIdeal) (hP : P.val∣Ideal.span {u.val}) :
-    idealRowHom u.val P.val=0 := by
-  have hu : u.val∈P.val := (Ideal.dvd_iff_le.mp hP) (Ideal.subset_span (by simp))
-  exact idealRowHom_zero_of_dvd u.val P.property (dvd_refl _) hu
+    idealRowHom u.val P.val=0 := idealRowHom_zero_of_dvd u.val P.property (dvd_refl _) ((Ideal.dvd_iff_le.mp hP) (Ideal.subset_span (by simp)))
 
 theorem continuedCompensatedLocal_ramified (η : Character) (u : FreeRow) (P : PrimeIdeal)
     (hs : Supported P.val) (hP : P.val∣Ideal.span {u.val}) (x w z : ℂ) :
@@ -50,7 +44,7 @@ theorem continuedCompensatedLocal_ramified (η : Character) (u : FreeRow) (P : P
         x w z (multiplicity p u.val) := by
   dsimp only
   let p := primaryGenerator P.val
-  have hp : Prime p := supported_primeGenerator_prime P hs
+  have hp := supported_primeGenerator_prime P hs
   have hspan : Ideal.span {p}=P.val := span_primaryGenerator_of_supported P.val hs
   let : (Ideal.span {p}:Ideal O).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hp.irreducible
   have hsp : Supported (Ideal.span {p}) := hspan.symm ▸ hs
@@ -65,9 +59,3 @@ theorem continuedCompensatedLocal_ramified (η : Character) (u : FreeRow) (P : P
   unfold continuedMarkedLocal
   simp only [hspan]
   rfl
-
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI

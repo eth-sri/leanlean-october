@@ -33,7 +33,7 @@ open Finset Filter Real
 /-! ### Membership -/
 
 /-- `q ∈ primesIcc a b` iff `q` is a prime in `[a, b]`. -/
-lemma mem_primesIcc {a b : ℝ} {q : ℕ} : q ∈ primesIcc a b ↔ q.Prime ∧ a ≤ q ∧ (q : ℝ) ≤ b := by
+lemma mem_primesIcc {a b } {q } : q ∈ primesIcc a b ↔ q.Prime ∧ a ≤ q ∧ q ≤ b := by
   simp only [primesIcc, mem_filter, mem_Icc]
   constructor
   · rintro ⟨⟨ha, hb⟩, hq⟩
@@ -42,20 +42,20 @@ lemma mem_primesIcc {a b : ℝ} {q : ℕ} : q ∈ primesIcc a b ↔ q.Prime ∧ 
     exact ⟨⟨Nat.ceil_le.2 ha, (Nat.le_floor_iff' hq.ne_zero).2 hb⟩, hq⟩
 
 /-- `q ∈ dyadicGroup y` iff `q` is a prime in `[e^y, e^{2y})`. -/
-lemma mem_dyadicGroup {y : ℝ} {q : ℕ} :
-    q ∈ dyadicGroup y ↔ q.Prime ∧ Real.exp y ≤ q ∧ (q : ℝ) < Real.exp (2 * y) := by
+lemma mem_dyadicGroup {y } {q } :
+    q ∈ dyadicGroup y ↔ q.Prime ∧ Real.exp y ≤ q ∧ q < Real.exp (2 * y) := by
   rw [dyadicGroup, mem_primesIcc, Nat.cast_le,
     Nat.le_sub_one_iff_lt (Nat.ceil_pos.2 (exp_pos _)), Nat.lt_ceil]
 
 /-- The band of exponent `a` is the prime interval `[exp(L^a), exp(2 L^a)]`. -/
-lemma band_eq_primesIcc (x a : ℝ) :
+lemma band_eq_primesIcc (x a) :
     band x a = primesIcc (Real.exp (Real.log x ^ a)) (Real.exp (2 * Real.log x ^ a)) :=
   rfl
 
 /-- The groups of `doublingGroups x a b` are the dyadic groups at the scales
 `y = 2^i L^a` with `2y ≤ L^b`. -/
-lemma exists_of_mem_doublingGroups {x a b : ℝ} {g : Finset ℕ} (hg : g ∈ doublingGroups x a b) :
-    ∃ i : ℕ, g = dyadicGroup (2 ^ i * Real.log x ^ a) ∧
+lemma exists_of_mem_doublingGroups {x a b } {g } (hg : g ∈ doublingGroups x a b) :
+    ∃ i, g = dyadicGroup (2 ^ i * Real.log x ^ a) ∧
       2 * (2 ^ i * Real.log x ^ a) ≤ Real.log x ^ b := by
   obtain ⟨i, hi, rfl⟩ := mem_image.1 hg
   refine ⟨i, rfl, ?_⟩
@@ -63,32 +63,17 @@ lemma exists_of_mem_doublingGroups {x a b : ℝ} {g : Finset ℕ} (hg : g ∈ do
   rw [pow_succ] at this
   linarith
 
-/-- There are at most `(b - a) T / log 2` doubling groups. -/
-lemma card_doublingGroups_le {x : ℝ} (hx : 1 ≤ Real.log x) {a b : ℝ} (hab : a ≤ b) :
-    ((doublingGroups x a b).card : ℝ) ≤ (b - a) * logLog x / Real.log 2 := by
-  have hlog : Real.logb 2 (Real.log x ^ (b - a)) = (b - a) * logLog x / Real.log 2 := by
-    rw [Real.logb, Real.log_rpow (by linarith), logLog]
-  have hnn : 0 ≤ Real.logb 2 (Real.log x ^ (b - a)) :=
-    Real.logb_nonneg (by norm_num) (Real.one_le_rpow hx (by linarith))
-  calc ((doublingGroups x a b).card : ℝ)
-      ≤ (⌊Real.logb 2 (Real.log x ^ (b - a))⌋₊ : ℝ) := by
-        exact_mod_cast card_image_le.trans ((card_filter_le _ _).trans (card_range _).le)
-    _ ≤ _ := hlog ▸ Nat.floor_le hnn
-
 /-! ### Disjointness and mass of dyadic groups -/
 
 /-- Dyadic groups at scales `y` and `y' ≥ 2y` are disjoint. -/
-lemma disjoint_dyadicGroup {y y' : ℝ} (h : 2 * y ≤ y') :
+lemma disjoint_dyadicGroup {y y' } (h : 2 * y ≤ y') :
     Disjoint (dyadicGroup y) (dyadicGroup y') := by
   rw [Finset.disjoint_left]
   intro q hq hq'
-  have h1 := (mem_dyadicGroup.1 hq).2.2
-  have h2 := (mem_dyadicGroup.1 hq').2.1
-  have := exp_le_exp.2 h
-  linarith
+  linarith [(mem_dyadicGroup.1 hq).2.2, (mem_dyadicGroup.1 hq').2.1, exp_le_exp.2 h]
 
 /-- `e^y - 1 ≥ e^{y - 1}` once `e^y ≥ 2`. -/
-private lemma exp_sub_one_ge {y : ℝ} (hy : 2 ≤ Real.exp y) :
+private lemma exp_sub_one_ge {y } (hy : 2 ≤ Real.exp y) :
     Real.exp (y - 1) ≤ Real.exp y - 1 := by
   rw [exp_sub]
   have he : 2 ≤ Real.exp 1 := by linarith [exp_one_gt_d9]
@@ -96,7 +81,7 @@ private lemma exp_sub_one_ge {y : ℝ} (hy : 2 ≤ Real.exp y) :
   nlinarith
 
 /-- The reciprocal mass of a dyadic group at a large scale lies in `[1/2, 3]`. -/
-lemma harmonicMass_dyadicGroup : ∃ Y₀ : ℝ, ∀ y : ℝ, Y₀ ≤ y →
+lemma harmonicMass_dyadicGroup : ∃ Y₀, ∀ y, Y₀ ≤ y →
     1 / 2 ≤ harmonicMass (dyadicGroup y) ∧ harmonicMass (dyadicGroup y) ≤ 3 := by
   obtain ⟨E, hE, hM⟩ := mertens_second
   refine ⟨6 * (E + 2) + 4, fun y hy => ?_⟩
@@ -107,7 +92,6 @@ lemma harmonicMass_dyadicGroup : ∃ Y₀ : ℝ, ∀ y : ℝ, Y₀ ≤ y →
   have he2y : Real.exp y ≤ Real.exp (2 * y) - 1 := by
     have h := exp_add y y
     rw [show y + y = 2 * y by ring] at h
-    have := add_one_le_exp y
     nlinarith
   have hlog1 : y - 1 ≤ Real.log (Real.exp y - 1) := by
     rw [← log_exp (y - 1)]
@@ -117,24 +101,22 @@ lemma harmonicMass_dyadicGroup : ∃ Y₀ : ℝ, ∀ y : ℝ, Y₀ ≤ y →
     exact log_le_log (exp_pos _) (exp_sub_one_ge (by linarith))
   constructor
   · -- lower bound from `(e^y, e^{2y} - 1]`
-    have hsub : primesIoc (Real.exp y) (Real.exp (2 * y) - 1) ⊆ dyadicGroup y := by
-      intro q hq
-      obtain ⟨hp, h1, h2⟩ := mem_primesIoc.1 hq
-      exact mem_dyadicGroup.2 ⟨hp, h1.le, by linarith⟩
-    have hS := sum_le_sum_of_subset_of_nonneg (f := fun q : ℕ => (1 : ℝ) / q) hsub
+    have hS := sum_le_sum_of_subset_of_nonneg (f := fun q : ℕ => (1 : ℝ) / q) (show primesIoc (Real.exp y) (Real.exp (2 * y) - 1) ⊆ dyadicGroup y by
+        intro q hq
+        obtain ⟨hp, h1, h2⟩ := mem_primesIoc.1 hq
+        exact mem_dyadicGroup.2 ⟨hp, h1.le, by linarith⟩)
       fun q _ _ => by positivity
     have hm := (abs_le.1 (hM (Real.exp y) (Real.exp (2 * y) - 1) (by linarith) he2y)).1
     rw [log_exp] at hm
     -- `log((2y - 1)/y) ≥ log 2 - 1/y`
     have hl : Real.log 2 - 1 / y ≤ Real.log (Real.log (Real.exp (2 * y) - 1) / y) := by
-      have h1 : 2 - 1 / y ≤ Real.log (Real.exp (2 * y) - 1) / y := by
-        rw [le_div_iff₀ (by linarith)]
-        field_simp
-        linarith
       have h2 : Real.log (2 - 1 / y) ≤ Real.log (Real.log (Real.exp (2 * y) - 1) / y) :=
         log_le_log (by
           have : 1 / y ≤ 1 / 4 := by gcongr
-          linarith) h1
+          linarith) (by
+              rw [le_div_iff₀ (by linarith)]
+              field_simp
+              linarith)
       have h3 : Real.log 2 - 1 / y ≤ Real.log (2 - 1 / y) := by
         have h4 : 2 - 1 / y = 2 * (1 - 1 / (2 * y)) := by field_simp
         have h5 : 0 < 1 - 1 / (2 * y) := by
@@ -167,10 +149,7 @@ lemma harmonicMass_dyadicGroup : ∃ Y₀ : ℝ, ∀ y : ℝ, Y₀ ≤ y →
       intro q hq
       obtain ⟨hp, h1, h2⟩ := mem_dyadicGroup.1 hq
       exact mem_primesIoc.2 ⟨hp, by linarith, h2.le⟩
-    have hS := sum_le_sum_of_subset_of_nonneg (f := fun q : ℕ => (1 : ℝ) / q) hsub
-      fun q _ _ => by positivity
     have hexp : Real.exp y - 1 ≤ Real.exp (2 * y) := by
-      have := exp_le_exp.2 (show y ≤ 2 * y by linarith)
       linarith
     have hm := (abs_le.1 (hM (Real.exp y - 1) (Real.exp (2 * y)) hey hexp)).2
     rw [log_exp] at hm
@@ -185,53 +164,62 @@ lemma harmonicMass_dyadicGroup : ∃ Y₀ : ℝ, ∀ y : ℝ, Y₀ ≤ y →
       rw [div_le_one hl0]
       linarith
     unfold harmonicMass
-    linarith
+    linarith [sum_le_sum_of_subset_of_nonneg (f := fun q : ℕ => (1 : ℝ) / q) hsub fun q _ _ => by positivity]
+
+section
+variable {x a b : ℝ} (hx : 1 ≤ Real.log x) {g : Finset ℕ}
+include hx
 
 /-! ### The candidate groups -/
 
 /-- A doubling group sits at a scale `y` with `L^a ≤ y` and `2y ≤ L^b`. -/
-lemma exists_scale_of_mem_doublingGroups {x a b : ℝ} (hx : 1 ≤ Real.log x) {g : Finset ℕ}
+lemma exists_scale_of_mem_doublingGroups
     (hg : g ∈ doublingGroups x a b) :
-    ∃ y : ℝ, g = dyadicGroup y ∧ Real.log x ^ a ≤ y ∧ 2 * y ≤ Real.log x ^ b := by
+    ∃ y, g = dyadicGroup y ∧ Real.log x ^ a ≤ y ∧ 2 * y ≤ Real.log x ^ b := by
   obtain ⟨i, rfl, hi⟩ := exists_of_mem_doublingGroups hg
   refine ⟨_, rfl, ?_, hi⟩
   have : (1 : ℝ) ≤ 2 ^ i := one_le_pow₀ (by norm_num)
-  have : 0 < Real.log x ^ a := rpow_pos_of_pos (by linarith) a
+  have : 0 < Real.log x ^ a := by positivity
   nlinarith
 
 /-- Distinct groups of one doubling family are disjoint. -/
-lemma disjoint_of_mem_doublingGroups {x a b : ℝ} (hx : 1 ≤ Real.log x) {g g' : Finset ℕ}
+lemma disjoint_of_mem_doublingGroups {g' }
     (hg : g ∈ doublingGroups x a b) (hg' : g' ∈ doublingGroups x a b) (hne : g ≠ g') :
     Disjoint g g' := by
   obtain ⟨i, rfl, -⟩ := exists_of_mem_doublingGroups hg
   obtain ⟨i', rfl, -⟩ := exists_of_mem_doublingGroups hg'
-  have hL : 0 < Real.log x ^ a := rpow_pos_of_pos (by linarith) a
   have key : ∀ i i' : ℕ, i < i' → 2 * (2 ^ i * Real.log x ^ a) ≤ 2 ^ i' * Real.log x ^ a := by
     intro i i' h
     rw [← mul_assoc, ← pow_succ']
     gcongr
     · norm_num
     · exact h
-  rcases lt_trichotomy i i' with h | rfl | h
-  · exact disjoint_dyadicGroup (key i i' h)
-  · exact absurd rfl hne
-  · exact (disjoint_dyadicGroup (key i' i h)).symm
+  grind [disjoint_dyadicGroup]
+
+end
+
+section
+variable {x : ℝ} (hx : 1 ≤ Real.log x)
+include hx
+
+section
+variable {g : Finset ℕ}
 
 /-- A small group sits at a scale in `[L^{0.28}, L^{0.35}/2]`. -/
-lemma exists_scale_of_mem_smallGroups {x : ℝ} (hx : 1 ≤ Real.log x) {g : Finset ℕ}
-    (hg : g ∈ smallGroups x) : ∃ y : ℝ, g = dyadicGroup y ∧
+lemma exists_scale_of_mem_smallGroups
+    (hg : g ∈ smallGroups x) : ∃ y, g = dyadicGroup y ∧
       Real.log x ^ (28 / 100 : ℝ) ≤ y ∧ 2 * y ≤ Real.log x ^ (35 / 100 : ℝ) :=
   exists_scale_of_mem_doublingGroups hx hg
 
 /-- A big group sits at a scale in `[L^{0.40}, L^{0.45}/2]`. -/
-lemma exists_scale_of_mem_bigGroups {x : ℝ} (hx : 1 ≤ Real.log x) {g : Finset ℕ}
-    (hg : g ∈ bigGroups x) : ∃ y : ℝ, g = dyadicGroup y ∧
+lemma exists_scale_of_mem_bigGroups
+    (hg : g ∈ bigGroups x) : ∃ y, g = dyadicGroup y ∧
       Real.log x ^ (40 / 100 : ℝ) ≤ y ∧ 2 * y ≤ Real.log x ^ (45 / 100 : ℝ) :=
   exists_scale_of_mem_doublingGroups hx hg
 
 /-- Every candidate group sits at a scale in `[L^{0.28}, L^{0.45}/2]`. -/
-lemma exists_scale_of_mem_candidateGroups {x : ℝ} (hx : 1 ≤ Real.log x) {g : Finset ℕ}
-    (hg : g ∈ candidateGroups x) : ∃ y : ℝ, g = dyadicGroup y ∧
+lemma exists_scale_of_mem_candidateGroups
+    (hg : g ∈ candidateGroups x) : ∃ y, g = dyadicGroup y ∧
       Real.log x ^ (28 / 100 : ℝ) ≤ y ∧ 2 * y ≤ Real.log x ^ (45 / 100 : ℝ) := by
   rcases mem_union.1 hg with hg | hg
   · obtain ⟨y, rfl, h1, h2⟩ := exists_scale_of_mem_smallGroups hx hg
@@ -240,14 +228,16 @@ lemma exists_scale_of_mem_candidateGroups {x : ℝ} (hx : 1 ≤ Real.log x) {g :
     exact ⟨y, rfl, (rpow_le_rpow_of_exponent_le hx (by norm_num)).trans h1, h2⟩
 
 /-- A small group and a big group are disjoint. -/
-lemma disjoint_of_mem_small_of_mem_big {x : ℝ} (hx : 1 ≤ Real.log x) {g g' : Finset ℕ}
+lemma disjoint_of_mem_small_of_mem_big {g' }
     (hg : g ∈ smallGroups x) (hg' : g' ∈ bigGroups x) : Disjoint g g' := by
   obtain ⟨y, rfl, -, h⟩ := exists_scale_of_mem_smallGroups hx hg
   obtain ⟨y', rfl, h', -⟩ := exists_scale_of_mem_bigGroups hx hg'
   exact disjoint_dyadicGroup (h.trans ((rpow_le_rpow_of_exponent_le hx (by norm_num)).trans h'))
 
+end
+
 /-- Distinct candidate groups are disjoint. -/
-lemma pairwiseDisjoint_candidateGroups {x : ℝ} (hx : 1 ≤ Real.log x) :
+lemma pairwiseDisjoint_candidateGroups :
     (candidateGroups x : Set (Finset ℕ)).PairwiseDisjoint id := by
   intro g hg g' hg' hne
   rcases mem_union.1 hg with hg | hg <;> rcases mem_union.1 hg' with hg' | hg'
@@ -256,11 +246,7 @@ lemma pairwiseDisjoint_candidateGroups {x : ℝ} (hx : 1 ≤ Real.log x) :
   · exact (disjoint_of_mem_small_of_mem_big hx hg' hg).symm
   · exact disjoint_of_mem_doublingGroups hx hg hg' hne
 
-/-- The big groups are prime intervals. -/
-lemma exists_eq_primesIcc_of_mem_bigGroups {x : ℝ} {g : Finset ℕ} (hg : g ∈ bigGroups x) :
-    ∃ y z : ℝ, g = primesIcc y z := by
-  obtain ⟨i, rfl, -⟩ := exists_of_mem_doublingGroups hg
-  exact ⟨_, _, rfl⟩
+end
 
 /-- The candidate groups for large `x`: masses in `[1/2, 3]`, disjoint
 families, ranges as in PD (6.1), at most `T` groups of each kind, and every
@@ -272,21 +258,23 @@ lemma eventually_candidateGroups : ∀ᶠ x : ℝ in atTop,
       (Real.exp (Real.log x ^ (0.36 : ℝ)))) ∧
     (∀ g ∈ bigGroups x, g ⊆ primesIcc (Real.exp (Real.log x ^ (0.39 : ℝ)))
       (Real.exp (Real.log x ^ (0.46 : ℝ)))) ∧
-    ((smallGroups x).card : ℝ) ≤ logLog x ∧ ((bigGroups x).card : ℝ) ≤ logLog x ∧
+    (smallGroups x).card ≤ logLog x ∧ (bigGroups x).card ≤ logLog x ∧
     ∀ p ∈ candidatePrimes x, Real.exp (Real.log x ^ (28 / 100 : ℝ)) ≤ p := by
   obtain ⟨Y₀, hY₀⟩ := harmonicMass_dyadicGroup
-  have hL : Tendsto (fun x : ℝ => Real.log x ^ (28 / 100 : ℝ)) atTop atTop :=
+  have hL : Tendsto (fun x => Real.log x ^ (28 / 100 : ℝ)) atTop atTop :=
     (tendsto_rpow_atTop (by norm_num)).comp tendsto_log_atTop
   filter_upwards [hL.eventually_ge_atTop Y₀, eventually_le_log 1] with x hY hx
   have hmass : ∀ g ∈ candidateGroups x, 1 / 2 ≤ harmonicMass g ∧ harmonicMass g ≤ 3 := by
-    intro g hg
-    obtain ⟨y, rfl, h1, -⟩ := exists_scale_of_mem_candidateGroups hx hg
-    exact hY₀ y (hY.trans h1)
+    grind [exists_scale_of_mem_candidateGroups]
   have hcard : ∀ a b : ℝ, a ≤ b → b - a ≤ 1 / 2 →
-      ((doublingGroups x a b).card : ℝ) ≤ logLog x := by
+      (doublingGroups x a b).card ≤ logLog x := by
     intro a b hab hba
     have hT : 0 ≤ logLog x := Real.log_nonneg hx
-    refine (card_doublingGroups_le hx hab).trans ?_
+    refine (show ((doublingGroups x a b).card : ℝ) ≤ (b - a) * logLog x / Real.log 2 by
+        calc _
+            ≤ (⌊Real.logb 2 (Real.log x ^ (b - a))⌋₊ : ℝ) := by
+              exact_mod_cast card_image_le.trans ((card_filter_le _ _).trans (card_range _).le)
+          _ ≤ _ := show Real.logb 2 (Real.log x ^ (b - a)) = (b - a) * logLog x / Real.log 2 by rw [Real.logb, Real.log_rpow (by linarith), logLog] ▸ Nat.floor_le (Real.logb_nonneg (by norm_num) (Real.one_le_rpow hx (by linarith)))).trans ?_
     rw [div_le_iff₀ (Real.log_pos (by norm_num))]
     have := log_two_gt_d9
     nlinarith
@@ -302,15 +290,13 @@ lemma eventually_candidateGroups : ∀ᶠ x : ℝ in atTop,
   · intro g hg q hq
     obtain ⟨y, rfl, h1, h2⟩ := exists_scale_of_mem_smallGroups hx hg
     obtain ⟨hp, h3, h4⟩ := mem_dyadicGroup.1 hq
-    refine mem_primesIcc.2 ⟨hp, le_trans (exp_le_exp.2 ?_) h3, le_trans h4.le (exp_le_exp.2 ?_)⟩
-    · exact (rpow_le_rpow_of_exponent_le hx (by norm_num)).trans h1
-    · exact h2.trans (rpow_le_rpow_of_exponent_le hx (by norm_num))
+    refine mem_primesIcc.2 ⟨hp, le_trans (exp_le_exp.2 ((rpow_le_rpow_of_exponent_le hx (by norm_num)).trans h1)) h3, le_trans h4.le (exp_le_exp.2 (h2.trans (rpow_le_rpow_of_exponent_le hx (by norm_num))))⟩
+    
   · intro g hg q hq
     obtain ⟨y, rfl, h1, h2⟩ := exists_scale_of_mem_bigGroups hx hg
     obtain ⟨hp, h3, h4⟩ := mem_dyadicGroup.1 hq
-    refine mem_primesIcc.2 ⟨hp, le_trans (exp_le_exp.2 ?_) h3, le_trans h4.le (exp_le_exp.2 ?_)⟩
-    · exact (rpow_le_rpow_of_exponent_le hx (by norm_num)).trans h1
-    · exact h2.trans (rpow_le_rpow_of_exponent_le hx (by norm_num))
+    refine mem_primesIcc.2 ⟨hp, le_trans (exp_le_exp.2 ((rpow_le_rpow_of_exponent_le hx (by norm_num)).trans h1)) h3, le_trans h4.le (exp_le_exp.2 (h2.trans (rpow_le_rpow_of_exponent_le hx (by norm_num))))⟩
+    
   · intro p hp
     obtain ⟨g, hg, hpg⟩ := mem_biUnion.1 hp
     obtain ⟨y, rfl, h1, -⟩ := exists_scale_of_mem_candidateGroups hx hg
@@ -318,36 +304,36 @@ lemma eventually_candidateGroups : ∀ᶠ x : ℝ in atTop,
 
 /-- The facts about the candidate groups at a large `x`
 (`eventually_candidateGroups`). -/
-def GroupFacts (x : ℝ) : Prop :=
+def GroupFacts (x)  :=
   (∀ g ∈ candidateGroups x, 1 / 2 ≤ harmonicMass g ∧ harmonicMass g ≤ 3) ∧
     Disjoint (smallGroups x) (bigGroups x) ∧
     (∀ g ∈ smallGroups x, g ⊆ primesIcc (Real.exp (Real.log x ^ (0.27 : ℝ)))
       (Real.exp (Real.log x ^ (0.36 : ℝ)))) ∧
     (∀ g ∈ bigGroups x, g ⊆ primesIcc (Real.exp (Real.log x ^ (0.39 : ℝ)))
       (Real.exp (Real.log x ^ (0.46 : ℝ)))) ∧
-    ((smallGroups x).card : ℝ) ≤ logLog x ∧ ((bigGroups x).card : ℝ) ≤ logLog x ∧
+    (smallGroups x).card ≤ logLog x ∧ (bigGroups x).card ≤ logLog x ∧
     ∀ p ∈ candidatePrimes x, Real.exp (Real.log x ^ (28 / 100 : ℝ)) ≤ p
 
 /-- The reciprocal sum of the candidate primes is at most `6 T`. -/
-lemma sum_one_div_candidatePrimes_le {x : ℝ} (hx : 1 ≤ Real.log x) (hg : GroupFacts x) :
+lemma sum_one_div_candidatePrimes_le {x } (hx : 1 ≤ Real.log x) (hg : GroupFacts x) :
     ∑ p ∈ candidatePrimes x, (1 : ℝ) / p ≤ 6 * logLog x := by
   obtain ⟨hmass, -, -, -, hcs, hcb, -⟩ := hg
   rw [candidatePrimes, show smallGroups x ∪ bigGroups x = candidateGroups x from rfl,
     sum_biUnion (pairwiseDisjoint_candidateGroups hx)]
-  have hcard : ((candidateGroups x).card : ℝ) ≤ 2 * logLog x := by
+  have hcard : (candidateGroups x).card ≤ 2 * logLog x := by
     have := card_union_le (smallGroups x) (bigGroups x)
     have : ((candidateGroups x).card : ℝ) ≤ (smallGroups x).card + (bigGroups x).card := by
       exact_mod_cast this
     linarith
-  calc ∑ g ∈ candidateGroups x, ∑ p ∈ id g, (1 : ℝ) / p
-      ≤ ∑ _g ∈ candidateGroups x, (3 : ℝ) := sum_le_sum fun g hg => (hmass g hg).2
-    _ = 3 * (candidateGroups x).card := by rw [sum_const, nsmul_eq_mul, mul_comm]
-    _ ≤ 6 * logLog x := by linarith
+  calc _
+      ≤ _ := sum_le_sum fun g hg => (hmass g hg).2
+    _ = _ := by rw [sum_const, nsmul_eq_mul, mul_comm]
+    _ ≤ _ := by linarith
 
 /-! ### The inert bands -/
 
 /-- Bands whose exponents differ by at least `1/T` are disjoint. -/
-lemma disjoint_band {x a a' : ℝ} (hx : 1 ≤ Real.log x) (h : 1 ≤ (a' - a) * logLog x) :
+lemma disjoint_band {x a a' } (hx : 1 ≤ Real.log x) (h : 1 ≤ (a' - a) * logLog x) :
     Disjoint (band x a) (band x a') := by
   rw [Finset.disjoint_left]
   intro q hq hq'
@@ -365,15 +351,15 @@ lemma disjoint_band {x a a' : ℝ} (hx : 1 ≤ Real.log x) (h : 1 ≤ (a' - a) *
     ring_nf
   have h4 : 0 < Real.log x ^ a := rpow_pos_of_pos hL a
   have h5 : Real.exp (2 * Real.log x ^ a) < Real.exp (Real.log x ^ a') :=
-    exp_lt_exp.2 (by rw [h3]; nlinarith)
-  linarith [hq.2.2, hq'.2.1]
+    exp_lt_exp.2 (by nlinarith)
+  linarith
 
 /-- For large `x`, every band of exponent at least `0.11` has reciprocal mass
 at least `1/2`. -/
 lemma eventually_harmonicMass_band : ∀ᶠ x : ℝ in atTop,
-    ∀ a : ℝ, 11 / 100 ≤ a → 1 / 2 ≤ harmonicMass (band x a) := by
+    ∀ a, 11 / 100 ≤ a → 1 / 2 ≤ harmonicMass (band x a) := by
   obtain ⟨E, hE, hM⟩ := mertens_second
-  have hL : Tendsto (fun x : ℝ => Real.log x ^ (11 / 100 : ℝ)) atTop atTop :=
+  have hL : Tendsto (fun x => Real.log x ^ (11 / 100 : ℝ)) atTop atTop :=
     (tendsto_rpow_atTop (by norm_num)).comp tendsto_log_atTop
   filter_upwards [hL.eventually_ge_atTop (6 * (E + 1)), eventually_le_log 1] with x hY hx a ha
   have hLa : 6 * (E + 1) ≤ Real.log x ^ a :=
@@ -399,41 +385,31 @@ lemma eventually_harmonicMass_band : ∀ᶠ x : ℝ in atTop,
   unfold harmonicMass
   linarith
 
-/-- `⌈y⌉₊ ≤ max y 0 + 1`. -/
-private lemma natCeil_le_max_add_one (y : ℝ) : (⌈y⌉₊ : ℝ) ≤ max y 0 + 1 :=
-  (Nat.cast_le.2 (Nat.ceil_mono (le_max_left y 0))).trans
-    (Nat.ceil_lt_add_one (le_max_right y 0)).le
-
-/-- The number of bands per cluster is at most `C_N⁺ s / K + 1`. -/
-lemma inertPerCluster_le {K : ℕ} (hK : 1 ≤ K) (CN : ℝ) {x : ℝ} (hs : 0 ≤ logLogLog x) :
-    (inertPerCluster K CN x : ℝ) ≤ max CN 0 * logLogLog x / K + 1 := by
-  refine (natCeil_le_max_add_one _).trans ?_
-  have hK0 : (0 : ℝ) < K := by exact_mod_cast hK
-  gcongr
-  refine max_le ?_ (by positivity)
-  gcongr
-  exact le_max_left _ _
-
 /-- The inert bands for large `x`: exponents in `[0.11, 0.195]`, pairwise
 disjoint bands, and at most `K + C_N⁺ s` bands in all. -/
-lemma eventually_inertBands {K : ℕ} (hK : 1 ≤ K) (CN : ℝ) : ∀ᶠ x : ℝ in atTop,
+lemma eventually_inertBands {K } (hK : 1 ≤ K) (CN) : ∀ᶠ x : ℝ in atTop,
     (∀ p ∈ range K ×ˢ range (inertPerCluster K CN x),
       11 / 100 ≤ inertExponent K x p.1 p.2 ∧ inertExponent K x p.1 p.2 ≤ 39 / 200) ∧
     (∀ p ∈ range K ×ˢ range (inertPerCluster K CN x),
       ∀ p' ∈ range K ×ˢ range (inertPerCluster K CN x), p ≠ p' →
         Disjoint (band x (inertExponent K x p.1 p.2)) (band x (inertExponent K x p'.1 p'.2))) ∧
-    ((K * inertPerCluster K CN x : ℕ) : ℝ) ≤ K + max CN 0 * logLogLog x := by
+    (K * inertPerCluster K CN x : ℕ) ≤ K + max CN 0 * logLogLog x := by
   have hK0 : (0 : ℝ) < K := by exact_mod_cast hK
-  have hε : 0 < min (1 / 200 : ℝ) (1 / (25 * K)) := lt_min (by norm_num) (by positivity)
+  have hε : 0 < min (1 / 200 : ℝ) (1 / (25 * K)) := by positivity
   filter_upwards [eventually_mul_logLogLog_le (2 * max CN 0) hε,
     eventually_le_logLog (25 * K + Real.exp 1), eventually_le_log 1] with x hsT hT hx
   have he1 : 1 ≤ Real.exp 1 := one_le_exp zero_le_one
-  have hT1 : 1 ≤ logLog x := by nlinarith
   have hT0 : 0 < logLog x := by linarith
   have hs : 0 ≤ logLogLog x := by
     rw [logLogLog]
-    exact Real.log_nonneg hT1
-  have hN := inertPerCluster_le hK CN hs
+    exact Real.log_nonneg (by nlinarith)
+  have hN := show (inertPerCluster K CN x : ℝ) ≤ max CN 0 * logLogLog x / K + 1 by
+      refine ((Nat.cast_le.2 (Nat.ceil_mono (le_max_left (CN * Erdos408.logLogLog x / ↑K) 0))).trans
+          (Nat.ceil_lt_add_one (le_max_right (CN * Erdos408.logLogLog x / ↑K) 0)).le).trans ?_
+      gcongr
+      refine max_le ?_ (by positivity)
+      gcongr
+      simp
   set N := inertPerCluster K CN x
   -- the band offsets `i · 2/T` are at most `min (1/200) (1/(25K))`
   have hoff : ∀ i < N, (i : ℝ) * (2 / logLog x) ≤ min (1 / 200 : ℝ) (1 / (25 * K)) := by
@@ -442,7 +418,7 @@ lemma eventually_inertBands {K : ℕ} (hK : 1 ≤ K) (CN : ℝ) : ∀ᶠ x : ℝ
     have h1 : (i : ℝ) ≤ max CN 0 * logLogLog x / K := by linarith
     have h2 : max CN 0 * logLogLog x / K ≤ max CN 0 * logLogLog x := by
       rw [div_le_iff₀ hK0]
-      have : 0 ≤ max CN 0 * logLogLog x := mul_nonneg (le_max_right _ _) hs
+      have : 0 ≤ max CN 0 * logLogLog x := by positivity
       have hK1 : (1 : ℝ) ≤ K := by exact_mod_cast hK
       nlinarith
     rw [mul_div_assoc', div_le_iff₀ hT0]
@@ -463,10 +439,10 @@ lemma eventually_inertBands {K : ℕ} (hK : 1 ≤ K) (CN : ℝ) : ∀ᶠ x : ℝ
     have h5 : 0 ≤ (i : ℝ) * (2 / logLog x) := by positivity
     have h6 : 0 ≤ 8 / 100 / (K : ℝ) := by positivity
     simp only [inertExponent]
-    constructor <;> linarith
+    grind
   · -- lexicographically ordered pairs of exponents are `1/T` apart
     have key : ∀ p ∈ range K ×ˢ range N, ∀ p' ∈ range K ×ˢ range N,
-        p.1 < p'.1 ∨ (p.1 = p'.1 ∧ p.2 < p'.2) →
+        p.1 < p'.1 ∨ p.1 = p'.1 ∧ p.2 < p'.2 →
         1 ≤ (inertExponent K x p'.1 p'.2 - inertExponent K x p.1 p.2) * logLog x := by
       rintro ⟨c, i⟩ hp ⟨c', i'⟩ hp' h
       simp only [mem_product, mem_range] at hp hp'
@@ -492,26 +468,9 @@ lemma eventually_inertBands {K : ℕ} (hK : 1 ≤ K) (CN : ℝ) : ∀ᶠ x : ℝ
             2 * (i' - i) := by
           field_simp
           ring
-        rw [this]
-        linarith
-    intro p hp p' hp' hne
-    have hlex : p.1 < p'.1 ∨ (p.1 = p'.1 ∧ p.2 < p'.2) ∨ p'.1 < p.1 ∨
-        (p'.1 = p.1 ∧ p'.2 < p.2) := by
-      rcases lt_trichotomy p.1 p'.1 with h | h | h
-      · exact Or.inl h
-      · rcases lt_trichotomy p.2 p'.2 with h' | h' | h'
-        · exact Or.inr (Or.inl ⟨h, h'⟩)
-        · exact absurd (Prod.ext h h') hne
-        · exact Or.inr (Or.inr (Or.inr ⟨h.symm, h'⟩))
-      · exact Or.inr (Or.inr (Or.inl h))
-    rcases hlex with h | h | h | h
-    · exact disjoint_band hx (key p hp p' hp' (Or.inl h))
-    · exact disjoint_band hx (key p hp p' hp' (Or.inr h))
-    · exact (disjoint_band hx (key p' hp' p hp (Or.inl h))).symm
-    · exact (disjoint_band hx (key p' hp' p hp (Or.inr h))).symm
+        grind
+    grind [disjoint_band]
   · push_cast
     have : (K : ℝ) * N ≤ K * (max CN 0 * logLogLog x / K + 1) := by gcongr
     rw [mul_add, mul_div_cancel₀ _ hK0.ne', mul_one] at this
     linarith
-
-end Erdos408

@@ -5,15 +5,13 @@ public import OAI.NumberTheory.DirichletL.Descent.SecondGenerator
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical
-open ActualEisensteinCubic CompletedGauss FirstPassCubeLabels SecondPassArithmetic
-open InverseSecondFibers
-open InverseInitialArithmetic (sourceIdeal sourceIdeal_gen sourceIdeal_ne_zero sourceIdeal_union sourceIdeal_injective sourcePrime source_prime_dvd)
+open CompletedGauss InverseSecondFibers
+
+open InverseInitialArithmetic (sourceIdeal sourceIdeal_gen sourceIdeal_union sourceIdeal_injective sourcePrime source_prime_dvd)
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
 
 @[ext] structure SecondOriginalSource (ι : Type*) (Jo Jn : ℕ) where
   q0 : Ideal Eis
@@ -37,7 +35,7 @@ local notation "Eis" => ActualEisensteinCubic.O
 variable {ι : Type*} [DecidableEq ι] (p : ι → Eis)
   [∀ i, (Ideal.span {p i}).IsMaximal]
 
-def originalSecondTuple {Jo Jn : ℕ} (u v : Eisˣ) (x : SecondOriginalSource ι Jo Jn) : SecondTuple Jo Jn where
+def originalSecondTuple {Jo Jn } (u v : Eisˣ) (x : SecondOriginalSource ι Jo Jn) : SecondTuple Jo Jn where
   outer := ⟨x.q0,x.quotient,sourceIdeal p (x.common \ x.divisor)⟩
   core := ![x.J,x.C,sourceIdeal p x.divisor,x.s,x.b1,x.A1,x.A2,x.dK]
   commonResidual := sourceIdeal p x.overlap
@@ -71,8 +69,7 @@ theorem originalSecondTuple_valid (hp : ∀ i, p i ≠ 0)
     rw [←sourceIdeal_union p x.divisor (x.common \ x.divisor)
       (Finset.disjoint_left.mpr (fun i hi hj => (Finset.mem_sdiff.mp hj).2 hi)),
       Finset.union_sdiff_of_subset hx.second_subset]
-  refine ⟨rfl,rfl,hx.j_split,hx.b_split,hx.a1,hx.a2,hx.first_divisor,?_,hx.first_generator,?_,rfl,?_,?_⟩
-  · exact hproduct
+  refine ⟨rfl,rfl,hx.j_split,hx.b_split,hx.a1,hx.a2,hx.first_divisor,hproduct,hx.first_generator,?_,rfl,?_,?_⟩
   · change primaryGenerator (sourceIdeal p x.divisor) ≠ 0
     rw [sourceIdeal_gen p hp hpr]
     exact Finset.prod_ne_zero_iff.mpr (fun i _ => hp i)
@@ -84,27 +81,25 @@ theorem originalSecondTuple_valid (hp : ∀ i, p i ≠ 0)
     ring
   · intro i
     change (sourcePrime p (x.newAssigned i)).val ∣
-      (x.J*x.C*sourceIdeal p x.divisor*sourceIdeal p x.overlap)*sourceIdeal p (x.common \ x.divisor)
-    have hslot : (sourcePrime p (x.newAssigned i)).val ∣
-        sourceIdeal p x.common*sourceIdeal p x.overlap := by
-      rcases Finset.mem_union.mp (hx.new_support i) with hi|hi
-      · exact dvd_mul_of_dvd_left (source_prime_dvd p x.common _ hi) _
-      · exact dvd_mul_of_dvd_right (source_prime_dvd p x.overlap _ hi) _
-    apply hslot.trans
+      x.J*x.C*sourceIdeal p x.divisor*sourceIdeal p x.overlap *sourceIdeal p (x.common \ x.divisor)
+    apply (show (sourcePrime p (x.newAssigned i)).val ∣ sourceIdeal p x.common*sourceIdeal p x.overlap by
+        rcases Finset.mem_union.mp (hx.new_support i) with hi|hi
+        · exact dvd_mul_of_dvd_left (source_prime_dvd p x.common _ hi) _
+        · exact dvd_mul_of_dvd_right (source_prime_dvd p x.overlap _ hi) _).trans
     refine ⟨x.J*x.C,?_⟩
     rw [←hproduct]
     ring
 
 theorem originalSecondTuple_injective
     (hinj : Function.Injective (fun i => Ideal.span {p i}))
-    {Jo Jn : ℕ} (u v : Eisˣ) :
+    {Jo Jn } (u v) :
     Function.Injective (originalSecondTuple (Jo:=Jo) (Jn:=Jn) p u v) := by
   intro x y hxy
   have hi := sourceIdeal_injective p hinj
-  have hcore (i : Fin 8) := congrArg (fun z : SecondTuple Jo Jn => z.core i) hxy
+  have hcore (i : Fin 8) := congrArg (fun z => z.core i) hxy
   apply SecondOriginalSource.ext
-  · exact congrArg (fun z : SecondTuple Jo Jn => z.outer.q0) hxy
-  · exact congrArg (fun z : SecondTuple Jo Jn => z.outer.quotient) hxy
+  · exact congrArg (fun z => z.outer.q0) hxy
+  · exact congrArg (fun z => z.outer.quotient) hxy
   · exact hcore 0
   · exact hcore 1
   · exact hcore 3
@@ -121,9 +116,4 @@ theorem originalSecondTuple_injective
   · exact congrArg SecondTuple.oldAssigned hxy
   · funext i
     apply hinj
-    exact congrArg (fun z : SecondTuple Jo Jn => (z.newAssigned i).val) hxy
-
-end
-end SevenEighths.InverseMoment
-
-end OAI
+    exact congrArg (fun z => (z.newAssigned i).val) hxy

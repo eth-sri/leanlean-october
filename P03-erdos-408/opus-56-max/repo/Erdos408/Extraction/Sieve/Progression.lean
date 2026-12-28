@@ -41,84 +41,69 @@ namespace Sieve
 noncomputable section
 
 /-- The cutoff mass `I = x⁻¹ ∑_{1 ≤ u ≤ κ x} Φ(u/x)`, a Riemann sum for `∫ Φ`. -/
-def cutoffMass (κ x : ℝ) (Φ : ℝ → ℝ) : ℝ :=
+def cutoffMass (κ x) (Φ : ℝ → ℝ)  :=
   (∑ n ∈ Icc 1 ⌊κ * x⌋₊, Φ (n / x)) / x
 
+section
+variable {κ CΦ : ℝ} {M : ℕ → ℝ} {x : ℝ} {Φ : ℝ → ℝ}
+
 /-- A cutoff is bounded by `M₀`. -/
-lemma abs_le_of_isCutoff {κ CΦ : ℝ} {M : ℕ → ℝ} {x : ℝ} {Φ : ℝ → ℝ}
-    (hΦ : IsCutoff κ CΦ M x Φ) (y : ℝ) : |Φ y| ≤ M 0 := by
+lemma abs_le_of_isCutoff
+    (hΦ : IsCutoff κ CΦ M x Φ) (y) : |Φ y| ≤ M 0 := by
   have := hΦ.2.2.2 0 y
   rwa [iteratedDeriv_zero, Nat.cast_zero, mul_zero, rpow_zero, mul_one] at this
 
 /-- The mass of a cutoff is nonnegative. -/
-lemma cutoffMass_nonneg {κ CΦ : ℝ} {M : ℕ → ℝ} {x : ℝ} {Φ : ℝ → ℝ} (hx : 0 < x)
+lemma cutoffMass_nonneg (hx : 0 < x)
     (hΦ : IsCutoff κ CΦ M x Φ) : 0 ≤ cutoffMass κ x Φ :=
   div_nonneg (sum_nonneg fun _ _ => hΦ.2.1 _) hx.le
 
 /-- The mass of a cutoff is at most `κ M₀`. -/
-lemma cutoffMass_le {κ CΦ : ℝ} {M : ℕ → ℝ} {x : ℝ} {Φ : ℝ → ℝ} (hκ : 1 < κ) (hx : 0 < x)
+lemma cutoffMass_le (hκ : 1 < κ) (hx : 0 < x)
     (hΦ : IsCutoff κ CΦ M x Φ) : cutoffMass κ x Φ ≤ κ * M 0 := by
-  have hM : 0 ≤ M 0 := (abs_nonneg _).trans (abs_le_of_isCutoff hΦ 0)
   rw [cutoffMass, div_le_iff₀ hx]
-  calc ∑ n ∈ Icc 1 ⌊κ * x⌋₊, Φ (n / x) ≤ ∑ _n ∈ Icc 1 ⌊κ * x⌋₊, M 0 :=
+  calc _ ≤ _ :=
         sum_le_sum fun n _ => (le_abs_self _).trans (abs_le_of_isCutoff hΦ _)
-    _ = ⌊κ * x⌋₊ * M 0 := by rw [sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]
-    _ ≤ κ * x * M 0 := mul_le_mul_of_nonneg_right (Nat.floor_le (by positivity)) hM
+    _ = ⌊κ * x⌋₊ * M 0 := by simp
+    _ ≤ _ := mul_le_mul_of_nonneg_right (Nat.floor_le (by positivity)) ((abs_nonneg _).trans (abs_le_of_isCutoff hΦ 0))
     _ = κ * M 0 * x := by ring
+
+end
 
 /-! ### The parameters of E1 -/
 
-/-- `∑_{r ≤ R} 1/r ≤ 1 + log R`. -/
-lemma sum_Icc_inv_le (R : ℕ) : ∑ r ∈ Icc 1 R, (1 : ℝ) / r ≤ 1 + Real.log R := by
-  have h := harmonic_le_one_add_log R
-  have he : ∀ n : ℕ, ((harmonic n : ℚ) : ℝ) = ∑ r ∈ Icc 1 n, (1 : ℝ) / r := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [harmonic_succ, sum_Icc_succ_top (by omega), ← ih]
-      push_cast
-      ring
-  rw [← he R]
-  exact h
-
 /-- A number `r ≤ x` has at most `L` prime factors above `exp(L^{0.11})`, so the band primes
 dividing it have reciprocal mass at most `L exp(-L^{0.11})`. -/
-lemma sum_inv_dvd_le {𝔅 : Finset ℕ} {x : ℝ} (hx : 1 < x) (hL1 : 1 ≤ Real.log x)
+lemma sum_inv_dvd_le {𝔅 : Finset ℕ} {x } (hx : 1 < x) (hL1 : 1 ≤ Real.log x)
     (h𝔅 : ∀ p ∈ 𝔅, p.Prime ∧ exp (Real.log x ^ (11 / 100 : ℝ)) ≤ p) {r : ℕ} (hr : 0 < r)
-    (hrx : (r : ℝ) ≤ x) :
+    (hrx : r ≤ x) :
     ∑ p ∈ 𝔅.filter (· ∣ r), (1 : ℝ) / p ≤
       Real.log x * exp (-Real.log x ^ (11 / 100 : ℝ)) := by
   set F := 𝔅.filter (· ∣ r)
   set q := exp (Real.log x ^ (11 / 100 : ℝ))
-  have hL : 0 < Real.log x := Real.log_pos hx
   have hq : 0 < q := exp_pos _
-  have hFp : ∀ p ∈ F, p.Prime := fun p hp => (h𝔅 p (mem_filter.1 hp).1).1
-  -- `q^{#F} ≤ ∏ F ≤ r ≤ x`
-  have hdvd : ∏ p ∈ F, p ∣ r := prod_primes_dvd r (fun p hp => (hFp p hp).prime)
+  have hdvd : ∏ p ∈ F, p ∣ r := prod_primes_dvd r (fun p hp => ((show ∀ p ∈ F, p.Prime by grind) p hp).prime)
     fun p hp => (mem_filter.1 hp).2
-  have hle : (∏ p ∈ F, (p : ℝ)) ≤ x := by
-    have : ((∏ p ∈ F, p : ℕ) : ℝ) ≤ r := by exact_mod_cast Nat.le_of_dvd hr hdvd
-    push_cast at this
-    linarith
-  have hlo : q ^ #F ≤ ∏ p ∈ F, (p : ℝ) := by
-    rw [← prod_const]
-    exact prod_le_prod₀ (fun _ _ => hq.le) fun p hp => (h𝔅 p (mem_filter.1 hp).1).2
-  have hcard : (#F : ℝ) ≤ Real.log x := by
-    have h1 : (#F : ℝ) * Real.log x ^ (11 / 100 : ℝ) ≤ Real.log x := by
-      have := Real.log_le_log (by positivity) (hlo.trans hle)
+  have hcard : #F ≤ Real.log x := by
+    have h1 : #F * Real.log x ^ (11 / 100 : ℝ) ≤ Real.log x := by
+      have := Real.log_le_log (by positivity) ((show q ^ #F ≤ ∏ p ∈ F, (p : ℝ) by
+          rw [← prod_const]
+          exact prod_le_prod₀ (fun _ _ => hq.le) fun p hp => (h𝔅 p (mem_filter.1 hp).1).2).trans (show ∏ p ∈ F, (p : ℝ) ≤ x by
+          have : ((∏ p ∈ F, p : ℕ) : ℝ) ≤ r := by exact_mod_cast Nat.le_of_dvd hr hdvd
+          push_cast at this
+          linarith))
       rwa [Real.log_pow, Real.log_exp] at this
     have h2 : 1 ≤ Real.log x ^ (11 / 100 : ℝ) := one_le_rpow hL1 (by norm_num)
-    nlinarith [(Nat.cast_nonneg #F : (0 : ℝ) ≤ #F)]
-  calc ∑ p ∈ F, (1 : ℝ) / p ≤ ∑ _p ∈ F, 1 / q := sum_le_sum fun p hp => by
+    nlinarith [(Nat.cast_nonneg #F : 0 ≤ #F)]
+  calc _ ≤ ∑ _p ∈ F, 1 / q := sum_le_sum fun p hp => by
         have := (h𝔅 p (mem_filter.1 hp).1).2
-        exact one_div_le_one_div_of_le hq this
-    _ = #F * (1 / q) := by rw [sum_const, nsmul_eq_mul]
+        gcongr
+    _ = #F * (1 / q) := by simp
     _ ≤ Real.log x * (1 / q) := mul_le_mul_of_nonneg_right hcard (by positivity)
     _ = _ := by rw [exp_neg, one_div]
 
 /-- A nonnegative sum over a union is at most the sum of the sums. -/
-lemma sum_biUnion_le_sum {ι : Type*} [DecidableEq ι] (s : Finset ι) (t : ι → Finset ℕ)
+lemma sum_biUnion_le_sum {ι : Type*} [DecidableEq ι] (s : Finset ι) (t)
     (g : ℕ → ℝ) (hg : ∀ p, 0 ≤ g p) : ∑ p ∈ s.biUnion t, g p ≤ ∑ i ∈ s, ∑ p ∈ t i, g p := by
   induction s using Finset.induction_on with
   | empty => simp
@@ -128,61 +113,13 @@ lemma sum_biUnion_le_sum {ι : Type*} [DecidableEq ι] (s : Finset ι) (t : ι �
     have h0 : 0 ≤ ∑ p ∈ t i ∩ s.biUnion t, g p := sum_nonneg fun p _ => hg p
     linarith
 
-/-- For large `x`, the inert band primes lie in `[exp(L^{0.11}), exp(2 L^{1/5})]` and have
-reciprocal mass at most `T`. -/
-lemma eventually_inertBands_bounds {K : ℕ} (hK : 1 ≤ K) (CN : ℝ) : ∀ᶠ x : ℝ in atTop,
-    (∀ p ∈ inertBands K CN x, p.Prime ∧ exp (Real.log x ^ (11 / 100 : ℝ)) ≤ p ∧
-      (p : ℝ) ≤ exp (2 * Real.log x ^ (1 / 5 : ℝ))) ∧
-    ∑ p ∈ inertBands K CN x, (1 : ℝ) / p ≤ logLog x := by
-  have hK0 : (0 : ℝ) < K := by exact_mod_cast hK
-  filter_upwards [eventually_inertExponent_mem hK CN, eventually_harmonicMass_inert hK CN,
-    tendsto_log_atTop.eventually_ge_atTop 1, eventually_mul_logLogLog_le (|CN| + K),
-    tendsto_logLog.eventually_ge_atTop 1]
-    with x ha hV hL hT hT1
-  have hs0 : 0 ≤ logLogLog x := by
-    rw [logLogLog]
-    exact log_nonneg hT1
-  refine ⟨fun p hp => ?_, ?_⟩
-  · obtain ⟨ci, hci, hpb⟩ := mem_biUnion.1 hp
-    obtain ⟨hc, hi⟩ := mem_product.1 hci
-    obtain ⟨ha1, ha2⟩ := ha ci.1 (mem_range.1 hc) ci.2 (mem_range.1 hi)
-    obtain ⟨hlo, hhi⟩ := le_of_mem_band hpb
-    refine ⟨prime_of_mem_band hpb, le_trans (exp_le_exp.2 ?_) hlo, hhi.trans (exp_le_exp.2 ?_)⟩
-    · exact rpow_le_rpow_of_exponent_le hL ha1
-    · have := rpow_le_rpow_of_exponent_le hL ha2
-      linarith
-  · refine (sum_biUnion_le_sum _ _ _ fun p => by positivity).trans ?_
-    calc ∑ ci ∈ range K ×ˢ range (inertPerCluster K CN x),
-          ∑ p ∈ band x (inertExponent K x ci.1 ci.2), (1 : ℝ) / p
-        ≤ ∑ _ci ∈ range K ×ˢ range (inertPerCluster K CN x), (1 : ℝ) := sum_le_sum fun ci hci => by
-          obtain ⟨hc, hi⟩ := mem_product.1 hci
-          exact (hV ci.1 (mem_range.1 hc) ci.2 (mem_range.1 hi)).2
-      _ = K * inertPerCluster K CN x := by
-          rw [sum_const, card_product, card_range, card_range, nsmul_one]
-          push_cast
-          ring
-      _ ≤ K * (|CN| / K * logLogLog x + 1) := by
-          refine mul_le_mul_of_nonneg_left ?_ hK0.le
-          have := Nat.ceil_lt_add_one (show 0 ≤ |CN| * logLogLog x / K by positivity)
-          have h1 : (inertPerCluster K CN x : ℝ) ≤ ⌈|CN| * logLogLog x / K⌉₊ := by
-            exact_mod_cast Nat.ceil_mono (div_le_div_of_nonneg_right
-              (mul_le_mul_of_nonneg_right (le_abs_self CN) hs0) hK0.le)
-          have h2 : |CN| * logLogLog x / K = |CN| / K * logLogLog x := by ring
-          linarith
-      _ = |CN| * logLogLog x + K := by field_simp
-      _ ≤ (|CN| + K) * (logLogLog x + 1) := by
-          have := mul_nonneg (abs_nonneg CN) hs0
-          have := mul_nonneg hK0.le hs0
-          nlinarith [abs_nonneg CN]
-      _ ≤ logLog x := hT
-
 /-- The savings of E1 at large `x`, with `ε = c / T²⁰`, `m = exp(2 L^{1/5})`,
 `h = 2 (⌈L^{1/10}⌉ + h₀)` and `Y₀ = x^{ε/4}`: the relative errors are at most `L⁻⁵` and the
 remainders at most `x / L²`. -/
-lemma eventually_progression_savings {c : ℝ} (hc : 0 < c) (h₀ : ℕ) {A : ℝ} (hA : 0 ≤ A) :
+lemma eventually_progression_savings {c } (hc : 0 < c) (h₀ : ℕ) {A } (hA : 0 ≤ A) :
     ∀ᶠ x : ℝ in atTop,
       exp (2 * Real.log x ^ (1 / 5 : ℝ)) < x ^ (c / logLog x ^ 20) ∧
-      A * exp (-((2 * (⌈Real.log x ^ (1 / 10 : ℝ)⌉₊ + h₀) : ℕ) : ℝ)) +
+      A * exp (- (2 * (⌈Real.log x ^ (1 / 10 : ℝ)⌉₊ + h₀) : ℕ)) +
           2 * (Real.log x * exp (-Real.log x ^ (11 / 100 : ℝ))) +
           2 * exp (-(Real.log (x ^ (c / logLog x ^ 20 / 4)) /
             Real.log (exp (2 * Real.log x ^ (1 / 5 : ℝ)))) + exp 1 * logLog x) ≤
@@ -193,7 +130,7 @@ lemma eventually_progression_savings {c : ℝ} (hc : 0 < c) (h₀ : ℕ) {A : �
               (4 * (2 * (⌈Real.log x ^ (1 / 10 : ℝ)⌉₊ + h₀)) + 2) * Real.log x ^ (1 / 10 : ℝ)) +
               A * exp (2 * Real.log x ^ (1 / 5 : ℝ)))) ≤
         x / Real.log x ^ 2 := by
-  have hpow : ∀ (y : ℝ) (n : ℕ), y ^ (n : ℝ) = y ^ n := fun y n => rpow_natCast y n
+  have hpow : ∀ (y : ℝ) (n : ℕ), y ^ (n : ℝ) = y ^ n := by simp
   filter_upwards [eventually_gt_atTop 1, tendsto_log_atTop.eventually_ge_atTop (A + 4),
     tendsto_log_atTop.eventually_ge_atTop 1, tendsto_logLog.eventually_ge_atTop (max c 1),
     eventually_mul_rpow_le_log_rpow (4 / c) 20 (show (0 : ℝ) < 4 / 5 by norm_num),
@@ -208,14 +145,14 @@ lemma eventually_progression_savings {c : ℝ} (hc : 0 < c) (h₀ : ℕ) {A : �
   set L := Real.log x
   set T := logLog x
   have hL0 : 0 < L := by linarith
-  have hT1 : 1 ≤ T := (le_max_right _ _).trans hT
-  have hTc : c ≤ T := (le_max_left _ _).trans hT
+  have hT1 : 1 ≤ T := by grind
+  have hTc : c ≤ T := by grind
   have hT0 : 0 < T := by linarith
   have hx0 : 0 < x := by linarith
   rw [rpow_one] at hS2a hS2b hS3a
   have hT20 : 0 < T ^ (20 : ℝ) := by positivity
   set ε := c / T ^ 20
-  have hεT : ε = c / T ^ (20 : ℝ) := by rw [show (20 : ℝ) = ((20 : ℕ) : ℝ) by norm_num, hpow]
+  have hεT : ε = c / T ^ (20 : ℝ) := by grind
   have hε0 : 0 < ε := by positivity
   have hexpT : ∀ k : ℝ, exp (-(k * T)) = (L ^ k)⁻¹ := fun k => by
     rw [exp_neg, log_rpow_eq hL0]
@@ -237,15 +174,14 @@ lemma eventually_progression_savings {c : ℝ} (hc : 0 < c) (h₀ : ℕ) {A : �
     have hh : 2 * L ^ (1 / 10 : ℝ) ≤ ((2 * (⌈L ^ (1 / 10 : ℝ)⌉₊ + h₀) : ℕ) : ℝ) := by
       push_cast
       have := Nat.le_ceil (L ^ (1 / 10 : ℝ))
-      have : (0 : ℝ) ≤ h₀ := Nat.cast_nonneg _
-      linarith
+      grind
     have e1 : exp (-((2 * (⌈L ^ (1 / 10 : ℝ)⌉₊ + h₀) : ℕ) : ℝ)) ≤ (L ^ (6 : ℝ))⁻¹ := by
       rw [← hexpT]
       exact exp_le_exp.2 (by linarith)
     have e2 : L * exp (-L ^ (11 / 100 : ℝ)) ≤ (L ^ (6 : ℝ))⁻¹ := by
       have : exp (-L ^ (11 / 100 : ℝ)) ≤ (L ^ (7 : ℝ))⁻¹ := by
         rw [← hexpT]
-        exact exp_le_exp.2 (by linarith)
+        gcongr
       calc L * exp (-L ^ (11 / 100 : ℝ)) ≤ L * (L ^ (7 : ℝ))⁻¹ :=
             mul_le_mul_of_nonneg_left this hL0.le
         _ = (L ^ (6 : ℝ))⁻¹ := by
@@ -258,21 +194,15 @@ lemma eventually_progression_savings {c : ℝ} (hc : 0 < c) (h₀ : ℕ) {A : �
       have he : exp 1 < 3 := exp_one_lt_three
       have h2 : 0 < L ^ (1 / 5 : ℝ) := by positivity
       have key : c * L ^ (4 / 5 : ℝ) / (8 * T ^ (20 : ℝ)) * (2 * L ^ (1 / 5 : ℝ)) = ε / 4 * L := by
-        rw [hεT]
-        conv_rhs => rw [← hL15]
-        field_simp
-        ring
+        grind
       have h1 : ε / 4 * L / (2 * L ^ (1 / 5 : ℝ)) = c * L ^ (4 / 5 : ℝ) / (8 * T ^ (20 : ℝ)) := by
-        rw [← key]
-        field_simp
+        grind
       rw [h1]
       have h2 : 9 * T * (8 * T ^ (20 : ℝ)) ≤ c * L ^ (4 / 5 : ℝ) := by
         have h3 : T * T ^ (20 : ℝ) = T ^ (21 : ℝ) := by
           rw [show (21 : ℝ) = 1 + 20 by norm_num, rpow_add hT0, rpow_one]
         rw [div_mul_eq_mul_div, div_le_iff₀ hc] at hS2c
-        have : 9 * T * (8 * T ^ (20 : ℝ)) = 72 * T ^ (21 : ℝ) := by rw [← h3]; ring
-        rw [this, mul_comm c]
-        exact hS2c
+        grind
       have h4 : 9 * T ≤ c * L ^ (4 / 5 : ℝ) / (8 * T ^ (20 : ℝ)) := by
         rw [le_div_iff₀ (by positivity)]
         exact h2
@@ -289,7 +219,7 @@ lemma eventually_progression_savings {c : ℝ} (hc : 0 < c) (h₀ : ℕ) {A : �
   · -- the remainders: `x^{1-ε/2} (2A+1) m^{4h+2} L^{2.1} ≤ x`
     set h := 2 * (⌈L ^ (1 / 10 : ℝ)⌉₊ + h₀)
     set m := exp (2 * L ^ (1 / 5 : ℝ))
-    have hL10 : 1 ≤ L ^ (1 / 10 : ℝ) := one_le_rpow hL1 (by norm_num)
+    have hL10 : 1 ≤ L ^ (1 / 10 : ℝ) := by grind
     have hm1 : 1 ≤ m := one_le_exp (by positivity)
     have hW : A * (m ^ (4 * h + 2) * L ^ (1 / 10 : ℝ)) + A * m ≤
         (2 * A + 1) * (m ^ (4 * h + 2) * L ^ (1 / 10 : ℝ)) := by
@@ -302,9 +232,7 @@ lemma eventually_progression_savings {c : ℝ} (hc : 0 < c) (h₀ : ℕ) {A : �
     -- the exponent of `m^{4h+2}`
     have hh : (h : ℝ) ≤ 2 * (L ^ (1 / 10 : ℝ) + 1 + h₀) := by
       have := Nat.ceil_lt_add_one (show 0 ≤ L ^ (1 / 10 : ℝ) by positivity)
-      simp only [h]
-      push_cast
-      linarith
+      grind
     have hL3 : L ^ (1 / 10 : ℝ) * L ^ (1 / 5 : ℝ) = L ^ (3 / 10 : ℝ) := by
       rw [← rpow_add hL0]
       norm_num
@@ -323,7 +251,7 @@ lemma eventually_progression_savings {c : ℝ} (hc : 0 < c) (h₀ : ℕ) {A : �
       calc 2 * A + 1 = exp (Real.log (2 * A + 1)) := (exp_log (by linarith)).symm
         _ ≤ _ := exp_le_exp.2 this
     have hL21 : L ^ (1 / 10 : ℝ) * L ^ 2 ≤ exp (L ^ (3 / 10 : ℝ)) := by
-      have e : L ^ (1 / 10 : ℝ) * L ^ 2 = exp ((21 / 10) * T) := by
+      have e : L ^ (1 / 10 : ℝ) * L ^ 2 = exp (21 / 10 * T) := by
         rw [← log_rpow_eq hL0, ← rpow_natCast, ← rpow_add hL0]
         norm_num
         rfl
@@ -342,7 +270,7 @@ lemma eventually_progression_savings {c : ℝ} (hc : 0 < c) (h₀ : ℕ) {A : �
       calc (16 * h₀ + 38) * L ^ (3 / 10 : ℝ) * (T ^ (20 : ℝ) * 2) =
             L ^ (3 / 10 : ℝ) * (2 * (16 * h₀ + 38) * T ^ (20 : ℝ)) := by ring
         _ ≤ L ^ (3 / 10 : ℝ) * (L ^ (7 / 10 : ℝ) * c) := mul_le_mul_of_nonneg_left hS3b h3
-        _ = c * L := by rw [← mul_assoc, h1]; ring
+        _ = c * L := by grind
     -- assemble
     have hx' : x ^ (ε / 4) * x ^ (1 - ε) * x ^ (ε / 4) * exp (ε * L / 2) = x := by
       rw [← rpow_add hx0, ← rpow_add hx0, rpow_def_of_pos hx0, ← exp_add]
@@ -369,10 +297,14 @@ lemma eventually_progression_savings {c : ℝ} (hc : 0 < c) (h₀ : ℕ) {A : �
           rw [show x ^ (ε / 4) * x ^ (1 - ε) * (x ^ (ε / 4) * (A * (m ^ (4 * h + 2) *
             L ^ (1 / 10 : ℝ)) + A * m)) * L ^ 2 = x ^ (ε / 4) * x ^ (1 - ε) * x ^ (ε / 4) *
             ((A * (m ^ (4 * h + 2) * L ^ (1 / 10 : ℝ)) + A * m) * L ^ 2) by ring]
-          exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hW (by positivity)) hY
+          gcongr
       _ ≤ x ^ (ε / 4) * x ^ (1 - ε) * x ^ (ε / 4) * exp (ε * L / 2) :=
           mul_le_mul_of_nonneg_left hbig hY
       _ = x := hx'
+
+section
+variable (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN c κ CΦ : ℝ) (M : ℕ → ℝ) (hc : 0 < c) (hκ : 1 < κ)
+include h₃ hK hc hκ
 
 /-- E1, the progression lemma for the inert polynomial (PD Lemma 7.2 at the
 shrinking parameters). For every `H` determined by the band primes with
@@ -380,8 +312,7 @@ shrinking parameters). For every `H` determined by the band primes with
 `#S ≤ x^{1-ε}` and `∑ 1/ℓ_i ≤ L`, and `|b_i| ≤ 1`, the progression sums at
 levels `r ≤ x^{ε/4}` match the independent divisor model up to `O(x / L²)` in
 total. -/
-theorem eventually_progression (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN c κ CΦ : ℝ)
-    (M : ℕ → ℝ) (hc : 0 < c) (hκ : 1 < κ) :
+theorem eventually_progression :
     ∃ C : ℝ, ∀ᶠ x : ℝ in atTop, ∀ (ι : Type) (S : Finset ι) (ℓ : ι → ℕ) (b : ι → ℝ)
       (Φ : ℝ → ℝ) (H : ℕ → ℝ),
       IsCutoff κ CΦ M x Φ →
@@ -396,9 +327,59 @@ theorem eventually_progression (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN 
             Φ (u / x) * (∑ i ∈ S with ℓ i ∣ u, b i) * H u -
           x / r * cutoffMass κ x Φ * (∑ i ∈ S, b i / ℓ i) * divisorModel (inertBands K CN x) H| ≤
         C * x / Real.log x ^ 2 := by
-  obtain ⟨h₀, KB, hBS⟩ := exists_dvdSieve h₃
+  obtain ⟨h₀, KB, hBS⟩ := show ∃ (h₀ : ℕ) (KB : ℝ), DvdSieve h₀ KB by
+      obtain ⟨C₀, hC₀⟩ := sum_inv_primes_block_le
+      obtain ⟨h₀, KB, hBS⟩ := h₃ (1 / 2) C₀ (by norm_num)
+      refine ⟨h₀, KB, fun objs wt P z X hwt hz hP hX h heven hh => ?_⟩
+      have hPp : ∀ p ∈ P, p.Prime := by grind
+      exact (hBS objs wt P z X (fun p u => p ∣ u) _ hwt hz hP hX
+            (fun p hp => by
+              have h2 : (2 : ℝ) ≤ p := by exact_mod_cast (hPp p hp).two_le
+              constructor
+              · positivity
+              · rw [div_le_iff₀ (by linarith)]
+                linarith)
+            (hC₀ P hPp)).1 h heven hh
   refine ⟨2 * κ * |M 0| + 1, ?_⟩
-  filter_upwards [eventually_inertBands_bounds hK CN,
+  filter_upwards [(show ∀ᶠ x : ℝ in atTop, (∀ p ∈ inertBands K CN x, p.Prime ∧ exp (Real.log x ^ (11 / 100 : ℝ)) ≤ p ∧ (p : ℝ) ≤ exp (2 * Real.log x ^ (1 / 5 : ℝ))) ∧ ∑ p ∈ inertBands K CN x, (1 : ℝ) / p ≤ logLog x by
+      have hK0 : (0 : ℝ) < K := by exact_mod_cast hK
+      filter_upwards [eventually_inertExponent_mem hK CN, eventually_harmonicMass_inert hK CN,
+        tendsto_log_atTop.eventually_ge_atTop 1, eventually_mul_logLogLog_le (|CN| + K),
+        tendsto_logLog.eventually_ge_atTop 1]
+        with x ha hV hL hT hT1
+      have hs0 : 0 ≤ logLogLog x := by
+        rw [logLogLog]
+        exact log_nonneg hT1
+      refine ⟨fun p hp => ?_, ?_⟩
+      · obtain ⟨ci, hci, hpb⟩ := mem_biUnion.1 hp
+        obtain ⟨hc, hi⟩ := mem_product.1 hci
+        obtain ⟨ha1, ha2⟩ := ha ci.1 (mem_range.1 hc) ci.2 (mem_range.1 hi)
+        obtain ⟨hlo, hhi⟩ := le_of_mem_band hpb
+        refine ⟨prime_of_mem_band hpb, le_trans (exp_le_exp.2 ?_) hlo, hhi.trans (exp_le_exp.2 ?_)⟩
+        · gcongr
+        gcongr
+      · refine (sum_biUnion_le_sum _ _ _ fun p => by positivity).trans ?_
+        calc ∑ ci ∈ range K ×ˢ range (inertPerCluster K CN x),
+              ∑ p ∈ band x (inertExponent K x ci.1 ci.2), (1 : ℝ) / p
+            ≤ ∑ _ci ∈ range K ×ˢ range (inertPerCluster K CN x), (1 : ℝ) := sum_le_sum fun ci hci => by
+              obtain ⟨hc, hi⟩ := mem_product.1 hci
+              exact (hV ci.1 (mem_range.1 hc) ci.2 (mem_range.1 hi)).2
+          _ = K * inertPerCluster K CN x := by
+              simp
+          _ ≤ K * (|CN| / K * logLogLog x + 1) := by
+              refine mul_le_mul_of_nonneg_left ?_ hK0.le
+              have := Nat.ceil_lt_add_one (show 0 ≤ |CN| * logLogLog x / K by positivity)
+              have h1 : (inertPerCluster K CN x : ℝ) ≤ ⌈|CN| * logLogLog x / K⌉₊ := by
+                exact_mod_cast Nat.ceil_mono (div_le_div_of_nonneg_right
+                  (mul_le_mul_of_nonneg_right (le_abs_self CN) hs0) hK0.le)
+              have h2 : |CN| * logLogLog x / K = |CN| / K * logLogLog x := by ring
+              linarith
+          _ = |CN| * logLogLog x + K := by field_simp
+          _ ≤ (|CN| + K) * (logLogLog x + 1) := by
+              have := mul_nonneg (abs_nonneg CN) hs0
+              have := mul_nonneg hK0.le hs0
+              grind
+          _ ≤ _ := hT),
     eventually_progression_savings hc h₀ (A := |KB| + |M 0|) (by positivity),
     eventually_mul_rpow_le_log_rpow (κ * |M 1|) |CΦ| (show (0 : ℝ) < 1 / 10 by norm_num),
     eventually_ge_atTop 2, tendsto_log_atTop.eventually_ge_atTop 1,
@@ -406,7 +387,7 @@ theorem eventually_progression (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN 
     with x ⟨h𝔅, hV𝔅⟩ ⟨hmx, hδ, hrem⟩ hVL hx2 hL hT ι S ℓ b Φ H hΦ hℓ hS hΛ hb hH hHb
   have hx0 : 0 < x := by linarith
   have hx1 : 1 < x := by linarith
-  have hT1 : 1 ≤ logLog x := (le_max_right _ _).trans hT
+  have hT1 : 1 ≤ logLog x := by grind
   set L := Real.log x
   set T := logLog x
   set ε := c / T ^ 20
@@ -426,14 +407,11 @@ theorem eventually_progression (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN 
   have hm1 : 1 < m := by
     have : 0 < L ^ (1 / 5 : ℝ) := by positivity
     have := add_one_le_exp (2 * L ^ (1 / 5 : ℝ))
-    simp only [m]
-    linarith
-  have h𝔅m : ∀ p ∈ 𝔅, p.Prime ∧ (p : ℝ) ≤ m := fun p hp => ⟨(h𝔅 p hp).1, (h𝔅 p hp).2.2⟩
+    grind
+  have h𝔅m : ∀ p ∈ 𝔅, p.Prime ∧ (p : ℝ) ≤ m := by grind
   -- the long moduli are coprime to the band primes and to `r ≤ x^{ε/4}`
   have hℓ𝔅 : ∀ i ∈ S, ∀ p ∈ 𝔅, ¬ p ∣ ℓ i := by
-    intro i hi p hp hpℓ
-    have h1 := (hℓ i hi).2 p (Nat.mem_primeFactors.2 ⟨(h𝔅 p hp).1, hpℓ, (hℓ i hi).1.ne'⟩)
-    linarith [(h𝔅 p hp).2.2]
+    grind
   have hrℓ : ∀ r ∈ Icc 1 R, ∀ i ∈ S, Nat.Coprime r (ℓ i) := by
     intro r hr i hi
     refine Nat.coprime_of_dvd fun p hp hpr hpℓ => ?_
@@ -451,7 +429,23 @@ theorem eventually_progression (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN 
   have hfM : ∀ u, f u ≤ |M 0| := fun u =>
     (le_abs_self _).trans ((abs_le_of_isCutoff hΦ _).trans (le_abs_self _))
   have hV : ∑ k ∈ Icc 1 N, |f k - f (k - 1)| ≤ L ^ (1 / 10 : ℝ) := by
-    refine (sum_abs_sub_cutoff_le hx0 hΦ N).trans ?_
+    refine (show ∑ m ∈ Icc 1 N, |Φ ((m : ℝ) / x) - Φ (((m - 1 : ℕ) : ℝ) / x)| ≤ N * (M 1 * logLog x ^ CΦ / x) by
+        have hd : Differentiable ℝ Φ := hΦ.1.differentiable (by simp)
+        have hbd : ∀ y, ‖deriv Φ y‖ ≤ M 1 * logLog x ^ CΦ := fun y => by
+          have := hΦ.2.2.2 1 y
+          rwa [iteratedDeriv_one, Nat.cast_one, mul_one] at this
+        calc _ ≤ _ := sum_le_sum (show ∀ m ∈ Icc 1 N, |Φ ((m : ℝ) / x) - Φ (((m - 1 : ℕ) : ℝ) / x)| ≤ M 1 * logLog x ^ CΦ / x by
+            intro m hm
+            have hm1 := (mem_Icc.1 hm).1
+            have h := Convex.norm_image_sub_le_of_norm_deriv_le (s := Set.univ) (fun y _ => hd y)
+              (fun y _ => hbd y) convex_univ (Set.mem_univ (((m - 1 : ℕ) : ℝ) / x))
+              (Set.mem_univ ((m : ℝ) / x))
+            have he : ‖(m : ℝ) / x - ((m - 1 : ℕ) : ℝ) / x‖ = 1 / x := by
+              rw [Nat.cast_sub hm1, Nat.cast_one, show (m : ℝ) / x - ((m : ℝ) - 1) / x = 1 / x by ring,
+                Real.norm_eq_abs, abs_of_pos (by positivity)]
+            rw [he, Real.norm_eq_abs] at h
+            grind)
+          _ = _ := by simp).trans ?_
     have hN : (N : ℝ) ≤ κ * x := Nat.floor_le (by positivity)
     have hTC : T ^ CΦ ≤ T ^ |CΦ| := rpow_le_rpow_of_exponent_le hT1 (le_abs_self _)
     have h1 : M 1 * T ^ CΦ ≤ |M 1| * T ^ |CΦ| :=
@@ -471,7 +465,7 @@ theorem eventually_progression (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN 
       2 * ∑ S ∈ 𝔅.powerset.filter (fun S : Finset ℕ => Y₀ < ∏ p ∈ S, (p : ℝ)),
         1 / ∏ p ∈ S, (p : ℝ) ≤ (L ^ 5)⁻¹ := by
     intro r hr
-    have hr0 : 0 < r := (mem_Icc.1 hr).1
+    have hr0 : 0 < r := by grind
     have hrx : (r : ℝ) ≤ x := by
       have h3 : (r : ℝ) ≤ Y₀ := (Nat.le_floor_iff (by positivity)).1 (mem_Icc.1 hr).2
       have : Y₀ ≤ x := by
@@ -479,57 +473,99 @@ theorem eventually_progression (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN 
           _ = x := rpow_one x
       linarith
     have h1 := sum_inv_dvd_le hx1 hL (fun p hp => ⟨(h𝔅 p hp).1, (h𝔅 p hp).2.1⟩) hr0 hrx
-    have h2 := sum_inv_prod_gt_le h𝔅m hm1 (show 0 < Y₀ by positivity)
+    have h2 := show ∑ S ∈ 𝔅.powerset.filter (fun S : Finset ℕ => Y₀ < ∏ p ∈ S, (p : ℝ)), 1 / ∏ p ∈ S, (p : ℝ) ≤ exp (-(Real.log Y₀ / Real.log m) + exp 1 * ∑ p ∈ 𝔅, (1 : ℝ) / p) by
+        have hY₀ : 0 < Y₀ := (show 0 < Y₀ by positivity)
+        have hlm : 0 < Real.log m := Real.log_pos hm1
+        set σ := 1 / Real.log m
+        have hp0 : ∀ p ∈ 𝔅, (0 : ℝ) < p := fun p hp => by exact_mod_cast (h𝔅m p hp).1.pos
+        have hterm : ∀ S ∈ 𝔅.powerset.filter (fun S : Finset ℕ => Y₀ < ∏ p ∈ S, (p : ℝ)),
+            1 / ∏ p ∈ S, (p : ℝ) ≤ Y₀ ^ (-σ) * ∏ p ∈ S, ((p : ℝ) ^ σ / p) := by
+          intro S hS
+          obtain ⟨hS𝔅, hSY⟩ := mem_filter.1 hS
+          have hpos : 0 < ∏ p ∈ S, (p : ℝ) := by linarith
+          rw [prod_div_distrib, Real.finsetProd_rpow _ _ (fun p hp =>
+            (hp0 p (mem_powerset.1 hS𝔅 hp)).le), rpow_neg hY₀.le, ← mul_div_assoc, inv_mul_eq_div, div_div, le_div_iff₀ (by positivity),
+            one_div_mul_eq_div, div_le_iff₀ hpos]
+          nlinarith [Real.rpow_le_rpow hY₀.le hSY.le (show 0 < σ by positivity).le]
+        have hfac : ∀ p ∈ 𝔅, (p : ℝ) ^ σ / p + 1 ≤ exp (exp 1 * (1 / p)) := by
+          intro p hp
+          have hpm : (p : ℝ) ^ σ ≤ exp 1 := by
+            rw [rpow_def_of_pos (hp0 p hp)]
+            refine exp_le_exp.2 ?_
+            rw [show σ = 1 / Real.log m from rfl, mul_one_div, div_le_one hlm]
+            exact Real.log_le_log (hp0 p hp) (h𝔅m p hp).2
+          have := add_one_le_exp (exp 1 * (1 / p))
+          have : p ^ σ / p ≤ exp 1 * (1 / p) := by
+            rw [div_eq_mul_one_div]
+            gcongr
+          linarith
+        calc _ ≤ _ := sum_le_sum hterm
+          _ ≤ _ :=
+              sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun S hS _ => mul_nonneg
+                (by positivity) (prod_nonneg fun p hp => by
+                  positivity)
+          _ = _ := by rw [← mul_sum, show ∑ S ∈ 𝔅.powerset, ∏ p ∈ S, ((p : ℝ) ^ σ / p) = ∏ p ∈ 𝔅, ((p : ℝ) ^ σ / p + 1) by
+              rw [prod_add]
+              simp]
+          _ ≤ Y₀ ^ (-σ) * ∏ p ∈ 𝔅, exp (exp 1 * (1 / p)) :=
+              mul_le_mul_of_nonneg_left (prod_le_prod₀ (fun p hp => by
+                positivity) hfac) (by positivity)
+          _ = _ := by
+              rw [← exp_sum, ← mul_sum, rpow_def_of_pos hY₀, ← exp_add]
+              grind
     have h3 : exp (-(Real.log Y₀ / Real.log m) + exp 1 * ∑ p ∈ 𝔅, (1 : ℝ) / p) ≤
         exp (-(Real.log Y₀ / Real.log m) + exp 1 * T) :=
-      exp_le_exp.2 (by nlinarith [exp_pos 1])
+      by gcongr
     have h4 : |KB| * exp (-(h : ℝ)) ≤ (|KB| + |M 0|) * exp (-(h : ℝ)) :=
       mul_le_mul_of_nonneg_right (by linarith [abs_nonneg (M 0)]) (exp_pos _).le
     linarith
   -- the harmonic sum over `r`
-  have hHR : ∑ r ∈ Icc 1 R, (1 : ℝ) / r ≤ 2 * L := by
-    refine (sum_Icc_inv_le R).trans ?_
-    have : Real.log R ≤ L := by
-      rcases Nat.eq_zero_or_pos R with h0 | h0
-      · rw [h0, Nat.cast_zero, Real.log_zero]
-        linarith
-      · have h1 : (R : ℝ) ≤ x := by
-          have := Nat.floor_le (show 0 ≤ Y₀ by positivity)
-          have : Y₀ ≤ x := by
-            calc Y₀ ≤ x ^ (1 : ℝ) := rpow_le_rpow_of_exponent_le hx1.le (by linarith)
-              _ = x := rpow_one x
-          linarith
-        exact Real.log_le_log (by exact_mod_cast h0) h1
-    linarith
   have hmain := sum_progression_le hBS h𝔅m hm1.le (N := N) (R := R) S ℓ b
     (fun i hi => (hℓ i hi).1) hrℓ hℓ𝔅 hb hf0 hf hfM hV (even_two_mul _) (by omega) hY₀ H hH
-    (fun n => hHb n) hδr (by positivity) hHR hΛ
+    (hHb) hδr (by positivity) (show ∑ r ∈ Icc 1 R, (1 : ℝ) / r ≤ 2 * L by
+        refine (show ∑ r ∈ Icc 1 R, (1 : ℝ) / r ≤ 1 + Real.log R by
+            have h := harmonic_le_one_add_log R
+            have he : ∀ n : ℕ, (harmonic n) = ∑ r ∈ Icc 1 n, (1 : ℝ) / r := by
+              intro n
+              induction n with
+              | zero => simp
+              | succ n ih =>
+                rw [harmonic_succ, sum_Icc_succ_top (by omega), ← ih]
+                push_cast
+                ring
+            grind).trans ?_
+        have : Real.log R ≤ L := by
+          rcases Nat.eq_zero_or_pos R with h0 | h0
+          · rw [h0, Nat.cast_zero, Real.log_zero]
+            linarith
+          · have h1 : (R : ℝ) ≤ x := by
+              have := Nat.floor_le (show 0 ≤ Y₀ by positivity)
+              have : Y₀ ≤ x := by
+                calc Y₀ ≤ x ^ (1 : ℝ) := rpow_le_rpow_of_exponent_le hx1.le (by linarith)
+                  _ = x := rpow_one x
+              linarith
+            exact Real.log_le_log (by exact_mod_cast h0) h1
+        linarith) hΛ
   -- the target is the bound of `sum_progression_le`
-  have heq : ∀ r ∈ Icc 1 R, x / r * cutoffMass κ x Φ * (∑ i ∈ S, b i / ℓ i) *
-      divisorModel 𝔅 H = ∑ i ∈ S, b i * (progMain N r (ℓ i) f *
-        modelMean 𝔅 fun T => H (∏ p ∈ T, p)) := by
-    intro r hr
-    have hr0 : (0 : ℝ) < r := by exact_mod_cast (mem_Icc.1 hr).1
-    rw [mul_sum, sum_mul, divisorModel]
-    refine sum_congr rfl fun i hi => ?_
-    have hℓ0 : (0 : ℝ) < ℓ i := by exact_mod_cast (hℓ i hi).1
-    have key : ∀ X B Mm : ℝ, x / r * (X / x) * (B / ℓ i) * Mm =
-        B * (1 / ((r : ℝ) * ℓ i) * X * Mm) := fun X B Mm => by
-      field_simp
-    simp only [progMain, cutoffMass, f]
-    push_cast
-    exact key _ _ _
-  rw [sum_congr rfl fun r hr => by rw [heq r hr]]
+  rw [sum_congr rfl fun r hr => by rw [(show ∀ r ∈ Icc 1 R, x / r * cutoffMass κ x Φ * (∑ i ∈ S, b i / ℓ i) * divisorModel 𝔅 H = ∑ i ∈ S, b i * (progMain N r (ℓ i) f * modelMean 𝔅 fun T => H (∏ p ∈ T, p)) by
+      intro r hr
+      have hr0 : (0 : ℝ) < r := by exact_mod_cast (mem_Icc.1 hr).1
+      rw [mul_sum, sum_mul, divisorModel]
+      refine sum_congr rfl fun i hi => ?_
+      have hℓ0 : (0 : ℝ) < ℓ i := by exact_mod_cast (hℓ i hi).1
+      have key : ∀ X B Mm : ℝ, x / r * (X / x) * (B / ℓ i) * Mm =
+          B * (1 / ((r : ℝ) * ℓ i) * X * Mm) := fun X B Mm => by
+        field_simp
+      simp only [progMain, cutoffMass, f]
+      grind) r hr]]
   refine hmain.trans ?_
   -- the main part: `N M₀ (2L) L L⁻⁵ ≤ 2 κ M₀ x / L²`
-  have hN : (N : ℝ) ≤ κ * x := Nat.floor_le (by positivity)
+  have hN : N ≤ κ * x := Nat.floor_le (by positivity)
   have hL0 : 0 < L := by linarith
-  have h1 : (N : ℝ) * |M 0| * (2 * L) * L * (L ^ 5)⁻¹ ≤ 2 * κ * |M 0| * x / L ^ 2 := by
-    have e : (N : ℝ) * |M 0| * (2 * L) * L * (L ^ 5)⁻¹ = 2 * N * |M 0| / L ^ 2 * (1 / L) := by
-      field_simp
-    rw [e]
+  have h1 : N * |M 0| * (2 * L) * L * (L ^ 5)⁻¹ ≤ 2 * κ * |M 0| * x / L ^ 2 := by
+    rw [show (N : ℝ) * |M 0| * (2 * L) * L * (L ^ 5)⁻¹ = 2 * N * |M 0| / L ^ 2 * (1 / L) by field_simp]
     have h1L : 1 / L ≤ 1 := by rw [div_le_one hL0]; exact hL
-    calc 2 * N * |M 0| / L ^ 2 * (1 / L) ≤ 2 * N * |M 0| / L ^ 2 * 1 :=
+    calc _ ≤ _ :=
           mul_le_mul_of_nonneg_left h1L (by positivity)
       _ ≤ 2 * (κ * x) * |M 0| / L ^ 2 := by
           rw [mul_one]
@@ -549,19 +585,15 @@ theorem eventually_progression (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN 
     have hE0 : 0 ≤ Y₀ * (|KB| * (m ^ (4 * h + 2) * L ^ (1 / 10 : ℝ))) + |M 0| * (Y₀ * m) := by
       positivity
     calc (R : ℝ) * #S * (Y₀ * (|KB| * (m ^ (4 * h + 2) * L ^ (1 / 10 : ℝ))) + |M 0| * (Y₀ * m))
-        ≤ Y₀ * x ^ (1 - ε) * (Y₀ * ((|KB| + |M 0|) * (m ^ (4 * h + 2) * L ^ (1 / 10 : ℝ)) +
-          (|KB| + |M 0|) * m)) :=
+        ≤ _ :=
           mul_le_mul (mul_le_mul hR hS (Nat.cast_nonneg _) (by positivity)) hE hE0
             (by positivity)
       _ = _ := rfl
-  calc _ ≤ 2 * κ * |M 0| * x / L ^ 2 + x / L ^ 2 := add_le_add h1 h2
-    _ = (2 * κ * |M 0| + 1) * x / L ^ 2 := by ring
+  grind
 
 /-- E1 for the constant weight `1` (the single modulus `ℓ = 1`). -/
-theorem eventually_progression_one (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN c κ CΦ : ℝ)
-    (M : ℕ → ℝ)
-    (hc : 0 < c) (hκ : 1 < κ) :
-    ∃ C : ℝ, ∀ᶠ x : ℝ in atTop, ∀ (Φ : ℝ → ℝ) (H : ℕ → ℝ), IsCutoff κ CΦ M x Φ →
+theorem eventually_progression_one :
+    ∃ C, ∀ᶠ x : ℝ in atTop, ∀ Φ H, IsCutoff κ CΦ M x Φ →
       (∀ n, |H n| ≤ 1) → (∀ n, H n = H (bandPart (inertBands K CN x) n)) →
       ∑ r ∈ Icc 1 ⌊x ^ (c / logLog x ^ 20 / 4)⌋₊,
         |∑ u ∈ (Icc 1 ⌊κ * x⌋₊).filter (r ∣ · + 1), Φ (u / x) * H u -
@@ -571,29 +603,15 @@ theorem eventually_progression_one (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) 
   refine ⟨C, ?_⟩
   filter_upwards [hC, eventually_ge_atTop 1, tendsto_log_atTop.eventually_ge_atTop 1,
     tendsto_logLog.eventually_ge_atTop (max c 1)] with x hx hx1 hL hT Φ H hΦ hH hHb
-  have hT1 : 1 ≤ logLog x := le_trans (le_max_right _ _) hT
+  have hT1 : 1 ≤ logLog x := by grind
   have hε : c / logLog x ^ 20 ≤ 1 := by
     rw [div_le_one (by positivity)]
     exact (le_max_left _ _).trans (hT.trans (le_self_pow₀ hT1 (by norm_num)))
-  have h := hx Unit univ (fun _ => 1) (fun _ => 1) Φ H hΦ (by simp)
-    (by simpa using one_le_rpow hx1 (by linarith)) (by simpa using hL) (by simp) hH hHb
-  simpa using h
-
-
-/-- The prime factors of a slot tuple's product exceed `x^ε`. -/
-lemma lt_of_mem_primeFactors_slot {x ε : ℝ} (hx : 1 ≤ x) {k : ℕ} {u v : Fin k → ℝ}
-    (hu : ∀ i, ε ≤ u i) {Q : Fin k → ℕ} (hQ : Q ∈ slotTuples x u v) {p : ℕ}
-    (hp : p ∈ (∏ i, Q i).primeFactors) : x ^ ε < p := by
-  have hpp := Nat.prime_of_mem_primeFactors hp
-  obtain ⟨i, -, hpi⟩ := (hpp.prime.dvd_finsetProd_iff _).1 (Nat.dvd_of_mem_primeFactors hp)
-  obtain ⟨-, hQi, hlt⟩ := (mem_slotTuples.1 hQ).1 i
-  rw [(Nat.prime_dvd_prime_iff_eq hpp hQi).1 hpi]
-  exact lt_of_le_of_lt (rpow_le_rpow_of_exponent_le hx (hu i)) hlt
+  simpa using hx Unit univ (fun _ => 1) (fun _ => 1) Φ H hΦ (by simp)
+        (by simpa using one_le_rpow hx1 (by linarith)) (by simpa using hL) (by simp) hH hHb
 
 /-- E1 for the slot statistic: the moduli are the slot products `ℓ = ∏ Q`. -/
-theorem eventually_progression_slot (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN c κ CΦ : ℝ)
-    (M : ℕ → ℝ)
-    (hc : 0 < c) (hκ : 1 < κ) :
+theorem eventually_progression_slot :
     ∃ C : ℝ, ∀ᶠ x : ℝ in atTop, ∀ k ≤ 2, ∀ (u v : Fin (k + 1) → ℝ) (B : (Fin k → ℕ) → ℝ)
       (Φ : ℝ → ℝ) (H : ℕ → ℝ), AdmissibleSlots c x u v → (∀ Q, |B Q| ≤ 1) →
       IsCutoff κ CΦ M x Φ → (∀ n, |H n| ≤ 1) →
@@ -606,67 +624,58 @@ theorem eventually_progression_slot (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K)
   obtain ⟨E, hE, hmert⟩ := abs_sum_inv_primes_sub_le
   refine ⟨C, ?_⟩
   filter_upwards [hC, eventually_ge_atTop 2, tendsto_logLog.eventually_ge_atTop (max (max c 1) E),
-    eventually_mul_rpow_le_log_rpow 8 3 (show (0 : ℝ) < 1 by norm_num)]
+    eventually_mul_rpow_le_log_rpow 8 3 (show 0 < 1 by norm_num)]
     with x hx hx2 hT hL k hk u v B Φ H hslot hB hΦ hH hHb
-  rw [rpow_one, show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, rpow_natCast] at hL
+  rw [rpow_one, show (3 : ℝ) = (3 : ℕ) by norm_num, rpow_natCast] at hL
   have hT1 : 1 ≤ logLog x := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hT
-  have hTc : c ≤ logLog x := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hT
-  have hTE : E ≤ logLog x := le_trans (le_max_right _ _) hT
+  have hTc : c ≤ logLog x := by grind
+  have hTE : E ≤ logLog x := by grind
   have hx1 : 1 ≤ x := by linarith
   have hε0 : 0 ≤ c / logLog x ^ 20 := by positivity
   obtain ⟨hu, hv⟩ := hslot
   have hv1 : ∑ i, v i ≤ 1 := by linarith
   -- the hypotheses of E1 for the slot tuples
-  have hcard : (#(slotTuples x u v) : ℝ) ≤ x ^ (1 - c / logLog x ^ 20) :=
-    (card_slotTuples_le (by linarith) u v).trans (rpow_le_rpow_of_exponent_le hx1 hv)
-  have hsum : ∑ Q ∈ slotTuples x u v, (1 : ℝ) / ((∏ i, Q i : ℕ) : ℝ) ≤ Real.log x := by
-    have h1 := sum_inv_slotTuples_le (x := x) (by linarith) hv1 (u := u)
-    have h2 := sum_inv_primes_le_logLog hmert hx2 le_rfl
-    have h0 : 0 ≤ ∑ p ∈ primesIoc 1 x, (1 : ℝ) / p := sum_nonneg fun _ _ => by positivity
-    have h3 : (∑ p ∈ primesIoc 1 x, (1 : ℝ) / p) ^ (k + 1) ≤ (2 * logLog x) ^ 3 := by
-      calc (∑ p ∈ primesIoc 1 x, (1 : ℝ) / p) ^ (k + 1) ≤ (2 * logLog x) ^ (k + 1) :=
-            pow_le_pow_left₀ h0 (by linarith) _
-        _ ≤ (2 * logLog x) ^ 3 := pow_le_pow_right₀ (by linarith) (by omega)
-    have h4 : (2 * logLog x) ^ 3 = 8 * logLog x ^ 3 := by ring
-    push_cast
-    linarith
-  have h := hx (Fin (k + 1) → ℕ) (slotTuples x u v) (fun Q => ∏ i, Q i) (fun Q => B (Fin.init Q))
+  have h := hx _ _ _ (fun Q => B (Fin.init Q))
     Φ H hΦ (fun Q hQ => ⟨prod_pos fun i _ => ((mem_slotTuples.1 hQ).1 i).2.1.pos,
-      fun p hp => lt_of_mem_primeFactors_slot hx1 hu hQ hp⟩) hcard hsum (fun Q _ => hB _) hH hHb
-  have hmean :
-      slotMean x u v B = ∑ Q ∈ slotTuples x u v, B (Fin.init Q) / ((∏ i, Q i : ℕ) : ℝ) := by
-    simp only [slotMean, Nat.cast_prod]
-  rw [hmean]
-  exact h
+      fun p hp => by
+          have hpp := Nat.prime_of_mem_primeFactors hp
+          obtain ⟨i, -, hpi⟩ := (hpp.prime.dvd_finsetProd_iff _).1 (Nat.dvd_of_mem_primeFactors hp)
+          obtain ⟨-, hQi, hlt⟩ := (mem_slotTuples.1 hQ).1 i
+          rw [(Nat.prime_dvd_prime_iff_eq hpp hQi).1 hpi]
+          exact lt_of_le_of_lt (rpow_le_rpow_of_exponent_le hx1 (hu i)) hlt⟩) ((card_slotTuples_le (by linarith) u v).trans (rpow_le_rpow_of_exponent_le hx1 hv)) (by
+          have h1 := sum_inv_slotTuples_le (x := x) (by linarith) hv1 (u := u)
+          have h2 := sum_inv_primes_le_logLog hmert hx2 le_rfl
+          have h0 : 0 ≤ ∑ p ∈ primesIoc 1 x, (1 : ℝ) / p := by positivity
+          have h3 : (∑ p ∈ primesIoc 1 x, (1 : ℝ) / p) ^ (k + 1) ≤ (2 * logLog x) ^ 3 := by
+            calc (∑ p ∈ primesIoc 1 x, (1 : ℝ) / p) ^ (k + 1) ≤ (2 * logLog x) ^ (k + 1) :=
+                  pow_le_pow_left₀ h0 (by linarith) _
+              _ ≤ (2 * logLog x) ^ 3 := pow_le_pow_right₀ (by linarith) (by omega)
+          have h4 : (2 * logLog x) ^ 3 = 8 * logLog x ^ 3 := by ring
+          push_cast
+          linarith) (fun Q _ => hB _) hH hHb
+  rwa [show slotMean x u v B = ∑ Q ∈ slotTuples x u v, B (Fin.init Q) / ∏ i, Q i by simp only [slotMean, Nat.cast_prod]]
+
+end
 
 /-- The block-sieve remainders over sets `D` of sieving primes with
 `∏ D ≤ Y` are at most the progression remainders over `r ≤ Y'`, for `Y ≤ Y'`. -/
 lemma sum_powerset_rem_le {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (objs : Finset ℕ)
-    (wt : ℕ → ℝ) (X : ℝ) {Y Y' : ℝ} (hYY : Y ≤ Y') :
+    (wt : ℕ → ℝ) (X) {Y Y' } (hYY : Y ≤ Y') :
     ∑ D ∈ P.powerset.filter (fun D => ((∏ p ∈ D, p : ℕ) : ℝ) ≤ Y),
         |∑ u ∈ objs.filter (fun u => ∀ p ∈ D, p ∣ u + 1), wt u - X * ∏ p ∈ D, 1 / (p : ℝ)| ≤
       ∑ r ∈ Icc 1 ⌊Y'⌋₊, |∑ u ∈ objs.filter (r ∣ · + 1), wt u - X / r| := by
-  have hconv : ∀ D ∈ P.powerset.filter (fun D => ((∏ p ∈ D, p : ℕ) : ℝ) ≤ Y),
-      |∑ u ∈ objs.filter (fun u => ∀ p ∈ D, p ∣ u + 1), wt u - X * ∏ p ∈ D, 1 / (p : ℝ)| =
-      |∑ u ∈ objs.filter ((∏ p ∈ D, p) ∣ · + 1), wt u - X / ((∏ p ∈ D, p : ℕ) : ℝ)| := by
-    intro D hD
-    have hDp : ∀ p ∈ D, p.Prime := fun p hp => hP p (mem_powerset.1 (mem_filter.1 hD).1 hp)
-    have hfilt : objs.filter (fun u => ∀ p ∈ D, p ∣ u + 1) =
-        objs.filter ((∏ p ∈ D, p) ∣ · + 1) :=
-      filter_congr fun u _ => ⟨fun h => prod_primes_dvd _ (fun p hp => (hDp p hp).prime) h,
-        fun h p hp => (dvd_prod_of_mem _ hp).trans h⟩
-    have hX : X * ∏ p ∈ D, 1 / (p : ℝ) = X / ((∏ p ∈ D, p : ℕ) : ℝ) := by
-      push_cast
-      rw [prod_div_distrib, prod_const_one, mul_one_div]
-    rw [hfilt, hX]
-  rw [sum_congr rfl hconv]
+  rw [sum_congr rfl (show ∀ D ∈ P.powerset.filter (fun D => ((∏ p ∈ D, p : ℕ) : ℝ) ≤ Y), |∑ u ∈ objs.filter (fun u => ∀ p ∈ D, p ∣ u + 1), wt u - X * ∏ p ∈ D, 1 / (p : ℝ)| = |∑ u ∈ objs.filter (∏ p ∈ D, p ∣ · + 1), wt u - X / ((∏ p ∈ D, p : ℕ) : ℝ)| by
+      intro D hD
+      have hDp : ∀ p ∈ D, p.Prime := by grind
+      have hfilt : objs.filter (fun u => ∀ p ∈ D, p ∣ u + 1) =
+          objs.filter (∏ p ∈ D, p ∣ · + 1) :=
+        filter_congr fun u _ => ⟨fun h => prod_primes_dvd _ (fun p hp => (hDp p hp).prime) h,
+          fun h p hp => (dvd_prod_of_mem _ hp).trans h⟩
+      have hX : X * ∏ p ∈ D, 1 / (p : ℝ) = X / ((∏ p ∈ D, p : ℕ) : ℝ) := by
+        push_cast
+        rw [prod_div_distrib, prod_const_one, mul_one_div]
+      grind)]
   refine (sum_powerset_prod_le hP Y
     (fun r => |∑ u ∈ objs.filter (r ∣ · + 1), wt u - X / r|) fun _ => abs_nonneg _).trans ?_
   exact sum_le_sum_of_subset_of_nonneg (Icc_subset_Icc le_rfl (Nat.floor_mono hYY))
     fun _ _ _ => abs_nonneg _
-
-end
-
-end Sieve
-
-end Erdos408

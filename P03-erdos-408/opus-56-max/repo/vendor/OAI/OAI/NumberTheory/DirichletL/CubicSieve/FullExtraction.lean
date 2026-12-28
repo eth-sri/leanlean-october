@@ -4,31 +4,40 @@ public import OAI.NumberTheory.DirichletL.CubicSieve.Elements
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.CubicSieve
 
-namespace SevenEighths.CubicSieve
-open scoped BigOperators Classical
-open ActualEisensteinCubic CompletedGauss ConcreteTraceCRT ConcretePrimeRowBridge
+open CompletedGauss ConcretePrimeRowBridge
+
+open scoped Classical
+
 noncomputable section
+
 local notation "O" => ActualEisensteinCubic.O
 
-def firstImage (R : Finset O) : Finset (Ideal O) :=
+section
+variable (R : Finset O)
+
+def firstImage  :=
   R.image (fun z => goodPart (firstPart (Ideal.span {z})))
-def secondImage (R : Finset O) : Finset (Ideal O) :=
+
+def secondImage  :=
   R.image (fun z => goodPart (secondPart (Ideal.span {z})))
-def cubeImage (R : Finset O) : Finset (Ideal O) :=
+
+def cubeImage  :=
   R.image (fun z => cubePart (Ideal.span {z}))
 
-def sourceFactor (R : Finset O)
+def sourceFactor
     (d : Oˣ × CanonicalQuadraticSieve.fixedBadPrimes.powerset ×
-      CanonicalQuadraticSieve.fixedBadPrimes.powerset × cubeImage R) : O :=
+      CanonicalQuadraticSieve.fixedBadPrimes.powerset × cubeImage R)  :=
   d.1.val * idealGenerator d.2.2.2.val ^ 3 *
     (idealGenerator (∏ P ∈ d.2.1.val, P) * idealGenerator (∏ P ∈ d.2.2.1.val, P) ^ 2)
 
-theorem full_element_extraction_energy {n : Type*} [Fintype n] [DecidableEq n]
-    (R : Finset O) (hR : ∀ z ∈ R, z ≠ 0)
+end
+
+theorem full_element_extraction_energy {n } [Fintype n] [DecidableEq n]
+    (R) (hR : ∀ z ∈ R, z ≠ 0)
     (cols : n → Ideal O) (hc : ∀ j, primaryGenerator (cols j) ≠ 0) (coef : n → ℂ) :
-    (∑ z ∈ R, ‖∑ j, coef j * elementCharacter (cols j) (hc j) z‖ ^ 2) ≤
+    ∑ z ∈ R, ‖∑ j, coef j * elementCharacter (cols j) (hc j) z‖ ^ 2 ≤
       (96 : ℝ) * (cubeImage R).card *
         min ((secondImage R).card * squaredNorm
             (fun (i : firstImage R) j => idealKernel (cols j) i.val))
@@ -46,7 +55,9 @@ theorem full_element_extraction_energy {n : Type*} [Fintype n] [DecidableEq n]
   have hcover : R ⊆ Finset.univ.image reconstruct := by
     intro z hz
     let I : Ideal O := Ideal.span {z}
-    obtain ⟨u, hu⟩ := element_cubic_extraction z (hR z hz)
+    obtain ⟨u, hu⟩ := show ∃ u : Oˣ, z = u.val * extractedGenerator (Ideal.span {z}) by
+        obtain ⟨u, hu⟩ := Ideal.span_singleton_eq_span_singleton.mp (span_extractedGenerator _ (Ideal.span_singleton_eq_bot.not.mpr (hR z hz)))
+        grind
     obtain ⟨e, he⟩ := badPart_sector (firstPart I)
     obtain ⟨f, hf⟩ := badPart_sector (secondPart I)
     let a : firstImage R := ⟨goodPart (firstPart I), Finset.mem_image.mpr ⟨z, hz, rfl⟩⟩
@@ -60,34 +71,20 @@ theorem full_element_extraction_energy {n : Type*} [Fintype n] [DecidableEq n]
     rw [hu]
     change _ = u.val * extractedGenerator I
     unfold extractedGenerator
-    rw [he, hf]
-    ring
-  have hsum : (∑ z ∈ R, E z) ≤ ∑ p : T, E (reconstruct p) := by
+    grind
+  have hsum : ∑ z ∈ R, E z ≤ ∑ p : T, E (reconstruct p) := by
     calc
       _ ≤ ∑ z ∈ Finset.univ.image reconstruct, E z :=
         Finset.sum_le_sum_of_subset_of_nonneg hcover (fun _ _ _ => sq_nonneg _)
       _ ≤ _ := Finset.sum_image_le_of_nonneg (fun _ _ => sq_nonneg _)
-  have hb := element_block_energy_le
-    (fun i : firstImage R => i.val) (fun k : secondImage R => k.val)
-    (sourceFactor R) cols hc coef
   have hcard : Fintype.card D = 96 * (cubeImage R).card := by
-    have hu : Fintype.card Oˣ = 6 := by
-      simpa only [Nat.card_eq_fintype_card] using PrimaryIdealUnitReindex.card_units_eq_six
-    simp only [D, Fintype.card_prod, Fintype.card_coe, hu,
+    simp only [D, Fintype.card_prod, Fintype.card_coe, by simpa  using PrimaryIdealUnitReindex.card_units_eq_six,
       CanonicalQuadraticSieve.fixedBadPrimes_powerset_card]
     omega
-  have heq : (∑ p : T, E (reconstruct p)) =
-      ∑ l : D, ∑ k : secondImage R, ∑ i : firstImage R,
-        ‖∑ j, coef j * elementCharacter (cols j) (hc j)
-          (primaryGenerator i.val * primaryGenerator k.val ^ 2 * sourceFactor R l)‖ ^ 2 := by
-    simp only [T, Fintype.sum_prod_type, E, reconstruct]
-  rw [heq] at hsum
+  rw [show ∑ p : T, E (reconstruct p) = ∑ l : D, ∑ k : secondImage R, ∑ i : firstImage R, ‖∑ j, coef j * elementCharacter (cols j) (hc j) (primaryGenerator i.val * primaryGenerator k.val ^ 2 * sourceFactor R l)‖ ^ 2 by simp only [T, Fintype.sum_prod_type, E, reconstruct]] at hsum
   apply hsum.trans
   dsimp only [D] at hcard
-  convert hb using 1
+  convert element_block_energy_le
+        (fun i : firstImage R => i.val) (fun k : secondImage R => k.val)
+        (sourceFactor R) cols hc coef using 1
   simp only [hcard, Nat.cast_mul, Nat.cast_ofNat, Fintype.card_coe]
-
-end
-end SevenEighths.CubicSieve
-
-end OAI

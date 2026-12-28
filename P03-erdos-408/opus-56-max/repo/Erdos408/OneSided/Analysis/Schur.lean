@@ -27,21 +27,26 @@ open Finset
 
 variable {ι κ γ : Type*} [Fintype ι] [Fintype κ]
 
+section
+variable (μ : ι → ℝ)
+
 /-- The weighted square norm `∑_i μ(i) |f(i)|²`. -/
-noncomputable def wnormSq (μ : ι → ℝ) (f : ι → ℂ) : ℝ := ∑ i, μ i * ‖f i‖ ^ 2
+noncomputable def wnormSq (f : ι → ℂ)  := ∑ i, μ i * ‖f i‖ ^ 2
 
 /-- `‖T f‖_μ ≤ c ‖f‖_ν` for every `f`. -/
-def NormLe (μ : ι → ℝ) (ν : κ → ℝ) (T : (κ → ℂ) → ι → ℂ) (c : ℝ) : Prop :=
+def NormLe (ν) (T : (κ → ℂ) → ι → ℂ) (c)  :=
   ∀ f, wnormSq μ (T f) ≤ c ^ 2 * wnormSq ν f
 
+end
+
 /-- The choice operator `(T f)(i) = ∑_{c ∈ cs} a(i, c) f(out(i, c))`. -/
-def choiceOp (cs : Finset γ) (a : ι → γ → ℂ) (out : ι → γ → κ) (f : κ → ℂ) : ι → ℂ :=
+def choiceOp (cs) (a : ι → γ → ℂ) (out : ι → γ → κ) (f : κ → ℂ)  :=
   fun i => ∑ c ∈ cs, a i c * f (out i c)
 
-theorem NormLe.comp {ρ : Type*} [Fintype ρ] {μ : ι → ℝ} {ν : κ → ℝ} {σ : ρ → ℝ}
-    {S : (κ → ℂ) → ι → ℂ} {T : (ρ → ℂ) → κ → ℂ} {a b : ℝ} (hS : NormLe μ ν S a)
+theorem NormLe.comp {ρ } [Fintype ρ] {μ : ι → ℝ} {ν : κ → ℝ} {σ : ρ → ℝ}
+    {S } {T } {a b } (hS : NormLe μ ν S a)
     (hT : NormLe ν σ T b) : NormLe μ σ (S ∘ T) (a * b) := fun f => by
-  calc wnormSq μ (S (T f)) ≤ a ^ 2 * wnormSq ν (T f) := hS _
+  calc _ ≤ _ := hS _
     _ ≤ a ^ 2 * (b ^ 2 * wnormSq σ f) := by gcongr; exact hT f
     _ = (a * b) ^ 2 * wnormSq σ f := by ring
 
@@ -49,8 +54,8 @@ theorem NormLe.comp {ρ : Type*} [Fintype ρ] {μ : ι → ℝ} {ν : κ → ℝ
 `∑_c |a(i, c)| h'(out(i, c)) ≤ R h(i)` for every input `i`, and
 `∑_{i, c : out(i, c) = j} μ(i) |a(i, c)| h(i) ≤ C ν(j) h'(j)` for every output `j`, then the
 operator has norm at most `√(R C)` from `ℓ²(ν)` to `ℓ²(μ)`. -/
-theorem normLe_choiceOp [DecidableEq κ] {cs : Finset γ} {a : ι → γ → ℂ} {out : ι → γ → κ} {μ : ι → ℝ}
-    {ν : κ → ℝ} {h : ι → ℝ} {h' : κ → ℝ} {R C : ℝ} (hR : 0 ≤ R) (hC : 0 ≤ C)
+theorem normLe_choiceOp [DecidableEq κ] {cs : Finset γ} {a : ι → γ → ℂ} {out : ι → γ → κ} {μ }
+    {ν } {h : ι → ℝ} {h' : κ → ℝ} {R C } (hR : 0 ≤ R) (hC : 0 ≤ C)
     (hμ : ∀ i, 0 ≤ μ i) (hh' : ∀ j, 0 < h' j)
     (hrow : ∀ i, ∑ c ∈ cs, ‖a i c‖ * h' (out i c) ≤ R * h i)
     (hcol : ∀ j, ∑ i, ∑ c ∈ cs with out i c = j, μ i * ‖a i c‖ * h i ≤ C * (ν j * h' j)) :
@@ -58,37 +63,30 @@ theorem normLe_choiceOp [DecidableEq κ] {cs : Finset γ} {a : ι → γ → ℂ
   intro f
   rw [Real.sq_sqrt (mul_nonneg hR hC)]
   -- Cauchy–Schwarz at each input: `|T f(i)|² ≤ R h(i) ∑_c |a| |f(out)|² / h'(out)`
-  have hpt : ∀ i, ‖choiceOp cs a out f i‖ ^ 2 ≤
-      R * h i * ∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖ ^ 2 / h' (out i c) := by
-    intro i
-    have h1 : ‖choiceOp cs a out f i‖ ≤ ∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖ := by
-      refine (norm_sum_le _ _).trans (le_of_eq ?_)
-      exact sum_congr rfl fun c _ => norm_mul _ _
-    have h2 : (∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖) ^ 2 ≤
-        (∑ c ∈ cs, ‖a i c‖ * h' (out i c)) *
-          ∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖ ^ 2 / h' (out i c) := by
-      refine sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun c _ => ?_) (fun c _ => ?_)
-        (fun c _ => ?_)
-      · exact mul_nonneg (norm_nonneg _) (hh' _).le
-      · exact div_nonneg (mul_nonneg (norm_nonneg _) (sq_nonneg _)) (hh' _).le
-      · rw [show ‖a i c‖ * h' (out i c) * (‖a i c‖ * ‖f (out i c)‖ ^ 2 / h' (out i c)) =
-            (‖a i c‖ * ‖f (out i c)‖) ^ 2 by field_simp [(hh' (out i c)).ne']]
-    have h3 : 0 ≤ ∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖ ^ 2 / h' (out i c) :=
-      sum_nonneg fun c _ => div_nonneg (mul_nonneg (norm_nonneg _) (sq_nonneg _)) (hh' _).le
-    calc ‖choiceOp cs a out f i‖ ^ 2 ≤ (∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖) ^ 2 := by
-          gcongr
-      _ ≤ _ := h2
-      _ ≤ R * h i * ∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖ ^ 2 / h' (out i c) := by
-          gcongr; exact hrow i
-  -- regroup the choices by their output
-  calc wnormSq μ (choiceOp cs a out f)
-      ≤ ∑ i, μ i * (R * h i * ∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖ ^ 2 / h' (out i c)) :=
-        sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hpt i) (hμ i)
+  calc _
+      ≤ _ :=
+        sum_le_sum fun i _ => mul_le_mul_of_nonneg_left ((show ∀ i, ‖choiceOp cs a out f i‖ ^ 2 ≤ R * h i * ∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖ ^ 2 / h' (out i c) by
+            intro i
+            have h1 : ‖choiceOp cs a out f i‖ ≤ ∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖ := by
+              refine (norm_sum_le _ _).trans (le_of_eq ?_)
+              simp
+            have h3 : 0 ≤ ∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖ ^ 2 / h' (out i c) :=
+              sum_nonneg fun c _ => div_nonneg (mul_nonneg (norm_nonneg _) (sq_nonneg _)) (hh' _).le
+            calc _ ≤ (∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖) ^ 2 := by
+                  gcongr
+              _ ≤ _ := show (∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖) ^ 2 ≤ (∑ c ∈ cs, ‖a i c‖ * h' (out i c)) * ∑ c ∈ cs, ‖a i c‖ * ‖f (out i c)‖ ^ 2 / h' (out i c) by
+                  refine sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun c _ => ?_) (fun c _ => ?_)
+                    (fun c _ => ?_)
+                  · exact mul_nonneg (norm_nonneg _) (hh' _).le
+                  · exact div_nonneg (mul_nonneg (norm_nonneg _) (sq_nonneg _)) (hh' _).le
+                  · rw [show ‖a i c‖ * h' (out i c) * (‖a i c‖ * ‖f (out i c)‖ ^ 2 / h' (out i c)) =
+                        (‖a i c‖ * ‖f (out i c)‖) ^ 2 by grind]
+              _ ≤ _ := by
+                  gcongr; exact hrow i) i) (hμ i)
     _ = R * ∑ i, ∑ c ∈ cs, μ i * ‖a i c‖ * h i * (‖f (out i c)‖ ^ 2 / h' (out i c)) := by
         rw [Finset.mul_sum]
         refine sum_congr rfl fun i _ => ?_
         rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-        refine sum_congr rfl fun c _ => ?_
         ring
     _ = R * ∑ j, ‖f j‖ ^ 2 / h' j *
           ∑ i, ∑ c ∈ cs with out i c = j, μ i * ‖a i c‖ * h i := by
@@ -97,17 +95,13 @@ theorem normLe_choiceOp [DecidableEq κ] {cs : Finset γ} {a : ι → γ → ℂ
         conv_rhs => rw [sum_comm]
         refine sum_congr rfl fun i _ => ?_
         rw [← sum_fiberwise cs (out i)
-          (fun c => μ i * ‖a i c‖ * h i * (‖f (out i c)‖ ^ 2 / h' (out i c)))]
+          (fun c => μ i * ‖a i c‖ * h i * (‖f _‖ ^ 2 / h' _))]
         refine sum_congr rfl fun j _ => sum_congr rfl fun c hc => ?_
-        rw [(mem_filter.1 hc).2]
-        ring
+        grind
     _ ≤ R * ∑ j, ‖f j‖ ^ 2 / h' j * (C * (ν j * h' j)) := by
         gcongr with j
         · exact div_nonneg (sq_nonneg _) (hh' j).le
-        · exact hcol j
-    _ = R * C * wnormSq ν f := by
+        grind
+    _ = _ := by
         rw [wnormSq, mul_sum, mul_sum]
-        refine sum_congr rfl fun j _ => ?_
-        field_simp [(hh' j).ne']
-
-end Erdos408.OneSided
+        grind

@@ -5,15 +5,11 @@ public import OAI.NumberTheory.DirichletL.PrimeRows.DiskControl
 public import OAI.NumberTheory.DirichletL.PrimeRows.BufferedBin
 public import OAI.NumberTheory.DirichletL.Hecke.StripActual
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbeHighRowFamily
 
-noncomputable section
-open scoped Classical BigOperators
-namespace SevenEighths.ProbeHighRowFamily
 open HeckeFamily HeckeInverseAmplification ProbePhysical
-local notation "O" => HeckeFamily.O
 
 variable {ι : Type*} [Fintype ι]
 
@@ -30,7 +26,7 @@ theorem calibrated_physicalRow_buffered_joint_growth
   obtain ⟨Cn,hCn,hn⟩ := calibrated_numerator_first_growth S hS hmax u hu
   obtain ⟨Ch,hCh,hh⟩ := unselectedCorrection_first_subpower 1 (by norm_num)
   obtain ⟨Cr,hCr,hreciprocal⟩ := buffered_rectangle_reciprocal_bound e 1 he he' (by norm_num)
-  let R : ℝ := Cr*(HeckeReciprocalGrowth.presentationComplexity ((targetRow η u).excludePrimes S hS.prime) H)^(1:ℝ)
+  let R : ℝ := Cr* HeckeReciprocalGrowth.presentationComplexity ((targetRow η u).excludePrimes S hS.prime) H ^(1:ℝ)
   have hR : 0≤R := by
     dsimp [R,HeckeReciprocalGrowth.presentationComplexity,HeckeLogarithmic.complexity]
     positivity
@@ -41,13 +37,13 @@ theorem calibrated_physicalRow_buffered_joint_growth
   have hA (P : T) : 0≤A P := selectedFirstBound_nonneg (P.val.val.absNorm : ℝ) 2 (Nat.cast_nonneg _)
   have hprod : 0≤∏P:T,A P := Finset.prod_nonneg (fun P _=>hA P)
   have hN : 0≤N := Nat.cast_nonneg _
-  refine ⟨L*R*Cn*(Ch*N)*(∏P:T,A P),by positivity,?_⟩
+  refine ⟨L*R*Cn*(Ch*N)* ∏P:T,A P,by positivity,?_⟩
   intro x w z hxl hxr hxi hw hz
-  have hwlow : -(1/100:ℝ)≤w.re := by rw [hw];linarith
+  have hwlow : -(1/100:ℝ)≤w.re := by linarith
   have hn' := hn w hwlow
   have hh' : ‖continuedCorrection (markExclusions S T) (markedSourceExclusions S hS T) η u x w z‖≤Ch*N := by
     simpa only [Real.rpow_one] using hh (4*e) S hS hfirst T η u x w z (by linarith) hwlow hz
-      (by rw [hw];linarith)
+      (by linarith)
   have hl : ‖LFunction (fixedSourcePrincipal S hS.prime) (6*z)‖≤L :=
     HeckeStripActual.LFunction_norm_le _ (by norm_num) (by simp only [Complex.mul_re];norm_num;linarith)
   have hrec : ‖HeckeReciprocal.reciprocal ((targetRow η u).excludePrimes S hS.prime) x‖≤R :=
@@ -64,8 +60,8 @@ theorem calibrated_physicalRow_buffered_joint_growth
       (by exact_mod_cast hS.tail.norm_four P.val (hT P.val P.property)) 2 x w z
       (by linarith) hxr hwlow hz (by rw [hw];linarith)
   have heq : star ((calibrationForSet S hmax).residueMonoid u.val)*physicalCompensatedRow S hS T hT η u x w z=
-      (LFunction (fixedSourcePrincipal S hS.prime) (6*z)*
-        HeckeReciprocal.reciprocal ((targetRow η u).excludePrimes S hS.prime) x)*
+      LFunction (fixedSourcePrincipal S hS.prime) (6*z)*
+        HeckeReciprocal.reciprocal ((targetRow η u).excludePrimes S hS.prime) x *
       (star ((calibrationForSet S hmax).residueMonoid u.val)*HeckeOrigin.continued (rowCharacter S hS.prime u) w)*
       continuedCorrection (markExclusions S T) (markedSourceExclusions S hS T) η u x w z*
       ∏P∈T.attach,continuedCompensatedLocal η u P.val
@@ -75,16 +71,10 @@ theorem calibrated_physicalRow_buffered_joint_growth
     ring
   rw [heq,norm_mul,norm_mul,norm_mul]
   calc
-    _ ≤ (L*R)*(Cn*(3+|w.im|)^2)*(Ch*N)*(∏P:T,A P) := by
-      apply mul_le_mul _ hg (norm_nonneg _) (by dsimp [N];positivity)
+    _ ≤ L*R *(Cn*(3+|w.im|)^2)*(Ch*N)* ∏P:T,A P := by
+      apply mul_le_mul _ hg (norm_nonneg _) (by positivity)
       apply mul_le_mul _ hh' (norm_nonneg _) (by positivity)
       apply mul_le_mul _ hn' (norm_nonneg _) (mul_nonneg hL hR)
       rw [norm_mul]
-      exact mul_le_mul hl hrec (norm_nonneg _) hL
+      gcongr
     _ = _ := by ring
-
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI

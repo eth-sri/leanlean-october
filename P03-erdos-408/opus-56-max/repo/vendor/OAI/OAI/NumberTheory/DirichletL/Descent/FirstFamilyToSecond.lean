@@ -4,15 +4,13 @@ public import OAI.NumberTheory.DirichletL.Descent.FirstFamilyEnergy
 public import OAI.NumberTheory.DirichletL.Descent.FirstOldEnergy
 public import OAI.NumberTheory.DirichletL.Descent.FirstToSecond
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical
-open ActualEisensteinCubic FirstPassCubeLabels FirstCauchyArithmetic RayFourExpansion SecondPassArithmetic
+open ActualEisensteinCubic FirstPassCubeLabels RayFourExpansion SecondPassArithmetic
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
 
 theorem first_family_original_to_second (ε : ℝ) (hε : 0 < ε) :
     ∃ K : ℝ,0 < K ∧ ∀ {ι : Type*} [DecidableEq ι]
@@ -34,9 +32,9 @@ theorem first_family_original_to_second (ε : ℝ) (hε : 0 < ε) :
       firstFamilyEnergy p hg source F (fun _ => selector)
         (fun x => firstOldLabelCoefficient p hp hcop hg B v ε₁ ε₂ negative
           (multiplicativeCoreColumn p Ψ m H) c d x.1) w negative ω X t Prod.snd ≤
-      M*K*Y^ε * ((32*512)*
+      M*K*Y^ε * (32*512 *
         ∑ r : RayCharacter × RayCharacter,∑ D∈F.powerset,
-          (‖crossCoeff r.1 r.2‖*‖selector D‖)*
+          ‖crossCoeff r.1 r.2‖*‖selector D‖ *
           ∑ core : FirstCoreIndex,‖firstCoreOuter p hg B v ε₁ ε₂ negative Ψ m D core‖ *
             (firstFreshSecondPoisson p hp hg hinj F D B v ε₁ ε₂ negative
               (if negative then r.1 else r.2) Ψ m H ω X c d core t Y).re) := by
@@ -44,17 +42,12 @@ theorem first_family_original_to_second (ε : ℝ) (hε : 0 < ε) :
   refine ⟨K,hK,?_⟩
   intro ι _ p hp _ hinj hcop hg hc hpr F B selector v ε₁ ε₂ hv negative Ψ m hΨ
     H ω X t hX c d source rows w M Y hM hY hs hmap hrows hnorm hw
-  have h := hpush p hp hinj hcop hg F B selector v ε₁ ε₂ hv negative
-    (multiplicativeCoreColumn p Ψ m H) ω X t hX c d source rows w M Y hM hY.le
-    hs hmap hrows hnorm hw
-  apply h.trans
+  apply (hpush p hp hinj hcop hg F B selector v ε₁ ε₂ hv negative
+        (multiplicativeCoreColumn p Ψ m H) ω X t hX c d source rows w M Y hM hY.le
+        hs hmap hrows hnorm hw).trans
   apply mul_le_mul_of_nonneg_left _ (by positivity)
   calc
-    _ ≤ ∑ r : RayCharacter × RayCharacter,∑ D∈F.powerset,
-        (‖crossCoeff r.1 r.2‖*‖selector D‖)*
-          ((32*512)*∑ core : FirstCoreIndex,‖firstCoreOuter p hg B v ε₁ ε₂ negative Ψ m D core‖ *
-            (firstFreshSecondPoisson p hp hg hinj F D B v ε₁ ε₂ negative
-              (if negative then r.1 else r.2) Ψ m H ω X c d core t Y).re) := by
+    _ ≤ _ := by
       apply Finset.sum_le_sum
       intro r hr
       apply Finset.sum_le_sum
@@ -66,13 +59,4 @@ theorem first_family_original_to_second (ε : ℝ) (hε : 0 < ε) :
       simp only [Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro r hr
-      apply Finset.sum_congr rfl
-      intro D hD
-      apply Finset.sum_congr rfl
-      intro core hcore
       ring
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

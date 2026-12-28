@@ -15,48 +15,27 @@ public import OAI.NumberTheory.DirichletL.Moments.SecondSupportedChildren
 public import OAI.NumberTheory.DirichletL.Moments.SecondPhysicalCost
 public import OAI.NumberTheory.DirichletL.Moments.ExceptionalAmplitudePair
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped SchwartzMap
 
 namespace SevenEighths.CenteredMomentSecondFrozenRatioCost
-open HeckeFamily CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss ConcreteTraceCRT
-open CenteredMomentSecondSectorColumns CenteredMomentSecondCanonical CenteredMomentCanonicalFirst
-open CenteredMomentSecondCanonicalFrequency CenteredMomentSecondCanonicalNonunit CenteredMomentSecondCanonicalScalar
-open CenteredMomentLogDyadic CenteredMomentSmooth CenteredMomentSupport
-open CenteredMomentSecondNonexceptional CenteredMomentRestrictedEnergy CenteredMomentSecondScaled
-open CenteredMomentChildAssembly CenteredMomentMobiusRegroup CenteredMomentRowNorm
-open CenteredMomentHeckeColumnWindow CenteredMomentSectorLocalization RayFourExpansion
-open CenteredMomentSecondMaskedWindow CenteredMomentSecondRadicalColumns CenteredMomentSecondWindowBudget
-open CenteredMomentRestrictedSource CenteredMomentFirstSectors CenteredMomentSecondWindowSource
-open CenteredMomentSecondIdealBlockBound
-open CenteredMomentSecondRetainedRatioCost CenteredMomentSourceLiveColumn
+
+open HeckeFamily CanonicalQuadraticSieve CompletedGauss CenteredMomentSecondSectorColumns CenteredMomentSecondCanonical CenteredMomentCanonicalFirst CenteredMomentSecondCanonicalNonunit CenteredMomentMobiusRegroup CenteredMomentSectorLocalization RayFourExpansion CenteredMomentSecondWindowBudget CenteredMomentSourceLiveColumn
+
 local notation "O" => ActualEisensteinCubic.O
 
-open Filter
-open CenteredMomentCommonHeightEnvelope CenteredMomentCommonRadialData CenteredMomentCommonRadialPointwise
-open CenteredMomentRadialEligibleEnergy CenteredMomentSourceMass CenteredMomentSourceProfileMass
-open CenteredMomentCommonAllocationSum CenteredMomentEligibleEnergy
+open Filter CenteredMomentCommonHeightEnvelope CenteredMomentCommonRadialData CenteredMomentCommonRadialPointwise CenteredMomentRadialEligibleEnergy CenteredMomentSourceMass CenteredMomentSourceProfileMass CenteredMomentCommonAllocationSum
+
 variable {ι:Type*} [Fintype ι] [DecidableEq ι]
+
 local instance : DecidableEq (ι⊕Fin 2) := Classical.decEq _
 
-open CenteredMomentSecondOriginalChildren CenteredMomentSecondSupportedChildren
-open CenteredMomentSecondPhysicalBlock CenteredMomentSecondCanonicalScalar
-open CenteredMomentSecondPhysicalWindow CenteredMomentSecondWholeKernel
-open CenteredMomentSecondPhysicalCost CenteredMomentCommonRadialData CenteredMomentExceptionalAmplitudePair
+open CenteredMomentSecondPhysicalBlock CenteredMomentExceptionalAmplitudePair CenteredMomentSecondExceptionalFamily CenteredMomentSecondEnergySplit CenteredMomentOriginalCommonHarmonic CenteredMomentSecondNonexceptionalChosenBlock CenteredMomentSecondNonexceptionalScalar CenteredMomentSecondRadicalBudget CenteredMomentSecondRetainedRatioScalar
 
-open CenteredMomentSecondHeightFamily
-open CenteredMomentSecondExceptionalFamily CenteredMomentSecondEnergySplit
-open CenteredMomentSecondDyadicRowSupport CenteredMomentFirstAmplificationChoice
-open CenteredMomentOriginalCommonHarmonic CenteredMomentExceptionalAmplitudePair
-
-open CenteredMomentSecondNonexceptionalChosenBlock CenteredMomentSecondNonexceptionalScalar
-open CenteredMomentSecondRadicalBudget CenteredMomentSecondRetainedRatioScalar
-
-theorem actual_canonical_child_ratio_cost (lo hi:ι→ℝ) (W : 𝓢(ℝ,ℂ)) (J₁ J₂ : ℕ) (B δ:ℝ) (hB:0≤B) (hδ:0<δ) :
+theorem actual_canonical_child_ratio_cost (lo hi:ι→ℝ) (W) (J₁ J₂) (B δ:ℝ) (hB:0≤B) (hδ:0<δ) :
     ∃Ck:ℝ,0<Ck ∧ ∀ᶠZ:ℝ in atTop,1<Z ∧ ∀Kphys:ℝ,0<Kphys → ∀n:Fin 4→ℤ,
       let _r:=dyadicScale (n 0)*dyadicScale (n 1)/(dyadicScale (n 2)*dyadicScale (n 3))
       ;
@@ -81,13 +60,13 @@ theorem actual_canonical_child_ratio_cost (lo hi:ι→ℝ) (W : 𝓢(ℝ,ℂ)) (
         frozenCoefficient b.val C R0 s.ν s.W s.P≠0 →
         ∀a∈(commonData (withHeight s (τ χ) v) C R0 b).toSource.active L,
           childEnergy (commonData (withHeight s (τ χ) v) C R0 b)
-            (canonicalRadial (τ χ) Q n) L a≤E₁*childEnvelope s.η C D U n*(max 1 (1/retainedRatio n))^((1:ℝ)/6)*(1+‖v‖)^(2*J₁)) →
+            (canonicalRadial (τ χ) Q n) L a≤E₁*childEnvelope s.η C D U n* max 1 (1/retainedRatio n) ^((1:ℝ)/6)*(1+‖v‖)^(2*J₁)) →
       (∀L∈divisorPool Finset.univ (fun J:sectorPool D hD.1 S=>(J:Ideal O)),(L.absNorm:ℝ)≤sourceRadius s/(D.absNorm:ℝ) → Squarefree L →
         ∀χ:RayCharacter,∀v:ℝ,∀b:actualAllocations s.pools D,
         frozenCoefficient b.val D R0 s.ν s.W s.P≠0 →
         ∀a∈(commonData (withHeight s (τ χ) v) D R0 b).toSource.active L,
           childEnergy (commonData (withHeight s (τ χ) v) D R0 b)
-            (canonicalRadial (τ χ) Q n) L a≤E₂*childEnvelope s.η C D U n*(max 1 (1/retainedRatio n))^((1:ℝ)/6)*(1+‖v‖)^(2*J₂)) →
+            (canonicalRadial (τ χ) Q n) L a≤E₂*childEnvelope s.η C D U n* max 1 (1/retainedRatio n) ^((1:ℝ)/6)*(1+‖v‖)^(2*J₂)) →
       ‖physicalBlock s.η s.t S β C D hC hD U R
         (partRows false s.η χ₀ Q m C D U R) W Kphys n‖/volume s.toData≤
         Ck*Z^(2*δ)*profileCost s*(s.η.modulus.absNorm:ℝ)*sourceRadius s/
@@ -109,9 +88,7 @@ theorem actual_canonical_child_ratio_cost (lo hi:ι→ℝ) (W : 𝓢(ℝ,ℂ)) (
   by_cases hzero:physicalBlock s.η s.t S β C D hC hD U R rows W Kphys n=0
   · rw [hzero,norm_zero,zero_div]
     positivity
-  have hβ:∀I:Ideal O,β I≠0→(I.absNorm:ℝ)≤sourceRadius s:=
-    fun I hi=>(original_column_norm s R0 seed I hz1 hz2 hi).2
-  let E:=childEnvelope s.η C D U n*(max 1 (1/retainedRatio n))^((1:ℝ)/6)
+  let E:=childEnvelope s.η C D U n* max 1 (1/retainedRatio n) ^((1:ℝ)/6)
   have hdyad:0<dyadicScale (n 1):=dyadicScale_pos _
   have hE:0≤E:=by unfold E childEnvelope;positivity
   have hl:∀L∈divisorPool Finset.univ (fun J:sectorPool D hD.1 S=>(J:Ideal O)),
@@ -120,7 +97,7 @@ theorem actual_canonical_child_ratio_cost (lo hi:ι→ℝ) (W : 𝓢(ℝ,ℂ)) (
         frozenCoefficient b.val C R0 s.ν s.W s.P≠0 →
       ∀a∈(commonData (withHeight s (τ χ) v) C R0 b).toSource.active L,
       childEnergy (commonData (withHeight s (τ χ) v) C R0 b) (canonicalRadial (τ χ) Q n) L a≤
-        (E₁*E)*(1+‖v‖)^(2*J₁):=by
+        E₁*E *(1+‖v‖)^(2*J₁):=by
     intro L hL hLN hsf χ v b hlive a ha
     simpa only [E,mul_assoc] using hleft L hL hLN hsf χ v b hlive a ha
   have hr:∀L∈divisorPool Finset.univ (fun J:sectorPool D hD.1 S=>(J:Ideal O)),
@@ -129,26 +106,16 @@ theorem actual_canonical_child_ratio_cost (lo hi:ι→ℝ) (W : 𝓢(ℝ,ℂ)) (
         frozenCoefficient b.val D R0 s.ν s.W s.P≠0 →
       ∀a∈(commonData (withHeight s (τ χ) v) D R0 b).toSource.active L,
       childEnergy (commonData (withHeight s (τ χ) v) D R0 b) (canonicalRadial (τ χ) Q n) L a≤
-        (E₂*E)*(1+‖v‖)^(2*J₂):=by
+        E₂*E *(1+‖v‖)^(2*J₂):=by
     intro L hL hLN hsf χ v b hlive a ha
     simpa only [E,mul_assoc] using hright L hL hLN hsf χ v b hlive a ha
   have hh:=hZ.2 Kphys hKphys n s τ hlo hhi R0 seed C D hC hD hsC hsD hNC hND hCD U hf
     hz1 hz2 hH R Q m χ₀ hQ hm hml hm2 (E₁*E) (E₂*E) (mul_nonneg hE₁ hE) (mul_nonneg hE₂ hE) hl hr
-  have hsqrt:Real.sqrt ((E₁*E)*(E₂*E))=E*Real.sqrt (E₁*E₂):=by
-    rw [show (E₁*E)*(E₂*E)=E^2*(E₁*E₂) by ring,
-      Real.sqrt_mul (sq_nonneg E),Real.sqrt_sq hE]
-  simp only [pow_one,hsqrt] at hh
-  have hscalar:=actual_source_envelope_scalar_ratio s.η s.t S β C D hC hD U R rows W Kphys hKphys n
-    (sourceRadius s) hβ hzero ((1:ℝ)/6) (by norm_num) (by norm_num)
-  let F:ℝ:=(C0*Ce)*Z^(2*δ)*profileCost s*Real.sqrt (E₁*E₂)*
+  simp only [pow_one,show Real.sqrt (E₁*E *(E₂*E))=E*Real.sqrt (E₁*E₂) by
+      rw [show E₁*E *(E₂*E)=E^2*(E₁*E₂) by ring,
+        Real.sqrt_mul (sq_nonneg E),Real.sqrt_sq hE]] at hh
+  let F:ℝ:= C0*Ce *Z^(2*δ)*profileCost s*Real.sqrt (E₁*E₂)*
     heightEnvelope s.t^(J₁+J₂)*profileMoment J₁*profileMoment J₂
-  have hF:0≤F:=by dsimp only [F];positivity
-  have hsc:=mul_le_mul_of_nonneg_left hscalar hF
   apply hh.trans
-  convert hsc using 1 <;> dsimp only [F,E] <;> ring
-
-end SevenEighths.CenteredMomentSecondFrozenRatioCost
-
-end
-
-end OAI
+  convert mul_le_mul_of_nonneg_left (actual_source_envelope_scalar_ratio s.η s.t S β C D hC hD U R rows W Kphys hKphys n
+            (sourceRadius s) (fun I hi=>(original_column_norm s R0 seed I hz1 hz2 hi).2) hzero (1/6) (by norm_num) (by norm_num)) (show 0≤F by positivity) using 1 <;> dsimp only [F,E] <;> ring

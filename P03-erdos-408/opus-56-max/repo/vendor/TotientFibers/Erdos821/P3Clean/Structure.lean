@@ -4,10 +4,8 @@ public import Erdos821.S2.EdgeTasks
 
 /-! The literal clean mask and the diagonal memory translation. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-noncomputable section
-open scoped BigOperators
 attribute [local instance] Classical.propDecidable
 
 namespace Erdos821.P3Clean
@@ -16,12 +14,15 @@ open Erdos821.Blueprint.Graph Erdos821.S2Core
 
 variable {P : PrimeGroups} {F : FixedData} {J m : ℕ}
 
-def emptyTransfer {M : ℕ} (s : P.MemoryState M) : TransferChoice s :=
+section
+variable {M : ℕ}
+
+def emptyTransfer (s : P.MemoryState M) : TransferChoice s :=
   ⟨fun _ => ∅, ⟨fun _ => ∅,
-    fun _ (i : {i : Fin M // i ∈ (∅ : Finset (Fin M))}) =>
+    fun _ (i : {i : Fin M // i ∈ ∅ }) =>
       False.elim (Finset.notMem_empty i.val i.property)⟩⟩
 
-theorem clean_transfer_iff {M : ℕ} {s : P.MemoryState M} (c : TransferChoice s) :
+theorem clean_transfer_iff {s : P.MemoryState M} (c : TransferChoice s) :
     transferModeAccept .clean c ↔ c = emptyTransfer s := by
   constructor
   · intro h
@@ -30,22 +31,11 @@ theorem clean_transfer_iff {M : ℕ} {s : P.MemoryState M} (c : TransferChoice s
     have hA : A = fun _ => ∅ := funext (fun g => (h g).2)
     subst B A
     congr 2
-    funext g i
-    exact False.elim (Finset.notMem_empty i.val i.property)
+    grind
   · rintro rfl
     exact fun _ => ⟨rfl, rfl⟩
 
-theorem sum_clean_transfer {M : ℕ} (s : P.MemoryState M)
-    (h : TransferChoice s → Prop) (f : TransferChoice s → ℂ) :
-    (∑ c : TransferChoice s, if h c ∧ transferModeAccept .clean c then f c else 0) =
-      if h (emptyTransfer s) then f (emptyTransfer s) else 0 := by
-  classical
-  simp_rw [clean_transfer_iff]
-  rw [Finset.sum_eq_single (emptyTransfer s)]
-  · simp
-  · intro c _ hc
-    simp [hc]
-  · simp
+end
 
 def cleanEdgeKernel (A : Model F P J m) (n : ℕ) (rho theta : ℝ) (i : Fin n)
     (s t : P.MemoryState (J + F.ell)) : ℂ :=
@@ -57,8 +47,8 @@ def cleanEdgeKernel (A : Model F P J m) (n : ℕ) (rho theta : ℝ) (i : Fin n)
           edgeChoiceCoefficient A n rho theta i s t ⟨π, τ, v, u, emptyTransfer s⟩
         else 0
 
-theorem memoryEdgeKernel_clean (A : Model F P J m) (n : ℕ) (rho theta : ℝ)
-    (i : Fin n) (s t : P.MemoryState (J + F.ell)) :
+theorem memoryEdgeKernel_clean (A : Model F P J m) (n) (rho theta)
+    (i) (s t : P.MemoryState (J + F.ell)) :
     memoryEdgeKernel A n rho theta i .clean (fun _ _ _ => 1) s t =
       cleanEdgeKernel A n rho theta i s t := by
   classical
@@ -77,7 +67,12 @@ theorem memoryEdgeKernel_clean (A : Model F P J m) (n : ℕ) (rho theta : ℝ)
   apply Finset.sum_congr rfl
   intro u _
   simp only [edgeChoiceValid, mul_one]
-  exact sum_clean_transfer s _ _
+  classical
+  simp_rw [clean_transfer_iff]
+  rw [Finset.sum_eq_single (emptyTransfer s)]
+  · simp
+  · grind
+  · simp
 
 theorem deleteMemoryIndices_empty {g : P.Group} (z : P.Memory g) :
     deleteMemoryIndices z ∅ = z := by
@@ -91,19 +86,11 @@ theorem deleteMemoryIndices_empty {g : P.Group} (z : P.Memory g) :
     exact List.ofFn_get l
   rw [h z.toList z.card (Multiset.length_toList z), Multiset.coe_toList]
 
-theorem retrievedIndices_empty {M : ℕ} (s : P.MemoryState M) (g : P.BigGroup) :
-    retrievedIndices (emptyTransfer s) g = ∅ := by
-  classical
-  apply Finset.eq_empty_iff_forall_notMem.mpr
-  intro i hi
-  obtain ⟨j, _, _⟩ := Finset.mem_image.mp hi
-  exact False.elim (Finset.notMem_empty j.val j.property)
-
 theorem storedMemory_empty {M : ℕ} {g : P.Group} (a : Fin M → P.Prime g) :
     storedMemory a ∅ = 0 := by simp [storedMemory]
 
 theorem rawEdgeValid_empty (A : Model F P J m) (ν : Pattern P J F.ell m)
-    (forward : Bool) (u : P.Aux J) (s t : P.MemoryState (J + F.ell)) :
+    (forward) (u : P.Aux J) (s t : P.MemoryState (J + F.ell)) :
     rawEdgeValid A ν forward u s t (emptyTransfer s) ↔
       P.smallPhysical s.1 s.2.1 ∧ P.smallPhysical t.1 t.2.1 ∧
       ν.compatible s.2.1 t.2.1 ∧ ν.ban s.2.1 t.2.1 u ∧
@@ -113,7 +100,12 @@ theorem rawEdgeValid_empty (A : Model F P J m) (ν : Pattern P J F.ell m)
   classical
   unfold rawEdgeValid
   have hr (g : P.BigGroup) : retrievedIndices (emptyTransfer s) g = ∅ :=
-    retrievedIndices_empty s g
+    by
+        classical
+        apply Finset.eq_empty_iff_forall_notMem.mpr
+        intro i hi
+        obtain ⟨j, _, _⟩ := Finset.mem_image.mp hi
+        exact False.elim (Finset.notMem_empty j.val j.property)
   simp only [hr]
   simp [emptyTransfer, storedMemory_empty, deleteMemoryIndices_empty, Function.Injective]
 
@@ -135,8 +127,8 @@ def particleTranslation (delta : ℤ) (g : P.Group) : P.Particle g ≃ P.Particl
     change r + ((-delta : ℤ) : ZMod p.val) + (delta : ZMod p.val) = r
     simp
 
-theorem translateMemory_groupMass (F : FixedData) (n : ℕ) (delta : ℤ)
-    (g : P.Group) (z : P.Memory g) :
+theorem translateMemory_groupMass (F) (n) (delta)
+    (g) (z) :
     P.groupMemoryMass F n g (translateMemory delta z) = P.groupMemoryMass F n g z := by
   classical
   have hinj : Function.Injective (translateParticle (P := P) delta (g := g)) :=
@@ -150,5 +142,3 @@ theorem translateMemory_groupMass (F : FixedData) (n : ℕ) (delta : ℤ)
     rw [Multiset.count_map_eq_count' _ _ hinj]
   · intro a _ b _ h
     exact hinj h
-
-end Erdos821.P3Clean

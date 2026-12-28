@@ -5,13 +5,11 @@ public import OAI.NumberTheory.DirichletL.PrimeCounting.PrimeMass
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.PNT.IdealPrimeMass
 
-namespace SevenEighths.PNT.IdealPrimeMass
+open ActualEisensteinCubic ArithmeticFunction Filter SevenEighths.IdealMangoldt
 
-open ActualEisensteinCubic ArithmeticFunction Filter
-open SevenEighths.IdealMangoldt
-open scoped BigOperators Classical Topology
+open scoped Classical Topology
 
 noncomputable section
 
@@ -22,14 +20,13 @@ def higherClassCoeff (C : Set (Ideal O)) (n : ℕ) : ℝ :=
   classCoeff {I | I ∈ C ∧ ¬Prime I} n
 
 theorem value_prime {P : Ideal O} (hP : Prime P) : value P = Real.log (Ideal.absNorm P) := by
-  simpa only [pow_one] using value_pow hP (k := 1) (by decide)
+  simpa  using value_pow hP (k := 1) (by decide)
 
 theorem prime_of_isPrimePow_of_norm_prime {I : Ideal O}
     (hI : IsPrimePow I) (hn : (Ideal.absNorm I).Prime) : Prime I := by
   obtain ⟨P, k, hP, hk, rfl⟩ := hI
   rw [map_pow] at hn
-  rw [hn.eq_one_of_pow, pow_one]
-  exact hP
+  rwa [hn.eq_one_of_pow, pow_one]
 
 theorem value_eq_zero_of_nonprime_of_norm_prime {I : Ideal O}
     (hI : ¬Prime I) (hn : (Ideal.absNorm I).Prime) : value I = 0 := by
@@ -41,11 +38,7 @@ theorem primeClassCoeff_eq_sum_log (C : Set (Ideal O)) (n : ℕ) :
       ∑ P ∈ (normFiber n).filter (fun P => P ∈ C ∧ Prime P), Real.log (Ideal.absNorm P) := by
   unfold primeClassCoeff classCoeff coeff
   rw [Finset.sum_filter]
-  apply Finset.sum_congr rfl
-  intro I hI
-  by_cases h : I ∈ C ∧ Prime I
-  · simp [h, value_prime h.2]
-  · simp only [Set.mem_ofPred_eq, h, ite_false, zero_mul]
+  grind [value_prime]
 
 theorem primeClassCoeff_nonneg (C : Set (Ideal O)) (n : ℕ) : 0 ≤ primeClassCoeff C n :=
   classCoeff_nonneg _ n
@@ -57,14 +50,9 @@ theorem classCoeff_eq_prime_add_higher (C : Set (Ideal O)) (n : ℕ) :
     classCoeff C n = primeClassCoeff C n + higherClassCoeff C n := by
   unfold primeClassCoeff higherClassCoeff classCoeff coeff
   rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro I hI
-  by_cases hC : I ∈ C <;> by_cases hP : Prime I <;> simp [hC, hP]
+  grind
 
 @[simp] theorem higherClassCoeff_zero (C : Set (Ideal O)) : higherClassCoeff C 0 = 0 :=
-  coeff_eq_zero_of_not_primePow not_isPrimePow_zero _
-
-@[simp] theorem primeClassCoeff_zero (C : Set (Ideal O)) : primeClassCoeff C 0 = 0 :=
   coeff_eq_zero_of_not_primePow not_isPrimePow_zero _
 
 theorem higherClassCoeff_eq_zero_of_prime (C : Set (Ideal O)) {n : ℕ} (hn : n.Prime) :
@@ -75,7 +63,7 @@ theorem higherClassCoeff_eq_zero_of_prime (C : Set (Ideal O)) {n : ℕ} (hn : n.
   split_ifs with h
   · rw [value_eq_zero_of_nonprime_of_norm_prime h.2
       (by simpa only [(mem_normFiber n I).mp hI] using hn), mul_zero]
-  · exact zero_mul _
+  simp
 
 theorem higherClassCoeff_le_nonprime_vonMangoldt (C : Set (Ideal O)) (n : ℕ) :
     higherClassCoeff C n ≤ 2 * (if n.Prime then 0 else vonMangoldt n) := by
@@ -86,9 +74,8 @@ theorem higherClassCoeff_le_nonprime_vonMangoldt (C : Set (Ideal O)) (n : ℕ) :
 
 theorem summable_nonprime_vonMangoldt_div :
     Summable (fun n : ℕ => (if n.Prime then 0 else vonMangoldt n) / n) := by
-  have h := vonMangoldt.summable_residueClass_non_primes_div (0 : ZMod 1)
   simpa only [vonMangoldt.residueClass, Subsingleton.elim (α := ZMod 1) _ 0,
-    Set.ofPred_true, Set.indicator_univ] using h
+    Set.ofPred_true, Set.indicator_univ] using (vonMangoldt.summable_residueClass_non_primes_div (0 : ZMod 1))
 
 theorem higherClassCoeff_summable_div (C : Set (Ideal O)) :
     Summable (fun n : ℕ => higherClassCoeff C n / n) := by
@@ -118,7 +105,7 @@ theorem primeClassCoeff_ratio_tendsto (C : Set (Ideal O)) {A : ℝ}
     apply Finset.sum_congr rfl
     intro n hn
     rw [classCoeff_eq_prime_add_higher, add_sub_cancel_right]
-  simpa only [heq, sub_zero] using h'
+  grind
 
 def primeIdealsBelow (C : Set (Ideal O)) (N : ℕ) : Finset (Ideal O) :=
   (Ideal.finite_setOfPred_absNorm_le (S := O) N).toFinset.filter
@@ -134,10 +121,7 @@ def primeLogMass (C : Set (Ideal O)) (N : ℕ) : ℝ :=
 
 theorem primeLogMass_eq_cumsum (C : Set (Ideal O)) (N : ℕ) :
     primeLogMass C N = cumsum (primeClassCoeff C) N := by
-  have hmap : ∀ P ∈ primeIdealsBelow C N, Ideal.absNorm P ∈ Finset.range N := by
-    intro P hP
-    exact Finset.mem_range.mpr ((mem_primeIdealsBelow C N P).mp hP).2.2
-  rw [primeLogMass, ← Finset.sum_fiberwise_of_maps_to hmap]
+  rw [primeLogMass, ← Finset.sum_fiberwise_of_maps_to (show ∀ P ∈ primeIdealsBelow C N, Ideal.absNorm P ∈ Finset.range N by simp)]
   unfold cumsum
   apply Finset.sum_congr rfl
   intro n hn
@@ -145,16 +129,5 @@ theorem primeLogMass_eq_cumsum (C : Set (Ideal O)) (N : ℕ) :
   apply Finset.sum_congr
   · ext P
     simp only [Finset.mem_filter, mem_primeIdealsBelow, mem_normFiber]
-    constructor
-    · rintro ⟨⟨hC, hP, hN⟩, heq⟩
-      exact ⟨heq, hC, hP⟩
-    · rintro ⟨heq, hC, hP⟩
-      exact ⟨⟨hC, hP, heq ▸ Finset.mem_range.mp hn⟩, heq⟩
-  · intro P hP
-    rfl
-
-end
-
-end SevenEighths.PNT.IdealPrimeMass
-
-end OAI
+    grind
+  simp

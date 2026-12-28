@@ -3,28 +3,29 @@ module
 public import OAI.NumberTheory.DirichletL.Reflection.MemberGeometry
 public import OAI.NumberTheory.DirichletL.Reflection.MemberBudgetUniformDegree
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators ContDiff
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CompletedDyadic CanonicalQuadraticSieve InverseTerminalWidths InverseMoment
+open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve InverseTerminalWidths InverseMoment
+
+open scoped ContDiff
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 universe v
 
 theorem original_member_geometry_uniform_uniform_degree
-    (ε : ℝ) (hε : 0<ε) (lo hi : ℝ) (hlo : 0<lo)
-    (W : ℝ→ℂ) (hWs : Function.support W⊆Set.Icc lo hi) (hW : ContDiff ℝ ∞ W)
-    (ρ : ℝ) (hρ : 0<ρ) (η : ℝ) (hηpos : 0<η)
-    (κ δ Lscale Lpool : ℝ) (hκ : 0<κ) (hδL : 0≤δ+Lscale) (hLpool : 0≤Lpool)
+    (ε) (hε : 0<ε) (lo hi) (hlo : 0<lo)
+    (W) (hWs : Function.support W⊆Set.Icc lo hi) (hW : ContDiff ℝ ∞ W)
+    (ρ) (hρ : 0<ρ) (η) (hηpos : 0<η)
+    (κ δ Lscale Lpool) (hκ : 0<κ) (hδL : 0≤δ+Lscale) (hLpool : 0≤Lpool)
     (Lcap saving : ℝ) (hδ : 0<δ) :
     ∃ (degree : ℕ), ∀ {Nlevel : Eis}, ∀
     {γ : Type*} [Fintype γ] (a c₀ : γ→Eis) (mode : γ→Bool)
     [Fintype (Eis⧸Ideal.span {Nlevel^2})]
     (s : ∀ i,FixedCuspShape (ControlledStratumArithmetic.fixedCusp (a i) (c₀ i) (mode i))) (hc₀ : ∀ i,c₀ i≠0)
-    (_hNlevel : ∀ i,(9:Eis)*c₀ i∣Nlevel)
+    (_hNlevel : ∀ i, 9 *c₀ i∣Nlevel)
     (_hbase : ∀ i,if mode i then ConcretePrimeRowBridge.goodLambda^2∣a i-1 else ConcretePrimeRowBridge.goodLambda^2∣c₀ i-1)
     (_hac : ∀ i,IsCoprime (a i) (c₀ i)),
     ∃ (C Z₀ : ℝ), 0<C ∧ 1<Z₀ ∧
@@ -39,10 +40,10 @@ theorem original_member_geometry_uniform_uniform_degree
     ∀ (A : Finset (FreeReflection.pool J (B*F*R) Q₀))
       (Z F₀ N V M z₀ margin cstar O₀ H za Nstar hhat d π Ck CO CH Cf X QK QP Lrow Lslot : ℝ),
       Z₀≤Z → 0<Ck → 0<CO → 0<CH → 0<Cf → 0<X → 0<QK → 0<QP →
-      (Ideal.absNorm I:ℝ)≤Ck*Z^M →
-      Z^O₀/CO≤(Ideal.absNorm (rowPowerfulPart I):ℝ) →
-      Z^H/CH≤(Ideal.absNorm (rowResidualPart I (B*F*R)):ℝ) →
-      (Ideal.absNorm F:ℝ)≤Cf*Z^V →
+      Ideal.absNorm I ≤Ck*Z^M →
+      Z^O₀/CO≤ Ideal.absNorm (rowPowerfulPart I) →
+      Z^H/CH≤ Ideal.absNorm (rowResidualPart I (B*F*R)) →
+      Ideal.absNorm F ≤Cf*Z^V →
       Real.log (CH*Ck*CO)/Real.log Z≤η →
       Real.log (widthConstant B Ck CO CH Cf)/Real.log Z≤η →
       CanonicalMargins F₀ M (normWidth Z R) z₀ margin → F₀=N+V →
@@ -51,14 +52,14 @@ theorem original_member_geometry_uniform_uniform_degree
       0≤M → 0≤O₀ → 0≤za → za≤z₀ →
       0<cstar → cstar/2≤margin → d≤cstar/200 →
       η≤cstar/1000 → δ+η≤cstar/1000 → π≤cstar/1000 →
-      QK≤Z^Lrow → (QP/2)≤Z^Lslot →
+      QK≤Z^Lrow → QP/2 ≤Z^Lslot →
       Real.logb Z 16≤η → ε*(Lrow+Lslot+2*(δ+Lscale+η))+η/2≤π →
       X⁻¹≤Z^Lcap → QK≤Z^Lcap → QP≤Z^Lcap → -saving≤F₀-3*cstar/16-O₀/2 →
       let G := (poolPrimeFamily J (B*F*R) Q₀).restrict A
       let j := fun b : A => completedLocalExponent J F b.val.val
-      (Ideal.absNorm (∏ b,G.ideal b):ℝ)≤Z^Lcap →
+      Ideal.absNorm (∏ b,G.ideal b) ≤Z^Lcap →
       (familyRawScale G s X QK QP)⁻¹≤Z^Lscale →
-      (Ideal.absNorm (∏ b,G.ideal b):ℝ)≤Z^Lpool → κ+ρ*Lpool≤cstar/16 →
+      Ideal.absNorm (∏ b,G.ideal b) ≤Z^Lpool → κ+ρ*Lpool≤cstar/16 →
     ∀ (rows : Finset (Ideal Eis)) (tuples : Finset (σ→Ideal Eis)) (hne : tuples.Nonempty)
       (hmax : ∀ p∈tuples,∀ i,(p i).IsMaximal)
       (hgood : ∀ p∈tuples,∀ i,ConcretePrimeRowBridge.goodLambda∉p i)
@@ -69,7 +70,7 @@ theorem original_member_geometry_uniform_uniform_degree
       (∀ f,IsCoprime (Ideal.span {Nlevel}) (G.ideal f)) →
       (∀ f,ringChar (Eis⧸G.ideal f)≠2) →
       (∀ K∈rows,(∀ f,IsCoprime (G.ideal f) K) ∧ IsCoprime (Ideal.span {Nlevel}) K) →
-      (∀ P∈Pset,(∏ b,(S P).ideal b)=P) →
+      (∀ P∈Pset, ∏ b,(S P).ideal b =P) →
       (∀ P∈Pset,Pairwise (Function.onFun IsCoprime (G.sum (S P)).ideal)) →
       (∀ P∈Pset,∀ b,IsCoprime (Ideal.span {Nlevel}) ((G.sum (S P)).ideal b)) →
       (∀ P∈Pset,∀ b,ringChar (Eis⧸(G.sum (S P)).ideal b)≠2) →
@@ -77,37 +78,30 @@ theorem original_member_geometry_uniform_uniform_degree
       ControlledStratumArithmetic (G.reflected K.val (hrows K.val K.property) (S P.val)).generator Nlevel a c₀ mode,
     ∀ (θ : ℝ) (r : Ideal Eis→ℂ) (aw : (σ→Ideal Eis)→ℂ),
       1≤QK → 2≤QP →
-      (∀ K∈rows,QK/2≤(Ideal.absNorm K:ℝ) ∧ (Ideal.absNorm K:ℝ)≤QK) →
-      (∀ P∈Pset,CubicSieve.Admissible P ∧ QP/2≤(Ideal.absNorm P:ℝ) ∧ (Ideal.absNorm P:ℝ)≤QP) →
+      (∀ K∈rows,QK/2≤ Ideal.absNorm K ∧ Ideal.absNorm K ≤QK) →
+      (∀ P∈Pset,CubicSieve.Admissible P ∧ QP/2≤ Ideal.absNorm P ∧ Ideal.absNorm P ≤QP) →
       (∀ K∈rows,‖r K‖≤1) → (∀ p∈tuples,‖aw p‖≤1) →
-      (∑ K : rows,‖memberTupleRow tuples hmax hgood G K.val (hrows K.val K.property) hne hinj (D K) s hc₀ j W θ X r aw‖^2)≤
+      ∑ K : rows,‖memberTupleRow tuples hmax hgood G K.val (hrows K.val K.property) hne hinj (D K) s hc₀ j W θ X r aw‖^2 ≤
         C*(1+‖θ‖)^degree*Z^(F₀-3*cstar/16-O₀/2) := by
   obtain ⟨degree,hu⟩ := original_member_tuple_full_budget_uniform_degree
     ε hε lo hi hlo W hWs hW ρ hρ η hηpos κ δ Lscale Lpool hκ hδL hLpool Lcap saving hδ
   refine ⟨degree,?_⟩
   intro Nlevel γ _ a c₀ mode _ s hc₀ hNlevel hbase hac
-  have hb (i : γ) := hu (Nlevel:=Nlevel) (a:=a i) (c₀:=c₀ i) (mode:=mode i)
+  have hb (i : γ) := hu    
     (s i) (hc₀ i) (hNlevel i) (hbase i) (hac i)
   choose C Z₀ hC hZ₀ henergy using hb
   let degreeAll := degree
-  let CAll := (∑ i,C i)+1
-  let ZAll := (∑ i,|Z₀ i|)+2
+  let CAll := ∑ i,C i +1
+  let ZAll := ∑ i,|Z₀ i| +2
   have hc (i : γ) : C i≤CAll := by
-    have hh : C i≤∑ j,C j := Finset.single_le_sum (fun j _ => (hC j).le) (Finset.mem_univ i)
-    dsimp only [CAll]
-    linarith
+    linarith [Finset.single_le_sum (fun j _ => (hC j).le) (Finset.mem_univ i)]
   have hz (i : γ) : Z₀ i≤ZAll := by
-    have hh : |Z₀ i|≤∑ j,|Z₀ j| := Finset.single_le_sum (fun j _ => abs_nonneg (Z₀ j)) (Finset.mem_univ i)
-    have hh' := le_abs_self (Z₀ i)
-    dsimp only [ZAll]
-    linarith
+    linarith [Finset.single_le_sum (fun j _ => abs_nonneg (Z₀ j)) (Finset.mem_univ i), le_abs_self (Z₀ i)]
   have hCA : 0<CAll := by
     have hh : 0≤∑ i,C i := Finset.sum_nonneg (fun i _ => (hC i).le)
-    dsimp only [CAll]
-    linarith
+    positivity
   have hZA : 1<ZAll := by
-    have hh : 0≤∑ i,|Z₀ i| := Finset.sum_nonneg (fun i _ => abs_nonneg _)
-    dsimp only [ZAll]
+    have hh : 0≤∑ i,|Z₀ i| := by positivity
     linarith
   refine ⟨CAll,ZAll,hCA,hZA,?_⟩
   intro i
@@ -125,11 +119,5 @@ theorem original_member_geometry_uniform_uniform_degree
   refine ⟨D,?_⟩
   intro θ r aw hqk hqp hKr hPr hr haw
   apply (hD θ r aw hqk hqp hKr hPr hr haw).trans
-  have hZpos : 0<Z := lt_trans zero_lt_one (lt_of_lt_of_le hZA hZ)
-  have hheight : 1≤1+‖θ‖ := by linarith [norm_nonneg θ]
-  apply mul_le_mul_of_nonneg_right _ (Real.rpow_nonneg hZpos.le _)
+  apply mul_le_mul_of_nonneg_right _ (Real.rpow_nonneg (lt_trans zero_lt_one (lt_of_lt_of_le hZA hZ)).le _)
   exact mul_le_mul (hc i) (le_refl _) (by positivity) hCA.le
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

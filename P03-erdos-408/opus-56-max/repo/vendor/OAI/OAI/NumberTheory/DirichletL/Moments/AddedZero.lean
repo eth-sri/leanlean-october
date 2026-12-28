@@ -5,18 +5,16 @@ public import OAI.NumberTheory.DirichletL.Moments.GaussEnergy
 public import OAI.NumberTheory.DirichletL.Moments.Tail
 public import OAI.NumberTheory.DirichletL.Moments.Extraction
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped Classical
+
 namespace SevenEighths.CenteredMomentAddedZero
-open CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss
-open CenteredMomentRowNorm CenteredMomentFourier CenteredMomentCommonSupport
-open CenteredMomentSupportedCorrelation CenteredMomentGaussEnergy CenteredMomentZeroMode
-open CenteredExceptionalCount CenteredMomentRectangle CenteredMomentExtraction
-open UniqueFactorizationMonoid IdealMobiusDivisorSum
+
+open CanonicalQuadraticSieve CenteredMomentRectangle UniqueFactorizationMonoid
+
 local notation "O" => ActualEisensteinCubic.O
 
 lemma supported_one_ideal : Supported (1 : Ideal O) := by
@@ -25,9 +23,9 @@ lemma supported_one_ideal : Supported (1 : Ideal O) := by
   simp only [normalizedFactors_one, Multiset.notMem_zero] at hP
 
 lemma supported_one_element : Supported (Ideal.span {(1 : O)}) := by
-  simpa only [Ideal.span_singleton_one, Ideal.one_eq_top] using supported_one_ideal
+  simpa  using supported_one_ideal
 
-def tupleProduct {r : ℕ} (v : Fin r → Ideal O) : Ideal O := ∏ i, v i
+def tupleProduct {r } (v : Fin r → Ideal O)  := ∏ i, v i
 
 def originalCoefficient (N : ℕ) (c : O) (χ : MulChar (O ⧸ Ideal.span {c}) ℂ)
     (R : Ideal O) (t : ℝ) (ν : Fin N → Ideal O → ℂ)
@@ -40,8 +38,3 @@ def originalCoefficient (N : ℕ) (c : O) (χ : MulChar (O ⧸ Ideal.span {c}) �
       (b₁ * v ⟨N, by omega⟩) (b₂ * v ⟨N + 1, by omega⟩) *
     (if s ∣ tupleProduct v then 1 else 0)
 
-end SevenEighths.CenteredMomentAddedZero
-
-end
-
-end OAI

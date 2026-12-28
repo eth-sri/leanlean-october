@@ -2,21 +2,18 @@ module
 
 public import OAI.NumberTheory.DirichletL.Inversion.InitialExcludedOverlap
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open ActualEisensteinCubic CompletedGauss CanonicalQuadraticSieve ConcretePrimeRowBridge FirstCauchyArithmetic SecondPassArithmetic UniqueFactorizationMonoid
 
-open scoped BigOperators Classical
-open ActualEisensteinCubic CompletedGauss CanonicalQuadraticSieve ConcretePrimeRowBridge
-open FirstCauchyArithmetic SecondPassArithmetic UniqueFactorizationMonoid
+open scoped Classical
+
 namespace SevenEighths.InverseInitialExcludedForcing
-open InverseInitialOverlap InverseInitialPoissonBridge InverseInitialKernelBridge
-open InverseInitialRayAttachment InverseInitialArithmetic InverseInitialCommonPool
-open InverseInitialEnergyCallerWindow InverseInitialCommonForcing InverseInitialLargePool
-open InverseInitialExcludedPool InverseInitialExcludedOverlap
-open InverseInitialCommonTuples InverseInitialCommonTransform
+
+open InverseInitialOverlap InverseInitialPoissonBridge InverseInitialKernelBridge InverseInitialRayAttachment InverseInitialArithmetic InverseInitialEnergyCallerWindow InverseInitialLargePool InverseInitialExcludedPool InverseInitialExcludedOverlap InverseInitialCommonTuples
+
 local notation "O"=>ActualEisensteinCubic.O
 
 theorem pool_product_outside (F E:Finset (Ideal O))(hE:∀Q∈E,Prime Q)
@@ -40,39 +37,60 @@ theorem residual_excluded_forcing
       ((Z^(-(r+z-2*G)/2):ℝ):ℂ)*inputConjugateRow
         (poolPrimary F) (poolPrimary_good F hF) Finset.univ
         (elementCharacter η) (primaryGenerator j) 1 1
-        (fun A=>if residual P j∣(∏i∈A,i.val) then
+        (fun A=>if residual P j∣ ∏i∈A,i.val then
           residualOverlapWindow P j W Z z G
             (((∏i∈A,i.val).absNorm:ℝ)/Z^(r+z-2*G)) else 0) u := by
   let : ∀i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal :=
     fun i=>by rw [poolPrimary_span F hF i];infer_instance
   rw [residual_filtered _ E hE hP.2.1 hj hPE η hη,
     residual_eq_large_input _ F hP hj hF hsub η (fun _=>1) W Z r z G u]
-  simp only [one_mul]
-  apply congrArg (fun v:ℂ=>((Z^(-(r+z-2*G)/2):ℝ):ℂ)*v)
+  apply congrArg (fun v:ℂ=>(Z^(-(r+z-2*G)/2):ℝ)*v)
   rw [initial_input_row (poolPrimary F) (poolPrimary_good F hF),
     initial_input_row (poolPrimary F) (poolPrimary_good F hF)]
   unfold supportConjugateSum
   apply Finset.sum_congr rfl
   intro A hA
-  have he:=common_selector_window W Z r z G b hZ hW hP hj F hF A
-  have hm:rowCoprimeMask (fun i:primePool F=>Ideal.span {poolPrimary F i}) A
-      (primaryGenerator j)=rowCoprimeMask (fun i:primePool F=>i.val) A (primaryGenerator j):=by
+  have he:=show (if ∏i∈A,i.val ∈columns (originalSource Z r b) P j then residualOverlapWindow P j W Z z G (((∏i∈A,i.val).absNorm:ℝ)/Z^(r+z-2*G)) else 0)* rowCoprimeMask (fun i:primePool F=>i.val) A (primaryGenerator j) = (if OAI.SevenEighths.InverseInitialOverlap.residual P j∣ ∏i∈A,i.val then residualOverlapWindow P j W Z z G (((∏i∈A,i.val).absNorm:ℝ)/Z^(r+z-2*G)) else 0)* rowCoprimeMask (fun i:primePool F=>i.val) A (primaryGenerator j) by
+      by_cases hm : rowCoprimeMask (fun i=>i.val) A (primaryGenerator j)=0
+      · grind
+      by_cases hw : residualOverlapWindow P j W Z z G ((∏i∈A,i.val).absNorm /Z^(r+z-2*G))=0
+      · grind
+      have hA := InitialMeanSquare.poolProduct_admissible F hF A
+      by_cases hd : OAI.SevenEighths.InverseInitialOverlap.residual P j∣ ∏i∈A,i.val
+      · have hmem := (mem_columns hP.2.1 hj).mpr ⟨hA.2.1,by
+          have hspan := (primaryGenerator_spec j (primaryGenerator_admissible j (admissible_of_dvd hP hj))).1
+          apply IsCoprime.prod_left
+          intro i hi
+          apply Ideal.isCoprime_iff_sup_eq.mpr
+          by_contra htop
+          have he := Ideal.IsMaximal.eq_of_le (inferInstance : i.val.IsMaximal) htop
+            le_sup_left
+          apply hm
+          unfold rowCoprimeMask
+          exact ite_eq_left ⟨i,hi,show primaryGenerator j∈i.val by
+              rw [he]
+              apply show j ≤ i.val ⊔ j from le_sup_right
+              have hjmem : primaryGenerator j ∈ Ideal.span {primaryGenerator j} :=
+                by simp
+              grind⟩,hd,
+          reconstructed_mem_originalSource W Z r z G b hZ hW hP hj hA hd hw⟩
+        grind
+      · have hn : ∏i∈A,i.val ∉columns (originalSource Z r b) P j :=
+          fun h=>hd ((mem_columns hP.2.1 hj).mp h).2.2.1
+        grind
+  have hm:rowCoprimeMask (fun i=>Ideal.span {poolPrimary F i}) A
+      (primaryGenerator j)=rowCoprimeMask (fun i=>i.val) A (primaryGenerator j):=by
     congr 1
     funext i
     exact poolPrimary_span F hF i
-  have hmem:((∏i∈A,i.val)∈columns (originalOutside (originalSource Z r b) E) P j)↔
-      ((∏i∈A,i.val)∈columns (originalSource Z r b) P j):=by
+  have hmem: ∏i∈A,i.val ∈columns (originalOutside (originalSource Z r b) E) P j ↔
+      ∏i∈A,i.val ∈columns (originalSource Z r b) P j :=by
     rw [columns_filter _ E hE hP.2.1 hj hPE,Finset.mem_filter]
     exact and_iff_left (pool_product_outside F E hE hFE A)
-  dsimp only
-  simp only [hm,hmem]
-  linear_combination
-    (supportMobius (fun i:primePool F=>Ideal.span {poolPrimary F i}) A *
-      elementCharacter η (∏i∈A,poolPrimary F i) *
-      star (finiteSquarefreeRow (fun i:primePool F=>Ideal.span {poolPrimary F i})
-        (poolPrimary_good F hF) A u))*he
+  grind
 
 variable {κ:Type*}
+
 theorem original_tuples_excluded_input
     (W:ℝ→ℂ)(Z r z G b:ℝ)(hZ:0<Z)(hW:∀x,W x≠0→x≤b)
     (E:Finset (Ideal O))(hE:∀Q∈E,Prime Q)
@@ -85,13 +103,13 @@ theorem original_tuples_excluded_input
     let S := originalSource Z r b
     letI : ∀i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal :=
       fun i=>by rw [poolPrimary_span F hF i];infer_instance
-    (∑k∈T,a k*residualNormalizedPolynomial S (P k) j η (fun _=>1) W Z r z G u)=
+    ∑k∈T,a k*residualNormalizedPolynomial S (P k) j η (fun _=>1) W Z r z G u =
       ((Z^(-(r+z-2*G)/2):ℝ):ℂ)*inputConjugateRow
         (poolPrimary F) (poolPrimary_good F hF) Finset.univ
         (elementCharacter η) (primaryGenerator j) 1 1
-        (fun A=>∑k∈T,a k*(if residual (P k) j∣(∏i∈A,i.val) then
+        (fun A=>∑k∈T,a k* if residual (P k) j∣ ∏i∈A,i.val then
           residualOverlapWindow (P k) j W Z z G
-            (((∏i∈A,i.val).absNorm:ℝ)/Z^(r+z-2*G)) else 0)) u := by
+            (((∏i∈A,i.val).absNorm:ℝ)/Z^(r+z-2*G)) else 0) u := by
   intro S
   let : ∀i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal :=
     fun i=>by rw [poolPrimary_span F hF i];infer_instance
@@ -102,9 +120,3 @@ theorem original_tuples_excluded_input
   rw [residual_excluded_forcing W Z r z G b hZ hW E hE (hP k hk) (hj k hk) (hPE k hk) F hF hFE
     (fun c hc=>hsub (Finset.mem_biUnion.mpr ⟨k,hk,hc⟩)) η hη u]
   ring
-
-end SevenEighths.InverseInitialExcludedForcing
-
-end
-
-end OAI

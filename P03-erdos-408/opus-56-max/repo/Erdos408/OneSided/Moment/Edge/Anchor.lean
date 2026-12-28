@@ -24,37 +24,15 @@ product `D`, other promoted primes `Z` and fresh primes `T` has a target `z'` wi
   tuple and the other promoted primes are unique.
 -/
 
-@[expose] public section
-
-noncomputable section
+public section
 
 namespace Erdos408.OneSided
 
-open Finset Real
+open Finset
 
 variable {K : ℕ}
 
 /-! ### Lines and determinants -/
-
-/-- Two positions with the same projective line at a prime `p` have determinant divisible by
-`p`. -/
-theorem dvd_det_of_lineOf_eq {p : ℕ} (hp : p.Prime) {z z' : ℤ × ℤ}
-    (h : lineOf p z = lineOf p z') : (p : ℤ) ∣ z.1 * z'.2 - z.2 * z'.1 := by
-  have := Fact.mk hp
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-  push_cast
-  unfold lineOf at h
-  by_cases h₁ : (z.1 : ZMod p) = 0 <;> by_cases h₂ : (z'.1 : ZMod p) = 0
-  · rw [h₁, h₂]
-    ring
-  · simp only [h₁, h₂, ↓reduceIte] at h
-    exact absurd h (ZMod.val_lt _).ne'
-  · simp only [h₁, h₂, ↓reduceIte] at h
-    exact absurd h (ZMod.val_lt _).ne
-  · simp only [h₁, h₂, ↓reduceIte] at h
-    have h' := ZMod.val_injective p h
-    field_simp at h'
-    linear_combination -h'
 
 /-- **The anchor separation** (PD `mem:anchor-congruence`, pairwise): let `z, z_1, z_2` lie in
 the root box, with `z` primitive. If `det(z, z_k) = P - p n_k` for a prime `p ∤ P`, and
@@ -62,13 +40,13 @@ the root box, with `z` primitive. If `det(z, z_k) = P - p n_k` for a prime `p �
 `‖(n_1 - n_2) r_z‖ ≤ 15/p` with `r_z = τ(w_z)/τ(z)`. In the basis `(z, w_z)` the targets are
 `z_k = α_k z + det(z, z_k) w_z`, the line condition gives `p ∣ α_1 - α_2`, and
 `τ(z_1)/τ(z), τ(z_2)/τ(z) ∈ [1/16, 16]`. -/
-theorem circleDist_le_of_anchor {U V u v r : ℝ} (hU : 0 < U) (hu : 0 < u) {z z₁ z₂ : ℤ × ℤ}
+theorem circleDist_le_of_anchor {U V u v r } (hU : 0 < U) (hu : 0 < u) {z z₁ z₂ }
     (hz : z ∈ rootPositions U V u v r) (hz₁ : z₁ ∈ rootPositions U V u v r)
     (hz₂ : z₂ ∈ rootPositions U V u v r) {p : ℕ} (hp : p.Prime) {P n₁ n₂ : ℤ}
     (hP : ¬ (p : ℤ) ∣ P) (h₁ : z.1 * z₁.2 - z.2 * z₁.1 = P - p * n₁)
     (h₂ : z.1 * z₂.2 - z.2 * z₂.1 = P - p * n₂)
     (hdvd : (p : ℤ) ∣ z₁.1 * z₂.2 - z₁.2 * z₂.1) :
-    circleDist (((n₁ - n₂ : ℤ) : ℝ) * (tau r (complement z) / tau r z)) ≤ 15 / p := by
+    circleDist ((n₁ - n₂ : ℤ) * (tau r (complement z) / tau r z)) ≤ 15 / p := by
   unfold rootPositions at hz hz₁ hz₂
   simp only [mem_filter] at hz hz₁ hz₂
   obtain ⟨-, hgcd, hzU, hzU', -⟩ := hz
@@ -84,35 +62,25 @@ theorem circleDist_le_of_anchor {U V u v r : ℝ} (hU : 0 < U) (hu : 0 < u) {z z
   -- the coordinates `α_k = det(z_k, w_z)` along `z`
   set α₁ := z₁.1 * w.2 - z₁.2 * w.1 with hα₁
   set α₂ := z₂.1 * w.2 - z₂.2 * w.1 with hα₂
-  have hpl : z₁.1 * z₂.2 - z₁.2 * z₂.1 =
-      α₁ * (z.1 * z₂.2 - z.2 * z₂.1) - (z.1 * z₁.2 - z.2 * z₁.1) * α₂ := by
-    linear_combination (-(z₁.1 * z₂.2 - z₁.2 * z₂.1)) * hw
-  -- the line condition: `p ∣ P (α₁ - α₂)`, so `p ∣ α₁ - α₂`
-  have hpα : (p : ℤ) ∣ α₁ - α₂ := by
-    have hPα : (p : ℤ) ∣ P * (α₁ - α₂) := by
-      have : P * (α₁ - α₂) = (z₁.1 * z₂.2 - z₁.2 * z₂.1) + p * (α₁ * n₂ - n₁ * α₂) := by
-        rw [hpl, h₁, h₂]
-        ring
-      rw [this]
-      exact dvd_add hdvd (dvd_mul_right _ _)
-    exact ((Nat.prime_iff_prime_int.mp hp).dvd_or_dvd hPα).resolve_left hP
-  obtain ⟨m, hm⟩ := hpα
+  obtain ⟨m, hm⟩ := by
+      exact ((Nat.prime_iff_prime_int.mp hp).dvd_or_dvd (by
+          have : P * (α₁ - α₂) = z₁.1 * z₂.2 - z₁.2 * z₂.1 + p * (α₁ * n₂ - n₁ * α₂) := by
+            grind
+          rw [this]
+          exact dvd_add hdvd (dvd_mul_right _ _))).resolve_left hP
   -- `τ(z_k) = α_k τ(z) + det(z, z_k) τ(w)`
-  have hτ : ∀ y : ℤ × ℤ, tau r y = ((y.1 * w.2 - y.2 * w.1 : ℤ) : ℝ) * tau r z +
-      ((z.1 * y.2 - z.2 * y.1 : ℤ) : ℝ) * tau r w := by
+  have hτ : ∀ y : ℤ × ℤ, tau r y = (y.1 * w.2 - y.2 * w.1 : ℤ) * tau r z +
+      (z.1 * y.2 - z.2 * y.1 : ℤ) * tau r w := by
     intro y
     have hw' : (z.1 : ℝ) * w.2 - z.2 * w.1 = 1 := by exact_mod_cast hw
     unfold tau
-    push_cast
-    linear_combination (-(y.1 : ℝ) - r * y.2) * hw'
+    grind
   have hτ₁ := hτ z₁
   have hτ₂ := hτ z₂
   rw [h₁] at hτ₁
   rw [h₂] at hτ₂
   have hm' : (α₁ : ℝ) - α₂ = p * m := by exact_mod_cast hm
   have hτz : 0 < tau r z := by
-    by_contra h
-    push Not at h
     nlinarith
   have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
   -- `(n₁ - n₂) r_z = m - (τ(z₁) - τ(z₂)) / (p τ(z))`
@@ -121,9 +89,8 @@ theorem circleDist_le_of_anchor {U V u v r : ℝ} (hU : 0 < U) (hu : 0 < u) {z z
     have hd : tau r z₁ - tau r z₂ =
         p * (m * tau r z - ((n₁ - n₂ : ℤ) : ℝ) * tau r w) := by
       rw [hτ₁, hτ₂]
-      change (α₁ : ℝ) * tau r z + _ - ((α₂ : ℝ) * tau r z + _) = _
       push_cast
-      linear_combination tau r z * hm'
+      grind
     rw [hd]
     field_simp
     ring
@@ -131,8 +98,8 @@ theorem circleDist_le_of_anchor {U V u v r : ℝ} (hU : 0 < U) (hu : 0 < u) {z z
   have hdiff : |tau r z₁ - tau r z₂| ≤ 15 * tau r z := by
     rw [abs_le]
     constructor <;> nlinarith
-  calc circleDist (((n₁ - n₂ : ℤ) : ℝ) * (tau r w / tau r z))
-      ≤ |((n₁ - n₂ : ℤ) : ℝ) * (tau r w / tau r z) - m| := round_le _ m
+  calc _
+      ≤ _ := round_le _ m
     _ = |tau r z₁ - tau r z₂| / (p * tau r z) := by
         rw [hkey, neg_div, abs_neg, abs_div, abs_of_pos (mul_pos hp0 hτz)]
     _ ≤ 15 * tau r z / (p * tau r z) := by gcongr
@@ -142,16 +109,15 @@ theorem circleDist_le_of_anchor {U V u v r : ℝ} (hU : 0 < U) (hu : 0 < u) {z z
 
 /-- **Products of band primes**: if `f i, g i` are both `1` or both primes of the band of
 group `i`, with disjoint bands, then `∏ f = ∏ g` forces `f = g`. -/
-theorem eq_of_prod_eq_of_band {x : ℝ} {d : Data K}
+theorem eq_of_prod_eq_of_band {x } {d : Data K}
     (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j))) {f g : Fin K → ℕ}
-    (hfg : ∀ i, (f i = 1 ∧ g i = 1) ∨ (f i ∈ band x (d.a i) ∧ g i ∈ band x (d.a i)))
+    (hfg : ∀ i, f i = 1 ∧ g i = 1 ∨ f i ∈ band x (d.a i) ∧ g i ∈ band x (d.a i))
     (h : ∏ i, f i = ∏ i, g i) : f = g := by
   funext i
   rcases hfg i with ⟨hf, hg⟩ | ⟨hf, -⟩
-  · rw [hf, hg]
+  · omega
   · have hfp := TypeII.band_prime hf
-    have hdvd : f i ∣ ∏ j, g j := h ▸ dvd_prod_of_mem f (mem_univ i)
-    obtain ⟨j, -, hj⟩ := (Prime.dvd_finsetProd_iff hfp.prime g).1 hdvd
+    obtain ⟨j, -, hj⟩ := (Prime.dvd_finsetProd_iff hfp.prime g).1 (h ▸ dvd_prod_of_mem f (mem_univ i))
     rcases hfg j with ⟨-, hg1⟩ | ⟨-, hgj⟩
     · rw [hg1] at hj
       exact absurd (Nat.eq_one_of_dvd_one hj) hfp.one_lt.ne'
@@ -159,53 +125,42 @@ theorem eq_of_prod_eq_of_band {x : ℝ} {d : Data K}
       have hij : i = j := by
         by_contra hij
         exact disjoint_left.1 (hdisj i j hij) hf (hfj ▸ hgj)
-      rw [hfj, hij]
+      grind
 
 /-- The omission product times the omitted labels is the full product. -/
-theorem omitProd_mul_prod {J : ℕ} (p : Lists K J) (o : Fin K → Fin (J + 1)) :
+theorem omitProd_mul_prod {J : ℕ} (p : Lists K J) (o) :
     omitProd p o * ∏ i, p i (o i) = listProd p := by
   unfold omitProd listProd
   rw [← prod_mul_distrib]
   exact prod_congr rfl fun i _ => prod_erase_mul _ _ (mem_univ _)
 
+section
+variable {x : ℝ} {d : Data K} {J : ℕ}
+
 /-- The full product of valid lists is positive. -/
-theorem listProd_pos_of_mem_lists {x : ℝ} {d : Data K} {J : ℕ} {p : Lists K J}
+theorem listProd_pos_of_mem_lists {p }
     (hp : p ∈ lists x d J) :
     0 < listProd p :=
   prod_pos fun i _ => prod_pos fun h _ =>
     (TypeII.band_prime (mem_band_of_mem_lists hp i h)).pos
 
 /-- With disjoint bands, the omission product of valid lists determines the omission tuple. -/
-theorem omitProd_injective {x : ℝ} {d : Data K} {J : ℕ}
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j))) {p : Lists K J}
-    (hp : p ∈ lists x d J) {o o' : Fin K → Fin (J + 1)} (h : omitProd p o = omitProd p o') :
+theorem omitProd_injective
+    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j))) {p }
+    (hp : p ∈ lists x d J) {o o' } (h : omitProd p o = omitProd p o') :
     o = o' := by
   have h₁ := omitProd_mul_prod p o
   have h₂ := omitProd_mul_prod p o'
   have hD : 0 < omitProd p o := by
-    rcases Nat.eq_zero_or_pos (omitProd p o) with h0 | h0
-    · rw [h0, zero_mul] at h₁
-      exact absurd h₁.symm (listProd_pos_of_mem_lists hp).ne'
-    · exact h0
-  have hb' : ∏ i, p i (o i) = ∏ i, p i (o' i) := by
-    rw [h] at h₁
-    exact Nat.eq_of_mul_eq_mul_left (h ▸ hD) (h₁.trans h₂.symm)
+    grind [listProd_pos_of_mem_lists]
   have := eq_of_prod_eq_of_band hdisj
-    (fun i => Or.inr ⟨mem_band_of_mem_lists hp i _, mem_band_of_mem_lists hp i _⟩) hb'
+    (fun i => Or.inr ⟨mem_band_of_mem_lists hp i _, mem_band_of_mem_lists hp i _⟩) (show ∏ i, p i (o i) = ∏ i, p i (o' i) by
+        rw [h] at h₁
+        exact Nat.eq_of_mul_eq_mul_left (h ▸ hD) (h₁.trans h₂.symm))
   funext i
   exact injective_of_mem_lists hp i (congrFun this i)
 
-/-- **Separating `D` and `Z`**: if `D₁ Z₁ = D₂ Z₂` with `D_k ∣ P` and `Z_k` coprime to `P`, then
-`D₁ = D₂` and `Z₁ = Z₂`. -/
-theorem eq_of_mul_eq_of_coprime {D₁ D₂ Z₁ Z₂ P : ℕ} (h : D₁ * Z₁ = D₂ * Z₂) (hD₁ : D₁ ∣ P)
-    (hD₂ : D₂ ∣ P) (hZ₁ : Nat.Coprime Z₁ P) (hZ₂ : Nat.Coprime Z₂ P) (hpos : 0 < D₁) :
-    D₁ = D₂ ∧ Z₁ = Z₂ := by
-  have h₁ : D₁ ∣ D₂ := (hZ₂.coprime_dvd_right hD₁).symm.dvd_of_dvd_mul_right (h ▸ dvd_mul_right _ _)
-  have h₂ : D₂ ∣ D₁ := (hZ₁.coprime_dvd_right hD₂).symm.dvd_of_dvd_mul_right (h ▸ dvd_mul_right _ _)
-  have hD := Nat.dvd_antisymm h₁ h₂
-  refine ⟨hD, ?_⟩
-  rw [hD] at h
-  exact Nat.eq_of_mul_eq_mul_left (hD ▸ hpos) h
+end
 
 /-! ### Uniqueness of the omission tuple -/
 
@@ -217,68 +172,61 @@ other promoted primes `Z_k` (banned from the source lists) and targets `z_k` wit
 at `p_*` have `o₁ = o₂` and `Z₁ = Z₂`. -/
 theorem anchor_unique {x d₀ U V u v r : ℝ} {d : Data K} {J : ℕ} (hU : 0 < U) (hu : 0 < u)
     (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j)))
-    {p : Lists K J} (hp : p ∈ lists x d J) {z : ℤ × ℤ} (hz : z ∈ rootPositions U V u v r)
-    {I : Finset (Fin K)} (hI : I.Nonempty) {T : Fin K → ℕ}
+    {p : Lists K J} (hp : p ∈ lists x d J) {z } (hz : z ∈ rootPositions U V u v r)
+    {I : Finset (Fin K)} (hI : I.Nonempty) {T }
     (hsep : Separated x d d₀ I (I.max' hI) (tau r (complement z) / tau r z) p T)
-    {ps : ℕ} (hps : ps ∈ band x (d.a (I.max' hI))) (hpsban : ∀ i h, ps ≠ p i h)
+    {ps } (hps : ps ∈ band x (d.a (I.max' hI))) (hpsban : ∀ i h, ps ≠ p i h)
     {o₁ o₂ : Fin K → Fin (J + 1)} {Z₁ Z₂ : Fin K → ℕ}
     (hZ₁ : Z₁ ∈ selections x d I (I.max' hI)) (hZ₂ : Z₂ ∈ selections x d I (I.max' hI))
     (hZban₁ : ∀ j i h, Z₁ j ≠ p i h) (hZban₂ : ∀ j i h, Z₂ j ≠ p i h)
     (hD₁ : d₀ ≤ (omitProd p o₁ : ℝ)) (hD₁' : (omitProd p o₁ : ℝ) < 2 * d₀)
     (hD₂ : d₀ ≤ (omitProd p o₂ : ℝ)) (hD₂' : (omitProd p o₂ : ℝ) < 2 * d₀)
-    {z₁ z₂ : ℤ × ℤ} (hz₁ : z₁ ∈ rootPositions U V u v r) (hz₂ : z₂ ∈ rootPositions U V u v r)
+    {z₁ z₂ } (hz₁ : z₁ ∈ rootPositions U V u v r) (hz₂ : z₂ ∈ rootPositions U V u v r)
     (hline : lineOf ps z₁ = lineOf ps z₂)
     (hdet₁ : z.1 * z₁.2 - z.2 * z₁.1 =
-      (omitProd p o₁ : ℤ) * ((∏ i, p i (o₁ i) : ℕ) - (ps * (∏ j, Z₁ j) * ∏ j, T j : ℕ)))
+      omitProd p o₁ * (∏ i, p i (o₁ i) - (ps * (∏ j, Z₁ j) * ∏ j, T j : ℕ)))
     (hdet₂ : z.1 * z₂.2 - z.2 * z₂.1 =
-      (omitProd p o₂ : ℤ) * ((∏ i, p i (o₂ i) : ℕ) - (ps * (∏ j, Z₂ j) * ∏ j, T j : ℕ))) :
+      omitProd p o₂ * (∏ i, p i (o₂ i) - (ps * (∏ j, Z₂ j) * ∏ j, T j : ℕ))) :
     o₁ = o₂ ∧ Z₁ = Z₂ := by
   have hprime : ∀ i h, (p i h).Prime := fun i h =>
     TypeII.band_prime (mem_band_of_mem_lists hp i h)
   have hpsp := TypeII.band_prime hps
   set P := listProd p with hPdef
   -- `p_* ∤ P`, as `p_*` is banned from the source lists
-  have hP : ¬ (ps : ℤ) ∣ (P : ℤ) := by
-    rw [Int.natCast_dvd_natCast]
-    intro hdvd
-    obtain ⟨i, -, hi⟩ := (Prime.dvd_finsetProd_iff hpsp.prime _).1 hdvd
-    obtain ⟨h, -, hh⟩ := (Prime.dvd_finsetProd_iff hpsp.prime _).1 hi
-    exact hpsban i h ((Nat.prime_dvd_prime_iff_eq hpsp (hprime i h)).1 hh)
-  -- `det(z, z_k) = P - p_* (D_k Z_k T)`
   have hform : ∀ (o : Fin K → Fin (J + 1)) (Z : Fin K → ℕ) (y : ℤ × ℤ),
       z.1 * y.2 - z.2 * y.1 =
-        (omitProd p o : ℤ) * ((∏ i, p i (o i) : ℕ) - (ps * (∏ j, Z j) * ∏ j, T j : ℕ)) →
+        omitProd p o * (∏ i, p i (o i) - ps * (∏ j, Z j) * ∏ j, T j) →
       z.1 * y.2 - z.2 * y.1 = P - ps * ((omitProd p o * (∏ j, Z j) * ∏ j, T j : ℕ) : ℤ) := by
-    intro o Z y hy
-    rw [hy, hPdef, ← omitProd_mul_prod p o]
-    push_cast
-    ring
-  have hanc := circleDist_le_of_anchor hU hu hz hz₁ hz₂ hpsp hP (hform o₁ Z₁ z₁ hdet₁)
-    (hform o₂ Z₂ z₂ hdet₂) (dvd_det_of_lineOf_eq hpsp hline)
+    grind [omitProd_mul_prod]
+  have hanc := circleDist_le_of_anchor hU hu hz hz₁ hz₂ hpsp (by
+      rw [Int.natCast_dvd_natCast]
+      intro hdvd
+      obtain ⟨i, -, hi⟩ := (Prime.dvd_finsetProd_iff hpsp.prime _).1 hdvd
+      obtain ⟨h, -, hh⟩ := (Prime.dvd_finsetProd_iff hpsp.prime _).1 hi
+      exact hpsban i h ((Nat.prime_dvd_prime_iff_eq hpsp (hprime i h)).1 hh)) (hform o₁ Z₁ z₁ hdet₁)
+    (hform o₂ Z₂ z₂ hdet₂) (by
+        have := Fact.mk hpsp
+        rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+        push_cast
+        unfold lineOf at hline
+        by_cases h₁ : (z₁.1 : ZMod ps) = 0 <;> by_cases h₂ : (z₂.1 : ZMod ps) = 0
+        · grind
+        · grind
+        · grind
+        · simp only [h₁, h₂, ↓reduceIte] at hline
+          have h' := ZMod.val_injective ps hline
+          grind)
   -- `15/p_* < 100 e^{-L^{a_{i_*}}}`
-  have hsmall : 15 / (ps : ℝ) < 100 * Real.exp (-Real.log x ^ d.a (I.max' hI)) := by
+  have hsmall : 15 / ps < 100 * Real.exp (-Real.log x ^ d.a (I.max' hI)) := by
     have hle := exp_le_of_mem_band hps
     have hE := Real.exp_pos (Real.log x ^ d.a (I.max' hI))
     rw [Real.exp_neg, div_lt_iff₀ (hE.trans_le hle)]
-    calc (15 : ℝ) < 100 * (Real.exp (Real.log x ^ d.a (I.max' hI)))⁻¹ *
+    calc _ < 100 * (Real.exp (Real.log x ^ d.a (I.max' hI)))⁻¹ *
           Real.exp (Real.log x ^ d.a (I.max' hI)) := by
           rw [mul_assoc, inv_mul_cancel₀ hE.ne']
           norm_num
       _ ≤ _ := by gcongr
   -- the phase separation forces `D₁ Z₁ = D₂ Z₂`
-  have hDZ : omitProd p o₁ * ∏ j, Z₁ j = omitProd p o₂ * ∏ j, Z₂ j := by
-    by_contra hne
-    have h := hsep o₁ o₂ Z₁ hZ₁ Z₂ hZ₂ hD₁ hD₁' hD₂ hD₂' hne
-    have heq : (((omitProd p o₁ * (∏ j, Z₁ j) * ∏ j, T j : ℕ) -
-        (omitProd p o₂ * (∏ j, Z₂ j) * ∏ j, T j : ℕ) : ℤ) : ℝ) *
-          (tau r (complement z) / tau r z) =
-        (((omitProd p o₁ * ∏ j, Z₁ j : ℕ) : ℝ) - ((omitProd p o₂ * ∏ j, Z₂ j : ℕ) : ℝ)) *
-          ((∏ j, T j : ℕ) : ℝ) * (tau r (complement z) / tau r z) := by
-      push_cast
-      ring
-    rw [heq] at hanc
-    linarith
-  -- prime factorization separates `D` and `Z`
   have hcop : ∀ Z ∈ selections x d I (I.max' hI), (∀ j i h, Z j ≠ p i h) →
       Nat.Coprime (∏ j, Z j) P := by
     intro Z hZ hban
@@ -289,14 +237,25 @@ theorem anchor_unique {x d₀ U V u v r : ℝ} {d : Data K} {J : ℕ} (hU : 0 < 
     · exact (Nat.coprime_primes (TypeII.band_prime hZj) (hprime i h)).2 (hban j i h)
     · rw [mem_singleton.1 hZj]
       exact Nat.coprime_one_left _
-  have hDpos : 0 < omitProd p o₁ := prod_pos fun i _ => prod_pos fun h _ => (hprime i h).pos
-  obtain ⟨hD, hZ⟩ := eq_of_mul_eq_of_coprime hDZ (Dvd.intro _ (omitProd_mul_prod p o₁))
-    (Dvd.intro _ (omitProd_mul_prod p o₂)) (hcop Z₁ hZ₁ hZban₁) (hcop Z₂ hZ₂ hZban₂) hDpos
+  obtain ⟨hD, hZ⟩ := show Erdos408.OneSided.omitProd p o₁ = Erdos408.OneSided.omitProd p o₂ ∧ ∏ j, Z₁ j = ∏ j, Z₂ j by
+      have h : Erdos408.OneSided.omitProd p o₁ * ∏ j, Z₁ j = Erdos408.OneSided.omitProd p o₂ * ∏ j, Z₂ j := (by
+            by_contra hne
+            have h := hsep o₁ o₂ Z₁ hZ₁ Z₂ hZ₂ hD₁ hD₁' hD₂ hD₂' hne
+            have heq : ((omitProd p o₁ * (∏ j, Z₁ j) * ∏ j, T j : ℕ) -
+                (omitProd p o₂ * (∏ j, Z₂ j) * ∏ j, T j : ℕ) : ℤ) *
+                  (tau r (complement z) / tau r z) =
+                ((omitProd p o₁ * ∏ j, Z₁ j : ℕ) - (omitProd p o₂ * ∏ j, Z₂ j : ℕ)) *
+                  (∏ j, T j : ℕ) * (tau r (complement z) / tau r z) := by
+              push_cast
+              ring
+            grind)
+      have hD := Nat.dvd_antisymm (((hcop Z₂ hZ₂ hZban₂).coprime_dvd_right (Dvd.intro _ (omitProd_mul_prod p o₁))).symm.dvd_of_dvd_mul_right (h ▸ dvd_mul_right _ _)) (((hcop Z₁ hZ₁ hZban₁).coprime_dvd_right (Dvd.intro _ (omitProd_mul_prod p o₂))).symm.dvd_of_dvd_mul_right (h ▸ dvd_mul_right _ _))
+      refine ⟨hD, ?_⟩
+      rw [hD] at h
+      exact Nat.eq_of_mul_eq_mul_left (hD ▸ prod_pos fun i _ => prod_pos fun h _ => (hprime i h).pos) h
   refine ⟨omitProd_injective hdisj hp hD, eq_of_prod_eq_of_band hdisj (fun j => ?_) hZ⟩
   have h₁ := Fintype.mem_piFinset.1 hZ₁ j
   have h₂ := Fintype.mem_piFinset.1 hZ₂ j
   split_ifs at h₁ h₂
-  · exact Or.inr ⟨h₁, h₂⟩
+  · grind
   · exact Or.inl ⟨mem_singleton.1 h₁, mem_singleton.1 h₂⟩
-
-end Erdos408.OneSided

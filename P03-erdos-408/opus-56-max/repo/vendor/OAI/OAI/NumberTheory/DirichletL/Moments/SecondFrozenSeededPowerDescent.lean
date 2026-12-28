@@ -8,47 +8,25 @@ public import OAI.NumberTheory.DirichletL.Moments.SourceInputReindex
 public import OAI.NumberTheory.DirichletL.Moments.SecondSourceRemainder
 public import OAI.NumberTheory.DirichletL.Moments.SecondNonexceptionalLiveSource
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
 open Filter
 
+open scoped SchwartzMap
+
 namespace SevenEighths.CenteredMomentSecondFrozenSeededPowerDescent
-open HeckeFamily CanonicalQuadraticSieve CompletedGauss RayFourExpansion
-open CenteredMomentCommonRadialData CenteredMomentSourceMass CenteredMomentSourceProfileMass
-open CenteredMomentOriginalCommonHarmonic CenteredMomentSecondNonexceptionalCost
-open CenteredMomentSecondNonexceptionalChosenBlock CenteredMomentSecondNonexceptionalAggregate
-open CenteredMomentSecondExceptionalFamily CenteredMomentSecondRetainedAggregate
-open CenteredMomentSecondBlockAggregate CenteredMomentSecondBlockHarmonicMass
-open CenteredMomentSecondLiveBlock CenteredMomentSecondEnergySplit CenteredMomentActiveSource
-open CenteredMomentSecondPhysicalBlock CenteredMomentSecondCanonical CenteredMomentCanonicalFirst
-open CenteredMomentFirstSectors CenteredMomentSourceRow CenteredMomentSectorLocalization
-open CenteredMomentSecondSectorColumns CenteredMomentSecondWindowSource
-open CenteredMomentCommonHeightEnvelope CenteredMomentCommonRadialPointwise
-open CenteredMomentCommonAllocationSum CenteredMomentEligibleEnergy CenteredMomentCommonProfile
-open CenteredMomentHeckeColumnWindow CenteredMomentSecondHeightFamily
-open ConcretePrimeRowBridge CenteredMomentExceptionalAmplitudePair
-open CenteredMomentMobiusRegroup CenteredMomentRadialEligibleEnergy CenteredMomentSecondWindowBudget
-open CenteredMomentSecondActivePhysicalDictionary
+
+open HeckeFamily RayFourExpansion CenteredMomentCommonRadialData CenteredMomentSourceMass CenteredMomentOriginalCommonHarmonic CenteredMomentSecondNonexceptionalChosenBlock CenteredMomentSecondExceptionalFamily CenteredMomentSecondRetainedAggregate CenteredMomentSecondBlockAggregate CenteredMomentSecondLiveBlock CenteredMomentSecondEnergySplit CenteredMomentActiveSource CenteredMomentSecondPhysicalBlock CenteredMomentCanonicalFirst CenteredMomentSectorLocalization CenteredMomentSecondSectorColumns CenteredMomentCommonHeightEnvelope CenteredMomentCommonAllocationSum CenteredMomentHeckeColumnWindow ConcretePrimeRowBridge CenteredMomentExceptionalAmplitudePair CenteredMomentMobiusRegroup CenteredMomentRadialEligibleEnergy
+
 local notation "O" => HeckeFamily.O
+
 variable {ι:Type*} [Fintype ι] [DecidableEq ι]
+
 local instance : DecidableEq (ι⊕Fin 2):=Classical.decEq _
 
-open CenteredMomentFiniteProfileExceptional CenteredMomentFiniteProfileExceptionalPhysical
-open CenteredMomentOriginalChildEnergy CenteredMomentSupportedTailAggregate
-open CenteredMomentSourceInputTailUniform EisensteinSchwartzPoisson
-
-open CenteredMomentLogDyadic CenteredMomentSecondWindowSource
-open MeasureTheory UniqueFactorizationMonoid CenteredMomentAllocatedDetectorAmplitude CenteredMomentCommonExceptionalCost
-
-open CenteredMomentSecondChildPowerBudget CenteredMomentFirstChildProfileControl
-
-open CenteredMomentSourceLiveColumn CenteredMomentSecondRetainedRatioScalar
-open CenteredMomentSecondSourcePowerDescent CenteredMomentSourceInputTailSeed
-open CenteredMomentSecondSourceSeededPowerDescent CenteredMomentSecondNonexceptionalScalar
+open CenteredMomentFiniteProfileExceptional CenteredMomentOriginalChildEnergy CenteredMomentSourceInputTailUniform CenteredMomentSecondChildPowerBudget CenteredMomentFirstChildProfileControl CenteredMomentSourceLiveColumn CenteredMomentSecondRetainedRatioScalar CenteredMomentSecondSourcePowerDescent CenteredMomentSourceInputTailSeed CenteredMomentSecondSourceSeededPowerDescent CenteredMomentSecondNonexceptionalScalar
 
 theorem original_subsets_seeded_power_descent (wlo whi:ℝ)(hwlo:0<wlo)(hwhi:0≤whi)
     (lo hi:ι→ℝ)(hhi:∀i,0≤hi i)(W:𝓢(ℝ,ℂ))(J₁ J₂:ℕ)
@@ -73,7 +51,7 @@ theorem original_subsets_seeded_power_descent (wlo whi:ℝ)(hwlo:0<wlo)(hwhi:0�
       (commonLabels_supported (activeSource S β) _ _ q.property).2 U (τ q U)) ∧
     ∀χ₀:RayCharacter,∀m:O,m≠0 → goodLambda∣m → (2:O)∣m →
     ∀Kphys Tsec:ℝ,0<Kphys → volume s.toData≤Z^B → Tsec≤Z^B →
-      (volume s.toData)^2/Kphys≤Tsec →
+      volume s.toData ^2/Kphys≤Tsec →
       0<frequencyRadius Tsec Z ξ → frequencyRadius Tsec Z ξ≤Z^B →
     ∀E₁ E₂:ℝ,0≤E₁ → 0≤E₂ →
     (∀q∈liveLabels s.η S β,∀U:Finset (CommonIndex q.val.1 q.val.2),
@@ -92,7 +70,7 @@ theorem original_subsets_seeded_power_descent (wlo whi:ℝ)(hwlo:0<wlo)(hwhi:0�
       childEnergy (commonData (withHeight s (τ q U χ) v) q.val.1 R0 b)
         (canonicalRadial (τ q U χ) Q (fun i=>(n i:ℤ))) D0 a≤
           E₁*childEnvelope s.η q.val.1 q.val.2 U (fun i=>(n i:ℤ))*
-          (max 1 (1/retainedRatio (fun i=>(n i:ℤ))))^((1:ℝ)/6)*(1+‖v‖)^(2*J₁))→
+          max 1 (1/retainedRatio (fun i=>(n i:ℤ))) ^((1:ℝ)/6)*(1+‖v‖)^(2*J₁))→
     (∀q∈liveLabels s.η S β,∀U:Finset (CommonIndex q.val.1 q.val.2),
       ∀n:SourceBlocks q.val.1 q.val.2 U Kphys (frequencyRadius Tsec Z ξ) (sourceRadius s),
       physicalBlock s.η s.t (activeSource S β) β q.val.1 q.val.2
@@ -109,13 +87,13 @@ theorem original_subsets_seeded_power_descent (wlo whi:ℝ)(hwlo:0<wlo)(hwhi:0�
       childEnergy (commonData (withHeight s (τ q U χ) v) q.val.2 R0 b)
         (canonicalRadial (τ q U χ) Q (fun i=>(n i:ℤ))) D0 a≤
           E₂*childEnvelope s.η q.val.1 q.val.2 U (fun i=>(n i:ℤ))*
-          (max 1 (1/retainedRatio (fun i=>(n i:ℤ))))^((1:ℝ)/6)*(1+‖v‖)^(2*J₂))→
+          max 1 (1/retainedRatio (fun i=>(n i:ℤ))) ^((1:ℝ)/6)*(1+‖v‖)^(2*J₂))→
     ∀r:ℝ,Z^r≤s.X₁ → Z^r≤s.X₂ → Z^r≤s.Y₁ → Z^r≤s.Y₂ →
     ‖sourceGaussEnergy S β (heightCoeff s.η s.t) W Kphys‖/volume s.toData≤
       (∑j, coefficients N b b₁ b₂ A Sprofile p J Q Kc s.t ε (seed.absNorm:ℝ)
         (seededFactors Cmain Cexc Cdiag Ctail Z ε δ θ B saving Kphys s.t
           (s.η.modulus.absNorm:ℝ) E₁ E₂ r (∏i,s.lo i) wlo (seed.absNorm:ℝ) J₁ J₂ SΦ W) j *
-        (CenteredMomentAmplificationChildInput.volume s)^(powers ε j))*mass s^2 := by
+        CenteredMomentAmplificationChildInput.volume s ^ powers ε j)*mass s^2 := by
   obtain ⟨J,Sp,Sf,hSp,Cm,Ce,Cd,Ct,hCm,hCe,hCd,hCt,hall⟩ :=
     CenteredMomentSecondFrozenUniformSubset.original_subsets_source_descent
       wlo whi hwlo hwhi lo hi hhi W J₁ J₂ ε δ θ B ξ (saving+Bseed) hε hδ hθ hB hξ
@@ -130,11 +108,10 @@ theorem original_subsets_seeded_power_descent (wlo whi:ℝ)(hwlo:0<wlo)(hwhi:0�
   obtain ⟨τ,hfamily,hchild⟩:=hZ.2 T s p hlo hhis hP hw1 hw2 R0 seed hR0 hseed hseed0 hH0 hH hη hR0N
   refine ⟨τ,hfamily,?_⟩
   intro χ₀ m hm hml hm2 Kphys Tsec hKphys hVcap hTcap hnom hR hRcap E₁ E₂ hE₁ hE₂ hleft hright r hX1 hX2 hY1 hY2
-  have hh:=hchild χ₀ m hm hml hm2 Kphys Tsec hKphys hVcap hTcap hnom hR hRcap E₁ E₂ hE₁ hE₂ hleft hright r hX1 hX2 hY1 hY2
   let a:=seededFactors Cm Ce Cd Ct Z ε δ θ B saving Kphys s.t
-    (s.η.modulus.absNorm:ℝ) E₁ E₂ r (∏i,s.lo i) wlo (seed.absNorm:ℝ) J₁ J₂ Sf W
+    s.η.modulus.absNorm E₁ E₂ r (∏i,s.lo i) wlo seed.absNorm J₁ J₂ Sf W
   have hapos:=physicalFactors_nonneg Cm Ce Cd Ct Z ε δ θ B saving Kphys s.t
-    (s.η.modulus.absNorm:ℝ) E₁ E₂ r (∏i,s.lo i) wlo J₁ J₂ Sf W
+    s.η.modulus.absNorm E₁ E₂ r (∏i,s.lo i) wlo J₁ J₂ Sf W
     hCm.le hCe hCd.le hCt.le (zero_le_one.trans hZ.1.le) hKphys.le (by positivity)
     (Finset.prod_nonneg (fun i _=>(s.lo_pos i).le))
   have hseedpos : 0<(seed.absNorm:ℝ) := by
@@ -146,25 +123,17 @@ theorem original_subsets_seeded_power_descent (wlo whi:ℝ)(hwlo:0<wlo)(hwhi:0�
     · exact hapos 1
     · exact hapos 2
     · exact div_nonneg (hapos 3) hseedpos.le
-  have hh': ‖sourceGaussEnergy S β (heightCoeff s.η s.t) W Kphys‖/volume s.toData≤
-      sourceCost s Sp p J Q Kc ε (seed.absNorm:ℝ) a := by
-    apply hh.trans
-    have htail:=paid_seed_term Z Bseed saving (seed.absNorm:ℝ)
-      (Ct*plainControl s (p.profile 0) (p.profile 1)^2*
-        Sf.sup (schwartzSeminormFamily ℝ ℝ ℂ) W*Kphys)
-      (zero_lt_one.trans hZ.1) hseedpos hseedcap (by positivity)
-    dsimp [sourceCost,a,seededFactors,physicalFactors]
-    simp_rw [hhis]
-    dsimp [mass, CenteredMomentAmplificationChildInput.volume,
-      CenteredMomentExceptionalAmplitudePair.volume]
-    ring_nf at htail ⊢
-    linarith only [htail]
-  exact hh'.trans (source_rhs s N b b₁ b₂ A hb hb₁ hb₂ hu hc
+  exact (show ‖sourceGaussEnergy S β (heightCoeff s.η s.t) W Kphys‖/volume s.toData≤ sourceCost s Sp p J Q Kc ε (seed.absNorm:ℝ) a by
+      apply (hchild χ₀ m hm hml hm2 Kphys Tsec hKphys hVcap hTcap hnom hR hRcap E₁ E₂ hE₁ hE₂ hleft hright r hX1 hX2 hY1 hY2).trans
+      have htail:=paid_seed_term Z Bseed saving (seed.absNorm:ℝ)
+        (Ct*plainControl s (p.profile 0) (p.profile 1)^2*
+          Sf.sup (schwartzSeminormFamily ℝ ℝ ℂ) W*Kphys)
+        (zero_lt_one.trans hZ.1) hseedpos hseedcap (by positivity)
+      dsimp [sourceCost,a,seededFactors,physicalFactors]
+      simp_rw [hhis]
+      dsimp [mass, CenteredMomentAmplificationChildInput.volume,
+        CenteredMomentExceptionalAmplitudePair.volume]
+      ring_nf at htail ⊢
+      linarith only [htail]).trans (source_rhs s N b b₁ b₂ A hb hb₁ hb₂ hu hc
     (fun i=>by rw [hhis]; exact hhi i.val) hs1 hs2 hsb1 hsb2 hmass Sp p J Q Kc ε
-    (seed.absNorm:ℝ) hKc.le hε.le (by positivity) a ha)
-
-end SevenEighths.CenteredMomentSecondFrozenSeededPowerDescent
-
-end
-
-end OAI
+    seed.absNorm hKc.le hε.le (by positivity) a ha)

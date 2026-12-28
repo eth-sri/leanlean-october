@@ -4,15 +4,15 @@ public import OAI.NumberTheory.DirichletL.Descent.SecondPhysicalRecursive
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic InverseSecondFibers
-open InverseInitialArithmetic (sourceIdeal)
+open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+
+open scoped Classical
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
-variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
+
+variable {ι : Type*} [DecidableEq ι]
 
 @[ext] structure SecondParentSource (ι : Type*) (Jo : ℕ) where
   cube : CubeCoordinates ι
@@ -21,7 +21,10 @@ variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
   quotient : Ideal Eis
   oldAssigned : Fin Jo → SmoothMobiusCorrection.PrimeIdeal
 
-def attachSecondExpansion {Jo : ℕ} (parent : SecondParentSource ι Jo)
+section
+variable {Jo : ℕ}
+
+def attachSecondExpansion (parent : SecondParentSource ι Jo)
     (x : SecondExpansionData ι) : MarkedSecondSource ι Jo 0 where
   cube := parent.cube
   firstCommon := parent.firstCommon
@@ -31,7 +34,7 @@ def attachSecondExpansion {Jo : ℕ} (parent : SecondParentSource ι Jo)
   oldAssigned := parent.oldAssigned
   newAssigned := Fin.elim0
 
-def secondParentOf {Jo : ℕ} (x : MarkedSecondSource ι Jo 0) : SecondParentSource ι Jo where
+def secondParentOf (x : MarkedSecondSource ι Jo 0) : SecondParentSource ι Jo where
   cube := x.cube
   firstCommon := x.firstCommon
   firstDivisor := x.firstDivisor
@@ -39,79 +42,48 @@ def secondParentOf {Jo : ℕ} (x : MarkedSecondSource ι Jo 0) : SecondParentSou
   oldAssigned := x.oldAssigned
 
 omit [DecidableEq ι] in
-theorem attachSecondExpansion_injective {Jo : ℕ} (parent : SecondParentSource ι Jo) :
+theorem attachSecondExpansion_injective (parent : SecondParentSource ι Jo) :
     Function.Injective (attachSecondExpansion parent) := by
   intro x y h
   exact congrArg MarkedSecondSource.second h
 
-omit [DecidableEq ι] in
-theorem attachSecondExpansion_recover {Jo : ℕ} (x : MarkedSecondSource ι Jo 0) :
-    attachSecondExpansion (secondParentOf x) x.second = x := by
-  apply MarkedSecondSource.ext <;> try rfl
-  funext i
-  exact Fin.elim0 i
+end
 
 variable (p : ι → Eis) (hp : ∀ i,p i ≠ 0) [∀ i,(Ideal.span {p i}).IsMaximal]
   (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
   (hg : ∀ i,ConcretePrimeRowBridge.goodLambda ∉ Ideal.span {p i})
 
-def secondParentLabel {Jo : ℕ} (parent : SecondParentSource ι Jo) : Eis :=
+variable {Jo : ℕ}
+
+section
+variable (parent : SecondParentSource ι Jo)
+
+def secondParentLabel  :=
   (∏ i∈parent.firstCommon,p i)*jLabel p parent.cube.support
     (fun i => parent.cube.leftExponent i+parent.cube.rightExponent i)
     parent.cube.leftBit parent.cube.rightBit
 
-def secondParentDivisor {Jo : ℕ} (parent : SecondParentSource ι Jo) : Eis :=
+def secondParentDivisor  :=
   primeSubsetGenerator (fun i => Ideal.span {p i}) parent.firstDivisor
 
-def secondParentPuncture {Jo : ℕ} (m : Eis) (parent : SecondParentSource ι Jo) : Eis :=
-  (m*ConcretePrimeRowBridge.idealGenerator parent.quotient)*
+end
+
+def secondParentPuncture (m : Eis) (parent : SecondParentSource ι Jo)  :=
+  m*ConcretePrimeRowBridge.idealGenerator parent.quotient *
     b0Label p parent.cube.support (fun i => parent.cube.leftExponent i+parent.cube.rightExponent i)
       parent.cube.leftBit parent.cube.rightBit*secondParentDivisor p parent
 
-omit [∀ (i : ι), (Ideal.span {p i}).IsMaximal] in
-theorem attached_inherited_profile {Jo : ℕ} (parent : SecondParentSource ι Jo)
-    (x : SecondExpansionData ι) (Ψ : Eis →* ℂ) (m : Eis) (z : SecondRayIndex) :
+variable (parent : SecondParentSource ι Jo) (x : SecondExpansionData ι) (Ψ : Eis →* ℂ) (m : Eis) (z : SecondRayIndex)
+
+omit [∀ i, (Ideal.span {p i}).IsMaximal] in
+theorem attached_inherited_profile :
     secondInheritedProfile p (attachSecondExpansion parent x) Ψ m z =
       expansionProfileData p Ψ (secondParentPuncture p m parent)
         (secondParentLabel p parent) (secondParentDivisor p parent) z ∅ ∅ x := rfl
 
-theorem attached_signed_weight {Jo : ℕ} (parent : SecondParentSource ι Jo)
-    (x : SecondExpansionData ι) (Ψ : Eis →* ℂ) (m : Eis) (z : SecondRayIndex) :
+theorem attached_signed_weight :
     actualSecondSignedWeight p hp hcop hg Ψ
       (m*ConcretePrimeRowBridge.idealGenerator (attachSecondExpansion parent x).quotient) z
       (attachSecondExpansion parent x) =
     secondSignedSourceWeight p hp hcop hg Ψ (secondParentPuncture p m parent)
       (secondParentLabel p parent) (secondParentDivisor p parent) z x := rfl
-
-theorem secondExpansionSource_attached
-    (hinj : Function.Injective (fun i => Ideal.span {p i}))
-    (hpr : ∀ i,ConcretePrimeRowBridge.goodLambda^2 ∣ p i-1)
-    {Jo : ℕ} (parent : SecondParentSource ι Jo)
-    (source : Finset (SecondExpansionData ι)) (hE : ∀ x∈source,x.divisor ⊆ x.sourceCommon)
-    (pool : Finset ι) (Ψ : Eis →* ℂ) (m : Eis) (z : SecondRayIndex)
-    (slots₁ slots₂ : Finset σ) (lists₁ lists₂ : σ → Finset ι) (a₁ a₂ : σ → ι → ℂ)
-    (W₁ W₂ : ℝ → ℂ) (Φ : 𝓢(ℝ,ℂ)) (X Y : ℝ) :
-    secondExpansionSource p hp hcop hg pool Ψ (secondParentPuncture p m parent)
-      (secondParentLabel p parent) (secondParentDivisor p parent) z source
-      (fun U => primeMark slots₁ lists₁ a₁ U*W₁ (primeProductNorm p U/X))
-      (fun U => primeMark slots₂ lists₂ a₂ U*W₂ (primeProductNorm p U/X)) Φ Y =
-    (Y : ℂ)*secondRayCoefficient z *
-      ∑ x∈source.image (attachSecondExpansion parent),
-        actualSecondSignedWeight p hp hcop hg Ψ (m*ConcretePrimeRowBridge.idealGenerator x.quotient) z x *
-          actualSecondProfileRow p hp hcop hg pool (secondInheritedProfile p x Ψ m z)
-            slots₁ slots₂ lists₁ lists₂ a₁ a₂ W₁ W₂ Φ Y X := by
-  have he := secondExpansionSource_signed_profile p hp hcop hg hinj hpr pool Ψ
-    (secondParentPuncture p m parent) (secondParentLabel p parent) (secondParentDivisor p parent)
-    z source hE ∅ ∅ slots₁ slots₂ lists₁ lists₂ a₁ a₂ W₁ W₂ Φ X Y
-  simp only [Finset.empty_union] at he
-  rw [he]
-  congr 1
-  rw [Finset.sum_image (fun x hx y hy h => attachSecondExpansion_injective parent h)]
-  apply Finset.sum_congr rfl
-  intro x hx
-  rw [attached_inherited_profile,attached_signed_weight]
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

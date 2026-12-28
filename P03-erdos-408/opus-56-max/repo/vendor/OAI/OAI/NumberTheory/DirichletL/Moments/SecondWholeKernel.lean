@@ -4,26 +4,30 @@ public import OAI.NumberTheory.DirichletL.Moments.SecondSourcePoisson
 public import OAI.NumberTheory.DirichletL.Moments.FirstWholeKernel
 public import OAI.NumberTheory.DirichletL.Moments.FirstScale
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap
+open scoped SchwartzMap
 
 namespace SevenEighths.CenteredMomentSecondWholeKernel
-open ActualEisensteinCubic ConcreteTraceCRT EisensteinSchwartzPoisson CompletedGauss
-open CanonicalQuadraticSieve CenteredMomentSourceRow CenteredMomentScale CenteredMomentSmooth
-open CenteredMomentFirstWholeKernel CenteredMomentSupportedCorrelation
+
+open ActualEisensteinCubic ConcreteTraceCRT EisensteinSchwartzPoisson CompletedGauss CanonicalQuadraticSieve CenteredMomentSourceRow CenteredMomentScale CenteredMomentSmooth CenteredMomentFirstWholeKernel
+
 local notation "O" => ActualEisensteinCubic.O
 
-def secondEffectiveScale (C D : Ideal O) (A : O) (K : ℝ) : ℝ :=
-  K*‖eisEmbedding A‖^2/((Ideal.absNorm C:ℝ)*(Ideal.absNorm D:ℝ))
+section
+variable (C D : Ideal O)
 
-theorem secondEffectiveScale_pos (C D : Ideal O) (hC : C≠0) (hD : D≠0)
-    (A : O) (hA : A≠0) (K : ℝ) (hK : 0<K) : 0<secondEffectiveScale C D A K := by
+def secondEffectiveScale (A : O) (K)  :=
+  K*‖eisEmbedding A‖^2/(Ideal.absNorm C * Ideal.absNorm D)
+
+theorem secondEffectiveScale_pos (hC : C≠0) (hD : D≠0)
+    (A) (hA : A≠0) (K) (hK : 0<K) : 0<secondEffectiveScale C D A K := by
   apply div_pos (mul_pos hK (sq_pos_of_pos (norm_pos_iff.mpr (eisEmbedding_ne_zero hA))))
   exact mul_pos (CenteredMomentFirstScale.norm_pos C hC) (CenteredMomentFirstScale.norm_pos D hD)
+
+end
 
 theorem primary_norm_sq (I : Ideal O) (hI : Supported I) :
     ‖eisEmbedding (primaryGenerator I)‖^2=(Ideal.absNorm I:ℝ) := by
@@ -31,15 +35,15 @@ theorem primary_norm_sq (I : Ideal O) (hI : Supported I) :
 
 theorem second_kernel_argument (C D a b : Ideal O)
     (hC : Supported C) (hD : Supported D) (ha : Supported a) (hb : Supported b)
-    (A h : O) (K : ℝ) :
+    (A h : O) (K) :
     K*‖eisEmbedding (A*h)‖^2/
       ‖eisEmbedding (primaryGenerator (C*a)*primaryGenerator (D*b))‖^2=
-      secondEffectiveScale C D A K*‖eisEmbedding h‖^2/((Ideal.absNorm a:ℝ)*(Ideal.absNorm b:ℝ)) := by
+      secondEffectiveScale C D A K*‖eisEmbedding h‖^2/(Ideal.absNorm a * Ideal.absNorm b) := by
   simp only [map_mul,norm_mul,mul_pow,primary_norm_sq (C*a) ((supported_mul_iff _ _).mpr ⟨hC,ha⟩),
     primary_norm_sq (D*b) ((supported_mul_iff _ _).mpr ⟨hD,hb⟩),map_mul,Nat.cast_mul,secondEffectiveScale]
   ring
 
-theorem common_normalized_kernel (W : 𝓢(ℝ,ℂ)) (V : Fin 4 → ℝ → ℂ)
+theorem common_normalized_kernel (W : 𝓢(ℝ,ℂ)) (V)
     (k H a b C D K K₀ H₀ A₀ B₀ : ℝ)
     (hk : 0<k) (hH : 0<H) (ha : 0<a) (hb : 0<b)
     (hC : 0<C) (hD : 0<D) (hK₀ : 0<K₀) (hH₀ : 0<H₀) (hA₀ : 0<A₀) (hB₀ : 0<B₀) :
@@ -59,16 +63,16 @@ theorem common_normalized_kernel (W : 𝓢(ℝ,ℂ)) (V : Fin 4 → ℝ → ℂ)
 
 theorem second_frequency_whole_kernel (C D a b : Ideal O)
     (hC : Supported C) (hD : Supported D) (ha : Supported a) (hb : Supported b)
-    (A h : O) (hA : A≠0) (hh : h≠0) (K : ℝ) (hK : 0<K)
-    (F : ℂ) (W : 𝓢(ℝ,ℂ)) (V : Fin 4 → ℝ → ℂ) (K₀ H₀ A₀ B₀ : ℝ)
+    (A h : O) (hA : A≠0) (hh : h≠0) (K) (hK : 0<K)
+    (F) (W : 𝓢(ℝ,ℂ)) (V) (K₀ H₀ A₀ B₀)
     (hK₀ : 0<K₀) (hH₀ : 0<H₀) (hA₀ : 0<A₀) (hB₀ : 0<B₀) :
     let k := secondEffectiveScale C D A K
-    ((K:ℂ)/((Real.sqrt (Ideal.absNorm (C*a):ℝ):ℂ)*(Real.sqrt (Ideal.absNorm (D*b):ℝ):ℂ)))*F*
+    (K:ℂ)/((Real.sqrt (Ideal.absNorm (C*a):ℝ):ℂ)*(Real.sqrt (Ideal.absNorm (D*b):ℝ):ℂ)) *F*
       windows V k (‖eisEmbedding h‖^2) (Ideal.absNorm a:ℝ) (Ideal.absNorm b:ℝ) K₀ H₀ A₀ B₀*
       paperRadialFourier W (K*‖eisEmbedding (A*h)‖^2/
         ‖eisEmbedding (primaryGenerator (C*a)*primaryGenerator (D*b))‖^2)=
-      ((K:ℂ)/((Real.sqrt (Ideal.absNorm C:ℝ):ℂ)*(Real.sqrt (Ideal.absNorm D:ℝ):ℂ)*
-        (Real.sqrt A₀:ℂ)*(Real.sqrt B₀:ℂ)))*F*
+      (K:ℂ)/((Real.sqrt (Ideal.absNorm C:ℝ):ℂ)*(Real.sqrt (Ideal.absNorm D:ℝ):ℂ)*
+        (Real.sqrt A₀:ℂ)*(Real.sqrt B₀:ℂ)) *F*
         wholeKernel W V (K₀*H₀/(A₀*B₀))
           (Real.log (k/K₀)) (Real.log (‖eisEmbedding h‖^2/H₀))
           (Real.log ((Ideal.absNorm a:ℝ)/A₀)) (Real.log ((Ideal.absNorm b:ℝ)/B₀)) := by
@@ -82,10 +86,4 @@ theorem second_frequency_whole_kernel (C D a b : Ideal O)
     (CenteredMomentFirstScale.norm_pos a ha.1) (CenteredMomentFirstScale.norm_pos b hb.1)
     (CenteredMomentFirstScale.norm_pos C hC.1) (CenteredMomentFirstScale.norm_pos D hD.1)
     hK₀ hH₀ hA₀ hB₀
-  convert congrArg (fun z : ℂ => F*z) he using 1 <;> ring
-
-end SevenEighths.CenteredMomentSecondWholeKernel
-
-end
-
-end OAI
+  grind

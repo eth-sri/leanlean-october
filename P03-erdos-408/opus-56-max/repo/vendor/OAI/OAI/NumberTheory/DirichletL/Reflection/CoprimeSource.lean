@@ -5,21 +5,22 @@ public import OAI.NumberTheory.DirichletL.Reflection.WeightedSourceSum
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve
+open ActualEisensteinCubic CubicEisenstein CanonicalQuadraticSieve
+
+open scoped Classical
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 variable {φ σ : Type*} [Fintype φ] [Fintype σ] {N a c : Eis} {mode : Bool}
 
-abbrev CoprimeSourceIndex (K : Ideal Eis) (Pset nset bset : Finset (Ideal Eis)) :=
-  {P : Pset // IsCoprime K P.val} × (nset × bset)
+abbrev CoprimeSourceIndex (K) (Pset nset bset : Finset (Ideal Eis)) :=
+  {P : Pset // IsCoprime K P.val} × nset × bset
 
 instance (K : Ideal Eis) (Pset nset bset : Finset (Ideal Eis)) :
     Fintype (CoprimeSourceIndex K Pset nset bset) := inferInstanceAs
-      (Fintype ({P : Pset // IsCoprime K P.val} × (nset × bset)))
+      (Fintype ({P : Pset // IsCoprime K P.val} × nset × bset))
 
 theorem weightedPhysicalReflectedRow_eq_coprime_source
     (F : PrimeFamily φ) (K : Ideal Eis) (hK : Admissible K)
@@ -38,17 +39,12 @@ theorem weightedPhysicalReflectedRow_eq_coprime_source
   · intro P hP
     simp only [Set.mem_ofPred_eq] at hP
     simp only [dite_eq_left hP]
-    rw [Finset.sum_coe_sort nset (fun n : Ideal Eis => ∑ b : bset,
+    rw [Finset.sum_coe_sort nset (fun n => ∑ b : bset,
       r K*aw P.val*w n b.val*actualMixedCoefficient F K hK (S P.val) jF (D P hP) s hc u m n b.val)]
     apply Finset.sum_congr rfl
     intro n hn
-    exact (Finset.sum_coe_sort bset (fun b : Ideal Eis =>
+    exact (Finset.sum_coe_sort bset (fun b =>
       r K*aw P.val*w n b*actualMixedCoefficient F K hK (S P.val) jF (D P hP) s hc u m n b)).symm
   · intro P hP
     simp only [Set.mem_ofPred_eq] at hP
     simp only [dite_eq_right hP,mul_zero,Finset.sum_const_zero]
-
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

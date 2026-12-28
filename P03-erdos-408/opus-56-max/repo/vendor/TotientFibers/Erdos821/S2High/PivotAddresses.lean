@@ -2,19 +2,14 @@ module
 
 public import Erdos821.S2High.AddressHelpers
 
-@[expose] public section
-
-noncomputable section
-open scoped BigOperators
+@[expose] public noncomputable section
 
 namespace Erdos821.S2High
 
-open Erdos821.Blueprint.Graph
+variable {a : ℕ} (B : Finset (Fin a)) (hB : B.Nonempty)
 
-def birthBlockPivot {a : ℕ} (B : Finset (Fin a)) (hB : B.Nonempty) : Fin a :=
+def birthBlockPivot  :=
   Classical.choose hB
 
-theorem birthBlockPivot_mem {a : ℕ} (B : Finset (Fin a)) (hB : B.Nonempty) :
+theorem birthBlockPivot_mem :
     birthBlockPivot B hB ∈ B := Classical.choose_spec hB
-
-end Erdos821.S2High

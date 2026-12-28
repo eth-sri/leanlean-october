@@ -4,30 +4,25 @@ public import OAI.NumberTheory.DirichletL.Energy.FixedRadialReduction
 public import OAI.NumberTheory.DirichletL.Energy.ZeroComparison
 public import OAI.NumberTheory.DirichletL.Energy.PhysicalEntry
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
 open Filter
 
+open scoped SchwartzMap
+
 namespace SevenEighths.CenteredMomentEnergyLowFixedRadialEntry
-open HeckeFamily ConcretePrimeRowBridge QuadraticInitialBound
-open CenteredMomentCommonRadialData CenteredMomentEnergyZeroComparison
-open CenteredMomentEnergyFixedRadialReduction CenteredMomentEnergyOriginalSource
-open CenteredMomentFirstSourceReduction CenteredMomentSourceInputTailUniform
-open CenteredMomentSourceRow CenteredMomentSecondHeightFamily
-open CenteredMomentOriginalCommonHarmonic CenteredMomentSourceMass
-open CenteredMomentEnergyState CenteredMomentEnergyPhysicalEntry
-open CenteredMomentRadialEligibleEnergy CenteredMomentInductionEnergy
+
+open ConcretePrimeRowBridge QuadraticInitialBound CenteredMomentCommonRadialData CenteredMomentEnergyZeroComparison CenteredMomentEnergyFixedRadialReduction CenteredMomentFirstSourceReduction CenteredMomentSourceInputTailUniform CenteredMomentSecondHeightFamily CenteredMomentRadialEligibleEnergy CenteredMomentInductionEnergy
+
 local notation "O"=>HeckeFamily.O
+
 variable {ι:Type*}[Fintype ι][DecidableEq ι]
-local instance : DecidableEq (ι⊕Fin 2):=energyOriginalSourceDecidableSum
 
 omit [DecidableEq ι] in
-lemma zero_control (s:Input ι)(hz₁:s.W₁ 0=0)(hz₂:s.W₂ 0=0)(W₁ W₂:𝓢(ℝ,ℂ)):
-    plainControl (zeroInput s hz₁ hz₂) W₁ W₂=plainControl s W₁ W₂:=rfl
+lemma zero_control (s:Input ι)(hz₁:s.W₁ 0=0)(hz₂:s.W₂ 0=0)(W₁ W₂):
+    plainControl (zeroInput s hz₁ hz₂) W₁ W₂=plainControl s W₁ W₂ :=rfl
 
 theorem original_low_reduction (bΦ:ℝ)(hbΦ:0<bΦ)
     (hi:ι→ℝ)(a b B ε ξ saving:ℝ)
@@ -48,8 +43,8 @@ theorem original_low_reduction (bΦ:ℝ)(hbΦ:0<bΦ)
       2*diagonalControl r.profile*(
         physicalMass (zeroInput s hz₁ hz₂) R 1 fixedBadMask 1 Ψ r.scale Z ξ/
           CenteredMomentAmplificationChildInput.volume s+
-        Cdiag*(plainControl s W₁ W₂)^2*Sdiag.sup (schwartzSeminormFamily ℝ ℝ ℂ) Ψ*r.scale*Z^ε+
-        Ctail*(plainControl s W₁ W₂)^2*Stail.sup (schwartzSeminormFamily ℝ ℝ ℂ) Ψ*r.scale*Z^(-saving)):=by
+        Cdiag* plainControl s W₁ W₂ ^2*Sdiag.sup (schwartzSeminormFamily ℝ ℝ ℂ) Ψ*r.scale*Z^ε+
+        Ctail* plainControl s W₁ W₂ ^2*Stail.sup (schwartzSeminormFamily ℝ ℝ ℂ) Ψ*r.scale*Z^(-saving)):=by
   obtain ⟨Ψ,hsΨ,hnΨ,Sdiag,Stail,Cdiag,Ctail,hCd,hCt,hred⟩:=actual_original_reduction
     bΦ hbΦ hi a b B ε ξ saving hhi ha hb hB hε hξ
   refine ⟨Ψ,hsΨ,hnΨ,Sdiag,Stail,Cdiag,Ctail,hCd,hCt,?_⟩
@@ -64,11 +59,7 @@ theorem original_low_reduction (bΦ:ℝ)(hbΦ:0<bΦ)
     s.P s.X₁ s.X₂ r.keep r.profile r.scale≤_+2*energy s.η (fixedBadMask*idealGenerator R) 1 s.t
     s.W₁ s.W₂ s.slots s.toData.coefficient s.P (zeroInput s hz₁ hz₂).Y₁ (zeroInput s hz₁ hz₂).Y₂
     r.keep r.profile r.scale at hh
-  rw [comparison_energy_zero s hz₁ hz₂ R r,mul_zero,add_zero,zeroInput_volume,zero_control] at hh
-  exact hh
-
-end SevenEighths.CenteredMomentEnergyLowFixedRadialEntry
-
-end
-
-end OAI
+  rwa [show CenteredMomentInductionEnergy.energy s.η (fixedBadMask*idealGenerator R) 1 s.t s.W₁ s.W₂ s.slots s.toData.coefficient s.P (zeroInput s hz₁ hz₂).Y₁ (zeroInput s hz₁ hz₂).Y₂ r.keep r.profile r.scale=0 by
+      unfold CenteredMomentInductionEnergy.energy
+      simp only [comparison_row_zero s hz₁ hz₂ R, norm_zero, zero_pow (by decide : (2:ℕ)≠0),
+        zero_mul, ite_self, tsum_zero],mul_zero,add_zero,zeroInput_volume,zero_control] at hh

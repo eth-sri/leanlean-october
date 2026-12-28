@@ -4,33 +4,29 @@ public import OAI.NumberTheory.DirichletL.Dictionary.InverseRawUniform
 public import OAI.NumberTheory.DirichletL.Dictionary.InverseRawFiberSource
 public import OAI.NumberTheory.DirichletL.Dictionary.InverseMarkedPadding
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap FourierTransform ContDiff
 open MeasureTheory
 
 namespace SevenEighths.DetectorDictionaryInverseMarkedUniform
-open HeckeFamily HeckeDyadic HeckeInverseAmplification InverseMoment
-open DetectorDictionaryInverseUniform DetectorDictionaryInverseClippedUniform
-open DetectorDictionaryInverseRawFourier InverseInitialClippedColumns
-open InverseInitialOverlapFourier FourierBridge HeckeDetectorRawFiber
 
-private theorem clipped_one_zero (W : ℝ→ℂ) : clippedTest W 1 0=W := by
+open HeckeFamily HeckeDyadic HeckeInverseAmplification InverseMoment DetectorDictionaryInverseUniform DetectorDictionaryInverseClippedUniform DetectorDictionaryInverseRawFourier InverseInitialClippedColumns FourierBridge HeckeDetectorRawFiber
+
+private theorem clipped_one_zero (W) : clippedTest W 1 0=W := by
   funext x
   simp [clippedTest,childLogTest,logPhase]
 
-theorem moving_finite_energy (J : ℕ) :
+theorem moving_finite_energy (J) :
     ∃K : ℕ,∃C : ℝ,0<C ∧ ∀{ι : Type*}(rows : Finset ι)
       (χ : ι→Character)(A : ι→ℂ)(D E : ℝ),0<D→0≤E→
-    (∀v : ℝ,(∑u∈rows,‖polynomial (χ u) true (childLogTest referenceWindow v) D 0 0*A u‖^2)
+    (∀v : ℝ, ∑u∈rows,‖polynomial (χ u) true (childLogTest referenceWindow v) D 0 0*A u‖^2
       ≤E*(1+‖v‖)^(2*J))→
     ∀scaled reverse : Bool,∀n : ℕ,n≤2→∀U : ℝ,0<U→
-    ∀tstar r : ℝ,∀σ∈Set.Icc (0:ℝ) 1,∀t : ℝ,
-    (∑u∈rows,‖polynomial (χ u) true
-      (inverseSourceSchwartz scaled reverse n U tstar r σ t) D 0 0*A u‖^2)
+    ∀tstar r : ℝ,∀σ∈Set.Icc 0 1,∀t : ℝ,
+    ∑u∈rows,‖polynomial (χ u) true
+      (inverseSourceSchwartz scaled reverse n U tstar r σ t) D 0 0*A u‖^2
       ≤C*E*(1+‖t‖)^K := by
   obtain ⟨K,B,hB,hmass⟩:=familyDensity_moment J
   refine ⟨2*K,B^2,sq_pos_of_pos hB,?_⟩
@@ -48,32 +44,33 @@ theorem moving_finite_energy (J : ℕ) :
   simp only [familyDensity_norm,logSource_eq_logSchwartz] at hm
   apply hb.trans
   calc
-    _≤E*(B*(1+‖t‖)^K)^2:=mul_le_mul_of_nonneg_left
+    _≤_:=mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ (integral_nonneg (fun _=>by positivity)) hm 2) hE
-    _= _:=by rw [mul_pow,←pow_mul];ring_nf
+    _= _:=by ring
 
-theorem logTest_eq_iterate (W : ℝ→ℂ) (n : ℕ) :
+theorem logTest_eq_iterate (W) (n) :
     logTest W n=(HeckeDetectorRowwisePolynomial.logProfile^[n]) W := by
   induction n with
   | zero=>rfl
   | succ n ih=>rw [logTest,Function.iterate_succ_apply',←ih]
 
-section Fiber
+section
+
 variable {M : Ideal O} {H : Subgroup (O⧸M)ˣ} {Label Slot : Type*}
   {U a ε tstar T allowance : ℝ} {i : ℕ}
 
-theorem fiber_inverse_source
-    (F : Fiber M H Label Slot U a ε tstar T allowance i) (n : ℕ) (σ t : ℝ) :
-    (inverseSourceSchwartz false false n U tstar F.r σ t : ℝ→ℂ)=
+variable (F : Fiber M H Label Slot U a ε tstar T allowance i)
+
+theorem fiber_inverse_source (n) (σ t) :
+    inverseSourceSchwartz false false n U tstar F.r σ t =
       twistProfile ((HeckeDetectorRowwisePolynomial.logProfile^[n]) F.inverseProfile) σ t := by
   funext x
   simpa only [Bool.false_eq_true,ite_false,HeckeDetectorCoefficientTransfer.orientedProfile,
     logTest_eq_iterate,Fiber.inverseProfile] using
     inverseSourceSchwartz_apply false false n U tstar F.r σ t x
 
-theorem fiber_inverse_polynomial
-    (F : Fiber M H Label Slot U a ε tstar T allowance i) (selected : Finset Slot)
-    (n : ℕ) (σ t : ℝ) (u : FreeRow) :
+theorem fiber_inverse_polynomial (selected)
+    (n) (σ t) (u) :
     polynomial (F.family u F.label) true
       (inverseSourceSchwartz false false n U tstar F.r σ t) (U^F.r) 0 0*
         F.physicalProduct selected u=
@@ -81,48 +78,43 @@ theorem fiber_inverse_polynomial
       (U^F.r) σ t*F.physicalProduct selected u := by
   rw [fiber_inverse_source,polynomial_twistProfile]
 
-end Fiber
+end
 
-theorem fiber_inverse_energy_uniform (J : ℕ) :
+variable (J : ℕ)
+
+theorem fiber_inverse_energy_uniform :
     ∃K : ℕ,∃C : ℝ,0<C ∧ ∀{M : Ideal O}{H : Subgroup (O⧸M)ˣ}{Label Slot : Type*}
       {U a ε tstar T allowance : ℝ}{i : ℕ}
       (F : Fiber M H Label Slot U a ε tstar T allowance i)(selected : Finset Slot),0<U→
     ∀E : ℝ,0≤E→
-    (∀v : ℝ,(∑u∈F.rows,‖polynomial (F.family u F.label) true
-      (childLogTest referenceWindow v) (U^F.r) 0 0*F.physicalProduct selected u‖^2)
+    (∀v : ℝ, ∑u∈F.rows,‖polynomial (F.family u F.label) true
+      (childLogTest referenceWindow v) (U^F.r) 0 0*F.physicalProduct selected u‖^2
       ≤E*(1+‖v‖)^(2*J))→
-    ∀n : ℕ,n≤2→∀σ∈Set.Icc (0:ℝ) 1,∀t : ℝ,
-    (∑u∈F.rows,‖polynomial (F.family u F.label) true
+    ∀n : ℕ,n≤2→∀σ∈Set.Icc 0 1,∀t : ℝ,
+    ∑u∈F.rows,‖polynomial (F.family u F.label) true
       ((HeckeDetectorRowwisePolynomial.logProfile^[n]) F.inverseProfile)
-      (U^F.r) σ t*F.physicalProduct selected u‖^2)≤C*E*(1+‖t‖)^K := by
+      (U^F.r) σ t*F.physicalProduct selected u‖^2 ≤C*E*(1+‖t‖)^K := by
   obtain ⟨K,C,hC,hb⟩:=moving_finite_energy J
   refine ⟨K,C,hC,?_⟩
   intro M H Label Slot U a ε tstar T allowance i F selected hU E hE href n hn σ hσ t
-  have hh:=hb F.rows (fun u=>F.family u F.label) (F.physicalProduct selected)
-    (U^F.r) E (Real.rpow_pos_of_pos hU _) hE href false false n hn U hU tstar F.r σ hσ t
-  simpa only [fiber_inverse_polynomial] using hh
+  simpa only [fiber_inverse_polynomial] using hb F.rows (fun u=>F.family u F.label) (F.physicalProduct selected)
+        (U^F.r) E (Real.rpow_pos_of_pos hU _) hE href false false n hn U hU tstar F.r σ hσ t
 
-theorem fiber_inverse_height_uniform (J : ℕ) :
+theorem fiber_inverse_height_uniform :
     ∃K : ℕ,∃C : ℝ,0<C ∧ ∀{M : Ideal O}{H : Subgroup (O⧸M)ˣ}{Label Slot : Type*}
       {U a ε tstar T allowance : ℝ}{i : ℕ}
       (F : Fiber M H Label Slot U a ε tstar T allowance i)(selected : Finset Slot),0<U→
     ∀E : ℝ,0≤E→
-    (∀v : ℝ,(∑u∈F.rows,‖polynomial (F.family u F.label) true
-      (childLogTest referenceWindow v) (U^F.r) 0 0*F.physicalProduct selected u‖^2)
+    (∀v : ℝ, ∑u∈F.rows,‖polynomial (F.family u F.label) true
+      (childLogTest referenceWindow v) (U^F.r) 0 0*F.physicalProduct selected u‖^2
       ≤E*(1+‖v‖)^(2*J))→
-    ∀n : ℕ,n≤2→∀σ∈Set.Icc (0:ℝ) 1,∀height t : ℝ,0≤height→t∈Set.Icc (-height) height→
-    (∑u∈F.rows,‖polynomial (F.family u F.label) true
+    ∀n : ℕ,n≤2→∀σ∈Set.Icc 0 1,∀height t : ℝ,0≤height→t∈Set.Icc (-height) height→
+    ∑u∈F.rows,‖polynomial (F.family u F.label) true
       ((HeckeDetectorRowwisePolynomial.logProfile^[n]) F.inverseProfile)
-      (U^F.r) σ t*F.physicalProduct selected u‖^2)≤C*E*(1+height)^K := by
+      (U^F.r) σ t*F.physicalProduct selected u‖^2 ≤C*E*(1+height)^K := by
   obtain ⟨K,C,hC,hb⟩:=fiber_inverse_energy_uniform J
   refine ⟨K,C,hC,?_⟩
   intro M H Label Slot U a ε tstar T allowance i F selected hU E hE href n hn σ hσ height t _ ht
   apply (hb F selected hU E hE href n hn σ hσ t).trans
   have hnorm : ‖t‖≤height := by simpa only [Real.norm_eq_abs,abs_le,Set.mem_Icc] using ht
   gcongr
-
-end SevenEighths.DetectorDictionaryInverseMarkedUniform
-
-end
-
-end OAI

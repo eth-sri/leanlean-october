@@ -2,15 +2,16 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.FirstSourceSize
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+open FirstPassCubeLabels SecondPassArithmetic
+
 open ConcreteTraceCRT (eisEmbedding)
+
 noncomputable section
+
 local notation "O" => ActualEisensteinCubic.O
 
 theorem choose_actual_first_tail_order (Mmax Fmax eta tau saving : ℝ)
@@ -29,28 +30,22 @@ theorem choose_actual_first_tail_order (Mmax Fmax eta tau saving : ℝ)
       let active := cubeActiveSupport b.support
         (fun i=>b.leftExponent i+b.rightExponent i) b.leftBit b.rightBit
       let slow := Z^M/(primeProductNorm p D*primeProductNorm p active*U₁*U₂)
-      (128*U₁)*(128*U₂)*(G₁*G₂*Z^M)*(P/((min 1 slow)^2*(1+Z^tau)^order))≤
+      128*U₁ *(128*U₂)*(G₁*G₂*Z^M)*(P/(min 1 slow ^2*(1+Z^tau)^order))≤
         65536*G₁*G₂*P*Z^(-saving) := by
   obtain ⟨order,he⟩ := choose_first_tail_order (Mmax+Fmax+3*eta) tau saving (by linarith) htau
   refine ⟨order,?_⟩
   intro ι _ p hp _ b C D hCB hD Z M r ell V G₁ G₂ P hZ hM hMmax hell hV hr hwhole hG₁ hG₂ hP h1 h2 hC
   dsimp only
-  have hz : 0<Z := zero_lt_one.trans_le hZ
+  have hz := zero_lt_one.trans_le hZ
   obtain ⟨hk,hki,hd,ha,hu⟩ := first_source_scalar_caps p hp b C D hCB hD
     Z M Mmax Fmax r ell V eta hZ hM hMmax hFm hell hV heta hr hwhole h1 h2 hC
   have hapos (eps : ι→Bool) : 0<‖eisEmbedding (aLabel p b.support eps)‖^2 :=
     SecondPassIntegration.elementNorm_pos _ (primeProduct_ne_zero p hp _ _)
-  exact he Z (Z^M) (primeProductNorm p D)
-    (primeProductNorm p (cubeActiveSupport b.support
-      (fun i=>b.leftExponent i+b.rightExponent i) b.leftBit b.rightBit))
-    (Z^(r+eta)/(‖eisEmbedding (aLabel p b.support b.rightBit)‖^2*primeProductNorm p C))
-    (Z^(r+eta)/(‖eisEmbedding (aLabel p b.support b.leftBit)‖^2*primeProductNorm p C))
+  exact he Z _ _
+    _
+    _
+    _
     G₁ G₂ P hZ (Real.rpow_pos_of_pos hz _) (primeProductNorm_pos p hp _) (primeProductNorm_pos p hp _)
     (div_pos (Real.rpow_pos_of_pos hz _) (mul_pos (hapos _) (primeProductNorm_pos p hp _)))
     (div_pos (Real.rpow_pos_of_pos hz _) (mul_pos (hapos _) (primeProductNorm_pos p hp _)))
     hG₁ hG₂ hP hk hki hd ha (hu _) (hu _)
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

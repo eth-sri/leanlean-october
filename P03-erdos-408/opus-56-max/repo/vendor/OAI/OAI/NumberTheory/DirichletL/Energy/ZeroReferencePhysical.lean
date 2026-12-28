@@ -4,29 +4,15 @@ public import OAI.NumberTheory.DirichletL.Energy.ZeroReferenceLive
 public import OAI.NumberTheory.DirichletL.Energy.FixedRadialReduction
 public import OAI.NumberTheory.DirichletL.Energy.PhysicalEntry
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentEnergyZeroReferencePhysical
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
-open Filter
+open CenteredMomentEnergyState CenteredMomentEnergyReferenceState CenteredMomentEnergyOriginalSource CenteredMomentCommonRadialData CenteredMomentFiniteProfileExceptional
 
-namespace SevenEighths.CenteredMomentEnergyZeroReferencePhysical
-open HeckeFamily ConcretePrimeRowBridge QuadraticInitialBound
-open CenteredMomentEnergyState CenteredMomentEnergyBands
-open CenteredMomentEnergyReferenceState CenteredMomentEnergyReferenceLowBands
-open CenteredMomentEnergyZeroReferenceLive CenteredMomentEnergyOriginalSource
-open CenteredMomentEnergyFixedRadialReduction CenteredMomentEnergyPhysicalEntry
-open CenteredMomentCommonRadialData CenteredMomentSourceRow
-open CenteredMomentFirstSourceReduction CenteredMomentSourceInputTailUniform
-open CenteredMomentFiniteProfileExceptional CenteredMomentSecondHeightFamily
-open CenteredMomentOriginalCommonHarmonic CenteredMomentSourceMass
-local notation "O"=>HeckeFamily.O
-local instance : DecidableEq (Fin 0⊕Fin 2):=Classical.decEq _
+variable {Z Bmask bΦ a b : ℝ} (s : NaturalState Z Bmask bΦ) (p : Profiles a b) (ha : 0<a) (t X₁ X₂ : ℝ) (hX₁ : 0<X₁) (hX₂ : 0<X₂)
 
-def balancedInput {Z Bmask bΦ a b:ℝ}(s:NaturalState Z Bmask bΦ)(p:Profiles a b)
-    (ha:0<a)(t X₁ X₂:ℝ)(hX₁:0<X₁)(hX₂:0<X₂):Input (Fin 0):=
+def balancedInput:Input (Fin 0):=
   naturalInput s p ha (fun _=>∅) (by simp) (fun _=>s.character) (fun _=>0)
     (fun _=>1) (fun _=>1) (by simp) (by simp) 1 1 (by norm_num)
     (by simp) (by simp) t X₁ X₂ (comparisonFirst Z s.width) (comparisonSecond Z s.width X₁ X₂)
@@ -34,14 +20,7 @@ def balancedInput {Z Bmask bΦ a b:ℝ}(s:NaturalState Z Bmask bΦ)(p:Profiles a
     (comparison_positive Z s.width X₁ X₂ (zero_lt_one.trans_le s.base_ge_one) hX₁ hX₂).2
     (comparison_same_product Z s.width X₁ X₂ (zero_lt_one.trans_le s.base_ge_one))
 
-lemma balanced_volume {Z Bmask bΦ a b:ℝ}(s:NaturalState Z Bmask bΦ)(p:Profiles a b)
-    (ha:0<a)(t X₁ X₂:ℝ)(hX₁:0<X₁)(hX₂:0<X₂):
+lemma balanced_volume:
     CenteredMomentAmplificationChildInput.volume (balancedInput s p ha t X₁ X₂ hX₁ hX₂)=X₁*X₂:=by
   simp only [CenteredMomentAmplificationChildInput.volume,
     balancedInput,naturalInput,completeInput,naturalData,Finset.univ_eq_empty,Finset.prod_empty,mul_one]
-
-end SevenEighths.CenteredMomentEnergyZeroReferencePhysical
-
-end
-
-end OAI

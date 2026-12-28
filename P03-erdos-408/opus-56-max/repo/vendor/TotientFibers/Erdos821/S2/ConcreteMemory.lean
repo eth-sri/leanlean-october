@@ -11,15 +11,4 @@ public import Erdos821.P3Sum.SpanSumTask
 
 /-! Instantiate all completed structural and local-weight leaves of the memory identity. -/
 
-@[expose] public section
 
-noncomputable section
-namespace Erdos821.S2Core
-
-open Erdos821.Blueprint.Graph
-
-theorem historyStructure_of_reconstruction (hRec : HistoryReconstructionTask) : HistoryStructureProofs :=
-  ⟨SpanEdgeMemoryTask_proof, SpanBirthTask_proof, LifespanClassificationTask_proof,
-    HistoryAnchorTask_proof, hRec⟩
-
-end Erdos821.S2Core

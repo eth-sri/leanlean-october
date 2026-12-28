@@ -2,26 +2,28 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.GlobalRetainedGatesRadius
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
+
 namespace SevenEighths.InverseMomentGlobalRetainedGates
-open InverseMoment InverseFirstPriorityParents InverseMomentWholePriorityParents
-open InverseWholePriorityRetainedSource InversePrioritySecondSource InverseInitialArithmetic
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic InverseSecondSourceBlocks
-open InverseSecondFibers CompletedGauss
+
+open InverseMoment InverseFirstPriorityParents InverseInitialArithmetic ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic InverseSecondSourceBlocks
+
 open ConcreteTraceCRT (eisEmbedding)
+
 local notation "O" => ActualEisensteinCubic.O
+
 variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ] {Jo : ℕ}
+
 variable (p : ι→O) [∀i,(Ideal.span {p i}).IsMaximal]
 
 lemma supported_original_property
     (extra : CubeCoordinates ι→Finset ι) (original : Finset (Source ι Jo))
-    (negative : Bool) (J : Finset σ) (lists : σ→Finset ι) (pool : Finset ι)
-    (cutoff : Finset ι→Finset ι→ℝ) (b X : ℝ)
+    (negative : Bool) (J : Finset σ) (lists) (pool)
+    (cutoff) (b X)
     (F : CubeCoordinates ι→Finset ι→Finset ι→Ideal O→Prop)
     (hF : ∀y∈original,F y.cube y.firstCommon y.firstDivisor (sourceIdeal p y.quotientSupport)) :
     ∀x∈supportedRetainedSource p extra original negative J lists pool cutoff b X,
@@ -29,36 +31,35 @@ lemma supported_original_property
   intro x hx
   obtain ⟨y,hy,hb,hc,hd,hq,ho⟩ := original_coordinates p extra original negative J lists pool cutoff x
     (supported_subset p extra original negative J lists pool cutoff b X hx)
-  rw [hb,hc,hd,hq]
-  exact hF y hy
+  grind
 
-theorem supported_label_gates (hp : ∀i,p i≠0)
+variable (hp : ∀i,p i≠0)
+include hp
+
+theorem supported_label_gates
     (extra : CubeCoordinates ι→Finset ι) (original : Finset (Source ι Jo))
-    (negative : Bool) (J : Finset σ) (lists : σ→Finset ι) (pool : Finset ι)
-    (cutoff : Finset ι→Finset ι→ℝ) (b X Z B j eta : ℝ) (hZ : 1<Z) (hbin : 2≤Z^eta)
+    (negative : Bool) (J : Finset σ) (lists) (pool)
+    (cutoff) (b X Z B j eta) (hZ : 1<Z) (hbin : 2≤Z^eta)
     (hC : ∀y∈original,primeProductNorm p y.firstCommon≤Z^(B+eta))
     (hJ : ∀y∈original,‖eisEmbedding (jLabel p y.cube.support
       (fun i=>y.cube.leftExponent i+y.cube.rightExponent i) y.cube.leftBit y.cube.rightBit)‖^2≤Z^(j+eta)) :
     let source := supportedRetainedSource p extra original negative J lists pool cutoff b X
     (∀d,∀x∈cell p source d,(actualSecondChild p 1 1 x).2.1∈actualCellLabels p source d) ∧
-    (∀d,∀I∈(actualCellLabels p source d).filter Squarefree,
-      Squarefree I ∧ I≠0 ∧ (Ideal.absNorm I:ℝ)≤Z^(actualCellLabelExponent Z B j eta d)) := by
+    ∀d,∀I∈(actualCellLabels p source d).filter Squarefree,
+      Squarefree I ∧ I≠0 ∧ (Ideal.absNorm I:ℝ)≤Z^ actualCellLabelExponent Z B j eta d := by
   intro source
-  have hc := supported_original_property p extra original negative J lists pool cutoff b X
-    (fun _ C _ _=>primeProductNorm p C≤Z^(B+eta)) hC
-  have hj := supported_original_property p extra original negative J lists pool cutoff b X
-    (fun q _ _ _=>‖eisEmbedding (jLabel p q.support
-      (fun i=>q.leftExponent i+q.rightExponent i) q.leftBit q.rightBit)‖^2≤Z^(j+eta)) hJ
-  exact ⟨fun d x hx=>actual_cell_labels_cover p source d x hx,
-    fun d=>actual_cell_squarefree_labels p hp source
-      (supported_frequency_ne_zero p extra original negative J lists pool cutoff b X) d Z B j eta hZ hbin hc hj⟩
+  exact ⟨fun d x hx=>Finset.mem_image.mpr ⟨x,hx,rfl⟩,
+    fun d=>by
+        intro I hI
+        have hi := Finset.mem_filter.mp hI
+        exact ⟨hi.2,hi.2.ne_zero,actual_cell_labels_bound p hp source (supported_frequency_ne_zero p extra original negative J lists pool cutoff b X) d Z B j eta hZ hbin (supported_original_property p extra original negative J lists pool cutoff b X (fun _ C _ _=>primeProductNorm p C≤Z^(B+eta)) hC) (supported_original_property p extra original negative J lists pool cutoff b X (fun q _ _ _=>‖eisEmbedding (jLabel p q.support (fun i=>q.leftExponent i+q.rightExponent i) q.leftBit q.rightBit)‖^2≤Z^(j+eta)) hJ) I hi.1⟩⟩
 
-theorem supported_child_margins (hp : ∀i,p i≠0)
+theorem supported_child_margins
     (hpr : ∀i,ConcretePrimeRowBridge.goodLambda^2∣p i-1)
     (extra : CubeCoordinates ι→Finset ι) (original : Finset (Source ι Jo))
     (hvalid : ∀x∈original,SourceValid p x) (hextra : ∀x∈original,extra x.cube⊆x.cube.support)
-    (negative : Bool) (J : Finset σ) (lists : σ→Finset ι) (pool : Finset ι)
-    (cutoff : Finset ι→Finset ι→ℝ) (b : ℝ) (m : O) (hm : m≠0)
+    (negative : Bool) (J : Finset σ) (lists) (pool)
+    (cutoff) (b) (m) (hm : m≠0)
     (Z r ell V M Q z c A B t j eta : ℝ) (hZ : 1<Z)
     (hparent : CanonicalMargins (r+3*ell+V) M Q z c)
     (hA : 0≤A) (ht : 0≤t) (hV : 0≤V) (hj : 0≤j) (heta : 0≤eta) (hbin : 2≤Z^eta)
@@ -69,25 +70,33 @@ theorem supported_child_margins (hp : ∀i,p i≠0)
     let source := supportedRetainedSource p extra original negative J lists pool cutoff b (Z^(r-A-B-t))
     ∀d,∀γ∈actualSecondTriples p 1 1 (cell p source d),
       actualSecondInheritedRadicalPuncture m γ≠0 ∧ 0≤actualSecondPunctureWidth Z m γ ∧
-      ‖eisEmbedding (actualSecondInheritedRadicalPuncture m γ)‖^2=Z^(actualSecondPunctureWidth Z m γ) ∧
+      ‖eisEmbedding (actualSecondInheritedRadicalPuncture m γ)‖^2=Z^ actualSecondPunctureWidth Z m γ ∧
       CanonicalMargins (actualCellTotalExponent Z (Z^(r-A-B-t)) B j eta d)
         (childM M ell A t (secondCellExponent Z d 0) (secondCellExponent Z d 1) V j eta)
         (actualSecondPunctureWidth Z m γ) z (c-7*eta) := by
   intro source d γ hγ
   have hs := supported_conditions p hp extra original hvalid hextra negative J lists pool cutoff b (Z^(r-A-B-t))
   have hk := supported_frequency_ne_zero p extra original negative J lists pool cutoff b (Z^(r-A-B-t))
-  have hb₁ := supported_original_property p extra original negative J lists pool cutoff b (Z^(r-A-B-t))
-    (fun q _ _ _=>‖eisEmbedding (primeProduct p q.support q.leftExponent)‖^2≤Z^(ell+eta)) h1
-  have hb₂ := supported_original_property p extra original negative J lists pool cutoff b (Z^(r-A-B-t))
-    (fun q _ _ _=>‖eisEmbedding (primeProduct p q.support q.rightExponent)‖^2≤Z^(ell+eta)) h2
-  have hq := supported_original_property p extra original negative J lists pool cutoff b (Z^(r-A-B-t))
-    (fun _ _ _ I=>(Ideal.absNorm I:ℝ)≤Z^(t+eta)) (by
-      intro y hy
-      simpa only [sourceIdeal,←eisEmbedding_norm_sq_eq_absNorm_span,primeProductNorm] using hT y hy)
-  exact actual_cell_triple_margins p hp hpr source hs hk d m hm
-    Z r ell V M Q z c A B t j eta hZ hparent hA ht hV hj heta hbin hQ hb₁ hb₂ hq γ hγ
-
-end SevenEighths.InverseMomentGlobalRetainedGates
-end
-
-end OAI
+  have hn := show actualSecondInheritedRadicalPuncture m γ≠0 by
+      obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hγ
+      exact radicalGenerator_ne_zero _ (actual_second_inherited_puncture_ne_zero p hp hpr x
+        (hs.quotient_nonzero x (cell_subset p source d hx)) 1 1 m hm)
+  refine ⟨hn, Real.logb_nonneg hZ (EisensteinSchwartzPoisson.one_le_eisenstein_norm_sq _ hn),?_,?_⟩
+  · exact (Real.rpow_logb (zero_lt_one.trans hZ) (ne_of_gt hZ)
+      (sq_pos_of_pos (norm_pos_iff.mpr (ConcreteTraceCRT.eisEmbedding_ne_zero hn)))).symm
+  · obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hγ
+    have hxs := cell_subset p source d hx
+    have hxs := cell_subset p source d hx
+    have hG := (actual_cell_norm_centers p hp source hk d x hx Z eta hZ heta hbin 0).2
+    have hD := (actual_cell_norm_centers p hp source hk d x hx Z eta hZ heta hbin 1).1
+    rw [actual_cell_total_transition Z r ell V A B t j eta d hZ]
+    apply actual_second_child_margins_from_cubes p hp hpr x (hs.second_divisor x hxs)
+      (hs.quotient_nonzero x hxs) 1 1 m hm Z (r+3*ell+V) M Q z c ell A t
+      (secondCellExponent Z d 0) (secondCellExponent Z d 1) V j _ eta hZ hparent hA ht hV hj
+      (by unfold actualCellClipping;grind)
+      heta hQ ((supported_original_property p extra original negative J lists pool cutoff b (Z^(r-A-B-t)) (fun q _ _ _=>‖eisEmbedding (primeProduct p q.support q.leftExponent)‖^2≤Z^(ell+eta)) h1) x hxs) ((supported_original_property p extra original negative J lists pool cutoff b (Z^(r-A-B-t)) (fun q _ _ _=>‖eisEmbedding (primeProduct p q.support q.rightExponent)‖^2≤Z^(ell+eta)) h2) x hxs) ((supported_original_property p extra original negative J lists pool cutoff b (Z^(r-A-B-t))
+        (fun _ _ _ I=>(Ideal.absNorm I:ℝ)≤Z^(t+eta)) (by
+          intro y hy
+          simpa only [sourceIdeal,←eisEmbedding_norm_sq_eq_absNorm_span,primeProductNorm] using hT y hy)) x hxs)
+    · simpa only [outerNorms,Matrix.cons_val_zero] using hG
+    · simpa only [outerNorms,Matrix.cons_val_one,Matrix.cons_val_zero] using hD

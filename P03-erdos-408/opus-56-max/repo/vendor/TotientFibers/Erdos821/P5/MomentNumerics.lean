@@ -2,9 +2,8 @@ module
 
 public import Erdos821.P5.ExceptionalAsymptotics
 
-@[expose] public section
+public section
 
-noncomputable section
 open Filter
 
 namespace Erdos821.P5Core
@@ -26,23 +25,17 @@ theorem moment_numerical_bound (L Y P a b A C : ℝ)
   let B := 1 + Real.log (2 * Y)
   let R := C * Y * B ^ 3 * Nat.factorial m * (3 / P) ^ m / (L ^ (-A)) ^ (2 * m)
   have hL1 : 1 ≤ L := by
-    have h : (1 : ℝ) ≤ Real.exp 1 := by
-      simpa only [Real.exp_zero] using Real.exp_le_exp.mpr (show (0 : ℝ) ≤ 1 by norm_num)
-    exact h.trans hL
+    exact (show (1 : ℝ) ≤ Real.exp 1 by simp).trans hL
   have hLpos : 0 < L := by linarith
   have hlogL : 1 ≤ Real.log L := by
-    simpa only [Real.log_exp] using Real.log_le_log (Real.exp_pos 1) hL
+    simpa  using Real.log_le_log (Real.exp_pos 1) hL
   have hlogLpos : 0 ≤ Real.log L := by linarith
   obtain ⟨hm1, _, hmlength, hresid, hlogm⟩ :=
     moment_power_choice L Y P a b hL1 ha hab hb hY hYlo hYhi hP hPlo hPhi hsub
-  change 1 ≤ m at hm1
-  change (m : ℝ) ≤ 2 * L ^ (1 - a) at hmlength
-  change Real.log Y - m * Real.log P ≤ Real.log 2 + L ^ b + m * Real.log 2 at hresid
-  change Real.log (m : ℝ) ≤ Real.log 2 + Real.log L at hlogm
-  have hmpos : (0 : ℝ) < m := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hm1)
+  have hmpos : (0 : ℝ) < m := by positivity
   have hfactpos : (0 : ℝ) < Nat.factorial m := by exact_mod_cast Nat.factorial_pos m
   have hlogYpos : 0 < Real.log Y := by linarith
-  have hlog2nonneg : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+  have hlog2nonneg : 0 ≤ Real.log 2 := by positivity
   have hlog2le : Real.log 2 ≤ 1 := by
     linarith [Real.log_le_sub_one_of_pos (show (0 : ℝ) < 2 by norm_num)]
   have hlog3le : Real.log 3 ≤ 2 := by
@@ -67,11 +60,10 @@ theorem moment_numerical_bound (L Y P a b A C : ℝ)
     have h := Real.log_le_log hfactpos hfac
     rw [Real.log_pow] at h
     exact h.trans (mul_le_mul_of_nonneg_left hlogm hmpos.le)
-  have hRpos : 0 < R := by dsimp [R]; positivity
+  have hRpos : 0 < R := by positivity
   have hlogR : Real.log R = Real.log C + Real.log Y + 3 * Real.log B +
       Real.log (Nat.factorial m : ℝ) + m * (Real.log 3 - Real.log P) +
       2 * A * m * Real.log L := by
-    dsimp [R]
     rw [Real.log_div (by positivity) (by positivity)]
     repeat rw [Real.log_mul (by positivity) (by positivity)]
     simp only [Real.log_pow]
@@ -82,38 +74,20 @@ theorem moment_numerical_bound (L Y P a b A C : ℝ)
   have hsmallm := mul_le_mul_of_nonneg_left hsmall hmpos.le
   have hpre : Real.log R ≤ |Real.log C| + 1 + L ^ b + 12 * Real.log L +
       (5 + 2 * A) * m * Real.log L := by
-    rw [hlogR]
-    have hCabs := le_abs_self (Real.log C)
-    nlinarith only [hresid, hfact, hlogB, hCabs, hsmallm, hlog2le]
-  have hunit : 1 ≤ L ^ (1 - a) := Real.one_le_rpow hL1 (by linarith)
-  have hunitb : 1 ≤ L ^ b := Real.one_le_rpow hL1 (by linarith)
-  have hunitlog := mul_le_mul_of_nonneg_right hunit hlogLpos
-  have hmlog := mul_le_mul_of_nonneg_right hmlength hlogLpos
-  have hlarge : (5 + 2 * A) * (m : ℝ) * Real.log L ≤
+    grind
+  have hunitlog := mul_le_mul_of_nonneg_right (show 1 ≤ L ^ (1 - a) from Real.one_le_rpow hL1 (by linarith)) hlogLpos
+  have hlarge : (5 + 2 * A) * m * Real.log L ≤
       (10 + 4 * A) * L ^ (1 - a) * Real.log L := by
-    have h := mul_le_mul_of_nonneg_left hmlog (show 0 ≤ 5 + 2 * A by linarith)
-    convert h using 1 <;> ring
+    have h := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hmlength hlogLpos) (show 0 ≤ 5 + 2 * A by linarith)
+    grind
   have hconstant : |Real.log C| + 1 ≤ (|Real.log C| + 1) * L ^ b := by
-    simpa only [mul_one] using mul_le_mul_of_nonneg_left hunitb
-      (show 0 ≤ |Real.log C| + 1 by positivity)
-  have hfinal : Real.log R ≤ (|Real.log C| + 30 + 4 * A) *
-      (L ^ b + L ^ (1 - a) * Real.log L) := by
-    have hpowb : 0 ≤ L ^ b := Real.rpow_nonneg hLpos.le b
-    have hpowlog : 0 ≤ L ^ (1 - a) * Real.log L := by positivity
-    have hsecond : 12 * Real.log L + (5 + 2 * A) * (m : ℝ) * Real.log L ≤
-        (22 + 4 * A) * (L ^ (1 - a) * Real.log L) := by
-      nlinarith only [hunitlog, hlarge]
-    have hcomb : Real.log R ≤ (|Real.log C| + 2) * L ^ b +
-        (22 + 4 * A) * (L ^ (1 - a) * Real.log L) := by
-      nlinarith only [hpre, hsecond, hconstant]
-    have hcoefb := mul_le_mul_of_nonneg_right
-      (show |Real.log C| + 2 ≤ |Real.log C| + 30 + 4 * A by linarith) hpowb
-    have hcoeflog := mul_le_mul_of_nonneg_right
-      (show 22 + 4 * A ≤ |Real.log C| + 30 + 4 * A by linarith [abs_nonneg (Real.log C)])
-      hpowlog
-    nlinarith only [hcomb, hcoefb, hcoeflog]
-  have h := Real.exp_le_exp.mpr hfinal
-  rw [Real.exp_log hRpos] at h
-  exact h
-
-end Erdos821.P5Core
+    simpa  using mul_le_mul_of_nonneg_left (Real.one_le_rpow hL1 (by linarith))
+      (by positivity)
+  have h := Real.exp_le_exp.mpr (show Real.log R ≤ (|Real.log C| + 30 + 4 * A) * (L ^ b + L ^ (1 - a) * Real.log L) by
+      have hcoefb := mul_le_mul_of_nonneg_right
+        (show |Real.log C| + 2 ≤ |Real.log C| + 30 + 4 * A by linarith) (Real.rpow_nonneg hLpos.le b)
+      have hcoeflog := mul_le_mul_of_nonneg_right
+        (show 22 + 4 * A ≤ |Real.log C| + 30 + 4 * A by grind)
+        (show 0 ≤ L ^ (1 - a) * Real.log L by positivity)
+      grind)
+  rwa [Real.exp_log hRpos] at h

@@ -8,5 +8,4 @@ public import Erdos821.Leaves.OrphanExp
 public import Erdos821.Leaves.Damped
 public import Erdos821.Leaves.MarkSup
 
-@[expose] public section
 

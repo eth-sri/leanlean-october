@@ -4,31 +4,31 @@ public import OAI.NumberTheory.DirichletL.Moments.SecondDescent
 public import OAI.NumberTheory.DirichletL.Moments.Partition
 public import OAI.NumberTheory.DirichletL.Moments.ChildRows
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap
+open scoped Classical
 
 namespace SevenEighths.CenteredMomentSecondScaled
-open CanonicalRowCompletion CanonicalQuadraticSieve CenteredMomentSupportedCorrelation
-open CenteredMomentChildAssembly CenteredMomentMobiusRegroup CenteredMomentFixedRay
-open CenteredMomentRowNorm CenteredMomentSmooth CenteredMomentPlainChildEnergy RayFourExpansion
-open CenteredMomentSecondDescent CenteredMomentProductCRT CenteredMomentUnequal CenteredMomentPartition
+
+open CanonicalRowCompletion CanonicalQuadraticSieve CenteredMomentSupportedCorrelation CenteredMomentChildAssembly CenteredMomentMobiusRegroup CenteredMomentFixedRay RayFourExpansion
+
 local notation "O" => ActualEisensteinCubic.O
 
-def movingCoefficient {α : Type*} (A : O) (a : α → O) (c : α → ℂ) (i : α) : ℂ :=
+variable {α : Type*}
+
+def movingCoefficient (A) (a : α → O) (c : α → ℂ) (i)  :=
   c i*idealRowHom A (Ideal.span {a i})
 
-theorem divisorCoefficient_moving {α : Type*} (L : Ideal O) (A : O) (a : α → O)
-    (c : α → ℂ) (χ : RayCharacter) (i : α) :
+theorem divisorCoefficient_moving (L : Ideal O) (A) (a : α → O)
+    (c : α → ℂ) (χ) (i : α) :
     divisorCoefficient L a (movingCoefficient A a c) χ i =
       divisorCoefficient L a c χ i*idealRowHom A (Ideal.span {a i}) := by
   unfold divisorCoefficient movingCoefficient
-  split_ifs <;> ring
+  grind
 
-theorem actual_scaled_row_children {α β : Type*} (rows : Finset O) (S : Finset α) (T : Finset β)
+theorem actual_scaled_row_children {β } (rows) (S) (T : Finset β)
     (D E A₀ : O) (a : α → O) (b : β → O)
     (hD : Supported (Ideal.span {D})) (hE : Supported (Ideal.span {E}))
     (ha : ∀ i, Supported (Ideal.span {a i})) (hb : ∀ j, Supported (Ideal.span {b j}))
@@ -38,18 +38,18 @@ theorem actual_scaled_row_children {α β : Type*} (rows : Finset O) (S : Finset
     (hpb : ∀ j, ConcretePrimeRowBridge.goodLambda^2 ∣ b j-1)
     (hcopA : ∀ i, IsCoprime (D*E) (a i)) (hcopB : ∀ j, IsCoprime (D*E) (b j))
     (q : O → ℂ) (c : α → ℂ) (d : β → ℂ) (K : O → α → β → ℂ) :
-    (∑ z ∈ rows, q z * ∑ i ∈ S, ∑ j ∈ T,
+    ∑ z ∈ rows, q z * ∑ i ∈ S, ∑ j ∈ T,
       (if IsCoprime (a i) (b j) then
         actualCorrelation (D*a i) (E*b j)
           (supported_mul_elements _ _ hD (ha i)) (supported_mul_elements _ _ hE (hb j)) (A₀*z)
-        else 0) * (c i*star (d j))*K z i j) =
+        else 0) * (c i*star (d j))*K z i j =
       ∑ L ∈ divisorPool T (fun j => Ideal.span {b j}),
         (UniqueFactorizationMonoid.moebius L : ℂ) *
           ∑ χ : RayCharacter, ∑ ξ : RayCharacter, pairCoeff (phaseTable D E) χ ξ *
-            ∑ z ∈ rows, (q z*actualCorrelation D E hD hE (A₀*z)) *
+            ∑ z ∈ rows, q z*actualCorrelation D E hD hE (A₀*z) *
               ∑ i ∈ S, ∑ j ∈ T,
-                ((divisorCoefficient L a (movingCoefficient A₀ a c) χ i*idealRowHom z (Ideal.span {a i})) *
-                  star (divisorCoefficient L b (movingCoefficient A₀ b d) (ξ⁻¹) j*idealRowHom (-z) (Ideal.span {b j}))) * K z i j := by
+                divisorCoefficient L a (movingCoefficient A₀ a c) χ i*idealRowHom z (Ideal.span {a i}) *
+                  star (divisorCoefficient L b (movingCoefficient A₀ b d) ξ⁻¹ j*idealRowHom (-z) (Ideal.span {b j})) * K z i j := by
   simp_rw [finite_correlation_children S T D E a b hD hE ha hb hpD hpE hpa hpb hcopA hcopB]
   simp only [Finset.mul_sum]
   rw [Finset.sum_comm (s := rows)]
@@ -67,12 +67,6 @@ theorem actual_scaled_row_children {α β : Type*} (rows : Finset O) (S : Finset
   intro i hi
   apply Finset.sum_congr rfl
   intro j hj
-  rw [show -(A₀*z)=A₀*(-z) by ring]
+  rw [show -(A₀*z)=A₀* -z by ring]
   simp only [idealRowHom_argument_mul,divisorCoefficient_moving,star_mul]
   ring
-
-end SevenEighths.CenteredMomentSecondScaled
-
-end
-
-end OAI

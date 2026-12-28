@@ -2,17 +2,13 @@ module
 
 public import OAI.NumberTheory.DirichletL.PrimeRows.Character
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbeHighRowFamily
 
-noncomputable section
-open scoped Classical BigOperators ComplexConjugate
-namespace SevenEighths.ProbeHighRowFamily
 open HeckeFamily HeckeInverseAmplification ProbePhysical CanonicalRowCompletion
-local notation "O" => HeckeFamily.O
 
-def targetRow (η : Character) (u : FreeRow) : Character := η.product (rawRow u).inverse
+def targetRow (η : Character) (u)  := η.product (rawRow u).inverse
 
 theorem rowCharacter_hasProd (S : Finset (Ideal O)) (hS : ∀P∈S,Prime P)
     (hbad : CanonicalQuadraticSieve.fixedBadPrimes⊆S) (u : FreeRow)
@@ -23,7 +19,7 @@ theorem rowCharacter_hasProd (S : Finset (Ideal O)) (hS : ∀P∈S,Prime P)
   apply LFunction_hasProd_outside (rowCharacter S hS u) S (idealRowHom u.val) _ s hs
   intro P
   rw [rowCharacter_coeff S hS hbad,highExclusion_prime]
-  split_ifs <;> simp only [zero_mul,one_mul]
+  simp
 
 theorem targetRow_hasProd (S : Finset (Ideal O)) (hS : ∀P∈S,Prime P)
     (hbad : CanonicalQuadraticSieve.fixedBadPrimes⊆S) (η : Character) (u : FreeRow)
@@ -54,17 +50,18 @@ theorem localCorrection_hasProd (S : Finset (Ideal O)) (hS : ∀P∈S,Prime P)
   have hx1 : 1<x.re := by linarith
   have hw1 : 1<w.re := by linarith
   have hz1 : 1<(6*z).re := by norm_num [Complex.mul_re]; linarith
-  have hF := excludedIdealHighSeries_row_hasProd_outside S hS η u.val x w z hx hw hz
+  have hF := show HasProd (fun P : {P : PrimeIdeal // P.val∉S}=>idealRowHighLocalFactor η u.val P.val.val x w z) (markedIdealHighSeries S 1 η u.val x w z) by
+      have h := excludedIdealHighSeries_row_hasProd S hS η u.val x w z hx hw hz
+      simp only [excludedRowHighLocalFactor S hS η u.val x w z hx hw hz] at h
+      apply (hasProd_subtype_iff_mulIndicator
+        (s:={P : PrimeIdeal | P.val∉S})
+        (f:=fun P=>idealRowHighLocalFactor η u.val P.val x w z)).mpr
+      convert h using 1
+      funext P
+      simp only [Set.mulIndicator,Set.mem_ofPred_eq]
+      simp
   have hZ := (fixedSourcePrincipal_hasProd S hS (6*z) hz1).inv₀
     (LFunction_ne_zero_of_one_lt_re (fixedSourcePrincipal S hS) hz1)
   have hW := (rowCharacter_hasProd S hS hbad u w hw1).inv₀
     (LFunction_ne_zero_of_one_lt_re (rowCharacter S hS u) hw1)
-  have hD := targetRow_hasProd S hS hbad η u x hx1
-  have he := ((hF.mul hZ).mul hW).mul hD
-  simpa only [localCorrection,inv_inv,div_eq_mul_inv] using he
-
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI
+  simpa only [localCorrection,inv_inv,div_eq_mul_inv] using ((hF.mul hZ).mul hW).mul (targetRow_hasProd S hS hbad η u x hx1)

@@ -2,16 +2,14 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.ReopenedIntegralEnergy
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-noncomputable section
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory ActualEisensteinCubic CompletedGauss CanonicalRowCompletion
-open ConcretePrimeRowBridge CanonicalQuadraticSieve SecondPassArithmetic FirstPassCubeLabels
-open CanonicalCubeSeparation JointLogSeparation
+open MeasureTheory ActualEisensteinCubic CanonicalRowCompletion ConcretePrimeRowBridge CanonicalQuadraticSieve FirstPassCubeLabels CanonicalCubeSeparation JointLogSeparation
+
+open scoped SchwartzMap ContDiff
+
 local notation "O" => ActualEisensteinCubic.O
 
 theorem markedReopenedCubeBin_energy
@@ -56,21 +54,43 @@ theorem markedReopenedCubeBin_energy
   let n := fun v => (Ideal.absNorm (cubeIdeal F v) : ℝ)
   intro hbound
   have hrows : (fun I z => markedReopenedCubeBin S D Q Ψ m (idealGenerator I) z W X H₀ slots lists weights) =
-      (fun I z => ((B*Real.sqrt ell : ℝ) : ℂ)⁻¹ * ∫ ξ : ℝ,
+      fun I z => ((B*Real.sqrt ell : ℝ) : ℂ)⁻¹ * ∫ ξ : ℝ,
         reopeningCoefficient W a b ha hs hW ξ *
           varyingReopenedRow (poolPrimary F) (poolPrimary_ne_zero F hF)
             (poolPrimary_coprime F hF) (poolPrimary_good F hF) Finset.univ Q
             (separatedCubeCoefficient (β I) n B ξ) Ψ m (idealGenerator I)
-            (fun v T => primeMark slots lists weights (T∪v.support)*frequencyTwist V ξ (columnLog (poolPrimary F) ell T)) z) := by
+            (fun v T => primeMark slots lists weights (T∪v.support)*frequencyTwist V ξ (columnLog (poolPrimary F) ell T)) z := by
     funext I z
     exact markedReopenedCubeBin_separated S D hbad hSp Q Ψ m (idealGenerator I) z W a b ha hb hs hW V hV
       B ell X H₀ hB hell hX hD hn hn' slots lists weights
   rw [hrows]
-  exact varying_separated_canonical_family_energy (poolPrimary F) (poolPrimary_ne_zero F hF)
-    (poolPrimary_coprime F hF) (poolPrimary_good F hF) Finset.univ Q labels β n (fun v T=>primeMark slots lists weights (T∪v.support)) Ψ m
-    (reopeningCoefficient W a b ha hs hW) V B ell K E d hB hell hK hE hbound
-
-end
-end SevenEighths.InverseMoment
-
-end OAI
+  have hp := (poolPrimary_ne_zero F hF)
+  have hcop := (poolPrimary_coprime F hF)
+  have hg := (poolPrimary_good F hF)
+  have hφ (I : Ideal O) (z : O) : Integrable (fun ξ => (reopeningCoefficient W a b ha hs hW) ξ *
+      varyingReopenedRow (poolPrimary F) hp hcop hg Finset.univ Q (separatedCubeCoefficient (β I) n B ξ)
+        Ψ m (idealGenerator I) (fun v T => (fun v T=>primeMark slots lists weights (T∪v.support)) v T*frequencyTwist V ξ (columnLog (poolPrimary F) ell T)) z) :=
+    by
+        let A : (↥(OAI.ConcretePrimeRowBridge.primePool F) →₀ ℕ) → Finset (↥(OAI.ConcretePrimeRowBridge.primePool F)) → ℂ := fun v T =>
+          multiplicityRow (fun i => Ideal.span {(poolPrimary F) i}) hg Finset.univ v z ^ 3 *
+            OAI.SecondPassArithmetic.canonicalSourceCoefficient (poolPrimary F) hp hcop hg Ψ m (OAI.ConcretePrimeRowBridge.idealGenerator I) (fun _ => 1) T *
+            finiteSquarefreeRow (fun i => Ideal.span {(poolPrimary F) i}) hg T z*(fun v T=>primeMark slots lists weights (T∪v.support)) v T
+        convert show Integrable (fun ξ : ℝ => (reopeningCoefficient W a b ha hs hW) ξ * ∑v∈Q,∑j∈Finset.univ.powerset, separatedCubeCoefficient (β I) n B ξ v * A v j * frequencyTwist V ξ (Real.log ((primeProductNorm (poolPrimary F)) j/ell))) by
+            convert show Integrable (fun ξ : ℝ => ∑v∈Q,∑j∈Finset.univ.powerset, (β I) v*A v j *((reopeningCoefficient W a b ha hs hW) ξ*cubeFrequencyFactor (Real.log (n v/B)) ξ* frequencyTwist V ξ (Real.log ((primeProductNorm (poolPrimary F)) j/ell)))) by
+                apply integrable_finsetSum
+                intro v hv
+                apply integrable_finsetSum
+                intro j hj
+                exact (reopening_integrable (reopeningCoefficient W a b ha hs hW) V _ _).const_mul _ using 1
+            funext ξ
+            simp only [Finset.mul_sum, separatedCubeCoefficient]
+            grind using 1
+        funext ξ
+        rw [varyingReopenedRow_integrand (poolPrimary F) hp hcop hg]
+        simp only [A,Finset.mul_sum,columnLog]
+        grind
+  have hn : ‖((B*Real.sqrt ell : ℝ) : ℂ)⁻¹‖^2 = (B^2*ell)⁻¹ := by
+    rw [norm_inv,Complex.norm_real,Real.norm_eq_abs,
+      abs_of_pos (mul_pos hB (Real.sqrt_pos.mpr hell)),inv_pow,mul_pow,Real.sq_sqrt hell.le]
+  rw [rowFamilyEnergy_const_mul labels _ K hK, hn]
+  nlinarith [rowFamilyEnergy_integral_polynomial labels K hK (reopeningCoefficient W a b ha hs hW) (fun I z ξ => varyingReopenedRow (poolPrimary F) hp hcop hg Finset.univ Q (separatedCubeCoefficient (β I) n B ξ) Ψ m (idealGenerator I) (fun v T => (fun v T=>primeMark slots lists weights (T∪v.support)) v T*frequencyTwist V ξ (columnLog (poolPrimary F) ell T)) z) d E hE (by simpa only [Real.norm_eq_abs,mul_comm] using weighted_schwartz_integrable (reopeningCoefficient W a b ha hs hW) d) hφ hbound]

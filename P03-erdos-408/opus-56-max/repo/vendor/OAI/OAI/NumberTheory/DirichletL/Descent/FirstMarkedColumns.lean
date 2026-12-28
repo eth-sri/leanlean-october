@@ -3,23 +3,24 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.FirstPhysicalTail
 public import OAI.NumberTheory.DirichletL.Descent.MarkBounds
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+open FirstPassCubeLabels SecondPassArithmetic
+
 open ConcreteTraceCRT (eisEmbedding)
+
 noncomputable section
+
 local notation "O" => ActualEisensteinCubic.O
 
 variable {ι : Type*} [DecidableEq ι]
 
 theorem cube_whole_column_norm (p : ι→O) (b : CubeCoordinates ι) (hb : b.Admissible)
-    (C N : Finset ι) (hC : Disjoint C b.support) (hN : Disjoint N (b.support∪C))
+    (C N) (hC : Disjoint C b.support) (hN : Disjoint N (b.support∪C))
     (negative : Bool) :
-    primeProductNorm p (((if negative then b.rightDivisor else b.leftDivisor)∪C)∪N) =
+    primeProductNorm p ((if negative then b.rightDivisor else b.leftDivisor)∪C ∪N) =
       ‖eisEmbedding (aLabel p b.support (if negative then b.rightBit else b.leftBit))‖^2 *
         primeProductNorm p C * primeProductNorm p N := by
   have hd : (if negative then b.rightDivisor else b.leftDivisor) ⊆ b.support := by
@@ -36,21 +37,14 @@ theorem cube_whole_column_norm (p : ι→O) (b : CubeCoordinates ι) (hb : b.Adm
 variable (p : ι→O) [∀ i,(Ideal.span {p i}).IsMaximal]
   (hg : ∀ i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
 
-theorem canonical_residual_norm (b : CubeCoordinates ι) (C : Finset ι) (negative : Bool)
-    (Ψ : O→*ℂ) (hΨ : ∀ u,‖Ψ u‖≤1) (m f : O) (H : Finset ι→ℂ) (N : Finset ι) :
+variable (b : CubeCoordinates ι) (C : Finset ι) (negative : Bool) (Ψ : O→*ℂ)
+
+theorem canonical_residual_norm (hΨ : ∀ u,‖Ψ u‖≤1) (m f : O) (H) (N) :
     ‖canonicalCubeResidual p hg b C negative Ψ m f H N‖ ≤
-      ‖H (((if negative then b.rightDivisor else b.leftDivisor)∪C)∪N)‖ := by
-  exact originalLabelColumn_core_norm_le p hg b.support b.leftBit b.rightBit negative
+      ‖H ((if negative then b.rightDivisor else b.leftDivisor)∪C ∪N)‖ := originalLabelColumn_core_norm_le p hg b.support b.leftBit b.rightBit negative
     Ψ hΨ m (∏i∈C,p i) f _ N
 
-theorem canonical_residual_test_nonzero (b : CubeCoordinates ι) (C : Finset ι) (negative : Bool)
-    (Ψ : O→*ℂ) (m f : O) (H : Finset ι→ℂ) (N : Finset ι)
+theorem canonical_residual_test_nonzero (m f : O) (H) (N)
     (hn : canonicalCubeResidual p hg b C negative Ψ m f H N≠0) :
-    H (((if negative then b.rightDivisor else b.leftDivisor)∪C)∪N)≠0 := by
-  exact originalLabelColumn_core_test_ne_zero p hg b.support b.leftBit b.rightBit negative
+    H ((if negative then b.rightDivisor else b.leftDivisor)∪C ∪N)≠0 := originalLabelColumn_core_test_ne_zero p hg b.support b.leftBit b.rightBit negative
     Ψ m (∏i∈C,p i) f _ N hn
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

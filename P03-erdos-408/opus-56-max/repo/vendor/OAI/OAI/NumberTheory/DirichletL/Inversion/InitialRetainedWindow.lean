@@ -6,20 +6,16 @@ public import OAI.NumberTheory.DirichletL.Inversion.InitialCanonicalStateWindow
 public import OAI.NumberTheory.DirichletL.Inversion.InitialEnergyCallerFixedWindows
 public import OAI.NumberTheory.DirichletL.Inversion.InitialEnergyCallerEmpty
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open scoped Classical SchwartzMap ContDiff
 
-open scoped Classical BigOperators SchwartzMap ContDiff
 namespace SevenEighths.InverseInitialRetainedWindow
-open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge ConcreteTraceCRT
-open CanonicalQuadraticSieve CanonicalRowCompletion CanonicalCoefficientClass
-open InverseMoment InverseInitialArithmetic InverseInitialPhysicalMeasure InverseInitialProfile
-open InverseInitialEnergyCallerSource InverseInitialEnergyCallerModes InverseInitialEnergyCallerWindows
-open InverseInitialEnergyCallerSourceMask InverseInitialQuotientGeometry InverseInitialClippedColumns
-open InverseInitialCanonicalState InverseInitialEnergyCallerState FirstPassCubeLabels
+
+open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge ConcreteTraceCRT CanonicalQuadraticSieve CanonicalRowCompletion CanonicalCoefficientClass InverseMoment InverseInitialArithmetic InverseInitialPhysicalMeasure InverseInitialProfile InverseInitialEnergyCallerSource InverseInitialEnergyCallerWindows InverseInitialEnergyCallerSourceMask InverseInitialQuotientGeometry InverseInitialCanonicalState InverseInitialEnergyCallerState
+
 local notation "O"=>ActualEisensteinCubic.O
 
 theorem retained_window_bound
@@ -46,15 +42,15 @@ theorem retained_window_bound
     ∀(qelem:σ→O)(z al bl:σ→ℝ)(primeW:σ→ℝ→ℂ),
       (∀i∈all,0≤z i)→(∀i∈assigned,qelem i≠0)→
       (∀i∈assigned,Function.support (primeW i)⊆Set.Icc (al i) (bl i))→
-      (∀i∈assigned,primeW i ((Ideal.absNorm (Ideal.span {qelem i}):ℝ)/Z^(z i))≠0)→
+      (∀i∈assigned,primeW i ((Ideal.absNorm (Ideal.span {qelem i}):ℝ)/Z^ z i)≠0)→
     ∀Ψ:O→*ℂ,(∀u,‖Ψ u‖≤1)→FactorsModulo (fixedBaseConductor q) Ψ→
     ∀(S:Finset (Source (ι:=primePool F) 0)),
       (∀x∈S,x.divisor⊆x.common)→(∀x∈S,x.frequency≠0)→
     ∀(ψ:Fin 4→ℝ→ℂ),(∀i,Function.support (ψ i)⊆Set.Icc (lo i) (hi i))→
     ∀(D B v θ H m r η τ:ℝ),0≤η→η≤gap/50→τ≤gap/50→
       (∀i,hi i≤Z^η)→Z^(-η)≤lo 1→Tclip≤3*η*Real.log Z→
-      (∏i∈assigned,bl i)≤Z^η→
-      (∏i∈all\assigned,Hslot i)≤Z^(assignedCenter (all\assigned) z+η)→
+      ∏i∈assigned,bl i ≤Z^η→
+      ∏i∈all\assigned,Hslot i ≤Z^(assignedCenter (all\assigned) z+η)→
       D=r+assignedCenter all z-2*assignedCenter assigned z→
       r+2*assignedCenter all z≤m-2*gap→
       2*r+8*assignedCenter all z≤3*m-2*gap→
@@ -130,7 +126,7 @@ theorem retained_window_bound
       assignedElement assigned qelem*primaryGenerator t≠0 ∧ 0≤θ+v+2*η ∧ 0≤θ+H+2*η ∧
       0≤fullPunctureWidth Z t (assignedElement assigned qelem) ∧
       ‖eisEmbedding (assignedElement assigned qelem*primaryGenerator t)‖^2=
-        Z^(fullPunctureWidth Z t (assignedElement assigned qelem)) ∧
+        Z^ fullPunctureWidth Z t (assignedElement assigned qelem) ∧
       θ+H+2*η≤cap ∧ max 0 (columnCenter D B v)+(θ+v+2*η)≤cap ∧
       CanonicalMargins (max 0 (columnCenter D B v)+(θ+v+2*η)) (θ+H+2*η)
         (fullPunctureWidth Z t (assignedElement assigned qelem))
@@ -140,14 +136,13 @@ theorem retained_window_bound
       hdiv hf all assigned hassigned qelem z al bl primeW hz hqe hprimeW hprimeLive hprodj (hqt ht)
       m r τ (2*gap) (2*gap) hDeq hmargin₁ hmargin₂ (by simp;positivity)
       (by simp only [min_self];linarith) (by simp only [min_self];linarith) hrad hclip
-    simp only [min_self] at hs
     obtain ⟨hm,hN,hV,hM,hQ,he,hmargin,hF,hMr,hshift⟩:=hs
     refine ⟨hm,hV,hM,hQ,he,hMr.trans hparent,hF.trans hparent,?_⟩
     convert hmargin using 1 <;> simp [columnCenter]
   apply hbound Z hZ Dpool hD (all\assigned) ((Finset.card_le_card Finset.sdiff_subset).trans hK)
     lists Hslot coeff (fun i hi j hj hij=>hdis (Finset.mem_sdiff.mp hi).1 (Finset.mem_sdiff.mp hj).1 hij) hHs hPs hac
     (assignedCenter (all\assigned) z+η) (by apply add_nonneg _ hη;exact Finset.sum_nonneg (fun i hi=>hz i (Finset.mem_sdiff.mp hi).1))
-    hprod Ψ hΨ hperiod Sc hdivc hfc' (assignedElement assigned qelem) D B v θ H (B-θ+2*η) m η
+    hprod Ψ hΨ hperiod Sc hdivc hfc' _ D B v θ H (B-θ+2*η) m η
     hR hη c₁ c₂ θ₁ θ₂ (zero_lt_one.trans_le hc₁) (zero_lt_one.trans_le hc₂) hsupport hn w
     (fun x hx=>hw x (Finset.mem_filter.mp (Finset.mem_filter.mp hx).1).1)
     (idealRange (Z^(θ+v+2*η))) (nonzeroChildFrequencyBall 1 (Z^(θ+H+2*η)))
@@ -157,9 +152,3 @@ theorem retained_window_bound
   · intro x hx
     exact InverseInitialCanonicalDomains.actual_window_domains p hp hcop hg (poolPrimary_odd F hFa)
       hprimary S hdiv hf ψ lo hi hψ Z D B v θ H η (zero_lt_one.trans hZp) hhiZ x hx _
-
-end SevenEighths.InverseInitialRetainedWindow
-
-end
-
-end OAI

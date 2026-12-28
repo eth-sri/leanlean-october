@@ -3,24 +3,20 @@ module
 public import OAI.NumberTheory.DirichletL.Moments.SecondSectorChildren
 public import OAI.NumberTheory.DirichletL.Moments.RestrictedSource
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap
+open scoped Classical
 
 namespace SevenEighths.CenteredMomentSecondSectorEnergy
-open HeckeFamily CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss
-open CenteredMomentSourceRow CenteredMomentHeckeColumnWindow CenteredMomentSecondSourceEnergy
-open CenteredMomentSecondSectorColumns CenteredMomentSecondHeightFamily
-open CenteredMomentSecondScaled CenteredMomentChildAssembly CenteredMomentRowNorm
-open CenteredMomentRestrictedSource CenteredMomentRestrictedDomain CenteredMomentRestrictedEnergy
-open CenteredMomentLiveDomain CenteredMomentFirstSectors RayFourExpansion
+
+open CanonicalQuadraticSieve CanonicalRowCompletion CenteredMomentSourceRow CenteredMomentSecondSectorColumns CenteredMomentRowNorm CenteredMomentRestrictedDomain CenteredMomentLiveDomain CenteredMomentFirstSectors
+
 local notation "O" => ActualEisensteinCubic.O
 
-theorem sector_rowPolynomial (S : Finset (Ideal O)) (c : Ideal O → ℂ)
-    (C : Ideal O) (hC : Supported C) (z : O) :
+theorem sector_rowPolynomial (S) (c : Ideal O → ℂ)
+    (C : Ideal O) (hC : Supported C) (z) :
     rowPolynomial Finset.univ (sectorElement C hC.1 S)
       (fun I : sectorPool C hC.1 S => c I) z=
       rowPolynomial Finset.univ (sourceGenerator (residualPool C hC.1 S))
@@ -29,14 +25,5 @@ theorem sector_rowPolynomial (S : Finset (Ideal O)) (c : Ideal O → ℂ)
     (fun I => if IsCoprime C I then c I else 0) z]
   unfold rowPolynomial
   simp only [sectorElement_span]
-  rw [Finset.sum_coe_sort (sectorPool C hC.1 S) (fun I => c I*idealRowHom z I)]
-  rw [sectorPool,Finset.sum_filter,supported_residualPool C hC S]
-  apply Finset.sum_congr rfl
-  intro I hI
-  split_ifs <;> simp
-
-end SevenEighths.CenteredMomentSecondSectorEnergy
-
-end
-
-end OAI
+  rw [Finset.sum_coe_sort (sectorPool C hC.1 S) (fun I => c I*idealRowHom z I), sectorPool,Finset.sum_filter,supported_residualPool C hC S]
+  simp

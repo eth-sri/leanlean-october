@@ -2,22 +2,18 @@ module
 
 public import OAI.NumberTheory.DirichletL.Inversion.InitialHighFrequencyTailSource
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseInitialHighFrequencyTail
 
-noncomputable section
-
-open scoped Classical BigOperators
-namespace SevenEighths.InverseInitialHighFrequencyTail
 open InverseInitialPhysicalMeasure
 
 theorem original_source_norm_fibers
-    {ι ρ : Type*} [DecidableEq ι]
-    (S : Finset (Point ι)) (R : Finset ρ) (f : Point ι→ρ→ℂ) (b : ρ→ℝ)
+    {ι ρ } [DecidableEq ι]
+    (S) (R) (f : Point ι→ρ→ℂ) (b : ρ→ℝ)
     (hb : ∀k∈sourceKeys S,∀r∈R,
       ‖∑h∈sourceFrequencies S k,f (sourcePoint k h) r‖≤b r) :
-    ‖∑x∈S,∑r∈R,f x r‖≤((sourceKeys S).card:ℝ)*(∑r∈R,b r) := by
+    ‖∑x∈S,∑r∈R,f x r‖≤((sourceKeys S).card:ℝ)* ∑r∈R,b r := by
   rw [source_sum_fibers]
   apply (norm_sum_le _ _).trans
   calc
@@ -26,10 +22,4 @@ theorem original_source_norm_fibers
       intro k hk
       rw [Finset.sum_comm]
       exact (norm_sum_le _ _).trans (Finset.sum_le_sum (fun r hr=>hb k hk r hr))
-    _ = _ := by simp only [Finset.sum_const,nsmul_eq_mul]
-
-end SevenEighths.InverseInitialHighFrequencyTail
-
-end
-
-end OAI
+    _ = _ := by simp

@@ -2,18 +2,16 @@ module
 
 public import OAI.NumberTheory.DirichletL.Inversion.InitialDyadicTailGates
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open scoped Classical SchwartzMap
 
-open scoped Classical BigOperators SchwartzMap
 namespace SevenEighths.InverseInitialDyadicTailBound
-open ActualEisensteinCubic ConcreteTraceCRT FirstPassCubeLabels SecondPassArithmetic
-open InverseMoment InverseInitialArithmetic InverseInitialPhysicalMeasure
-open InverseInitialEnergyCallerSource InverseInitialDyadicAssembly InverseInitialProfile
-open InverseInitialRetainedSupport InverseInitialHighFrequencyTail
+
+open FirstPassCubeLabels SecondPassArithmetic InverseMoment InverseInitialArithmetic InverseInitialPhysicalMeasure InverseInitialEnergyCallerSource InverseInitialDyadicAssembly InverseInitialRetainedSupport InverseInitialHighFrequencyTail
+
 local notation "O"=>ActualEisensteinCubic.O
 
 theorem actual_high_mass_tail (Lcap saving τ : ℝ) (hτ : 0<τ) :
@@ -46,8 +44,8 @@ theorem actual_high_mass_tail (Lcap saving τ : ℝ) (hτ : 0<τ) :
   intro ι σ _ _ p hp _ hcop hg hinj hc hpr Ψ hΨ j slots lists weights hdis hwgt W₁ W₂ Φ
     Z D m η bW Γ B₁ B₂ hZ hη hbW hfixed hcap hsize hm hmd hΓ hB₁ hB₂ hW₁ hW₂ hs₁ hs₂
     pool S w hcommon hoverlap hdiv hfreq hw a b ha hrange
-  let wt : Point ι→ℂ := ((fun x=>w x*(windowMass (tailWindows a b Z D m (4*η+τ))
-    (sourceNorms p x):ℂ))∘erasePoint)
+  let wt : Point ι→ℂ := ((fun x=>w x* windowMass (tailWindows a b Z D m (4*η+τ))
+    (sourceNorms p x))∘erasePoint)
   let live (x : Point ι) : Prop := ∃ρ : SecondRayIndex,
     wt x*physicalTerm p hp hcop hg Ψ j (primeMark slots lists weights) W₁ W₂ Φ Z D m x ρ≠0
   let F := (pointSource pool S).filter live
@@ -79,24 +77,18 @@ theorem actual_high_mass_tail (Lcap saving τ : ℝ) (hτ : 0<τ) :
     have hn3 := hn x 3
     have hn4 := hn x 4
     simp [sourceKey,idealIndex] at hn0 hn2 hn3 hn4
-    rw [←hn0,←hn2,←hn3,←hn4] at he
-    exact he
-  have hfilter := physicalBlock_filter_of_live p hp hcop hg (pointSource pool S) live wt Ψ j
-    (primeMark slots lists weights) W₁ W₂ Φ Z D m (fun x hx ρ hn=>⟨ρ,hn⟩)
+    rwa [←hn0,←hn2,←hn3,←hn4] at he
   change ‖physicalBlock p hp hcop hg (pointSource pool S) wt Ψ j _ W₁ W₂ Φ Z D m‖≤_
-  rw [hfilter]
-  have hr := hrapid p hp hcop hg hinj hc Ψ hΨ j slots lists weights hdis hwgt W₁ W₂ Φ
-    Z D m (max 1 (bW*Z^D)) Γ B₁ B₂ hZ.le (le_max_left _ _) hcap
-    (max_le (Real.one_le_rpow hZ.le hcap) hsize) hm hmd hΓ hB₁ hB₂ hW₁ hW₂ pool F wt hvalid
+  rw [physicalBlock_filter_of_live p hp hcop hg (pointSource pool S) live wt Ψ j
+        (primeMark slots lists weights) W₁ W₂ Φ Z D m (fun x hx ρ hn=>⟨ρ,hn⟩)]
   suffices hbound : ‖physicalBlock p hp hcop hg F wt Ψ j (primeMark slots lists weights) W₁ W₂ Φ Z D m‖≤
       C*Γ*B₁*B₂*s.sup (schwartzSeminormFamily ℝ ℝ ℂ) Φ*Z^(-saving) by
-    have hset : @Finset.filter (Point ι) live (fun x=>Classical.propDecidable (live x))
-        (pointSource pool S)=F := by
-      ext x
-      simp only [Finset.mem_filter,F]
-    rw [hset]
-    exact hbound
-  refine hr ?_ ?_ ?_ ?_ ?_ ?_
+    rwa [show @Finset.filter (Point ι) live (fun x=>Classical.propDecidable (live x)) (pointSource pool S)=F by
+        ext x
+        simp only [Finset.mem_filter,F]]
+  refine (hrapid p hp hcop hg hinj hc Ψ hΨ j slots lists weights hdis hwgt W₁ W₂ Φ
+        Z D m (max 1 (bW*Z^D)) Γ B₁ B₂ hZ.le (le_max_left _ _) hcap
+        (max_le (Real.one_le_rpow hZ.le hcap) hsize) hm hmd hΓ hB₁ hB₂ hW₁ hW₂ pool F wt hvalid) ?_ ?_ ?_ ?_ ?_ ?_
   · intro x hx
     exact (mass_weight_bound p a b _ ha w (erasePoint x) (hrange _ (hold x hx))).trans (hw _ (hold x hx))
   · intro x hx
@@ -118,9 +110,3 @@ theorem actual_high_mass_tail (Lcap saving τ : ℝ) (hτ : 0<τ) :
   · intro x hx
     exact live_mass_radial_gate p hp a b Z D m η τ bW hZ hη hbW hfixed x
       (hvalid x hx) (hgeometry x hx).2.1.1 (hgeometry x hx).2.1.2 (hgeometry x hx).2.2
-
-end SevenEighths.InverseInitialDyadicTailBound
-
-end
-
-end OAI

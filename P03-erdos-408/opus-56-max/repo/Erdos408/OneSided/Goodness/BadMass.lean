@@ -31,22 +31,22 @@ absolute row mass of `𝒯` on pairs with a bad source or a bad target is at mos
 
 namespace Erdos408.OneSided
 
-open Filter Finset Real
+open Filter Finset
 
 variable {K : ℕ}
 
 /-! ### Lists -/
 
 /-- The list part of `RowEdge`. -/
-def ListEdge (Y d₀ : ℝ) {J : ℕ} (p p' : Lists K J) : Prop :=
+def ListEdge (Y d₀) {J } (p p' : Lists K J)  :=
   (∀ i (h : Fin J), p' i h.castSucc = p i h.castSucc) ∧
     (∀ i i' h', p' i (Fin.last J) ≠ p i' h') ∧
-    d₀ ≤ (padProd p : ℝ) ∧ (padProd p : ℝ) < 2 * d₀ ∧
-    Y < (lastProd p : ℝ) ∧ (lastProd p : ℝ) < 4 * Y ∧
-    Y < (lastProd p' : ℝ) ∧ (lastProd p' : ℝ) < 4 * Y
+    d₀ ≤ (padProd p : ℝ) ∧ padProd p < 2 * d₀ ∧
+    Y < (lastProd p : ℝ) ∧ lastProd p < 4 * Y ∧
+    Y < lastProd p' ∧ lastProd p' < 4 * Y
 
 /-- The list part of an edge. -/
-theorem RowEdge.listEdge {Y d₀ : ℝ} {J : ℕ} {P Q : ℕ × ℕ} {p p' : Lists K J}
+theorem RowEdge.listEdge {Y d₀ : ℝ} {J : ℕ} {P Q } {p p' : Lists K J}
     (h : RowEdge Y d₀ P p Q p') : ListEdge Y d₀ p p' :=
   ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.1,
     h.2.2.2.2.2.2.2.2.2⟩
@@ -55,98 +55,81 @@ theorem RowEdge.listEdge {Y d₀ : ℝ} {J : ℕ} {P Q : ℕ × ℕ} {p p' : Lis
 theorem padProd_eq_of_pads {J : ℕ} {p p' : Lists K J}
     (h : ∀ i (h : Fin J), p' i h.castSucc = p i h.castSucc) : padProd p' = padProd p := by
   unfold padProd
-  exact prod_congr rfl fun i _ => prod_congr rfl fun h' _ => h i h'
+  grind
 
 /-- `det(Q, P) = -det(P, Q)`. -/
-theorem det_swap (P Q : ℕ × ℕ) : det Q P = -det P Q := by
+theorem det_swap (P Q) : det Q P = -det P Q := by
   unfold det
   ring
 
-/-- The list product of a list in `lists` is squarefree, for disjoint bands. -/
-theorem squarefree_listProd {x : ℝ} {d : Data K}
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j))) {J : ℕ}
-    {p : Lists K J} (hp : p ∈ lists x d J) : Squarefree (listProd p) := by
-  have h := squarefree_prod_of_injective
-    (label_injective hdisj (fun i h => lists_slot_mem_band hp i h) (lists_group_injective hp))
-    fun ih => (mem_filter.1 (lists_slot_mem_band hp ih.1 ih.2)).2
-  rwa [Fintype.prod_prod_type] at h
-
-/-- `∑_{a ∈ labels} 1/a = ∏_i V_i`. -/
-theorem sum_labels_inv_prod (x : ℝ) (d : Data K) :
-    ∑ t ∈ d.labels x, ((∏ i, t i : ℕ) : ℝ)⁻¹ = d.bandMass x := by
-  unfold Data.labels Data.bandMass harmonicMass
-  simp_rw [one_div]
-  rw [prod_univ_sum (fun i => band x (d.a i)) fun _ q => ((q : ℕ) : ℝ)⁻¹]
-  refine sum_congr rfl fun t _ => ?_
-  push_cast
-  rw [prod_inv_distrib]
+section
+variable {x : ℝ} {d : Data K}
 
 open scoped Classical in
 /-- With the pads of `p` fixed, the lists `p'` have `∑ 1/a ≤ ∏_i V_i`, where `a` is the
 product of the last slots: `p'` is fixed by its last slots. -/
-theorem sum_inv_lastProd_le {x : ℝ} {d : Data K} {J : ℕ} (p : Lists K J) :
+theorem sum_inv_lastProd_le {J : ℕ} (p : Lists K J) :
     ∑ p' ∈ (lists x d J).filter (fun p' => ∀ i (h : Fin J), p' i h.castSucc = p i h.castSucc),
       ((lastProd p' : ℕ) : ℝ)⁻¹ ≤ d.bandMass x := by
-  set f : Lists K J → Fin K → ℕ := fun p' i => p' i (Fin.last J)
-  have hinj : Set.InjOn f
-      ((lists x d J).filter fun p' => ∀ i (h : Fin J), p' i h.castSucc = p i h.castSucc) := by
-    intro p₁ hp₁ p₂ hp₂ hf
-    have h₁ := (mem_filter.1 (mem_coe.1 hp₁)).2
-    have h₂ := (mem_filter.1 (mem_coe.1 hp₂)).2
-    funext i h
-    refine Fin.lastCases ?_ (fun h => ?_) h
-    · exact congrFun hf i
-    · rw [h₁, h₂]
-  have hsub : ((lists x d J).filter fun p' => ∀ i (h : Fin J),
-      p' i h.castSucc = p i h.castSucc).image f ⊆ d.labels x := by
-    intro t ht
-    obtain ⟨p', hp', rfl⟩ := mem_image.1 ht
-    exact Fintype.mem_piFinset.2 fun i => lists_slot_mem_band (mem_filter.1 hp').1 i _
-  calc ∑ p' ∈ (lists x d J).filter (fun p' => ∀ i (h : Fin J), p' i h.castSucc = p i h.castSucc),
-        ((lastProd p' : ℕ) : ℝ)⁻¹
-      = ∑ t ∈ ((lists x d J).filter fun p' => ∀ i (h : Fin J),
-          p' i h.castSucc = p i h.castSucc).image f, ((∏ i, t i : ℕ) : ℝ)⁻¹ :=
-        (sum_image (f := fun t : Fin K → ℕ => ((∏ i, t i : ℕ) : ℝ)⁻¹) hinj).symm
-    _ ≤ ∑ t ∈ d.labels x, ((∏ i, t i : ℕ) : ℝ)⁻¹ :=
-        sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => by positivity
-    _ = d.bandMass x := sum_labels_inv_prod x d
+  set f : Lists K J → Fin K → ℕ := fun p' i => p' i _
+  calc _
+      = _ :=
+        (sum_image (f := fun t => ((∏ i, t i : ℕ) : ℝ)⁻¹) (show Set.InjOn f ((lists x d J).filter fun p' => ∀ i (h : Fin J), p' i h.castSucc = p i h.castSucc) by
+            intro p₁ hp₁ p₂ hp₂ hf
+            have h₁ := (mem_filter.1 (mem_coe.1 hp₁)).2
+            have h₂ := (mem_filter.1 (mem_coe.1 hp₂)).2
+            funext i h
+            refine Fin.lastCases ?_ (fun h => ?_) h
+            · exact congrFun hf i
+            grind)).symm
+    _ ≤ _ :=
+        sum_le_sum_of_subset_of_nonneg (show ((lists x d J).filter fun p' => ∀ i (h : Fin J), p' i h.castSucc = p i h.castSucc).image f ⊆ d.labels x by
+            intro t ht
+            obtain ⟨p', hp', rfl⟩ := mem_image.1 ht
+            exact Fintype.mem_piFinset.2 fun i => lists_slot_mem_band (mem_filter.1 hp').1 i _) fun _ _ _ => by positivity
+    _ = _ := (by
+        unfold Data.labels Data.bandMass harmonicMass
+        simp_rw [one_div]
+        rw [prod_univ_sum (fun i => band x (d.a i)) fun _ q => (q : ℝ)⁻¹]
+        simp)
+
+section
+variable (hV : 0 < d.bandMass x) (Y d₀ : ℝ)
+include hV
 
 open scoped Classical in
 /-- PD `mem:one-edge-label-mass`: `∏ V_i^{-(M + 1)} ∑ 1/(G a) ≤ 1` over the list pairs with
 copied pads, `G` the list product of the source and `a` the last product of the target. -/
-theorem mass_mul_sum_inv_le {x : ℝ} {d : Data K} (hV : 0 < d.bandMass x) (Y d₀ : ℝ) :
+theorem mass_mul_sum_inv_le :
     stateMass x d * (d.bandMass x)⁻¹ *
       ∑ pp ∈ (lists x d (padCount x) ×ˢ lists x d (padCount x)).filter
         (fun pp => ListEdge Y d₀ pp.1 pp.2),
-        (((listProd pp.1 : ℕ) : ℝ) * (lastProd pp.2 : ℕ))⁻¹ ≤ 1 := by
+        ((listProd pp.1 : ℝ) * lastProd pp.2)⁻¹ ≤ 1 := by
   set J := padCount x
   have hsum : ∑ pp ∈ (lists x d J ×ˢ lists x d J).filter (fun pp => ListEdge Y d₀ pp.1 pp.2),
-      (((listProd pp.1 : ℕ) : ℝ) * (lastProd pp.2 : ℕ))⁻¹ ≤
-        ∑ p ∈ lists x d J, ((listProd p : ℕ) : ℝ)⁻¹ * d.bandMass x := by
+      ((listProd pp.1 : ℝ) * lastProd pp.2)⁻¹ ≤
+        ∑ p ∈ lists x d J, (listProd p : ℝ)⁻¹ * d.bandMass x := by
     rw [sum_filter, sum_product]
     refine sum_le_sum fun p _ => ?_
-    calc ∑ p' ∈ lists x d J, (if ListEdge Y d₀ p p' then
-          (((listProd p : ℕ) : ℝ) * (lastProd p' : ℕ))⁻¹ else 0)
+    calc _
         ≤ ∑ p' ∈ (lists x d J).filter (fun p' => ∀ i (h : Fin J),
             p' i h.castSucc = p i h.castSucc),
-            ((listProd p : ℕ) : ℝ)⁻¹ * ((lastProd p' : ℕ) : ℝ)⁻¹ := by
+            (listProd p : ℝ)⁻¹ * (lastProd p' : ℝ)⁻¹ := by
           rw [sum_filter]
           refine sum_le_sum fun p' _ => ?_
           by_cases h : ListEdge Y d₀ p p'
           · rw [ite_eq_left h, ite_eq_left h.1, mul_inv]
           · rw [ite_eq_right h]
-            split_ifs <;> positivity
-      _ ≤ ((listProd p : ℕ) : ℝ)⁻¹ * d.bandMass x := by
+            positivity
+      _ ≤ (listProd p : ℝ)⁻¹ * d.bandMass x := by
           rw [← mul_sum]
           exact mul_le_mul_of_nonneg_left (sum_inv_lastProd_le p) (by positivity)
-  calc stateMass x d * (d.bandMass x)⁻¹ *
-        ∑ pp ∈ (lists x d J ×ˢ lists x d J).filter (fun pp => ListEdge Y d₀ pp.1 pp.2),
-          (((listProd pp.1 : ℕ) : ℝ) * (lastProd pp.2 : ℕ))⁻¹
+  calc _
       ≤ stateMass x d * (d.bandMass x)⁻¹ *
           ∑ p ∈ lists x d J, ((listProd p : ℕ) : ℝ)⁻¹ * d.bandMass x := by
         gcongr
         exact mul_nonneg (stateMass_nonneg x d) (inv_nonneg.2 hV.le)
-    _ = stateMass x d * ∑ p ∈ lists x d J, ((listProd p : ℕ) : ℝ)⁻¹ := by
+    _ = stateMass x d * ∑ p ∈ lists x d J, (listProd p : ℝ)⁻¹ := by
         rw [← sum_mul]
         field_simp
     _ ≤ 1 := stateMass_mul_sum_inv_listProd_le x d
@@ -154,57 +137,62 @@ theorem mass_mul_sum_inv_le {x : ℝ} {d : Data K} (hV : 0 < d.bandMass x) (Y d�
 open scoped Classical in
 /-- The mirror of `mass_mul_sum_inv_le`, with `G` the list product of the target and `b` the
 last product of the source. -/
-theorem mass_mul_sum_inv_le' {x : ℝ} {d : Data K} (hV : 0 < d.bandMass x) (Y d₀ : ℝ) :
+theorem mass_mul_sum_inv_le' :
     stateMass x d * (d.bandMass x)⁻¹ *
       ∑ pp ∈ (lists x d (padCount x) ×ˢ lists x d (padCount x)).filter
         (fun pp => ListEdge Y d₀ pp.1 pp.2),
-        (((listProd pp.2 : ℕ) : ℝ) * (lastProd pp.1 : ℕ))⁻¹ ≤ 1 := by
+        ((listProd pp.2 : ℝ) * lastProd pp.1)⁻¹ ≤ 1 := by
   set J := padCount x
   have hsum : ∑ pp ∈ (lists x d J ×ˢ lists x d J).filter (fun pp => ListEdge Y d₀ pp.1 pp.2),
-      (((listProd pp.2 : ℕ) : ℝ) * (lastProd pp.1 : ℕ))⁻¹ ≤
-        ∑ p' ∈ lists x d J, ((listProd p' : ℕ) : ℝ)⁻¹ * d.bandMass x := by
+      ((listProd pp.2 : ℝ) * lastProd pp.1)⁻¹ ≤
+        ∑ p' ∈ lists x d J, (listProd p' : ℝ)⁻¹ * d.bandMass x := by
     rw [sum_filter, sum_product, sum_comm]
     refine sum_le_sum fun p' _ => ?_
-    calc ∑ p ∈ lists x d J, (if ListEdge Y d₀ p p' then
-          (((listProd p' : ℕ) : ℝ) * (lastProd p : ℕ))⁻¹ else 0)
+    calc _
         ≤ ∑ p ∈ (lists x d J).filter (fun p => ∀ i (h : Fin J),
             p i h.castSucc = p' i h.castSucc),
-            ((listProd p' : ℕ) : ℝ)⁻¹ * ((lastProd p : ℕ) : ℝ)⁻¹ := by
+            (listProd p' : ℝ)⁻¹ * (lastProd p : ℝ)⁻¹ := by
           rw [sum_filter]
           refine sum_le_sum fun p _ => ?_
           by_cases h : ListEdge Y d₀ p p'
           · rw [ite_eq_left h, ite_eq_left fun i h' => (h.1 i h').symm, mul_inv]
           · rw [ite_eq_right h]
-            split_ifs <;> positivity
-      _ ≤ ((listProd p' : ℕ) : ℝ)⁻¹ * d.bandMass x := by
+            positivity
+      _ ≤ (listProd p' : ℝ)⁻¹ * d.bandMass x := by
           rw [← mul_sum]
           exact mul_le_mul_of_nonneg_left (sum_inv_lastProd_le p') (by positivity)
-  calc stateMass x d * (d.bandMass x)⁻¹ *
-        ∑ pp ∈ (lists x d J ×ˢ lists x d J).filter (fun pp => ListEdge Y d₀ pp.1 pp.2),
-          (((listProd pp.2 : ℕ) : ℝ) * (lastProd pp.1 : ℕ))⁻¹
+  calc _
       ≤ stateMass x d * (d.bandMass x)⁻¹ *
           ∑ p' ∈ lists x d J, ((listProd p' : ℕ) : ℝ)⁻¹ * d.bandMass x := by
         gcongr
         exact mul_nonneg (stateMass_nonneg x d) (inv_nonneg.2 hV.le)
-    _ = stateMass x d * ∑ p ∈ lists x d J, ((listProd p : ℕ) : ℝ)⁻¹ := by
+    _ = stateMass x d * ∑ p ∈ lists x d J, (listProd p : ℝ)⁻¹ := by
         rw [← sum_mul]
         field_simp
     _ ≤ 1 := stateMass_mul_sum_inv_listProd_le x d
 
+end
+
+section
+variable {Y d₀ : ℝ}
+
 /-! ### Edges -/
 
 /-- The defining properties of a state, on the underlying pair. -/
-theorem mem_states_iff {x : ℝ} {d : Data K} {Y d₀ : ℝ} {y : (ℕ × ℕ) × Lists K (padCount x)} :
+theorem mem_states_iff {y } :
     y ∈ states x d Y d₀ ↔ y.1 ∈ positions d Y d₀ ∧ y.2 ∈ lists x d (padCount x) ∧
       ∀ i h, y.2 i h ∣ y.1.1 := by
   unfold states
-  rw [mem_filter, mem_product, and_assoc]
+  grind
+
+section
+variable (hY : 0 ≤ Y) (hU : 0 < d₀ * Y * d.Hm) (hV : 0 ≤ d.Hn)
+include hY hU hV
 
 open scoped Classical in
 /-- Comparison part: a source has at most `17 (10Y + 1) (log₂ 16U)^K` targets. -/
-theorem card_targets_le {x : ℝ} {d : Data K} {Y d₀ : ℝ} (hY : 0 ≤ Y) (hU : 0 < d₀ * Y * d.Hm)
-    (hV : 0 ≤ d.Hn) {y₁ : (ℕ × ℕ) × Lists K (padCount x)} (hy₁ : y₁ ∈ states x d Y d₀) :
-    (#{y₂ ∈ states x d Y d₀ | RowEdge Y d₀ y₁.1 y₁.2 y₂.1 y₂.2} : ℝ) ≤
+theorem card_targets_le {y₁ } (hy₁ : y₁ ∈ states x d Y d₀) :
+    #{y₂ ∈ states x d Y d₀ | RowEdge Y d₀ y₁.1 y₁.2 y₂.1 y₂.2} ≤
       17 * (10 * Y + 1) * (Nat.log 2 ⌊16 * (d₀ * Y * d.Hm)⌋₊ ^ K : ℕ) := by
   set U := d₀ * Y * d.Hm
   set D := padProd y₁.2
@@ -222,8 +210,7 @@ theorem card_targets_le {x : ℝ} {d : Data K} {Y d₀ : ℝ} (hY : 0 ≤ Y) (hU
   obtain ⟨hP, -, -⟩ := mem_states_iff.1 hy₁
   rw [positions_eq_rootBox] at hP
   obtain ⟨hP1, -, -, -, hcop⟩ := mem_rootBox_bounds hU.le hV hP
-  have hP0 : 0 < y₁.1.1 := by exact_mod_cast hU.trans_le hP1
-  have hF := card_det_le hU.le hV hP1 hP0 hcop D hY
+  have hF := card_det_le hU.le hV hP1 (show 0 < y₁.1.1 by exact_mod_cast hU.trans_le hP1) hcop D hY
   rw [← positions_eq_rootBox] at hF
   have hLF : ∀ Q ∈ F, (LF Q).card ≤ Nat.log 2 ⌊16 * U⌋₊ ^ K := by
     intro Q hQ
@@ -235,21 +222,20 @@ theorem card_targets_le {x : ℝ} {d : Data K} {Y d₀ : ℝ} (hY : 0 ≤ Y) (hU
       exact_mod_cast this.ne'
     refine (card_lists_dvd_le y₁.2 hQ0).trans (Nat.pow_le_pow_left (Nat.log_mono_right ?_) K)
     exact Nat.le_floor hQ16
-  calc (#{y₂ ∈ states x d Y d₀ | RowEdge Y d₀ y₁.1 y₁.2 y₂.1 y₂.2} : ℝ)
+  calc _
       ≤ ∑ Q ∈ F, ((LF Q).card : ℝ) := by
         refine (Nat.cast_le.2 ((card_le_card hsub).trans card_biUnion_le)).trans ?_
         push_cast
         exact sum_le_sum fun Q _ => by exact_mod_cast card_image_le
-    _ ≤ ∑ _Q ∈ F, ((Nat.log 2 ⌊16 * U⌋₊ ^ K : ℕ) : ℝ) :=
+    _ ≤ ∑ _Q ∈ F, (Nat.log 2 ⌊16 * U⌋₊ ^ K : ℝ) :=
         sum_le_sum fun Q hQ => by exact_mod_cast hLF Q hQ
-    _ = F.card * ((Nat.log 2 ⌊16 * U⌋₊ ^ K : ℕ) : ℝ) := by rw [sum_const, nsmul_eq_mul]
-    _ ≤ 17 * (10 * Y + 1) * ((Nat.log 2 ⌊16 * U⌋₊ ^ K : ℕ) : ℝ) := by gcongr
+    _ = F.card * (Nat.log 2 ⌊16 * U⌋₊ ^ K : ℕ) := by simp
+    _ ≤ _ := by gcongr
 
 open scoped Classical in
 /-- Comparison part, reversed: a target has at most `17 (10Y + 1) (log₂ 16U)^K` sources. -/
-theorem card_sources_le {x : ℝ} {d : Data K} {Y d₀ : ℝ} (hY : 0 ≤ Y) (hU : 0 < d₀ * Y * d.Hm)
-    (hV : 0 ≤ d.Hn) {y₂ : (ℕ × ℕ) × Lists K (padCount x)} (hy₂ : y₂ ∈ states x d Y d₀) :
-    (#{y₁ ∈ states x d Y d₀ | RowEdge Y d₀ y₁.1 y₁.2 y₂.1 y₂.2} : ℝ) ≤
+theorem card_sources_le {y₂ } (hy₂ : y₂ ∈ states x d Y d₀) :
+    #{y₁ ∈ states x d Y d₀ | RowEdge Y d₀ y₁.1 y₁.2 y₂.1 y₂.2} ≤
       17 * (10 * Y + 1) * (Nat.log 2 ⌊16 * (d₀ * Y * d.Hm)⌋₊ ^ K : ℕ) := by
   set U := d₀ * Y * d.Hm
   set D := padProd y₂.2
@@ -274,8 +260,7 @@ theorem card_sources_le {x : ℝ} {d : Data K} {Y d₀ : ℝ} (hY : 0 ≤ Y) (hU
   obtain ⟨hQ, -, -⟩ := mem_states_iff.1 hy₂
   rw [positions_eq_rootBox] at hQ
   obtain ⟨hQ1, -, -, -, hcop⟩ := mem_rootBox_bounds hU.le hV hQ
-  have hQ0 : 0 < y₂.1.1 := by exact_mod_cast hU.trans_le hQ1
-  have hF := card_det_le hU.le hV hQ1 hQ0 hcop D hY
+  have hF := card_det_le hU.le hV hQ1 (show 0 < y₂.1.1 by exact_mod_cast hU.trans_le hQ1) hcop D hY
   rw [← positions_eq_rootBox] at hF
   have hLF : ∀ P ∈ F, (LF P).card ≤ Nat.log 2 ⌊16 * U⌋₊ ^ K := by
     intro P hP
@@ -287,15 +272,21 @@ theorem card_sources_le {x : ℝ} {d : Data K} {Y d₀ : ℝ} (hY : 0 ≤ Y) (hU
       exact_mod_cast this.ne'
     refine (card_lists_dvd_le y₂.2 hP0).trans (Nat.pow_le_pow_left (Nat.log_mono_right ?_) K)
     exact Nat.le_floor hP16
-  calc (#{y₁ ∈ states x d Y d₀ | RowEdge Y d₀ y₁.1 y₁.2 y₂.1 y₂.2} : ℝ)
+  calc _
       ≤ ∑ P ∈ F, ((LF P).card : ℝ) := by
         refine (Nat.cast_le.2 ((card_le_card hsub).trans card_biUnion_le)).trans ?_
         push_cast
         exact sum_le_sum fun P _ => by exact_mod_cast card_image_le
-    _ ≤ ∑ _P ∈ F, ((Nat.log 2 ⌊16 * U⌋₊ ^ K : ℕ) : ℝ) :=
+    _ ≤ ∑ _P ∈ F, (Nat.log 2 ⌊16 * U⌋₊ ^ K : ℝ) :=
         sum_le_sum fun P hP => by exact_mod_cast hLF P hP
-    _ = F.card * ((Nat.log 2 ⌊16 * U⌋₊ ^ K : ℕ) : ℝ) := by rw [sum_const, nsmul_eq_mul]
-    _ ≤ 17 * (10 * Y + 1) * ((Nat.log 2 ⌊16 * U⌋₊ ^ K : ℕ) : ℝ) := by gcongr
+    _ = F.card * (Nat.log 2 ⌊16 * U⌋₊ ^ K : ℕ) := by simp
+    _ ≤ _ := by gcongr
+
+end
+
+end
+
+end
 
 /-- On a raw edge, `det(P, Q) = D (b - a)`. -/
 theorem det_eq_of_rawEdge {Y d₀ : ℝ} {J : ℕ} {P Q : ℕ × ℕ} {p p' : Lists K J}
@@ -303,30 +294,35 @@ theorem det_eq_of_rawEdge {Y d₀ : ℝ} {J : ℕ} {P Q : ℕ × ℕ} {p p' : Li
     det P Q = padProd p * ((lastProd p : ℤ) - lastProd p') := by
   rw [← Int.mul_ediv_cancel' he.2.2.2.2.1]
   unfold RawEdge at hr
-  rw [hr]
+  grind
+
+section
+variable {x : ℝ} {d : Data K} (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j)))
+include hdisj
 
 /-- With disjoint bands, the last product of a state divides its first coordinate. -/
-theorem lastProd_dvd {x : ℝ} {d : Data K}
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j))) {J : ℕ}
-    {p : Lists K J} (hp : p ∈ lists x d J) {n : ℕ} (hdvd : ∀ i h, p i h ∣ n) :
+theorem lastProd_dvd {J }
+    {p } (hp : p ∈ lists x d J) {n } (hdvd : ∀ i h, p i h ∣ n) :
     lastProd p ∣ n := by
   have h := listProd_dvd_of_dvd hdisj (fun i h => lists_slot_mem_band hp i h)
     (lists_group_injective hp) hdvd
   rw [listProd_eq_padProd_mul_lastProd] at h
   exact (Dvd.intro_left _ rfl).trans h
 
+section
+variable (Y d₀ : ℝ)
+
 open scoped Classical in
 /-- Raw part, bad source: the raw edges from bad sources inject, list pair by list pair, into
 the pairs `(P, Q)` with `G ∣ P₁`, `a ∣ Q₁`, `det(P, Q) = D (b - a)` and `P` bad. -/
-theorem card_raw_le {x : ℝ} {d : Data K}
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j))) (Y d₀ : ℝ) :
+theorem card_raw_le :
     #{yy ∈ states x d Y d₀ ×ˢ states x d Y d₀ | ¬ IsGood x d Y d₀ yy.1.1 yy.1.2 ∧
         RowEdge Y d₀ yy.1.1 yy.1.2 yy.2.1 yy.2.2 ∧ RawEdge yy.1.1 yy.1.2 yy.2.1 yy.2.2} ≤
       ∑ pp ∈ (lists x d (padCount x) ×ˢ lists x d (padCount x)).filter
           (fun pp => ListEdge Y d₀ pp.1 pp.2),
         #{PQ ∈ positions d Y d₀ ×ˢ positions d Y d₀ | (listProd pp.1 : ℤ) ∣ PQ.1.1 ∧
           (lastProd pp.2 : ℤ) ∣ PQ.2.1 ∧
-          det PQ.1 PQ.2 = padProd pp.1 * ((lastProd pp.1 : ℤ) - lastProd pp.2) ∧
+          det PQ.1 PQ.2 = padProd pp.1 * (lastProd pp.1 - lastProd pp.2) ∧
           ¬ IsGood x d Y d₀ PQ.1 pp.1} := by
   rw [card_eq_sum_card_fiberwise (f := fun yy => (yy.1.2, yy.2.2)) (t :=
     (lists x d (padCount x) ×ˢ lists x d (padCount x)).filter
@@ -345,12 +341,7 @@ theorem card_raw_le {x : ℝ} {d : Data K}
           (lists_group_injective hl₁) hdvd₁
       · exact_mod_cast lastProd_dvd hdisj hl₂ hdvd₂
     · intro yy hyy yy' hyy' heq
-      have hpp := (mem_filter.1 (mem_coe.1 hyy)).2
-      have hpp' := (mem_filter.1 (mem_coe.1 hyy')).2
-      have h₁ : yy.1.1 = yy'.1.1 := (Prod.ext_iff.1 heq).1
-      have h₂ : yy.2.1 = yy'.2.1 := (Prod.ext_iff.1 heq).2
-      rw [← hpp'] at hpp
-      exact Prod.ext (Prod.ext h₁ (Prod.ext_iff.1 hpp).1) (Prod.ext h₂ (Prod.ext_iff.1 hpp).2)
+      grind
   · intro yy hyy
     obtain ⟨hmem, -, he, -⟩ := mem_filter.1 hyy
     obtain ⟨h₁, h₂⟩ := mem_product.1 hmem
@@ -360,15 +351,14 @@ theorem card_raw_le {x : ℝ} {d : Data K}
 open scoped Classical in
 /-- Raw part, bad target: the same injection with source and target exchanged, into the
 pairs `(Q, P)` with `G' ∣ Q₁`, `b ∣ P₁`, `det(Q, P) = D (a - b)` and `Q` bad. -/
-theorem card_raw_le' {x : ℝ} {d : Data K}
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j))) (Y d₀ : ℝ) :
+theorem card_raw_le' :
     #{yy ∈ states x d Y d₀ ×ˢ states x d Y d₀ | ¬ IsGood x d Y d₀ yy.2.1 yy.2.2 ∧
         RowEdge Y d₀ yy.1.1 yy.1.2 yy.2.1 yy.2.2 ∧ RawEdge yy.1.1 yy.1.2 yy.2.1 yy.2.2} ≤
       ∑ pp ∈ (lists x d (padCount x) ×ˢ lists x d (padCount x)).filter
           (fun pp => ListEdge Y d₀ pp.1 pp.2),
         #{QP ∈ positions d Y d₀ ×ˢ positions d Y d₀ | (listProd pp.2 : ℤ) ∣ QP.1.1 ∧
           (lastProd pp.1 : ℤ) ∣ QP.2.1 ∧
-          det QP.1 QP.2 = padProd pp.1 * ((lastProd pp.2 : ℤ) - lastProd pp.1) ∧
+          det QP.1 QP.2 = padProd pp.1 * (lastProd pp.2 - lastProd pp.1) ∧
           ¬ IsGood x d Y d₀ QP.1 pp.2} := by
   rw [card_eq_sum_card_fiberwise (f := fun yy => (yy.1.2, yy.2.2)) (t :=
     (lists x d (padCount x) ×ˢ lists x d (padCount x)).filter
@@ -388,12 +378,7 @@ theorem card_raw_le' {x : ℝ} {d : Data K}
       · rw [det_swap, det_eq_of_rawEdge he hr]
         ring
     · intro yy hyy yy' hyy' heq
-      have hpp := (mem_filter.1 (mem_coe.1 hyy)).2
-      have hpp' := (mem_filter.1 (mem_coe.1 hyy')).2
-      have h₁ : yy.2.1 = yy'.2.1 := (Prod.ext_iff.1 heq).1
-      have h₂ : yy.1.1 = yy'.1.1 := (Prod.ext_iff.1 heq).2
-      rw [← hpp'] at hpp
-      exact Prod.ext (Prod.ext h₂ (Prod.ext_iff.1 hpp).1) (Prod.ext h₁ (Prod.ext_iff.1 hpp).2)
+      grind
   · intro yy hyy
     obtain ⟨hmem, -, he, -⟩ := mem_filter.1 hyy
     obtain ⟨h₁, h₂⟩ := mem_product.1 hmem
@@ -402,8 +387,7 @@ theorem card_raw_le' {x : ℝ} {d : Data K}
 
 open scoped Classical in
 /-- The bad states inject, list by list, into the positions `P` with `G ∣ P₁` that are bad. -/
-theorem card_bad_le {x : ℝ} {d : Data K}
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j))) (Y d₀ : ℝ) :
+theorem card_bad_le :
     #{y ∈ states x d Y d₀ | ¬ IsGood x d Y d₀ y.1 y.2} ≤
       ∑ p ∈ lists x d (padCount x),
         #{P ∈ positions d Y d₀ | (listProd p : ℤ) ∣ P.1 ∧ ¬ IsGood x d Y d₀ P p} := by
@@ -418,48 +402,303 @@ theorem card_bad_le {x : ℝ} {d : Data K}
       exact_mod_cast listProd_dvd_of_dvd hdisj (fun i h => lists_slot_mem_band hl i h)
         (lists_group_injective hl) hdvd
     · intro y hy y' hy' heq
-      have hp := (mem_filter.1 (mem_coe.1 hy)).2
-      have hp' := (mem_filter.1 (mem_coe.1 hy')).2
-      exact Prod.ext heq (hp.trans hp'.symm)
+      grind
   · intro y hy
     exact (mem_states_iff.1 (mem_filter.1 hy).1).2.1
+
+end
+
+end
 
 /-! ### Bad counts at fixed lists -/
 
 /-- The interval bounds of the congruence counts (`exists_card_cong_le`) at the constant
 `C₁`. -/
-def CongBound (C₁ : ℝ) : Prop :=
+def CongBound (C₁)  :=
   ∀ U V : ℝ, 2 ≤ U → 2 ≤ V → ∀ G a : ℕ, Squarefree (G * a) → ∀ z : ℤ, z ≠ 0 →
-    IsCoprime z (a : ℤ) → ∀ k : ℤ,
+    IsCoprime z a → ∀ k : ℤ,
     IntervalBound (rootBox U V) (fun P => (G : ℤ) ∣ P.1 ∧
-        (a : ℤ) ∣ z * rootC P.1 P.2 + (k - ⌊(z : ℝ) * rootRatio P⌋) * P.1)
-      (90 * U * V / ((G : ℝ) * a)) (3 * |(z : ℝ)| *
-        (C₁ * U * V * ((G : ℝ) * a) ^ 4 * min U V ^ (-(1 / 5 : ℝ)) + (16 * U + V + 2)))
+        (a : ℤ) ∣ z * rootC P.1 P.2 + (k - ⌊ z * rootRatio P⌋) * P.1)
+      (90 * U * V / (G * a)) (3 * |(z : ℝ)| *
+        (C₁ * U * V * (G * a) ^ 4 * min U V ^ (-(1 / 5 : ℝ)) + (16 * U + V + 2)))
 
 /-- `exists_card_cong_le` as interval bounds. -/
-theorem exists_congBound : ∃ C₁ : ℝ, 0 ≤ C₁ ∧ CongBound C₁ := by
-  obtain ⟨C₁, hC₁, h⟩ := exists_card_cong_le
+theorem exists_congBound : ∃ C₁, 0 ≤ C₁ ∧ CongBound C₁ := by
+  obtain ⟨C₁, hC₁, h⟩ := show ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ U V : ℝ, 2 ≤ U → 2 ≤ V → ∀ G a : ℕ, Squarefree (G * a) → ∀ z : ℤ, z ≠ 0 → IsCoprime z (a : ℤ) → ∀ k : ℤ, ∀ α β : ℝ, 0 ≤ α → α ≤ β → β ≤ 1 → (#{P ∈ rootBox U V | (G : ℤ) ∣ P.1 ∧ (a : ℤ) ∣ z * rootC P.1 P.2 + (k - ⌊(z : ℝ) * rootRatio P⌋) * P.1 ∧ α ≤ rootRatio P ∧ rootRatio P ≤ β} : ℝ) ≤ 90 * U * V * (β - α) / ((G : ℝ) * a) + 3 * |(z : ℝ)| * (C₀ * U * V * ((G : ℝ) * a) ^ 4 * min U V ^ (-(1 / 5 : ℝ)) + (16 * U + V + 2)) by
+      obtain ⟨C₀, hC₀, h⟩ := show ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ U V : ℝ, 2 ≤ U → 2 ≤ V → ∀ (S : ℕ) [NeZero S], Squarefree S → ∀ l m x y : ZMod S, x * l + y * m = 1 → ∀ α β : ℝ, 0 ≤ α → α ≤ β → β ≤ 1 → (#{P ∈ rootBox U V | l * P.1 + m * rootC P.1 P.2 = 0 ∧ α ≤ rootRatio P ∧ rootRatio P ≤ β} : ℝ) ≤ 30 * U * V * (β - α) / S + C₀ * U * V * (S : ℝ) ^ 4 * min U V ^ (-(1 / 5 : ℝ)) + (16 * U + V + 2) by
+          obtain ⟨C₀, hC₀, h⟩ := show ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ U V : ℝ, 2 ≤ U → 2 ≤ V → ∀ (S : ℕ) [NeZero S], Squarefree S → ∀ l m x y : ZMod S, x * l + y * m = 1 → ∀ α β : ℝ, 0 ≤ α → α ≤ β → β ≤ 1 → (#{P ∈ rootBox U V | l * P.1 + m * rootC P.1 P.2 = 0 ∧ α ≤ rootRatio P ∧ rootRatio P < β} : ℝ) ≤ 30 * U * V * (β - α) / S + C₀ * U * V * (S : ℝ) ^ 4 * min U V ^ (-(1 / 5 : ℝ)) + (16 * U + V + 2) by
+              obtain ⟨C, hC⟩ := abs_rootCount_sub_le
+              refine ⟨max C 0, le_max_right _ _, fun U V hU hV S _ hS l m x y hxy α β hα hαβ hβ => ?_⟩
+              set Γ := univ.filter fun g : Matrix.SpecialLinearGroup (Fin 2) (ZMod S) =>
+                l * g 0 0 + m * g 0 1 = 0
+              set E := C * U * V * (S : ℝ) ^ 2 * min U V ^ (-(1 / 5 : ℝ))
+              set n := Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod S))
+              have hS1 : 1 ≤ S := by exact_mod_cast NeZero.one_le
+              have hU0 : 0 < U := by linarith
+              have hV0 : 0 < V := by linarith
+              set M : ℕ × ℕ → Matrix (Fin 2) (Fin 2) (ZMod S) := fun P =>
+                !![P.1, rootC P.1 P.2 ; P.2, rootD P.1 P.2]
+              set g : ℕ × ℕ → Matrix.SpecialLinearGroup (Fin 2) (ZMod S) := fun P =>
+                if h : (M P).det = 1 then ⟨M P, h⟩ else 1
+              set F := {P ∈ rootBox U V | l * P.1 + m * rootC P.1 P.2 = 0 ∧ α ≤ rootRatio P ∧
+                rootRatio P < β}
+              set R : Matrix.SpecialLinearGroup (Fin 2) (ZMod S) → Finset (ℕ × ℕ) := fun g₀ =>
+                (Icc ⌈1 * U⌉₊ ⌊16 * U⌋₊ ×ˢ Icc ⌈1 * V⌉₊ ⌊2 * V⌋₊).filter fun P =>
+                  Nat.Coprime P.1 P.2 ∧ P.1 < 16 * U ∧ P.2 < 2 * V ∧
+                    α ≤ rootC P.1 P.2 / P.1 ∧ rootC P.1 P.2 / P.1 < β ∧
+                    !![(P.1 : ZMod S), (rootC P.1 P.2 : ZMod S); (P.2 : ZMod S), (rootD P.1 P.2 : ZMod S)] =
+                      (g₀ : Matrix (Fin 2) (Fin 2) (ZMod S))
+              have hR : ∀ g₀, (R g₀).card = rootCount U V 1 16 1 2 α β S g₀ := fun g₀ => rfl
+              have hcount : ∀ g₀ : Matrix.SpecialLinearGroup (Fin 2) (ZMod S),
+                  rootCount U V 1 16 1 2 α β S g₀ ≤
+                    30 * U * V * (β - α) / (S : ℝ) ^ 3 + max C 0 * U * V * (S : ℝ) ^ 2 *
+                      min U V ^ (-(1 / 5 : ℝ)) := by
+                intro g₀
+                have h := hC U V hU hV S hS g₀ 1 16 1 2 α β le_rfl (by norm_num) le_rfl le_rfl
+                  (by norm_num) le_rfl hα hαβ hβ
+                have hdens := RootResidue.coprimeDensity_div_eq S hS
+                have hE : E ≤ max C 0 * U * V * (S : ℝ) ^ 2 * min U V ^ (-(1 / 5 : ℝ)) := by
+                  have : 0 ≤ U * V * (S : ℝ) ^ 2 * min U V ^ (-(1 / 5 : ℝ)) := by positivity
+                  nlinarith [le_max_left C 0]
+                rw [abs_le] at h
+                have := (abs_le.1 (show |primitiveDensity * U * V * (16 - 1) * (2 - 1) * (β - α) / n| ≤ 30 * U * V * (β - α) / (S : ℝ) ^ 3 by
+                    have he : primitiveDensity * U * V * (16 - 1) * (2 - 1) * (β - α) / n =
+                        primitiveDensity / n * (15 * U * V * (β - α)) := by ring
+                    have hβα : 0 ≤ β - α := by linarith
+                    rw [he, ← hdens, abs_mul, abs_div, abs_of_pos (by positivity : (0 : ℝ) < (S : ℝ) ^ 3),
+                      abs_of_nonneg (by positivity : 0 ≤ 15 * U * V * (β - α))]
+                    have hσ := by simpa [RootResidue.densityTerm] using RootResidue.abs_coprimeDensity_sub_le S one_pos
+                    calc |RootResidue.coprimeDensity S| / (S : ℝ) ^ 3 * (15 * U * V * (β - α))
+                        ≤ 2 / (S : ℝ) ^ 3 * (15 * U * V * (β - α)) := by
+                          gcongr
+                      _ = 30 * U * V * (β - α) / (S : ℝ) ^ 3 := by ring)).2
+                linarith
+              have hΓ : Γ.card ≤ (S : ℝ) ^ 2 := by
+                have := show (univ.filter fun g : Matrix.SpecialLinearGroup (Fin 2) (ZMod S) => l * g 0 0 + m * g 0 1 = 0).card ≤ Fintype.card (ZMod S) ^ 2 by
+                    set f : Matrix.SpecialLinearGroup (Fin 2) (ZMod S) → ZMod S × ZMod S :=
+                      fun g => (x * g 0 1 - y * g 0 0, x * g 1 1 - y * g 1 0)
+                    calc _
+                        ≤ _ :=
+                          card_le_card_of_injOn f (fun _ _ => mem_coe.2 (mem_univ _)) (by
+                              intro g hg g' hg' hf
+                              have hl : l * g 0 0 + m * g 0 1 = 0 := by grind
+                              have hl' : l * g' 0 0 + m * g' 0 1 = 0 := by grind
+                              have hdet : g 0 0 * g 1 1 - g 0 1 * g 1 0 = 1 := by
+                                rw [← Matrix.det_fin_two]
+                                exact g.2
+                              have hdet' : g' 0 0 * g' 1 1 - g' 0 1 * g' 1 0 = 1 := by
+                                rw [← Matrix.det_fin_two]
+                                exact g'.2
+                              have hT : m * (g 1 1 - g' 1 1) + l * (g 1 0 - g' 1 0) = 0 := by
+                                grind
+                              ext i j
+                              fin_cases i <;> fin_cases j
+                              · grind
+                              · grind
+                              · grind
+                              · grind)
+                      _ = _ := by rw [card_univ, Fintype.card_prod, sq]
+                rw [ZMod.card] at this
+                exact_mod_cast this
+              have hface := by
+                  have hsub : {P ∈ rootBox U V | ¬ (P.1 < 16 * U ∧ P.2 < 2 * V)} ⊆
+                      {⌊16 * U⌋₊} ×ˢ Icc ⌈V⌉₊ ⌊2 * V⌋₊ ∪ Icc ⌈U⌉₊ ⌊16 * U⌋₊ ×ˢ {⌊2 * V⌋₊} := by
+                    intro P hP
+                    rw [mem_filter] at hP
+                    obtain ⟨hbox, hface⟩ := hP
+                    have hmem := (mem_filter.1 hbox).1
+                    rw [mem_product, mem_Icc, mem_Icc] at hmem
+                    rw [not_and_or, not_lt, not_lt] at hface
+                    rw [mem_union, mem_product, mem_product, mem_singleton, mem_singleton, mem_Icc, mem_Icc]
+                    rcases hface with h | h
+                    · refine Or.inl ⟨le_antisymm hmem.1.2 (Nat.floor_le_of_le h), hmem.2⟩
+                    · refine Or.inr ⟨hmem.1, le_antisymm hmem.2.2 (Nat.floor_le_of_le h)⟩
+                  have hu := card_Icc_ceil_floor_le hU0.le (by linarith : U ≤ 16 * U)
+                  have hv := card_Icc_ceil_floor_le hV0.le (by linarith : V ≤ 2 * V)
+                  calc (#{P ∈ rootBox U V | ¬ (P.1 < 16 * U ∧ P.2 < 2 * V)} : ℝ)
+                      ≤ ({⌊16 * U⌋₊} ×ˢ Icc ⌈V⌉₊ ⌊2 * V⌋₊ ∪
+                          Icc ⌈U⌉₊ ⌊16 * U⌋₊ ×ˢ {⌊2 * V⌋₊}).card := by
+                        exact_mod_cast card_le_card hsub
+                    _ ≤ (Icc ⌈V⌉₊ ⌊2 * V⌋₊).card + (Icc ⌈U⌉₊ ⌊16 * U⌋₊).card := by
+                        have := card_union_le ({⌊16 * U⌋₊} ×ˢ Icc ⌈V⌉₊ ⌊2 * V⌋₊)
+                          (Icc ⌈U⌉₊ ⌊16 * U⌋₊ ×ˢ {⌊2 * V⌋₊})
+                        rw [card_product, card_product, card_singleton, card_singleton, one_mul,
+                          mul_one] at this
+                        exact_mod_cast this
+                    _ ≤ 16 * U + V + 2 := by linarith
+              calc _
+                  ≤ ((Γ.biUnion R).card : ℝ) +
+                      #{P ∈ rootBox U V | ¬ (P.1 < 16 * U ∧ P.2 < 2 * V)} := by
+                    exact_mod_cast (card_le_card (by
+                        intro P hP
+                        rw [mem_filter] at hP
+                        obtain ⟨hbox, hcong, hα', hβ'⟩ := hP
+                        by_cases hface : P.1 < 16 * U ∧ P.2 < 2 * V
+                        · refine mem_union_left _ ?_
+                          have hmem := (mem_filter.1 hbox).1
+                          have hcop := (mem_filter.1 hbox).2
+                          have hP1 : 0 < P.1 := (Nat.ceil_pos.2 hU0).trans_le (mem_Icc.1 (mem_product.1 hmem).1).1
+                          have hg : (g P : Matrix (Fin 2) (Fin 2) (ZMod S)) = M P := by
+                            simp only [g, show (M P).det = 1 from RootResidue.det_root_matrix hP1 hcop, ↓reduceDIte]
+                          refine mem_biUnion.2 ⟨g P, mem_filter.2 ⟨mem_univ _, ?_⟩, ?_⟩
+                          · rw [hg]
+                            simpa [M] using hcong
+                          · refine mem_filter.2 ⟨by simpa  using hmem, hcop, hface.1, hface.2, hα',
+                              hβ', ?_⟩
+                            rw [hg]
+                        · exact mem_union_right _ (mem_filter.2 ⟨hbox, hface⟩))).trans (card_union_le _ _)
+                _ ≤ ∑ g₀ ∈ Γ, (30 * U * V * (β - α) / (S : ℝ) ^ 3 + max C 0 * U * V * (S : ℝ) ^ 2 *
+                      min U V ^ (-(1 / 5 : ℝ))) + (16 * U + V + 2) := by
+                    gcongr
+                    calc ((Γ.biUnion R).card : ℝ) ≤ ∑ g₀ ∈ Γ, ((R g₀).card : ℝ) := by
+                          exact_mod_cast card_biUnion_le
+                      _ ≤ _ := sum_le_sum fun g₀ _ => by rw [hR]; exact hcount g₀
+                _ = Γ.card * (30 * U * V * (β - α) / (S : ℝ) ^ 3 + max C 0 * U * V * (S : ℝ) ^ 2 *
+                      min U V ^ (-(1 / 5 : ℝ))) + (16 * U + V + 2) := by
+                    rw [sum_const, nsmul_eq_mul]
+                _ ≤ (S : ℝ) ^ 2 * (30 * U * V * (β - α) / (S : ℝ) ^ 3 + max C 0 * U * V * (S : ℝ) ^ 2 *
+                      min U V ^ (-(1 / 5 : ℝ))) + (16 * U + V + 2) := by
+                    gcongr
+                _ = 30 * U * V * (β - α) / S + max C 0 * U * V * (S : ℝ) ^ 4 *
+                      min U V ^ (-(1 / 5 : ℝ)) + (16 * U + V + 2) := by
+                    field_simp
+          refine ⟨C₀, hC₀, fun U V hU hV S _ hS l m x y hxy α β hα hαβ hβ => ?_⟩
+          have hU0 : 0 < U := by linarith
+          have hS0 : (0 : ℝ) < S := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne S)
+          refine le_of_forall_pos_le_add fun ε hε => ?_
+          set δ := ε * S / (30 * U * V)
+          have hδ : 0 < δ := by positivity
+          set β' := min (β + δ) 1
+          have hβ' : β ≤ β' := by grind
+          have hδε : 30 * U * V * δ / S = ε := by
+            simp only [δ]
+            field_simp
+          calc (#{P ∈ rootBox U V | l * P.1 + m * rootC P.1 P.2 = 0 ∧ α ≤ rootRatio P ∧
+                rootRatio P ≤ β} : ℝ)
+              ≤ #{P ∈ rootBox U V | l * P.1 + m * rootC P.1 P.2 = 0 ∧ α ≤ rootRatio P ∧
+                  rootRatio P < β'} := by exact_mod_cast card_le_card (by
+                      intro P hP
+                      rw [mem_filter] at hP ⊢
+                      obtain ⟨hbox, hcong, h₁, h₂⟩ := hP
+                      exact ⟨hbox, hcong, h₁, lt_min (by linarith) (rootRatio_lt_one (show 0 < P.1 by
+                          have := (mem_rootBox_bounds hU0.le (by linarith) hbox).1
+                          exact_mod_cast hU0.trans_le this))⟩)
+            _ ≤ 30 * U * V * (β' - α) / S + C₀ * U * V * (S : ℝ) ^ 4 * min U V ^ (-(1 / 5 : ℝ)) +
+                  (16 * U + V + 2) :=
+                h U V hU hV S hS l m x y hxy α β' hα (hαβ.trans hβ') (min_le_right _ _)
+            _ ≤ 30 * U * V * (β + δ - α) / S + C₀ * U * V * (S : ℝ) ^ 4 * min U V ^ (-(1 / 5 : ℝ)) +
+                  (16 * U + V + 2) := by
+                gcongr
+                exact min_le_left _ _
+            _ = 30 * U * V * (β - α) / S + C₀ * U * V * (S : ℝ) ^ 4 * min U V ^ (-(1 / 5 : ℝ)) +
+                  (16 * U + V + 2) + 30 * U * V * δ / S := by ring
+            _ = _ := by grind
+      refine ⟨C₀, hC₀, fun U V hU hV G a hS z hz hza k α β hα hαβ hβ => ?_⟩
+      have : NeZero (G * a) := ⟨hS.ne_zero⟩
+      have hU0 : 0 < U := by linarith
+      set N := z.natAbs
+      have hN : 0 < N := Int.natAbs_pos.2 hz
+      have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
+      have hNz : (N : ℝ) = |(z : ℝ)| := by rw [Nat.cast_natAbs, Int.cast_abs]
+      set E := C₀ * U * V * ((G : ℝ) * a) ^ 4 * min U V ^ (-(1 / 5 : ℝ)) + (16 * U + V + 2)
+      set f : ℕ → ℝ := fun j => max α (min β ((j : ℝ) / N))
+      have hmono : ∀ j, f j ≤ f (j + 1) := by
+        intro j
+        refine max_le_max le_rfl (min_le_min le_rfl ?_)
+        gcongr
+        linarith
+      set piece : ℤ → ℕ → Finset (ℕ × ℕ) := fun n j =>
+        {P ∈ rootBox U V | (G : ℤ) ∣ P.1 ∧ (a : ℤ) ∣ z * rootC P.1 P.2 + (k - n) * P.1 ∧
+          f j ≤ rootRatio P ∧ rootRatio P ≤ f (j + 1)}
+      have hsub : {P ∈ rootBox U V | (G : ℤ) ∣ P.1 ∧
+          (a : ℤ) ∣ z * rootC P.1 P.2 + (k - ⌊(z : ℝ) * rootRatio P⌋) * P.1 ∧
+          α ≤ rootRatio P ∧ rootRatio P ≤ β} ⊆
+            (range N).biUnion fun j =>
+              ({(j : ℤ), -(j : ℤ), -(j : ℤ) - 1} : Finset ℤ).biUnion fun n => piece n j := by
+        intro P hP
+        rw [mem_filter] at hP
+        obtain ⟨hbox, hG, ha, h₁, h₂⟩ := hP
+        have hP1 : 0 < P.1 := by
+          have := (mem_rootBox_bounds hU0.le (by linarith) hbox).1
+          exact_mod_cast hU0.trans_le this
+        set r := rootRatio P
+        have hr0 : 0 ≤ r := rootRatio_nonneg P
+        have hr1 : r < 1 := rootRatio_lt_one hP1
+        set j := ⌊(N : ℝ) * r⌋₊
+        have hjle : (j : ℝ) ≤ N * r := Nat.floor_le (by positivity)
+        have hjlt : (N : ℝ) * r < j + 1 := Nat.lt_floor_add_one _
+        refine mem_biUnion.2 ⟨j, mem_range.2 (by
+            have : (j : ℝ) < N := by nlinarith
+            exact_mod_cast this), mem_biUnion.2 ⟨_, by
+                rw [Int.natCast_floor_eq_floor (by positivity), show z.natAbs = |(z : ℝ)| by simp, mem_insert, mem_insert, mem_singleton]
+                rcases le_total 0 z with hz | hz
+                · left
+                  rw [abs_of_nonneg (by exact_mod_cast hz)]
+                · right
+                  rw [abs_of_nonpos (by exact_mod_cast hz), neg_mul, Int.floor_neg, neg_neg]
+                  have h₁ := Int.floor_le_ceil (z * r)
+                  have h₂ := Int.ceil_le_floor_add_one (z * r)
+                  omega, ?_⟩⟩
+        refine mem_filter.2 ⟨hbox, hG, ha, ?_, ?_⟩
+        · refine max_le h₁ ((min_le_right _ _).trans ?_)
+          rw [div_le_iff₀ hN0]
+          linarith
+        · refine le_max_of_le_right (le_min h₂ ?_)
+          rw [le_div_iff₀ hN0]
+          push_cast
+          linarith
+      have htel : ∑ j ∈ range N, (f (j + 1) - f j) = β - α := by
+        rw [sum_range_sub (f := f)]
+        simp only [f, Nat.cast_zero, zero_div, div_self hN0.ne']
+        rw [min_eq_left hβ, max_eq_right hαβ, min_eq_right (hα.trans hαβ), max_eq_left hα]
+      calc _
+          ≤ ∑ j ∈ range N, ∑ n ∈ {(j : ℤ), -(j : ℤ), -(j : ℤ) - 1},
+              ((piece n j).card : ℝ) := by
+            refine (Nat.cast_le.2 (card_le_card hsub)).trans ?_
+            refine (Nat.cast_le.2 card_biUnion_le).trans ?_
+            push_cast
+            exact sum_le_sum fun j _ => by exact_mod_cast card_biUnion_le
+        _ ≤ ∑ j ∈ range N, 3 * (30 * U * V * (f (j + 1) - f j) / ((G : ℝ) * a) + E) := by
+            refine sum_le_sum fun j _ => ?_
+            calc _
+                ≤ _ :=
+                  sum_le_sum fun n _ => (show ∀ n j, (piece n j).card ≤ 30 * U * V * (f (j + 1) - f j) / ((G : ℝ) * a) + E by
+                      intro n j
+                      obtain ⟨l, m, x, y, hxy, hcong⟩ := exists_unimodular_of_dvd ((Nat.squarefree_mul_iff.1 hS).1) hza _
+                      have := h U V hU hV _ hS l m x y hxy (f j) (f (j + 1)) ((show ∀ j, 0 ≤ f j from fun j => hα.trans (le_max_left _ _)) j) (hmono j) ((show ∀ j, f j ≤ 1 from fun j => max_le (hαβ.trans hβ) ((min_le_left _ _).trans hβ)) _)
+                      rw [Nat.cast_mul] at this
+                      exact (Nat.cast_le.2 (card_le_card (by
+                          intro P hP
+                          rw [mem_filter] at hP ⊢
+                          obtain ⟨hbox, hG, ha, h₁, h₂⟩ := hP
+                          refine ⟨hbox, hcong _ _ hG ?_, h₁, h₂⟩
+                          rwa [show z * (rootC P.1 P.2 : ℤ) + (k - n) * (P.1 : ℤ) =
+                            z * (rootC P.1 P.2 : ℕ) + (k - n) * (P.1 : ℕ) by rfl] at ha))).trans (this.trans_eq (by ring))) n j
+              _ ≤ _ := by
+                  rw [sum_const, nsmul_eq_mul]
+                  exact mul_le_mul_of_nonneg_right (by exact_mod_cast card_le_three) (by
+                      have := hmono j
+                      positivity)
+        _ = 90 * U * V / ((G : ℝ) * a) * ∑ j ∈ range N, (f (j + 1) - f j) + 3 * N * E := by
+            have hj : ∀ j, 3 * (30 * U * V * (f (j + 1) - f j) / ((G : ℝ) * a) + E) =
+                90 * U * V / ((G : ℝ) * a) * (f (j + 1) - f j) + 3 * E := by grind
+            rw [sum_congr rfl fun j _ => hj j, sum_add_distrib, ← mul_sum, sum_const, card_range,
+              nsmul_eq_mul]
+            ring
+        _ = _ := by
+            grind
   refine ⟨C₁, hC₁, fun U V hU hV G a hS z hz hza k α β hα hαβ hβ => ?_⟩
   have := h U V hU hV G a hS z hz hza k α β hα hαβ hβ
-  simp only [and_assoc]
-  refine this.trans (le_of_eq ?_)
-  ring
+  grind
 
 open scoped Classical in
 /-- The bad-count hypothesis at fixed `x, d, Y, d₀`, from `eventually_card_not_isGood_le`. -/
-def BadCountBound (x alo : ℝ) (d : Data K) (Y d₀ : ℝ) : Prop :=
-  ∀ p ∈ lists x d (padCount x), ∀ T : Finset (ℕ × ℕ), (∀ P ∈ T, 0 < P.1) →
-    ∀ (Φ : ℕ × ℕ → Prop) [DecidablePred Φ] (A E : ℝ), 0 ≤ A → 0 ≤ E →
+def BadCountBound (x alo : ℝ) (d : Data K) (Y d₀)  :=
+  ∀ p ∈ lists x d (padCount x), ∀ T, (∀ P ∈ T, 0 < P.1) →
+    ∀ Φ [DecidablePred Φ] A E, 0 ≤ A → 0 ≤ E →
       IntervalBound T Φ A E →
-      (#{P ∈ T | Φ P ∧ ¬ IsGood x d Y d₀ P p} : ℝ) ≤
+      #{P ∈ T | Φ P ∧ ¬ IsGood x d Y d₀ P p} ≤
         A * Real.exp (-Real.log x ^ alo / 4) + E * badIntervals x d Y p
-
-/-- `IsCoprime (D (b - a)) a` from `(D, a) = (b, a) = 1`. -/
-theorem isCoprime_mul_sub {D b a : ℤ} (hD : IsCoprime D a) (hb : IsCoprime b a) :
-    IsCoprime (D * (b - a)) a := by
-  refine hD.mul_left ?_
-  obtain ⟨u, v, h⟩ := hb
-  exact ⟨u, v + u, by linear_combination h⟩
 
 /-- `z ≠ 0` when `(z, a) = 1` and `a ≥ 2`. -/
 theorem ne_zero_of_isCoprime {z : ℤ} {a : ℕ} (h : IsCoprime z (a : ℤ)) (ha : 2 ≤ a) : z ≠ 0 := by
@@ -468,183 +707,150 @@ theorem ne_zero_of_isCoprime {z : ℤ} {a : ℕ} (h : IsCoprime z (a : ℤ)) (ha
   omega
 
 /-- The coprimality of a source list product `G = D b` with a new last product `a`. -/
-theorem isCoprime_of_coprime {J : ℕ} {p : Lists K J} {a : ℕ}
+theorem isCoprime_of_coprime {J : ℕ} {p : Lists K J} {a }
     (h : Nat.Coprime (listProd p) a) :
-    IsCoprime ((padProd p : ℤ) * ((lastProd p : ℤ) - a)) (a : ℤ) := by
+    IsCoprime (padProd p * ((lastProd p : ℤ) - a)) a := by
   rw [listProd_eq_padProd_mul_lastProd] at h
-  exact isCoprime_mul_sub (Nat.isCoprime_iff_coprime.2 (Nat.Coprime.coprime_mul_right h))
-    (Nat.isCoprime_iff_coprime.2 (Nat.Coprime.coprime_mul_left h))
+  refine (Nat.isCoprime_iff_coprime.2 (Nat.Coprime.coprime_mul_right h)).mul_left ?_
+  obtain ⟨u, v, h⟩ := Nat.isCoprime_iff_coprime.2 (Nat.Coprime.coprime_mul_left h)
+  exact ⟨u, v + u, by linear_combination h⟩
+
+section
+variable {x alo : ℝ} {d : Data K} {Y d₀ C₁ : ℝ} (hC₁ : 0 ≤ C₁) (hC : CongBound C₁) (hB : BadCountBound x alo d Y d₀) (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j))) (hU : 2 ≤ d₀ * Y * d.Hm) (hV : 2 ≤ d.Hn)
+include hC₁ hC hB hdisj hU hV
 
 open scoped Classical in
 /-- At fixed lists, the bad positions `P` with `G ∣ P₁` number at most
 `90 UV/G · e^{-L^{a₋}/4} + 3 E N`: the congruence count with `a = z = 1`. -/
-theorem card_bad_dvd_le {x alo : ℝ} {d : Data K} {Y d₀ C₁ : ℝ} (hC₁ : 0 ≤ C₁) (hC : CongBound C₁)
-    (hB : BadCountBound x alo d Y d₀)
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j)))
-    (hU : 2 ≤ d₀ * Y * d.Hm) (hV : 2 ≤ d.Hn) {p : Lists K (padCount x)}
+theorem card_bad_dvd_le {p }
     (hp : p ∈ lists x d (padCount x)) :
-    (#{P ∈ positions d Y d₀ | (listProd p : ℤ) ∣ P.1 ∧ ¬ IsGood x d Y d₀ P p} : ℝ) ≤
+    #{P ∈ positions d Y d₀ | (listProd p : ℤ) ∣ P.1 ∧ ¬ IsGood x d Y d₀ P p} ≤
       90 * (d₀ * Y * d.Hm) * d.Hn / listProd p * Real.exp (-Real.log x ^ alo / 4) +
-        3 * (C₁ * (d₀ * Y * d.Hm) * d.Hn * (listProd p : ℝ) ^ 4 *
+        3 * (C₁ * (d₀ * Y * d.Hm) * d.Hn * listProd p ^ 4 *
           min (d₀ * Y * d.Hm) d.Hn ^ (-(1 / 5 : ℝ)) + (16 * (d₀ * Y * d.Hm) + d.Hn + 2)) *
           badIntervals x d Y p := by
   set U := d₀ * Y * d.Hm
   set G := listProd p
-  have hS : Squarefree (G * 1) := by rw [mul_one]; exact squarefree_listProd hdisj hp
-  have hI := hC U d.Hn hU hV G 1 hS 1 one_ne_zero isCoprime_one_left 0
-  have hT : ∀ P ∈ rootBox U d.Hn, 0 < P.1 := fun P hP => by
-    have := (mem_rootBox_bounds (by linarith) (by linarith) hP).1
-    exact_mod_cast (show (0 : ℝ) < U by linarith).trans_le this
-  have hU0 : 0 < U := by linarith
-  have hV0 : 0 < d.Hn := by linarith
-  have hcount := hB p hp (rootBox U d.Hn) hT _ _ _ (by positivity) (by positivity) hI
+  have hI := hC U d.Hn hU hV G 1 (show Squarefree (G * 1) by
+      rw [mul_one]
+      have h := squarefree_prod_of_injective
+        (label_injective hdisj (fun i h => lists_slot_mem_band hp i h) (lists_group_injective hp))
+        fun ih => (mem_filter.1 (lists_slot_mem_band hp ih.1 ih.2)).2
+      rwa [Fintype.prod_prod_type] at h) 1 one_ne_zero isCoprime_one_left 0
+  have hcount := hB p hp _ (fun P hP => by
+        have := (mem_rootBox_bounds (by linarith) (by linarith) hP).1
+        exact_mod_cast (show (0 : ℝ) < U by linarith).trans_le this) _ _ _ (by positivity) (by positivity) hI
   rw [positions_eq_rootBox]
   refine (Nat.cast_le.2 (card_le_card fun P hP => ?_)).trans (hcount.trans (le_of_eq ?_))
-  · rw [mem_filter] at hP ⊢
-    exact ⟨hP.1, ⟨hP.2.1, Nat.cast_one (R := ℤ) ▸ one_dvd _⟩, hP.2.2⟩
+  · grind
   · push_cast
     ring
+
+section
+variable (hY : 1 ≤ Y) {p p' : Lists K (padCount x)} (hp : p ∈ lists x d (padCount x)) (hp' : p' ∈ lists x d (padCount x)) (he : ListEdge Y d₀ p p')
+include hY hp hp' he
 
 open scoped Classical in
 /-- Raw part at a list pair: the pairs `(P, Q)` with `G ∣ P₁`, `a ∣ Q₁`,
 `det(P, Q) = D (b - a)` and `P` bad number at most
 `17 (90 UV/(G a) · e^{-L^{a₋}/4} + 3 |z| E N)`. -/
-theorem card_joint_le {x alo : ℝ} {d : Data K} {Y d₀ C₁ : ℝ} (hC₁ : 0 ≤ C₁) (hC : CongBound C₁)
-    (hB : BadCountBound x alo d Y d₀)
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j)))
-    (hU : 2 ≤ d₀ * Y * d.Hm) (hV : 2 ≤ d.Hn) (hY : 1 ≤ Y) {p p' : Lists K (padCount x)}
-    (hp : p ∈ lists x d (padCount x)) (hp' : p' ∈ lists x d (padCount x))
-    (he : ListEdge Y d₀ p p') :
-    (#{PQ ∈ positions d Y d₀ ×ˢ positions d Y d₀ | (listProd p : ℤ) ∣ PQ.1.1 ∧
+theorem card_joint_le :
+    #{PQ ∈ positions d Y d₀ ×ˢ positions d Y d₀ | (listProd p : ℤ) ∣ PQ.1.1 ∧
         (lastProd p' : ℤ) ∣ PQ.2.1 ∧
-        det PQ.1 PQ.2 = padProd p * ((lastProd p : ℤ) - lastProd p') ∧
-        ¬ IsGood x d Y d₀ PQ.1 p} : ℝ) ≤
-      17 * (90 * (d₀ * Y * d.Hm) * d.Hn / ((listProd p : ℝ) * lastProd p') *
+        det PQ.1 PQ.2 = padProd p * (lastProd p - lastProd p') ∧
+        ¬ IsGood x d Y d₀ PQ.1 p} ≤
+      17 * (90 * (d₀ * Y * d.Hm) * d.Hn / (listProd p * lastProd p') *
           Real.exp (-Real.log x ^ alo / 4) +
         3 * |((padProd p : ℤ) * ((lastProd p : ℤ) - lastProd p') : ℝ)| *
-          (C₁ * (d₀ * Y * d.Hm) * d.Hn * ((listProd p : ℝ) * lastProd p') ^ 4 *
+          (C₁ * (d₀ * Y * d.Hm) * d.Hn * (listProd p * lastProd p') ^ 4 *
             min (d₀ * Y * d.Hm) d.Hn ^ (-(1 / 5 : ℝ)) + (16 * (d₀ * Y * d.Hm) + d.Hn + 2)) *
           badIntervals x d Y p) := by
   set U := d₀ * Y * d.Hm
   set G := listProd p
   set a := lastProd p'
-  set z : ℤ := (padProd p : ℤ) * ((lastProd p : ℤ) - a)
-  have hS : Squarefree (G * a) := squarefree_listProd_mul_lastProd hdisj hp hp' he.2.1
+  set z : ℤ := (padProd p : ℤ) * (lastProd p - a)
+  have hS := squarefree_listProd_mul_lastProd hdisj hp hp' he.2.1
   have hza : IsCoprime z (a : ℤ) := isCoprime_of_coprime (Nat.squarefree_mul_iff.1 hS).1
-  have ha2 : 2 ≤ a := by
-    have : (1 : ℝ) < a := by linarith [he.2.2.2.2.2.2.1]
-    exact_mod_cast this
-  have hz : z ≠ 0 := ne_zero_of_isCoprime hza ha2
-  have hT : ∀ P ∈ rootBox U d.Hn, 0 < P.1 := fun P hP => by
-    have := (mem_rootBox_bounds (by linarith) (by linarith) hP).1
-    exact_mod_cast (show (0 : ℝ) < U by linarith).trans_le this
-  have hU0 : 0 < U := by linarith
-  have hV0 : 0 < d.Hn := by linarith
-  have hA : 0 ≤ 90 * U * d.Hn / ((G : ℝ) * a) := by positivity
-  have hE : 0 ≤ 3 * |(z : ℝ)| * (C₁ * U * d.Hn * ((G : ℝ) * a) ^ 4 *
-      min U d.Hn ^ (-(1 / 5 : ℝ)) + (16 * U + d.Hn + 2)) := by positivity
-  have hpairs := card_pairs_le (U := U) (V := d.Hn) (by linarith) (by linarith) G a z
-    (fun P => ¬ IsGood x d Y d₀ P p)
+  have hz : z ≠ 0 := ne_zero_of_isCoprime hza (by
+      have : (1 : ℝ) < a := by linarith [he.2.2.2.2.2.2.1]
+      exact_mod_cast this)
   rw [positions_eq_rootBox]
-  refine (Nat.cast_le.2 hpairs).trans ?_
+  refine (Nat.cast_le.2 (card_pairs_le (U := U) (V := d.Hn) (by linarith) (by linarith) G a z
+        (fun P => ¬ IsGood x d Y d₀ P p))).trans ?_
   push_cast
-  calc ∑ k ∈ range 17, (#{P ∈ rootBox U d.Hn | ((G : ℤ) ∣ P.1 ∧
-        (a : ℤ) ∣ z * rootC P.1 P.2 + ((k : ℤ) - ⌊(z : ℝ) * rootRatio P⌋) * P.1) ∧
-        ¬ IsGood x d Y d₀ P p} : ℝ)
+  calc _
       ≤ ∑ _k ∈ range 17, (90 * U * d.Hn / ((G : ℝ) * a) * Real.exp (-Real.log x ^ alo / 4) +
           3 * |(z : ℝ)| * (C₁ * U * d.Hn * ((G : ℝ) * a) ^ 4 *
             min U d.Hn ^ (-(1 / 5 : ℝ)) + (16 * U + d.Hn + 2)) * badIntervals x d Y p) := by
         refine sum_le_sum fun k _ => ?_
         have hI := hC U d.Hn hU hV G a hS z hz hza k
-        have h := hB p hp (rootBox U d.Hn) hT _ _ _ hA hE hI
-        refine (Nat.cast_le.2 (card_le_card fun P hP => ?_)).trans (h.trans (le_of_eq ?_))
-        · rw [mem_filter] at hP ⊢
-          exact hP
-        · ring
+        have h := hB p hp _ (fun P hP => by
+              have := (mem_rootBox_bounds (by linarith) (by linarith) hP).1
+              exact_mod_cast (show 0 < U by linarith).trans_le this) _ _ _ (by positivity) (by positivity) hI
+        omega
     _ = _ := by
-        have hzr : (z : ℝ) = (padProd p : ℝ) * ((lastProd p : ℝ) - a) := by
-          simp only [z]
-          push_cast
-          ring
-        rw [sum_const, card_range, nsmul_eq_mul, hzr]
+        rw [sum_const, card_range, nsmul_eq_mul, show z = padProd p * (lastProd p - a) by
+            push_cast
+            ring]
         push_cast
         ring
 
 open scoped Classical in
 /-- Raw part at a list pair, reversed: the pairs `(Q, P)` with `G' ∣ Q₁`, `b ∣ P₁`,
 `det(Q, P) = D (a - b)` and `Q` bad. -/
-theorem card_joint_le' {x alo : ℝ} {d : Data K} {Y d₀ C₁ : ℝ} (hC₁ : 0 ≤ C₁) (hC : CongBound C₁)
-    (hB : BadCountBound x alo d Y d₀)
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j)))
-    (hU : 2 ≤ d₀ * Y * d.Hm) (hV : 2 ≤ d.Hn) (hY : 1 ≤ Y) {p p' : Lists K (padCount x)}
-    (hp : p ∈ lists x d (padCount x)) (hp' : p' ∈ lists x d (padCount x))
-    (he : ListEdge Y d₀ p p') :
-    (#{QP ∈ positions d Y d₀ ×ˢ positions d Y d₀ | (listProd p' : ℤ) ∣ QP.1.1 ∧
+theorem card_joint_le' :
+    #{QP ∈ positions d Y d₀ ×ˢ positions d Y d₀ | (listProd p' : ℤ) ∣ QP.1.1 ∧
         (lastProd p : ℤ) ∣ QP.2.1 ∧
-        det QP.1 QP.2 = padProd p * ((lastProd p' : ℤ) - lastProd p) ∧
-        ¬ IsGood x d Y d₀ QP.1 p'} : ℝ) ≤
-      17 * (90 * (d₀ * Y * d.Hm) * d.Hn / ((listProd p' : ℝ) * lastProd p) *
+        det QP.1 QP.2 = padProd p * (lastProd p' - lastProd p) ∧
+        ¬ IsGood x d Y d₀ QP.1 p'} ≤
+      17 * (90 * (d₀ * Y * d.Hm) * d.Hn / (listProd p' * lastProd p) *
           Real.exp (-Real.log x ^ alo / 4) +
         3 * |((padProd p : ℤ) * ((lastProd p' : ℤ) - lastProd p) : ℝ)| *
-          (C₁ * (d₀ * Y * d.Hm) * d.Hn * ((listProd p' : ℝ) * lastProd p) ^ 4 *
+          (C₁ * (d₀ * Y * d.Hm) * d.Hn * (listProd p' * lastProd p) ^ 4 *
             min (d₀ * Y * d.Hm) d.Hn ^ (-(1 / 5 : ℝ)) + (16 * (d₀ * Y * d.Hm) + d.Hn + 2)) *
           badIntervals x d Y p') := by
   set U := d₀ * Y * d.Hm
   set G := listProd p'
   set a := lastProd p
   have hD : padProd p' = padProd p := padProd_eq_of_pads he.1
-  set z : ℤ := (padProd p : ℤ) * ((lastProd p' : ℤ) - a)
+  set z : ℤ := padProd p * (lastProd p' - a)
   -- the last labels of the source avoid the labels of the target
-  have hban : ∀ i i' h', p i (Fin.last _) ≠ p' i' h' := by
-    intro i i' h' heq
-    refine Fin.lastCases (fun heq => he.2.1 i' i _ heq.symm) (fun h heq => ?_) h' heq
-    rw [he.1 i' h] at heq
-    have hinj := label_injective hdisj (fun i h => lists_slot_mem_band hp i h)
-      (lists_group_injective hp)
-    have := congrArg Prod.snd (hinj (a₁ := (i, Fin.last _)) (a₂ := (i', h.castSucc)) heq)
-    exact Fin.castSucc_ne_last h this.symm
-  have hS : Squarefree (G * a) := squarefree_listProd_mul_lastProd hdisj hp' hp hban
+  have hS := squarefree_listProd_mul_lastProd hdisj hp' hp (by
+      intro i i' h' heq
+      refine Fin.lastCases (fun heq => he.2.1 i' i _ heq.symm) (fun h heq => ?_) h' heq
+      rw [he.1 i' h] at heq
+      have hinj := label_injective hdisj (fun i h => lists_slot_mem_band hp i h)
+        (lists_group_injective hp)
+      have := congrArg Prod.snd (hinj (a₁ := (i, Fin.last _)) (a₂ := (i', h.castSucc)) heq)
+      grind)
   have hza : IsCoprime z (a : ℤ) := by
     have := isCoprime_of_coprime (Nat.squarefree_mul_iff.1 hS).1
-    rwa [hD] at this
-  have ha2 : 2 ≤ a := by
-    have : (1 : ℝ) < a := by linarith [he.2.2.2.2.1]
-    exact_mod_cast this
-  have hz : z ≠ 0 := ne_zero_of_isCoprime hza ha2
-  have hT : ∀ P ∈ rootBox U d.Hn, 0 < P.1 := fun P hP => by
-    have := (mem_rootBox_bounds (by linarith) (by linarith) hP).1
-    exact_mod_cast (show (0 : ℝ) < U by linarith).trans_le this
-  have hU0 : 0 < U := by linarith
-  have hV0 : 0 < d.Hn := by linarith
-  have hA : 0 ≤ 90 * U * d.Hn / ((G : ℝ) * a) := by positivity
-  have hE : 0 ≤ 3 * |(z : ℝ)| * (C₁ * U * d.Hn * ((G : ℝ) * a) ^ 4 *
-      min U d.Hn ^ (-(1 / 5 : ℝ)) + (16 * U + d.Hn + 2)) := by positivity
-  have hpairs := card_pairs_le (U := U) (V := d.Hn) (by linarith) (by linarith) G a z
-    (fun P => ¬ IsGood x d Y d₀ P p')
+    grind
   rw [positions_eq_rootBox]
-  refine (Nat.cast_le.2 hpairs).trans ?_
+  refine (Nat.cast_le.2 (card_pairs_le (U := U) (V := d.Hn) (by linarith) (by linarith) G a z
+        (fun P => ¬ IsGood x d Y d₀ P p'))).trans ?_
   push_cast
-  calc ∑ k ∈ range 17, (#{P ∈ rootBox U d.Hn | ((G : ℤ) ∣ P.1 ∧
-        (a : ℤ) ∣ z * rootC P.1 P.2 + ((k : ℤ) - ⌊(z : ℝ) * rootRatio P⌋) * P.1) ∧
-        ¬ IsGood x d Y d₀ P p'} : ℝ)
-      ≤ ∑ _k ∈ range 17, (90 * U * d.Hn / ((G : ℝ) * a) * Real.exp (-Real.log x ^ alo / 4) +
+  calc _
+      ≤ ∑ _k ∈ range 17, (90 * U * d.Hn / (G * a) * Real.exp (-Real.log x ^ alo / 4) +
           3 * |(z : ℝ)| * (C₁ * U * d.Hn * ((G : ℝ) * a) ^ 4 *
             min U d.Hn ^ (-(1 / 5 : ℝ)) + (16 * U + d.Hn + 2)) * badIntervals x d Y p') := by
         refine sum_le_sum fun k _ => ?_
-        have hI := hC U d.Hn hU hV G a hS z hz hza k
-        have h := hB p' hp' (rootBox U d.Hn) hT _ _ _ hA hE hI
-        refine (Nat.cast_le.2 (card_le_card fun P hP => ?_)).trans (h.trans (le_of_eq ?_))
-        · rw [mem_filter] at hP ⊢
-          exact hP
-        · ring
+        have h := hB p' hp' _ (fun P hP => by
+              have := (mem_rootBox_bounds (by linarith) (by linarith) hP).1
+              exact_mod_cast (show 0 < U by linarith).trans_le this) _ _ _ (by positivity) (by positivity) (hC U d.Hn hU hV G a hS z (show z ≠ 0 from ne_zero_of_isCoprime hza (by
+                      have : (1 : ℝ) < a := by linarith [he.2.2.2.2.1]
+                      exact_mod_cast this)) hza k)
+        omega
     _ = _ := by
-        have hzr : (z : ℝ) = (padProd p : ℝ) * ((lastProd p' : ℝ) - a) := by
-          simp only [z]
-          push_cast
-          ring
-        rw [sum_const, card_range, nsmul_eq_mul, hzr]
+        rw [sum_const, card_range, nsmul_eq_mul, show z = padProd p * (lastProd p' - a) by
+            push_cast
+            ring]
         push_cast
         ring
+
+end
+
+end
 
 /-! ### Sizes -/
 
@@ -652,124 +858,103 @@ theorem card_joint_le' {x alo : ℝ} {d : Data K} {Y d₀ C₁ : ℝ} (hC₁ : 0
 theorem listProd_le_exp' {C CX alo ahi g x : ℝ} {d : Data K}
     (hd : Admissible C CX alo ahi g x d) (hahi : ahi < 1 / 5) (hL : 1 ≤ Real.log x)
     {p : Lists K (padCount x)} (hp : p ∈ lists x d (padCount x)) :
-    (listProd p : ℝ) ≤ Real.exp (4 * K * Real.log x ^ (1 / 2 : ℝ)) := by
+    listProd p ≤ Real.exp (4 * K * Real.log x ^ (1 / 2 : ℝ)) := by
   set L := Real.log x
-  have hlabel : ∀ i h, (p i h : ℝ) ≤ Real.exp (2 * L ^ ahi) := by
-    intro i h
-    have h₁ := Real.rpow_le_rpow_of_exponent_le hL (hd.window i).2
-    exact (le_exp_of_mem_band (lists_slot_mem_band hp i h)).trans
-      (Real.exp_le_exp.2 (by linarith))
-  have hJ : (padCount x : ℝ) + 1 ≤ 2 * L ^ (1 / 100 : ℝ) := by
-    have h₁ : (padCount x : ℝ) ≤ L ^ (1 / 100 : ℝ) := Nat.floor_le (by positivity)
+  have hJ : padCount x + 1 ≤ 2 * L ^ (1 / 100 : ℝ) := by
+    have h₁ : padCount x ≤ L ^ (1 / 100 : ℝ) := Nat.floor_le (by positivity)
     have h₂ : 1 ≤ L ^ (1 / 100 : ℝ) := Real.one_le_rpow hL (by norm_num)
     linarith
   have hexp : L ^ (1 / 100 : ℝ) * L ^ ahi ≤ L ^ (1 / 2 : ℝ) := by
     rw [← Real.rpow_add (by linarith)]
     exact Real.rpow_le_rpow_of_exponent_le hL (by linarith)
   have hLa : 0 ≤ L ^ ahi := by positivity
-  have hJa : ((padCount x : ℝ) + 1) * L ^ ahi ≤ 2 * L ^ (1 / 2 : ℝ) := by nlinarith
+  have hJa : (padCount x + 1) * L ^ ahi ≤ 2 * L ^ (1 / 2 : ℝ) := by nlinarith
   unfold listProd
   push_cast
-  calc ∏ i, ∏ h, (p i h : ℝ) ≤ ∏ _i : Fin K, ∏ _h : Fin (padCount x + 1), Real.exp (2 * L ^ ahi) :=
+  calc _ ≤ _ :=
         prod_le_prod₀ (fun i _ => prod_nonneg fun h _ => Nat.cast_nonneg _) fun i _ =>
-          prod_le_prod₀ (fun h _ => Nat.cast_nonneg _) fun h _ => hlabel i h
+          prod_le_prod₀ (fun h _ => Nat.cast_nonneg _) fun h _ => (show ∀ i h, p i h ≤ Real.exp (2 * L ^ ahi) by
+              intro i h
+              have h₁ := Real.rpow_le_rpow_of_exponent_le hL (hd.window i).2
+              exact (le_exp_of_mem_band (lists_slot_mem_band hp i h)).trans
+                (Real.exp_le_exp.2 (by linarith))) i h
     _ = Real.exp (K * ((padCount x + 1 : ℕ) * (2 * L ^ ahi))) := by
         rw [prod_const, prod_const, card_univ, card_univ, Fintype.card_fin, Fintype.card_fin,
           ← Real.exp_nat_mul, ← Real.exp_nat_mul]
-    _ ≤ Real.exp (4 * K * L ^ (1 / 2 : ℝ)) := by
+    _ ≤ _ := by
         refine Real.exp_le_exp.2 ?_
-        have hK : (0 : ℝ) ≤ K := Nat.cast_nonneg _
         push_cast
         nlinarith
 
+section
+variable {J : ℕ} {p : Lists K J} (hp : 0 < listProd p)
+include hp
+
 /-- The last product divides the list product. -/
-theorem lastProd_le_listProd {J : ℕ} {p : Lists K J} (hp : 0 < listProd p) :
+theorem lastProd_le_listProd :
     lastProd p ≤ listProd p :=
-  Nat.le_of_dvd hp (by rw [listProd_eq_padProd_mul_lastProd]; exact Dvd.intro_left _ rfl)
+  Nat.le_of_dvd hp (by rw [listProd_eq_padProd_mul_lastProd]; simp)
 
 /-- The pad product divides the list product. -/
-theorem padProd_le_listProd {J : ℕ} {p : Lists K J} (hp : 0 < listProd p) :
+theorem padProd_le_listProd :
     padProd p ≤ listProd p :=
-  Nat.le_of_dvd hp (by rw [listProd_eq_padProd_mul_lastProd]; exact Dvd.intro _ rfl)
+  Nat.le_of_dvd hp (by rw [listProd_eq_padProd_mul_lastProd]; simp)
+
+end
 
 /-- `log₂ n ≤ 2 log n` for `n ≥ 1`. -/
-theorem natLog_le_two_mul_log {n : ℕ} (hn : n ≠ 0) : (Nat.log 2 n : ℝ) ≤ 2 * Real.log n := by
+theorem natLog_le_two_mul_log {n } (hn : n ≠ 0) : Nat.log 2 n ≤ 2 * Real.log n := by
   have h := Nat.pow_log_le_self 2 hn
-  have h' : ((2 : ℝ)) ^ Nat.log 2 n ≤ n := by exact_mod_cast h
-  have hlog := Real.log_le_log (by positivity) h'
+  have hlog := Real.log_le_log (by positivity) (show (2 : ℝ) ^ Nat.log 2 n ≤ n by exact_mod_cast h)
   rw [Real.log_pow] at hlog
   have h2 : 1 / 2 < Real.log 2 := by linarith [Real.log_two_gt_d9]
-  have hn0 : 0 ≤ Real.log n := Real.log_natCast_nonneg n
   nlinarith
 
 /-! ### The decomposition -/
 
 open scoped Classical in
 /-- The bad mass splits into the raw and comparison parts with bad source or bad target. -/
-theorem sum_bad_mul_eq {α : Type*} (s : Finset α) (good : α → Prop) (E R : α → α → Prop)
-    (W κ : ℝ) :
-    ∑ y₁ ∈ s, ∑ y₂ ∈ s, ((if good y₁ then (0 : ℝ) else 1) + (if good y₂ then 0 else 1)) *
+theorem sum_bad_mul_eq {α } (s) (good : α → Prop) (E R : α → α → Prop)
+    (W κ) :
+    ∑ y₁ ∈ s, ∑ y₂ ∈ s, ((if good y₁ then (0 : ℝ) else 1) + if good y₂ then 0 else 1) *
         (if E y₁ y₂ then W * ((if R y₁ y₂ then 1 else 0) + κ) else 0) =
       W * ((#{yy ∈ s ×ˢ s | ¬ good yy.1 ∧ E yy.1 yy.2 ∧ R yy.1 yy.2} : ℝ) +
           #{yy ∈ s ×ˢ s | ¬ good yy.2 ∧ E yy.1 yy.2 ∧ R yy.1 yy.2}) +
         W * κ * (∑ y₁ ∈ s.filter (fun y => ¬ good y), (#{y₂ ∈ s | E y₁ y₂} : ℝ) +
           ∑ y₂ ∈ s.filter (fun y => ¬ good y), (#{y₁ ∈ s | E y₁ y₂} : ℝ)) := by
-  have h₁ : (#{yy ∈ s ×ˢ s | ¬ good yy.1 ∧ E yy.1 yy.2 ∧ R yy.1 yy.2} : ℝ) =
-      ∑ y₁ ∈ s, ∑ y₂ ∈ s, if ¬ good y₁ ∧ E y₁ y₂ ∧ R y₁ y₂ then 1 else 0 := by
-    rw [natCast_card_filter, sum_product]
-  have h₂ : (#{yy ∈ s ×ˢ s | ¬ good yy.2 ∧ E yy.1 yy.2 ∧ R yy.1 yy.2} : ℝ) =
-      ∑ y₁ ∈ s, ∑ y₂ ∈ s, if ¬ good y₂ ∧ E y₁ y₂ ∧ R y₁ y₂ then 1 else 0 := by
-    rw [natCast_card_filter, sum_product]
-  have h₃ : ∑ y₁ ∈ s.filter (fun y => ¬ good y), (#{y₂ ∈ s | E y₁ y₂} : ℝ) =
-      ∑ y₁ ∈ s, ∑ y₂ ∈ s, if ¬ good y₁ ∧ E y₁ y₂ then 1 else 0 := by
-    rw [sum_filter]
-    refine sum_congr rfl fun y₁ _ => ?_
-    by_cases h : good y₁
-    · simp [h]
-    · simp only [h, not_false_eq_true, true_and, ↓reduceIte]
-      exact natCast_card_filter _ _
-  have h₄ : ∑ y₂ ∈ s.filter (fun y => ¬ good y), (#{y₁ ∈ s | E y₁ y₂} : ℝ) =
-      ∑ y₁ ∈ s, ∑ y₂ ∈ s, if ¬ good y₂ ∧ E y₁ y₂ then 1 else 0 := by
-    rw [sum_filter, sum_comm]
-    refine sum_congr rfl fun y₂ _ => ?_
-    by_cases h : good y₂
-    · simp [h]
-    · simp only [h, not_false_eq_true, true_and, ↓reduceIte]
-      exact natCast_card_filter _ _
-  rw [h₁, h₂, h₃, h₄]
+  rw [show (#{yy ∈ s ×ˢ s | ¬ good yy.1 ∧ E yy.1 yy.2 ∧ R yy.1 yy.2} : ℝ) = ∑ y₁ ∈ s, ∑ y₂ ∈ s, if ¬ good y₁ ∧ E y₁ y₂ ∧ R y₁ y₂ then 1 else 0 by rw [natCast_card_filter, sum_product], show (#{yy ∈ s ×ˢ s | ¬ good yy.2 ∧ E yy.1 yy.2 ∧ R yy.1 yy.2} : ℝ) = ∑ y₁ ∈ s, ∑ y₂ ∈ s, if ¬ good y₂ ∧ E y₁ y₂ ∧ R y₁ y₂ then 1 else 0 by rw [natCast_card_filter, sum_product], show ∑ y₁ ∈ s.filter (fun y => ¬ good y), (#{y₂ ∈ s | E y₁ y₂} : ℝ) = ∑ y₁ ∈ s, ∑ y₂ ∈ s, if ¬ good y₁ ∧ E y₁ y₂ then 1 else 0 by
+      rw [sum_filter]
+      refine sum_congr rfl fun y₁ _ => ?_
+      by_cases h : good y₁
+      · simp [h]
+      · simp only [h, not_false_eq_true, true_and, ↓reduceIte]
+        simp, show ∑ y₂ ∈ s.filter (fun y => ¬ good y), (#{y₁ ∈ s | E y₁ y₂} : ℝ) = ∑ y₁ ∈ s, ∑ y₂ ∈ s, if ¬ good y₂ ∧ E y₁ y₂ then 1 else 0 by
+      rw [sum_filter, sum_comm]
+      refine sum_congr rfl fun y₂ _ => ?_
+      by_cases h : good y₂
+      · simp [h]
+      · simp only [h, not_false_eq_true, true_and, ↓reduceIte]
+        simp]
   simp only [mul_add, mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun y₁ _ => sum_congr rfl fun y₂ _ => ?_
-  by_cases h1 : good y₁ <;> by_cases h2 : good y₂ <;> by_cases hE : E y₁ y₂ <;>
-    by_cases hR : R y₁ y₂ <;> simp [h1, h2, hE, hR] <;> ring
+  grind
 
 /-! ### Size bounds in terms of `L^{1/2}` -/
 
-/-- `M^K ≤ exp(K L^{1/2})` for `M = J + 1`. -/
-theorem padCount_pow_le {x : ℝ} (hL : 1 ≤ Real.log x) :
-    ((padCount x : ℝ) + 1) ^ K ≤ Real.exp (K * Real.log x ^ (1 / 2 : ℝ)) := by
-  rw [Real.exp_nat_mul]
-  gcongr
-  refine (Real.add_one_le_exp _).trans (Real.exp_le_exp.2 ?_)
-  exact (Nat.floor_le (by positivity)).trans
-    (Real.rpow_le_rpow_of_exponent_le hL (by norm_num))
-
-/-- `B = exp(2 ∑ L^{a_i}) ≤ exp(2K L^{1/2})` for exponents at most `1/5`. -/
-theorem labelBound_le {x : ℝ} {d : Data K} (hL : 1 ≤ Real.log x) (ha : ∀ i, d.a i ≤ 1 / 5) :
-    labelBound x d ≤ Real.exp (2 * K * Real.log x ^ (1 / 2 : ℝ)) := by
-  unfold labelBound
-  refine Real.exp_le_exp.2 ?_
-  have h : ∑ i, Real.log x ^ d.a i ≤ ∑ _i : Fin K, Real.log x ^ (1 / 2 : ℝ) :=
-    sum_le_sum fun i _ => Real.rpow_le_rpow_of_exponent_le hL ((ha i).trans (by norm_num))
-  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at h
-  linarith
-
 /-- `exp(c K L^{1/2}) = t^c` with `t = exp(K L^{1/2})`. -/
-theorem exp_mul_eq_pow (c : ℕ) (y : ℝ) : Real.exp (c * y) = Real.exp y ^ c := by
+theorem exp_mul_eq_pow (c : ℕ) (y) : Real.exp (c * y) = Real.exp y ^ c := by
   rw [← Real.exp_nat_mul]
+
+section
+variable {x : ℝ}
+
+section
+variable {d : Data K} (hL : 1 ≤ Real.log x) (ha : ∀ i, d.a i ≤ 1 / 5)
+include hL ha
 
 /-- `badIntervals ≤ 6 t^{17}` with `t = exp(K L^{1/2})`, when `1 ≤ Y`, `Y` and the list product
 are at most `t^4 = exp(4K L^{1/2})`, and the exponents are at most `1/5`. -/
-theorem badIntervals_le {x : ℝ} {d : Data K} (hL : 1 ≤ Real.log x) (ha : ∀ i, d.a i ≤ 1 / 5)
+theorem badIntervals_le
     {Y : ℝ} (hY : 1 ≤ Y) (hYE : Y ≤ Real.exp (K * Real.log x ^ (1 / 2 : ℝ)) ^ 4)
     {J : ℕ} (hJ : J = padCount x) {p : Lists K J}
     (hG : (listProd p : ℝ) ≤ Real.exp (K * Real.log x ^ (1 / 2 : ℝ)) ^ 4) :
@@ -779,37 +964,46 @@ theorem badIntervals_le {x : ℝ} {d : Data K} (hL : 1 ≤ Real.log x) (ha : ∀
   set t := Real.exp (K * u)
   set n := ⌊Y ^ (1 / 5 : ℝ)⌋₊
   have hu : 1 ≤ u := Real.one_le_rpow hL (by norm_num)
-  have hK : (0 : ℝ) ≤ K := Nat.cast_nonneg K
   have ht : 1 ≤ t := Real.one_le_exp (by positivity)
   have hn : (n : ℝ) ≤ t ^ 4 := by
     refine (Nat.floor_le (by positivity)).trans (le_trans ?_ hYE)
     simpa using Real.rpow_le_rpow_of_exponent_le hY (by norm_num : (1 / 5 : ℝ) ≤ 1)
-  have hM : ((padCount x : ℝ) + 1) ^ K ≤ t := padCount_pow_le hL
+  have hM : (padCount x + 1) ^ K ≤ t := show ((padCount x : ℝ) + 1) ^ K ≤ Real.exp (K * Real.log x ^ (1 / 2 : ℝ)) by
+      rw [Real.exp_nat_mul]
+      gcongr
+      refine (Real.add_one_le_exp _).trans (Real.exp_le_exp.2 ?_)
+      exact (Nat.floor_le (by positivity)).trans
+        (Real.rpow_le_rpow_of_exponent_le hL (by norm_num))
   have hB : labelBound x d ≤ t ^ 2 := by
-    have := labelBound_le hL ha
-    rwa [show 2 * (K : ℝ) * u = ((2 : ℕ) : ℝ) * (K * u) by push_cast; ring,
+    have := show labelBound x d ≤ Real.exp (2 * K * Real.log x ^ (1 / 2 : ℝ)) by
+        unfold labelBound
+        refine Real.exp_le_exp.2 ?_
+        have h : ∑ i, Real.log x ^ d.a i ≤ ∑ _i : Fin K, Real.log x ^ (1 / 2 : ℝ) :=
+          sum_le_sum fun i _ => Real.rpow_le_rpow_of_exponent_le hL ((ha i).trans (by norm_num))
+        rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at h
+        linarith
+    rwa [show 2 * K * u = (2 : ℕ) * (K * u) by push_cast; ring,
       exp_mul_eq_pow] at this
   have hB1 := one_le_labelBound (by linarith) d
   have h2K : (2 : ℝ) ^ K ≤ t := by
     simp only [t]
     rw [mul_comm, Real.exp_mul, Real.rpow_natCast]
     gcongr
-    calc (2 : ℝ) ≤ 1 + u := by linarith
+    calc 2 ≤ 1 + u := by linarith
       _ ≤ Real.exp u := by linarith [Real.add_one_le_exp u]
-  have hG0 : (0 : ℝ) ≤ listProd p := Nat.cast_nonneg _
   have ht4 : 1 ≤ t ^ 4 := one_le_pow₀ ht
   have ht8 : 1 ≤ t ^ 8 := one_le_pow₀ ht
   -- the two terms
-  have ht₁ : ((padCount x : ℝ) + 1) ^ K * n * (2 * n * listProd p + 1) ≤ 3 * t ^ 17 := by
-    calc ((padCount x : ℝ) + 1) ^ K * n * (2 * n * listProd p + 1)
+  have ht₁ : (padCount x + 1) ^ K * n * (2 * n * listProd p + 1) ≤ 3 * t ^ 17 := by
+    calc _
         ≤ t * t ^ 4 * (2 * t ^ 4 * t ^ 4 + t ^ 8) := by
           gcongr
       _ = 3 * t ^ 13 := by ring
       _ ≤ 3 * t ^ 17 := by gcongr; norm_num
-  have ht₂ : 2 ^ K * labelBound x d * (((padCount x : ℝ) + 1) ^ K * labelBound x d) ^ 2 *
+  have ht₂ : 2 ^ K * labelBound x d * ((padCount x + 1) ^ K * labelBound x d) ^ 2 *
       (2 * listProd p * labelBound x d ^ 2 + 1) ≤ 3 * t ^ 17 := by
-    have hB2 : 1 ≤ (t ^ 2) ^ 2 := one_le_pow₀ (one_le_pow₀ ht)
-    calc 2 ^ K * labelBound x d * (((padCount x : ℝ) + 1) ^ K * labelBound x d) ^ 2 *
+    have hB2 : 1 ≤ (t ^ 2) ^ 2 := by linarith
+    calc 2 ^ K * labelBound x d * ((padCount x + 1) ^ K * labelBound x d) ^ 2 *
           (2 * listProd p * labelBound x d ^ 2 + 1)
         ≤ t * t ^ 2 * (t * t ^ 2) ^ 2 * (2 * t ^ 4 * (t ^ 2) ^ 2 + t ^ 4 * (t ^ 2) ^ 2) := by
           gcongr
@@ -820,26 +1014,22 @@ theorem badIntervals_le {x : ℝ} {d : Data K} (hL : 1 ≤ Real.log x) (ha : ∀
 
 /-- At most `t^4` lists, `t = exp(K L^{1/2})`: there are `∏_i |𝒫_i|^M ≤ exp(2 M ∑ L^{a_i})` of
 them and `M L^{1/5} ≤ 2 L^{1/2}`. -/
-theorem card_lists_le_pow {x : ℝ} {d : Data K} (hL : 1 ≤ Real.log x)
-    (ha : ∀ i, d.a i ≤ 1 / 5) :
-    ((lists x d (padCount x)).card : ℝ) ≤ Real.exp (K * Real.log x ^ (1 / 2 : ℝ)) ^ 4 := by
+theorem card_lists_le_pow :
+    (lists x d (padCount x)).card ≤ Real.exp (K * Real.log x ^ (1 / 2 : ℝ)) ^ 4 := by
   set L := Real.log x
   have hcard : (lists x d (padCount x)).card ≤
       ∏ i, (band x (d.a i)).card ^ (padCount x + 1) := by
     refine (card_filter_le _ _).trans (le_of_eq ?_)
-    rw [Fintype.card_piFinset]
-    exact prod_congr rfl fun i _ => by
-      rw [Fintype.card_piFinset, prod_const, card_univ, Fintype.card_fin]
-  have hJ : (padCount x : ℝ) + 1 ≤ 2 * L ^ (1 / 100 : ℝ) := by
-    have h₁ : (padCount x : ℝ) ≤ L ^ (1 / 100 : ℝ) := Nat.floor_le (by positivity)
+    simp
+  have hJ : padCount x + 1 ≤ 2 * L ^ (1 / 100 : ℝ) := by
+    have h₁ : padCount x ≤ L ^ (1 / 100 : ℝ) := Nat.floor_le (by positivity)
     have h₂ : 1 ≤ L ^ (1 / 100 : ℝ) := Real.one_le_rpow hL (by norm_num)
     linarith
   have hexp : L ^ (1 / 100 : ℝ) * L ^ (1 / 5 : ℝ) ≤ L ^ (1 / 2 : ℝ) := by
     rw [← Real.rpow_add (by linarith)]
     exact Real.rpow_le_rpow_of_exponent_le hL (by norm_num)
-  have hK : (0 : ℝ) ≤ K := Nat.cast_nonneg K
   have h15 : 0 ≤ L ^ (1 / 5 : ℝ) := by positivity
-  calc ((lists x d (padCount x)).card : ℝ)
+  calc _
       ≤ ∏ i, ((band x (d.a i)).card : ℝ) ^ (padCount x + 1) := by exact_mod_cast hcard
     _ ≤ ∏ _i : Fin K, Real.exp (2 * L ^ (1 / 5 : ℝ)) ^ (padCount x + 1) := by
         refine prod_le_prod₀ (fun i _ => by positivity) fun i _ => ?_
@@ -849,32 +1039,35 @@ theorem card_lists_le_pow {x : ℝ} {d : Data K} (hL : 1 ≤ Real.log x)
           linarith))
     _ = Real.exp (K * ((padCount x + 1 : ℕ) * (2 * L ^ (1 / 5 : ℝ)))) := by
         rw [prod_const, card_univ, Fintype.card_fin, ← Real.exp_nat_mul, ← Real.exp_nat_mul]
-    _ ≤ Real.exp (K * L ^ (1 / 2 : ℝ)) ^ 4 := by
+    _ ≤ _ := by
         rw [← exp_mul_eq_pow]
         refine Real.exp_le_exp.2 ?_
         push_cast
-        have : ((padCount x : ℝ) + 1) * (2 * L ^ (1 / 5 : ℝ)) ≤ 4 * L ^ (1 / 2 : ℝ) := by nlinarith
+        have : (padCount x + 1) * (2 * L ^ (1 / 5 : ℝ)) ≤ 4 * L ^ (1 / 2 : ℝ) := by nlinarith
         nlinarith
 
+end
+
 /-- `(2^K)^{M + 1} ≤ t^3` with `t = exp(K L^{1/2})`. -/
-theorem two_pow_pow_le {x : ℝ} (hL : 1 ≤ Real.log x) :
-    ((2 : ℝ) ^ K) ^ (padCount x + 2) ≤ Real.exp (K * Real.log x ^ (1 / 2 : ℝ)) ^ 3 := by
+theorem two_pow_pow_le (hL : 1 ≤ Real.log x) :
+    (2 ^ K) ^ (padCount x + 2) ≤ Real.exp (K * Real.log x ^ (1 / 2 : ℝ)) ^ 3 := by
   set L := Real.log x
-  have hJ : (padCount x : ℝ) + 2 ≤ 3 * L ^ (1 / 2 : ℝ) := by
-    have h₁ : (padCount x : ℝ) ≤ L ^ (1 / 100 : ℝ) := Nat.floor_le (by positivity)
+  have hJ : padCount x + 2 ≤ 3 * L ^ (1 / 2 : ℝ) := by
+    have h₁ : padCount x ≤ L ^ (1 / 100 : ℝ) := Nat.floor_le (by positivity)
     have h₂ : L ^ (1 / 100 : ℝ) ≤ L ^ (1 / 2 : ℝ) :=
       Real.rpow_le_rpow_of_exponent_le hL (by norm_num)
     have h₃ : 1 ≤ L ^ (1 / 2 : ℝ) := Real.one_le_rpow hL (by norm_num)
     linarith
-  have h2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
+  have h2 : 2 ≤ Real.exp 1 := by linarith [Real.add_one_le_exp 1]
   rw [← pow_mul, ← exp_mul_eq_pow]
-  calc (2 : ℝ) ^ (K * (padCount x + 2)) ≤ Real.exp 1 ^ (K * (padCount x + 2)) := by gcongr
-    _ = Real.exp ((K * (padCount x + 2) : ℕ) * 1) := by rw [exp_mul_eq_pow]
-    _ ≤ Real.exp ((3 : ℕ) * (K * L ^ (1 / 2 : ℝ))) := by
+  calc _ ≤ Real.exp 1 ^ (K * (padCount x + 2)) := by gcongr
+    _ = Real.exp (K * (padCount x + 2) * 1) := by simp
+    _ ≤ Real.exp (3 * (K * L ^ (1 / 2 : ℝ))) := by
         refine Real.exp_le_exp.2 ?_
         push_cast
-        have hK : (0 : ℝ) ≤ K := Nat.cast_nonneg K
         nlinarith
+
+end
 
 /-! ### Asymptotics -/
 
@@ -891,11 +1084,13 @@ theorem eventually_exp_le_rpow (A₀ : ℝ) :
       Real.log x ^ (1 / 20 : ℝ) * Real.log x ^ (1 / 20 : ℝ) := by
     rw [← Real.rpow_add (by linarith)]
     norm_num
-  rw [hsq]
   nlinarith
 
+section
+variable (K : ℕ)
+
 /-- Eventually `(3L)^K ≤ exp(L^{1/10}/8)`. -/
-theorem eventually_pow_le_exp (K : ℕ) :
+theorem eventually_pow_le_exp :
     ∀ᶠ x : ℝ in atTop, (3 * Real.log x) ^ K ≤ Real.exp (Real.log x ^ (1 / 10 : ℝ) / 8) := by
   filter_upwards [eventually_mul_rpow_mul_exp_le (by norm_num : (0 : ℝ) < 1 / 20) (3 ^ K) K 0,
     eventually_le_rpow_log (by norm_num : (0 : ℝ) < 1 / 20) 8,
@@ -908,13 +1103,12 @@ theorem eventually_pow_le_exp (K : ℕ) :
       Real.log x ^ (1 / 20 : ℝ) * Real.log x ^ (1 / 20 : ℝ) := by
     rw [← Real.rpow_add (by linarith)]
     norm_num
-  rw [hsq]
   nlinarith
 
 /-- The error asymptotics: with `t = exp(K L^{1/2})` and `c ≥ 0`, eventually
 `T = c t^{70} exp(-L^{0.99}/5)` satisfies `T ≤ L^{3A₀} exp(-L^{1/5}/8)` and
 `T (3L)^K ≤ exp(-L^{1/5}/8)`. -/
-theorem eventually_error_le (K : ℕ) (A₀ c : ℝ) (hc : 0 ≤ c) :
+theorem eventually_error_le (A₀ c : ℝ) (hc : 0 ≤ c) :
     ∀ᶠ x : ℝ in atTop,
       c * Real.exp (K * Real.log x ^ (1 / 2 : ℝ)) ^ 70 *
           Real.exp (-Real.log x ^ (99 / 100 : ℝ) / 5) ≤
@@ -930,13 +1124,8 @@ theorem eventually_error_le (K : ℕ) (A₀ c : ℝ) (hc : 0 ≤ c) :
   set u := L ^ (1 / 2 : ℝ)
   simp only [neg_neg, Real.rpow_zero, one_mul, mul_one] at hA
   have hu : 1 ≤ u := Real.one_le_rpow hL (by norm_num)
-  have hK : (0 : ℝ) ≤ K := Nat.cast_nonneg K
   have h10 : L ^ (1 / 10 : ℝ) ≤ u := Real.rpow_le_rpow_of_exponent_le hL (by norm_num)
   have h5 : L ^ (1 / 5 : ℝ) ≤ u := Real.rpow_le_rpow_of_exponent_le hL (by norm_num)
-  have h15 : 0 ≤ L ^ (1 / 5 : ℝ) := by positivity
-  have h99 : L ^ (99 / 100 : ℝ) = u * L ^ (49 / 100 : ℝ) := by
-    rw [← Real.rpow_add (by linarith)]
-    norm_num
   have hc' : c ≤ Real.exp u := hcu.trans (by linarith [Real.add_one_le_exp u])
   have hpow' : (3 * L) ^ K ≤ Real.exp u := hpow.trans (Real.exp_le_exp.2 (by linarith))
   have hpow1 : 1 ≤ (3 * L) ^ K := one_le_pow₀ (by linarith)
@@ -944,51 +1133,33 @@ theorem eventually_error_le (K : ℕ) (A₀ c : ℝ) (hc : 0 ≤ c) :
   have hkey : c * Real.exp (K * u) ^ 70 * Real.exp (-L ^ (99 / 100 : ℝ) / 5) * (3 * L) ^ K ≤
       Real.exp (-u) * Real.exp (-L ^ (1 / 5 : ℝ) / 8) := by
     rw [← exp_mul_eq_pow]
-    calc c * Real.exp ((70 : ℕ) * (K * u)) * Real.exp (-L ^ (99 / 100 : ℝ) / 5) * (3 * L) ^ K
-        ≤ Real.exp u * Real.exp ((70 : ℕ) * (K * u)) * Real.exp (-L ^ (99 / 100 : ℝ) / 5) *
+    calc c * Real.exp (70 * (K * u)) * Real.exp (-L ^ (99 / 100 : ℝ) / 5) * (3 * L) ^ K
+        ≤ Real.exp u * Real.exp (70 * (K * u)) * Real.exp (-L ^ (99 / 100 : ℝ) / 5) *
             Real.exp u := by gcongr
-      _ = Real.exp (u + (70 : ℕ) * (K * u) + -L ^ (99 / 100 : ℝ) / 5 + u) := by
+      _ = Real.exp (u + 70 * (K * u) + -L ^ (99 / 100 : ℝ) / 5 + u) := by
           rw [Real.exp_add, Real.exp_add, Real.exp_add]
       _ ≤ Real.exp (-u + -L ^ (1 / 5 : ℝ) / 8) := by
           refine Real.exp_le_exp.2 ?_
-          rw [h99]
+          rw [show L ^ (99 / 100 : ℝ) = u * L ^ (49 / 100 : ℝ) by
+              rw [← Real.rpow_add (by linarith)]
+              norm_num]
           push_cast
           nlinarith
-      _ = Real.exp (-u) * Real.exp (-L ^ (1 / 5 : ℝ) / 8) := Real.exp_add _ _
+      _ = _ := Real.exp_add _ _
   have hexpu : Real.exp (-u) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
-  have hE : 0 ≤ Real.exp (-L ^ (1 / 5 : ℝ) / 8) := (Real.exp_pos _).le
   constructor
   · calc c * Real.exp (K * u) ^ 70 * Real.exp (-L ^ (99 / 100 : ℝ) / 5)
-        ≤ c * Real.exp (K * u) ^ 70 * Real.exp (-L ^ (99 / 100 : ℝ) / 5) * (3 * L) ^ K :=
+        ≤ _ :=
           le_mul_of_one_le_right (by positivity) hpow1
       _ ≤ Real.exp (-u) * Real.exp (-L ^ (1 / 5 : ℝ) / 8) := hkey
       _ ≤ L ^ (3 * A₀) * Real.exp (-L ^ (1 / 5 : ℝ) / 8) := by gcongr
   · calc _ ≤ Real.exp (-u) * Real.exp (-L ^ (1 / 5 : ℝ) / 8) := hkey
-      _ ≤ 1 * Real.exp (-L ^ (1 / 5 : ℝ) / 8) := by gcongr
+      _ ≤ _ := by gcongr
       _ = _ := one_mul _
 
-/-! ### Assembly -/
+end
 
-/-- The root-residue error and the faces are at most `(C₁ s + 19) UV μ^{-1/5}`, with
-`μ = min(U, V) ≥ 1`. -/
-theorem err_le {U V C₁ s : ℝ} (hU : 1 ≤ U) (hV : 1 ≤ V) :
-    C₁ * U * V * s * min U V ^ (-(1 / 5 : ℝ)) + (16 * U + V + 2) ≤
-      (C₁ * s + 19) * (U * V * min U V ^ (-(1 / 5 : ℝ))) := by
-  set μ := min U V
-  have hμ1 : 1 ≤ μ := le_min hU hV
-  have hμ5 : μ ^ (1 / 5 : ℝ) ≤ μ := RootResidue.rpow_le_self_of_one_le hμ1 (by norm_num)
-  have hμ0 : 0 < μ ^ (1 / 5 : ℝ) := by positivity
-  have hneg : μ ^ (-(1 / 5 : ℝ)) = (μ ^ (1 / 5 : ℝ))⁻¹ := Real.rpow_neg (by linarith) _
-  -- `U ≤ U V μ^{-1/5}` and `V ≤ U V μ^{-1/5}`, since `μ^{1/5} ≤ min(U, V)`
-  have hUV : U ≤ U * V * μ ^ (-(1 / 5 : ℝ)) := by
-    rw [hneg, mul_assoc, ← div_eq_mul_inv, le_mul_iff_one_le_right (by linarith),
-      one_le_div hμ0]
-    exact hμ5.trans (min_le_right _ _)
-  have hVU : V ≤ U * V * μ ^ (-(1 / 5 : ℝ)) := by
-    rw [hneg, mul_comm U V, mul_assoc, ← div_eq_mul_inv, le_mul_iff_one_le_right (by linarith),
-      one_le_div hμ0]
-    exact hμ5.trans (min_le_left _ _)
-  nlinarith
+/-! ### Assembly -/
 
 /-- `|D (b - a)| ≤ 8 d₀ Y` on a list edge. -/
 theorem abs_padProd_mul_sub_le {Y d₀ : ℝ} {J : ℕ} {p p' : Lists K J}
@@ -996,24 +1167,18 @@ theorem abs_padProd_mul_sub_le {Y d₀ : ℝ} {J : ℕ} {p p' : Lists K J}
     |((padProd p : ℤ) * ((lastProd p : ℤ) - lastProd p') : ℝ)| ≤ 8 * d₀ * Y ∧
       |((padProd p : ℤ) * ((lastProd p' : ℤ) - lastProd p) : ℝ)| ≤ 8 * d₀ * Y := by
   obtain ⟨-, -, hD₁, hD₂, hb₁, hb₂, ha₁, ha₂⟩ := he
-  have hY : 0 < Y := by linarith [Nat.cast_nonneg (α := ℝ) (lastProd p)]
+  have hY : 0 < Y := by linarith
   have hD : (0 : ℝ) ≤ padProd p := Nat.cast_nonneg _
   have hd0 : 0 ≤ 2 * d₀ := by linarith
   have hba : |(lastProd p : ℝ) - lastProd p'| ≤ 4 * Y := by
-    rw [abs_le]
-    constructor <;> linarith
+    grind
   have hab : |(lastProd p' : ℝ) - lastProd p| ≤ 4 * Y := by
-    rw [abs_le]
-    constructor <;> linarith
+    grind
   push_cast
   rw [abs_mul, abs_mul, abs_of_nonneg hD]
   constructor
-  · calc (padProd p : ℝ) * |(lastProd p : ℝ) - lastProd p'| ≤ (2 * d₀) * (4 * Y) := by
-          gcongr
-    _ = 8 * d₀ * Y := by ring
-  · calc (padProd p : ℝ) * |(lastProd p' : ℝ) - lastProd p| ≤ (2 * d₀) * (4 * Y) := by
-          gcongr
-    _ = 8 * d₀ * Y := by ring
+  · nlinarith
+  nlinarith
 
 /-- `badIntervals ≥ 0`. -/
 theorem badIntervals_nonneg (x : ℝ) (d : Data K) (Y : ℝ) {J : ℕ} (p : Lists K J) :
@@ -1030,15 +1195,24 @@ theorem err_total_le {U V C₁ t z G' N : ℝ} (hU : 1 ≤ U) (hV : 1 ≤ V) (hC
     3 * |z| * (C₁ * U * V * G' ^ 4 * min U V ^ (-(1 / 5 : ℝ)) + (16 * U + V + 2)) * N ≤
       3 * (8 * t ^ 8) * ((C₁ * (t ^ 8) ^ 4 + 19) * (U * V * min U V ^ (-(1 / 5 : ℝ)))) *
         (6 * t ^ 17) := by
-  have hμ : 0 ≤ min U V ^ (-(1 / 5 : ℝ)) := Real.rpow_nonneg (le_min (by linarith) (by linarith)) _
-  have hU0 : 0 ≤ U := by linarith
-  have hV0 : 0 ≤ V := by linarith
-  calc 3 * |z| * (C₁ * U * V * G' ^ 4 * min U V ^ (-(1 / 5 : ℝ)) + (16 * U + V + 2)) * N
+  calc _
       ≤ 3 * (8 * t ^ 8) * (C₁ * U * V * (t ^ 8) ^ 4 * min U V ^ (-(1 / 5 : ℝ)) +
           (16 * U + V + 2)) * (6 * t ^ 17) := by gcongr
     _ ≤ _ := by
         gcongr
-        exact err_le hU hV
+        set μ := min U V
+        have hμ5 : μ ^ (1 / 5 : ℝ) ≤ μ := RootResidue.rpow_le_self_of_one_le (le_min hU hV) (by norm_num)
+        have hμ0 : 0 < μ ^ (1 / 5 : ℝ) := by positivity
+        have hneg : μ ^ (-(1 / 5 : ℝ)) = (μ ^ (1 / 5 : ℝ))⁻¹ := Real.rpow_neg (by linarith) _
+        have hUV : U ≤ U * V * μ ^ (-(1 / 5 : ℝ)) := by
+          rw [hneg, mul_assoc, ← div_eq_mul_inv, le_mul_iff_one_le_right (by linarith),
+            one_le_div hμ0]
+          grind
+        have hVU : V ≤ U * V * μ ^ (-(1 / 5 : ℝ)) := by
+          rw [hneg, mul_comm U V, mul_assoc, ← div_eq_mul_inv, le_mul_iff_one_le_right (by linarith),
+            one_le_div hμ0]
+          grind
+        nlinarith
 
 /-- The final bookkeeping: the raw parts are `1530 UV ε + 17 Π Ē` each, the comparison parts
 carry the factor `W κ · 17 (10Y + 1) Λ ≤ 2^K 748 L^{3A₀} Λ'`, and `ε, T ≤ L^{3A₀} e₈`,
@@ -1055,33 +1229,26 @@ theorem badMass_final_combine {m W RS RT CS CT nb Λn Λ' Pm Ē P ε Y A e₈ T 
     m * (W * (RS + RT) + W * (4 * A / Y) * (CS + CT)) ≤
       (3094 + 2 ^ (K + 1) * 748 * 91) * P * A * e₈ := by
   have hY0 : 0 < Y := by linarith
-  have hPĒ0 : 0 ≤ 90 * P * ε + Pm * Ē :=
-    add_nonneg (mul_nonneg (mul_nonneg (by norm_num) hP) hε0) (mul_nonneg hPm0 hĒ0)
-  have hcA : 0 ≤ 2 ^ K * 748 * A := mul_nonneg (by positivity) hA
-  have hWκ : 0 ≤ W * (4 * A / Y) := mul_nonneg hW0 (div_nonneg (by linarith) hY0.le)
-  have hFac : 0 ≤ 17 * (10 * Y + 1) * Λn := mul_nonneg (by linarith) hΛ0
-  -- the comparison factor
-  have hfac : W * (4 * A / Y) * (17 * (10 * Y + 1) * Λn) ≤ 2 ^ K * 748 * A * Λn := by
-    have h₁ : (4 * A / Y) * (17 * (10 * Y + 1)) ≤ 748 * A := by
-      rw [div_mul_eq_mul_div, div_le_iff₀ hY0]
-      nlinarith
-    calc W * (4 * A / Y) * (17 * (10 * Y + 1) * Λn) =
-          W * ((4 * A / Y) * (17 * (10 * Y + 1))) * Λn := by ring
-      _ ≤ 2 ^ K * (748 * A) * Λn :=
-          mul_le_mul_of_nonneg_right (mul_le_mul hWK h₁ (mul_nonneg (div_nonneg (by linarith)
-            hY0.le) (by linarith)) (by positivity)) hΛ0
-      _ = 2 ^ K * 748 * A * Λn := by ring
+  have hcA : 0 ≤ 2 ^ K * 748 * A := by positivity
   have hgen : ∀ Z, Z ≤ nb * (17 * (10 * Y + 1) * Λn) →
       m * (W * (4 * A / Y) * Z) ≤ 2 ^ K * 748 * A * (91 * P * e₈) := by
     intro Z hZ
-    calc m * (W * (4 * A / Y) * Z) ≤ m * (W * (4 * A / Y) * (nb * (17 * (10 * Y + 1) * Λn))) :=
-          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hZ hWκ) hm0
+    calc _ ≤ _ :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hZ (by positivity)) hm0
       _ = W * (4 * A / Y) * (17 * (10 * Y + 1) * Λn) * (m * nb) := by ring
-      _ ≤ 2 ^ K * 748 * A * Λn * (90 * P * ε + Pm * Ē) :=
-          mul_le_mul hfac hnb (mul_nonneg hm0 hnb0) (mul_nonneg hcA hΛ0)
+      _ ≤ _ :=
+          mul_le_mul (by
+              calc _ =
+                    W * (4 * A / Y * (17 * (10 * Y + 1))) * Λn := by ring
+                _ ≤ _ :=
+                    mul_le_mul_of_nonneg_right (mul_le_mul hWK (show 4 * A / Y * (17 * (10 * Y + 1)) ≤ 748 * A by
+                        rw [div_mul_eq_mul_div, div_le_iff₀ hY0]
+                        nlinarith) (mul_nonneg (div_nonneg (by linarith)
+                      hY0.le) (by linarith)) (by positivity)) hΛ0
+                _ = 2 ^ K * 748 * A * Λn := by ring) hnb (mul_nonneg hm0 hnb0) (mul_nonneg hcA hΛ0)
       _ ≤ 2 ^ K * 748 * A * (Λ' * (90 * P * ε + P * T)) := by
           rw [mul_assoc (2 ^ K * 748 * A)]
-          exact mul_le_mul_of_nonneg_left (mul_le_mul hΛ (add_le_add le_rfl hPĒ) hPĒ0
+          exact mul_le_mul_of_nonneg_left (mul_le_mul hΛ (add_le_add le_rfl hPĒ) (by positivity)
             (hΛ0.trans hΛ)) hcA
       _ = 2 ^ K * 748 * A * (P * (90 * (Λ' * ε) + Λ' * T)) := by ring
       _ ≤ 2 ^ K * 748 * A * (P * (90 * e₈ + e₈)) :=
@@ -1094,56 +1261,48 @@ theorem badMass_final_combine {m W RS RT CS CT nb Λn Λ' Pm Ē P ε Y A e₈ T 
       exact mul_le_mul_of_nonneg_left (hPĒ.trans (mul_le_mul_of_nonneg_left hTA hP))
         (by norm_num)
     have h₂ : 1530 * P * ε ≤ 1530 * P * (A * e₈) :=
-      mul_le_mul_of_nonneg_left hεA (mul_nonneg (by norm_num) hP)
+      by gcongr
     linarith
-  calc m * (W * (RS + RT) + W * (4 * A / Y) * (CS + CT))
-      = m * W * RS + m * W * RT + (m * (W * (4 * A / Y) * CS) + m * (W * (4 * A / Y) * CT)) := by
+  calc _
+      = _ := by
         ring
-    _ ≤ 1547 * P * (A * e₈) + 1547 * P * (A * e₈) +
-          (2 ^ K * 748 * A * (91 * P * e₈) + 2 ^ K * 748 * A * (91 * P * e₈)) :=
+    _ ≤ _ :=
         add_le_add (add_le_add (hRS.trans hraw) (hRT.trans hraw))
           (add_le_add (hgen _ hCS) (hgen _ hCT))
-    _ = (3094 + 2 ^ (K + 1) * 748 * 91) * P * A * e₈ := by ring
+    _ = _ := by ring
 
 /-- `log 16 ≤ 3`. -/
 theorem log_sixteen_le : Real.log 16 ≤ 3 := by
   rw [Real.log_le_iff_le_exp (by norm_num)]
   have h := pow_lt_pow_left₀ Real.exp_one_gt_d9 (by norm_num) (by norm_num : (3 : ℕ) ≠ 0)
-  have h3 : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
-  rw [h3]
-  norm_num at h
+  have h3 : Real.exp 3 = Real.exp 1 ^ 3 := by simp
   linarith
 
 /-- `n ≤ n²` for a natural number. -/
-theorem natCast_le_sq (n : ℕ) : (n : ℝ) ≤ (n : ℝ) ^ 2 := by
+theorem natCast_le_sq (n : ℕ) : (n : ℝ) ≤ n ^ 2 := by
   exact_mod_cast Nat.le_self_pow two_ne_zero n
 
 /-- `6 + 16 K u + 2 c ≤ u² = L` once `u ≥ 16K + 6 + 2c ≥ 1` with `c ≥ 0`. -/
 theorem affine_le_sq {u L K c : ℝ} (hu1 : 1 ≤ u) (huu : u * u = L) (hK : 0 ≤ K) (hc : 0 ≤ c)
     (h : 16 * K + 6 + 2 * c ≤ u) : 6 + 16 * K * u + 2 * c ≤ L := by
-  have h₂ : (16 * K + 6 + 2 * c) * 1 ≤ (16 * K + 6 + 2 * c) * u :=
-    mul_le_mul_of_nonneg_left hu1 (by positivity)
-  have h₃ : (16 * K + 6 + 2 * c) * u ≤ u * u := mul_le_mul_of_nonneg_right h (by linarith)
   nlinarith
 
 /-- `C₁ t^{32} + 19 ≤ (C₁ + 19) t^{32}` for `t ≥ 1`. -/
 theorem add_le_mul_pow (C₁ : ℝ) {t : ℝ} (ht : 1 ≤ t) :
     C₁ * (t ^ 8) ^ 4 + 19 ≤ (C₁ + 19) * t ^ 32 := by
   have h₁ : (1 : ℝ) ≤ t ^ 32 := one_le_pow₀ ht
-  have h₂ : (t ^ 8) ^ 4 = t ^ 32 := by rw [← pow_mul]
-  rw [h₂]
-  linarith [mul_le_mul_of_nonneg_left h₁ (by norm_num : (0 : ℝ) ≤ 19)]
+  linarith
 
 open scoped Classical in
 /-- **The bad mass** (`eventually_badMass_le` with `badMass` unfolded): the absolute row mass of
 `𝒯` on pairs with a bad source or a bad target is at most `C₀ UV L^{3A₀} exp(-L^{a₋}/8)`,
 where `UV = d₀ Y X`. -/
-theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (hq₁ : q < 1)
-    (hCX : 1 ≤ CX) (halo : 1 / 10 < alo) (hahi : ahi < 1 / 5) (hg : 0 < g) (A₀ : ℝ) :
+theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g } (hq : 0 < q) (hq₁ : q < 1)
+    (hCX : 1 ≤ CX) (halo : 1 / 10 < alo) (hahi : ahi < 1 / 5) (hg : 0 < g) (A₀) :
     ∃ C₀ : ℝ, ∀ᶠ x : ℝ in atTop, ∀ d : Data K, Admissible C CX alo ahi g x d → ∀ j k : ℕ,
       stateMass x d * ∑ s : State x d (2 ^ j) (2 ^ k), ∑ s' : State x d (2 ^ j) (2 ^ k),
         ((if IsGood x d (2 ^ j) (2 ^ k) s.1.1 s.1.2 then 0 else 1) +
-            (if IsGood x d (2 ^ j) (2 ^ k) s'.1.1 s'.1.2 then 0 else 1)) *
+            if IsGood x d (2 ^ j) (2 ^ k) s'.1.1 s'.1.2 then 0 else 1) *
           ‖rowOp q A₀ x d (2 ^ j) (2 ^ k) s s'‖ ≤
         C₀ * (2 ^ k * 2 ^ j * d.X) * Real.log x ^ (3 * A₀) *
           Real.exp (-Real.log x ^ alo / 8) := by
@@ -1213,7 +1372,7 @@ theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (h
     rintro rfl
     have : lastProd s₀.1.2 = 1 := by simp [lastProd]
     rw [this, Nat.cast_one] at hb
-    linarith [hb.1]
+    linarith
   set i₀ : Fin K := ⟨0, Nat.pos_of_ne_zero hK0⟩
   have halo5 : alo ≤ 1 / 5 := (hd.window i₀).1.trans ((hd.window i₀).2.trans hahi.le)
   have ha5 : ∀ i, d.a i ≤ 1 / 5 := fun i => (hd.window i).2.trans hahi.le
@@ -1224,7 +1383,7 @@ theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (h
     have h₂ : s₀.1.2 i₀ (Fin.last _) ≤ lastProd s₀.1.2 :=
       single_le_prod (fun i _ => (TypeII.band_prime (hband₀ i _)).one_lt.le) (mem_univ i₀)
     have h₂' : (s₀.1.2 i₀ (Fin.last _) : ℝ) ≤ lastProd s₀.1.2 := by exact_mod_cast h₂
-    linarith [hb.2]
+    grind
   have hB : BadCountBound x alo d Y d₀ := hBC d hd Y d₀ hY4
   have hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j)) := by
     intro i j hij
@@ -1236,11 +1395,11 @@ theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (h
     fun i => hVx _ (hd.window i).1
   have hbm1 : d.bandMass x ≤ 1 := by
     calc d.bandMass x ≤ ∏ _i : Fin K, (1 : ℝ) :=
-          prod_le_prod₀ (fun i _ => by linarith [(hV i).1]) fun i _ => (hV i).2
+          prod_le_prod₀ (fun i _ => by grind) fun i _ => (hV i).2
       _ = 1 := prod_const_one
   have hbm2 : (1 / 2 : ℝ) ^ K ≤ d.bandMass x := by
     calc (1 / 2 : ℝ) ^ K = ∏ _i : Fin K, (1 / 2 : ℝ) := by
-          rw [prod_const, card_univ, Fintype.card_fin]
+          simp
       _ ≤ d.bandMass x := prod_le_prod₀ (fun _ _ => by norm_num) fun i _ => (hV i).1
   have hbm0 : 0 < d.bandMass x := lt_of_lt_of_le (by positivity) hbm2
   set W := (d.bandMass x)⁻¹ with hW_def
@@ -1268,25 +1427,25 @@ theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (h
     exact sum_congr rfl fun s _ => sum_coe_sort St (G s.1)
   have hstep : ∑ s : State x d Y d₀, ∑ s' : State x d Y d₀,
       ((if IsGood x d Y d₀ s.1.1 s.1.2 then 0 else 1) +
-          (if IsGood x d Y d₀ s'.1.1 s'.1.2 then 0 else 1)) *
+          if IsGood x d Y d₀ s'.1.1 s'.1.2 then 0 else 1) *
         ‖rowOp q A₀ x d Y d₀ s s'‖ ≤ W * (RS + RT) + W * κ * (CS + CT) := by
     calc _ ≤ ∑ s : State x d Y d₀, ∑ s' : State x d Y d₀,
           ((if IsGood x d Y d₀ s.1.1 s.1.2 then 0 else 1) +
-            (if IsGood x d Y d₀ s'.1.1 s'.1.2 then 0 else 1)) *
-          (if RowEdge Y d₀ s.1.1 s.1.2 s'.1.1 s'.1.2 then
-            W * ((if RawEdge s.1.1 s.1.2 s'.1.1 s'.1.2 then 1 else 0) + κ) else 0) := by
+            if IsGood x d Y d₀ s'.1.1 s'.1.2 then 0 else 1) *
+          if RowEdge Y d₀ s.1.1 s.1.2 s'.1.1 s'.1.2 then
+            W * ((if RawEdge s.1.1 s.1.2 s'.1.1 s'.1.2 then 1 else 0) + κ) else 0 := by
           refine sum_le_sum fun s _ => sum_le_sum fun s' _ => ?_
           refine mul_le_mul_of_nonneg_left (norm_rowOp_le hq hq₁.le hL0 hbm0 hY0 hd₀0 s s') ?_
-          split_ifs <;> norm_num
+          positivity
       _ = ∑ y₁ ∈ St, ∑ y₂ ∈ St,
           ((if IsGood x d Y d₀ y₁.1 y₁.2 then 0 else 1) +
-            (if IsGood x d Y d₀ y₂.1 y₂.2 then 0 else 1)) *
-          (if RowEdge Y d₀ y₁.1 y₁.2 y₂.1 y₂.2 then
-            W * ((if RawEdge y₁.1 y₁.2 y₂.1 y₂.2 then 1 else 0) + κ) else 0) :=
+            if IsGood x d Y d₀ y₂.1 y₂.2 then 0 else 1) *
+          if RowEdge Y d₀ y₁.1 y₁.2 y₂.1 y₂.2 then
+            W * ((if RawEdge y₁.1 y₁.2 y₂.1 y₂.2 then 1 else 0) + κ) else 0 :=
           hconv fun y₁ y₂ => ((if IsGood x d Y d₀ y₁.1 y₁.2 then 0 else 1) +
-            (if IsGood x d Y d₀ y₂.1 y₂.2 then 0 else 1)) *
-          (if RowEdge Y d₀ y₁.1 y₁.2 y₂.1 y₂.2 then
-            W * ((if RawEdge y₁.1 y₁.2 y₂.1 y₂.2 then 1 else 0) + κ) else 0)
+            if IsGood x d Y d₀ y₂.1 y₂.2 then 0 else 1) *
+          if RowEdge Y d₀ y₁.1 y₁.2 y₂.1 y₂.2 then
+            W * ((if RawEdge y₁.1 y₁.2 y₂.1 y₂.2 then 1 else 0) + κ) else 0
       _ = W * (RS + RT) + W * κ * (CS + CT) :=
           sum_bad_mul_eq St (fun y => IsGood x d Y d₀ y.1 y.2)
             (fun y₁ y₂ => RowEdge Y d₀ y₁.1 y₁.2 y₂.1 y₂.2)
@@ -1365,7 +1524,7 @@ theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (h
     refine sum_le_sum fun p hp => (card_bad_dvd_le hC₁ hCB hB hdisj hU2 hV2 hp).trans
       (add_le_add le_rfl ?_)
     have := hĒ 1 (listProd p) (badIntervals x d Y p)
-      (by rw [abs_one]; linarith [one_le_pow₀ (n := 8) ht1])
+      (by rw [abs_one]; linarith)
       (Nat.cast_nonneg _) ((hGt p hp).trans ht4) (badIntervals_nonneg _ _ _ _) (hNt p hp)
     rwa [abs_one, mul_one] at this
   have hCS : CS ≤ nb * (17 * (10 * Y + 1) * Λn) := by
@@ -1407,7 +1566,7 @@ theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (h
     rw [card_product] at this
     rw [hnL, sq]
     exact_mod_cast this
-  have hmW0 : 0 ≤ m * W := mul_nonneg hm0 (zero_le_one.trans hW1)
+  have hmW0 : 0 ≤ m * W := by positivity
   have hRS' : m * W * RS ≤ 1530 * (U * V) * ε + 17 * Pm * Ē := by
     have hmass := mass_mul_sum_inv_le hbm0 Y d₀
     rw [← hW_def, ← hm_def] at hmass
@@ -1418,7 +1577,6 @@ theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (h
             (((listProd pp.1 : ℕ) : ℝ) * (lastProd pp.2 : ℕ))⁻¹) + 17 * (m * W) * Ē) := by
           rw [mul_sum]
           refine sum_congr rfl fun pp _ => ?_
-          rw [div_eq_mul_inv]
           ring
       _ = 1530 * (U * V) * ε * (m * W * ∑ pp ∈ filt,
             (((listProd pp.1 : ℕ) : ℝ) * (lastProd pp.2 : ℕ))⁻¹) +
@@ -1440,7 +1598,6 @@ theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (h
             (((listProd pp.2 : ℕ) : ℝ) * (lastProd pp.1 : ℕ))⁻¹) + 17 * (m * W) * Ē) := by
           rw [mul_sum]
           refine sum_congr rfl fun pp _ => ?_
-          rw [div_eq_mul_inv]
           ring
       _ = 1530 * (U * V) * ε * (m * W * ∑ pp ∈ filt,
             (((listProd pp.2 : ℕ) : ℝ) * (lastProd pp.1 : ℕ))⁻¹) +
@@ -1461,7 +1618,6 @@ theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (h
             m * Ē) := by
           rw [mul_sum]
           refine sum_congr rfl fun p _ => ?_
-          rw [div_eq_mul_inv]
           ring
       _ = 90 * (U * V) * ε * (m * ∑ p ∈ lists x d (padCount x), ((listProd p : ℕ) : ℝ)⁻¹) +
             m * nL * Ē := by
@@ -1521,7 +1677,6 @@ theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (h
     have hC32 : C₁ * (t ^ 8) ^ 4 + 19 ≤ (C₁ + 19) * t ^ 32 := add_le_mul_pow C₁ ht1
     have hĒ' : Ē ≤ 144 * (C₁ + 19) * t ^ 57 * (U * V * Real.exp (-L ^ (99 / 100 : ℝ) / 5)) := by
       calc Ē = 144 * t ^ 25 * (C₁ * (t ^ 8) ^ 4 + 19) * (U * V * μ ^ (-(1 / 5 : ℝ))) := by
-            simp only [hĒ_def]
             ring
         _ ≤ 144 * t ^ 25 * ((C₁ + 19) * t ^ 32) *
               (U * V * Real.exp (-L ^ (99 / 100 : ℝ) / 5)) := by gcongr
@@ -1529,13 +1684,12 @@ theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (h
     calc Pm * Ē ≤ t ^ 11 * (144 * (C₁ + 19) * t ^ 57 *
           (U * V * Real.exp (-L ^ (99 / 100 : ℝ) / 5))) := mul_le_mul hPmt hĒ' hĒ0 (by positivity)
       _ = c * t ^ 68 * Real.exp (-L ^ (99 / 100 : ℝ) / 5) * (U * V) := by
-          simp only [hc_def]
           ring
       _ ≤ c * t ^ 70 * Real.exp (-L ^ (99 / 100 : ℝ) / 5) * (U * V) := by
           have h7 : t ^ 68 ≤ t ^ 70 := pow_le_pow_right₀ ht1 (by norm_num)
           exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left h7 hc) (Real.exp_pos _).le) (by positivity)
-      _ = U * V * T := by simp only [hT_def]; ring
+      _ = U * V * T := by ring
   have h10 : L ^ (1 / 10 : ℝ) ≤ L ^ alo := Real.rpow_le_rpow_of_exponent_le hL halo.le
   have h15 : L ^ alo ≤ L ^ (1 / 5 : ℝ) := Real.rpow_le_rpow_of_exponent_le hL halo5
   have hεe : ε = e₈ * e₈ := by
@@ -1566,12 +1720,10 @@ theorem eventually_stateMass_mul_sum_le {q C CX alo ahi g : ℝ} (hq : 0 < q) (h
   rw [hUV]
   calc m * ∑ s : State x d Y d₀, ∑ s' : State x d Y d₀,
         ((if IsGood x d Y d₀ s.1.1 s.1.2 then 0 else 1) +
-            (if IsGood x d Y d₀ s'.1.1 s'.1.2 then 0 else 1)) *
+            if IsGood x d Y d₀ s'.1.1 s'.1.2 then 0 else 1) *
           ‖rowOp q A₀ x d Y d₀ s s'‖
       ≤ m * (W * (RS + RT) + W * κ * (CS + CT)) := mul_le_mul_of_nonneg_left hstep hm0
     _ ≤ (3094 + 2 ^ (K + 1) * 748 * 91) * (U * V) * L ^ (3 * A₀) * e₈ :=
         badMass_final_combine hm0 (zero_le_one.trans hW1) hWK hY1 (by positivity) (by positivity)
           hPm0 hĒ0 hnb0
           hRS' hRT' hCS hCT hnb' hΛ0 hΛ hPĒ (Real.exp_pos _).le hεA hTA hΛε hΛT
-
-end Erdos408.OneSided

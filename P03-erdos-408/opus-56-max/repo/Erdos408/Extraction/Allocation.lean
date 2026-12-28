@@ -43,15 +43,15 @@ See `blueprint/rectangle_input.md` §4 (E6–E8) and §§6.3–6.4 of the paper
 2026).
 -/
 
-@[expose] public section
+public section
 
 namespace Erdos408
 
-open Filter Real
+open Filter
 
 /-- E6–E8: the proxy sum is `O(x L^{-1-c'})`, uniformly in `2 ≤ j ≤ J_c`, the
 admissible slots, coefficients `0 ≤ 𝔟 ≤ 1`, and cutoffs in the class. -/
-theorem eventually_abs_proxySum_le (h₂ : TwoSidedCorrelation) (q cw : ℝ) (hq : 0 < q)
+theorem eventually_abs_proxySum_le (h₂ : TwoSidedCorrelation) (q cw) (hq : 0 < q)
     (hq₁ : q < 1) (hcw : 0 < cw) (hcw₁ : cw ≤ (1 - q) ^ 2 / 3) :
     ∀ (K : ℕ) (CN c Ch Cj κ CΦ : ℝ) (M : ℕ → ℝ), 1 ≤ K → 0 < c → 1 < κ →
       ∃ C c' : ℝ, 0 < c' ∧ ∀ᶠ x : ℝ in atTop,
@@ -65,15 +65,9 @@ theorem eventually_abs_proxySum_le (h₂ : TwoSidedCorrelation) (q cw : ℝ) (hq
   obtain ⟨C₅, hcore⟩ := exists_sum_proxyCore_sq_le c Ch Cj κ hc hκ
   set c' := c₃ / 2 with hc'
   have hc'0 : 0 < c' := by positivity
-  have hc₃' : c₃ = 2 * c' := by rw [hc']; ring
-  -- the two-sided estimate for each number `d ≤ 2` of weighted slots
-  have hbody : ∀ d : Fin 3, ∃ Cs : ℝ, ∀ᶠ x : ℝ in atTop,
-      TwoSidedBody q (1 / 2) c₂ 1 (1 / 2) 3 (11 / 100) (39 / 200) K (max CN 0) c d
-        (C₅ + 1 + 2 * c') κ (max CΦ 0) (fun r => κ * M r + r * M (r - 1)) (5 + c') Cs x :=
-    fun d => exists_twoSidedBody h₂ q (1 / 2) c₂ 1 (1 / 2) 3 (11 / 100) (39 / 200) K (max CN 0) c
-      d (C₅ + 1 + 2 * c') κ (max CΦ 0) _ (5 + c') hq hq₁ (by norm_num) (by norm_num) hc₂
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) hc (by omega) hκ
-  choose Cs hCs using hbody
+  choose Cs hCs using show ∀ d : Fin 3, ∃ Cs : ℝ, ∀ᶠ x : ℝ in atTop, TwoSidedBody q (1 / 2) c₂ 1 (1 / 2) 3 (11 / 100) (39 / 200) K (max CN 0) c d (C₅ + 1 + 2 * c') κ (max CΦ 0) (fun r => κ * M r + r * M (r - 1)) (5 + c') Cs x from fun d => exists_twoSidedBody h₂ q (1 / 2) c₂ 1 (1 / 2) 3 (11 / 100) (39 / 200) K (max CN 0) c
+        d (C₅ + 1 + 2 * c') κ (max CΦ 0) _ (5 + c') hq hq₁ (by norm_num) (by norm_num) hc₂
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) hc (by omega) hκ
   refine ⟨|Cs 0| + |Cs 1| + |Cs 2| + |C₃| + 2, c', hc'0, ?_⟩
   filter_upwards [Filter.eventually_all.2 hCs, hfail, hcore, eventually_candidateGroups,
     eventually_inertBands hK CN, eventually_harmonicMass_band, eventually_sum_primesIoc_le hc,
@@ -83,15 +77,12 @@ theorem eventually_abs_proxySum_le (h₂ : TwoSidedCorrelation) (q cw : ℝ) (hq
     with x hCsx hfailx hcorex hgroups hbands hmassband hH hx hxκ hT hBd hterms hsq
   intro k hk u v B Φ j hadm hB hΦ hj hjJ
   have hfailx' := hfailx j hj hjJ
-  rw [hc₃'] at hfailx'
-  have hbound := abs_proxySum_le_at hq hq₁ hcw hcw₁ hκ hc hc₁ hc₁'
-    (hCsx ⟨k, by omega⟩) hgroups hbands hmassband hH hx hxκ hT
-    hBd hterms hsq hfailx' (hcorex j hj hjJ) hk hadm hB hΦ hj
-  refine hbound.trans ?_
+  rw [show c₃ = 2 * c' by ring] at hfailx'
+  refine (abs_proxySum_le_at hq hq₁ hcw hcw₁ hκ hc hc₁ hc₁'
+        (hCsx ⟨k, by omega⟩) hgroups hbands hmassband hH hx hxκ hT
+        hBd hterms hsq hfailx' (hcorex j hj hjJ) hk hadm hB hΦ hj).trans ?_
   have hL : 0 < Real.log x := Real.log_pos hx
   have hpos : 0 ≤ x / Real.log x * Real.log x ^ (-c') := by
-    have := rpow_pos_of_pos hL (-c')
-    have : 0 < x := by linarith
     positivity
   rw [mul_assoc, mul_assoc]
   refine mul_le_mul_of_nonneg_right ?_ hpos
@@ -101,5 +92,3 @@ theorem eventually_abs_proxySum_le (h₂ : TwoSidedCorrelation) (q cw : ℝ) (hq
     · exact le_add_of_le_of_nonneg (le_add_of_nonneg_left (abs_nonneg _)) (abs_nonneg _)
     · exact le_add_of_nonneg_left (add_nonneg (abs_nonneg _) (abs_nonneg _))
   linarith
-
-end Erdos408

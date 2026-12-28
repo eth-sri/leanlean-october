@@ -4,43 +4,41 @@ public import OAI.NumberTheory.DirichletL.PrimeRows.NormalizedTransportSaving
 public import OAI.NumberTheory.DirichletL.PrimeRows.CentralSupportedSplit
 public import OAI.NumberTheory.DirichletL.PrimeRows.CubeFloorCollected
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators Topology ContDiff
 open Filter Set
-namespace SevenEighths.ProbeHighRowFamily
-open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeMellinBoundary CompletedGauss
-open ProbeRaySlots PrincipalMellinResidues PrincipalSignalComparison ProbePrincipalResidueActual
-local notation "O" => HeckeFamily.O
-variable (M : Ideal O) [NeZero M]
-local instance : Finite (O ⧸ M) := Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
-variable (H : Subgroup (O ⧸ M)ˣ) (hH : RayOrthogonality.globalUnits M≤H)
 
-omit [NeZero M] in
-theorem nonfloorTransportPoolOutside (S : Finset (Ideal O)) (K : ℕ) (a b : ℝ) (Y : Fin K→ℝ) :
-    ∀j P,P∈pool (RayQuotient.identityClass M H) S a b (Y j) → P.val∉S :=
-  fun j P hP=>(mem_pool _ S a b (Y j) P).mp hP |>.2.2.2
+open scoped ContDiff
+
+namespace SevenEighths.ProbeHighRowFamily
+
+open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeMellinBoundary ProbeRaySlots PrincipalMellinResidues PrincipalSignalComparison ProbePrincipalResidueActual
+
+variable (M : Ideal O) [NeZero M]
+
+local instance : Finite (O ⧸ M) := Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
+
+variable (H : Subgroup (O ⧸ M)ˣ) (hH : RayOrthogonality.globalUnits M≤H)
 
 theorem actual_nonfloor_probe_transport (K : ℕ) (e δ a b B ζ saving τ ellMin nu : ℝ)
     (he : 0<e) (he' : e<1/1000) (hδ : 0<δ) (hδ' : δ≤1/2) (hζ : 0<ζ) (hζ' : ζ≤1/48) (hτ : 0<τ)
     (ha : 0<a) (hab : a≤b) (hB : 0≤B) (hmin : 0<ellMin) (hnu : 0<nu)
-    (hβ : (7/8:ℝ)≤HeckeZeroSupremum.beta)
+    (hβ : 7/8 ≤HeckeZeroSupremum.beta)
     (S : Finset (Ideal O)) (hS : SourceExclusions S) (hmax : ∀P∈S,P.IsMaximal)
     (hfirst : FirstTail (4*e) S)
-    (ell : Fin K→ℝ) (hell : ∀j,ellMin≤ell j) (hellinj : Function.Injective ell) (hellsum : ∑j,ell j=1/6)
-    (W : Fin K→ℝ→ℝ) (hW : ∀j,ContDiff ℝ ∞ (W j)) (hcompact : ∀j,HasCompactSupport (W j))
+    (ell) (hell : ∀j,ellMin≤ell j) (hellinj : Function.Injective ell) (hellsum : ∑j,ell j=1/6)
+    (W) (hW : ∀j,ContDiff ℝ ∞ (W j)) (hcompact : ∀j,HasCompactSupport (W j))
     (hsupp : ∀j,Function.support (W j)⊆Ioo a b) (hWB : ∀j y,0≤W j y ∧ W j y≤B) (hne : ∀j,W j≠0)
-    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1 : ℝ) (ha0 : 0<a0) (ha1 : 0<a1)
+    (W0 W1 : SchwartzMap ℝ ℂ) (a0 b0 a1 b1) (ha0 : 0<a0) (ha1 : 0<a1)
     (hW0 : Function.support W0⊆Icc a0 b0) (hW1 : Function.support W1⊆Icc a1 b1)
     (hr0 : ∀y,(W0 y).im=0) (hr1 : ∀y,(W1 y).im=0)
     (hp0 : ∀y,0≤(W0 y).re) (hp1 : ∀y,0≤(W1 y).re) (hn0 : W0≠0) (hn1 : W1≠0)
-    (sigma : ℝ) (hsigma : 0<sigma)
+    (sigma) (hsigma : 0<sigma)
     (hgeometric : sigma+8*e+nu≤63/800) (hprincipal : sigma+nu≤17/48000)
-    (hwindow : sigma+e≤(7/8)*ellMin) (hlarge : sigma+nu≤saving+3/16)
-    (eps R dmin dmax rmin ε κ cost mesh margin loss : ℝ)
+    (hwindow : sigma+e≤ 7/8 *ellMin) (hlarge : sigma+nu≤saving+3/16)
+    (eps R dmin dmax rmin ε κ cost mesh margin loss)
     (heps : 0<eps) (hR : 0≤R) (hdmin : 0<dmin) (hdmax : 0≤dmax) (hdRange : dmin≤dmax)
     (hrmin : 0<rmin) (hε : 0<ε) (hκ : 0<κ) (hcost : 0≤cost) (hmesh : 0<mesh) (hmargin : 0<margin)
     (hphasebudget : 8*e*R+κ≤ε) (hphasegap : ε<rmin*mesh)
@@ -50,9 +48,9 @@ theorem actual_nonfloor_probe_transport (K : ℕ) (e δ a b B ζ saving τ ellMi
     (hfloorbudget : 2*ζ+26*e+(K+8)*eps+loss+mesh/6+nu+sigma≤7/1200) :
     let : NeZero (∏P∈S,P) := ⟨fixedPrimeProduct_ne_zero S hS.prime⟩
     ∃n : ℕ,0<n ∧ ∀η : Character,∃C : ℝ,0<C ∧ ∀ᶠ Z : ℝ in atTop,
-      let Yp := fun j=>Z^(ell j)
+      let Yp := fun j=>Z^ ell j
       let T := fun j=>pool (RayQuotient.identityClass M H) S a b (Yp j)
-      let hT := nonfloorTransportPoolOutside M H S K a b Yp
+      let hT := OAI.SevenEighths.ProbeHighRowFamily.transportPoolOutside M H S K a b Yp
       let WC : Fin K→ℝ→ℂ := fun j y=>(W j y:ℂ)
       let normer := sourceResidueConstant W0 W1 (∏P∈S,P)*
         (Probe.principalScalar Finset.univ Z (1/6) (slotMass T (residueWeights W Yp)) : ℂ)
@@ -98,15 +96,14 @@ theorem actual_nonfloor_probe_transport (K : ℕ) (e δ a b B ζ saving τ ellMi
   intro η
   obtain ⟨Ct,hCt,htransport⟩ := htransport η
   let C := Ct+Cf*(η.modulus.absNorm:ℝ)^(2*eps)
-  have hC : 0<C := by dsimp [C];positivity
+  have hC : 0<C := by positivity
   refine ⟨C,hC,?_⟩
   filter_upwards [htransport,hfloor η,eventually_ge_atTop (1:ℝ)] with Z ht hf hZ
-  dsimp only at ht ⊢
   obtain ⟨hnorm,idx,grid,hlabels,hbins,hray,herror⟩ := ht
   refine ⟨hnorm,idx,grid,hlabels,hbins,hray,?_⟩
-  let Yp : Fin K→ℝ := fun j=>Z^(ell j)
+  let Yp : Fin K→ℝ := fun j=>Z^ ell j
   let T : Fin K→Finset PrimeIdeal := fun j=>pool (RayQuotient.identityClass M H) S a b (Yp j)
-  let hT := nonfloorTransportPoolOutside M H S K a b Yp
+  let hT := OAI.SevenEighths.ProbeHighRowFamily.transportPoolOutside M H S K a b Yp
   let WC : Fin K→ℝ→ℂ := fun j y=>(W j y:ℂ)
   let rows := rowBand (Z^(1/100:ℝ)) (Z^((13/16:ℝ)+ζ))
   let floors := supportedFloorRows S hmax rows grid
@@ -116,32 +113,20 @@ theorem actual_nonfloor_probe_transport (K : ℕ) (e δ a b B ζ saving τ ellMi
     rcases (mem_supportedFloorRows S hmax rows grid u).mp hu with ⟨hur,hcal,hg⟩
     have hm := mem_rowBand.mp hur
     exact ⟨hm.1,hm.2.1,hcal,hm.2.2.le.trans (Real.rpow_le_rpow_of_exponent_le hZ hcap)⟩
-  have hnorms : ∀u∈floors,rowNorm u≤Z^((13/16:ℝ)+ζ) := by
-    intro u hu
-    exact (mem_rowBand.mp ((mem_supportedFloorRows S hmax rows grid u).mp hu).1).2.2.le
-  have hfloorbin : ∀u∈floors,detectorMaximum (sourceDetectorFamily S hS.prime η u (rayCubeFamily M H hH u))
-      (3*(idx u+1:ℕ)*Z^τ)<51/100+2*e := by
-    intro u hu
-    have hg := ((mem_supportedFloorRows S hmax rows grid u).mp hu).2.2
-    have hh := (hbins u).2.2.2.2.1
-    simpa only [hg,Nat.cast_zero,mul_zero,add_zero] using hh
-  have hb := (hf dmax hdRange le_rfl (13/16+ζ) (by linarith) le_rfl floors hrows hnorms idx
-    (fun u hu=>(hlabels u).2.1) hfloorbin).2
-  have hsplit := finiteCentralCubeRows_supported_split S hS hmax η rows T hT WC Yp W0 W1
-    (Z^(17/48:ℝ)) (Z^(23/48:ℝ)) Z e grid (fun u=>(3*idx u+1:ℕ)*Z^τ)
+  have hb := (hf dmax hdRange le_rfl _ (by linarith) le_rfl floors hrows (by
+      intro u hu
+      exact (mem_rowBand.mp ((mem_supportedFloorRows S hmax rows grid u).mp hu).1).2.2.le) idx
+    (fun u hu=>(hlabels u).2.1) (by
+        intro u hu
+        have hh := (hbins u).2.2.2.2.1
+        simpa only [((mem_supportedFloorRows S hmax rows grid u).mp hu).2.2,Nat.cast_zero,mul_zero,add_zero] using hh)).2
   change _≤Ct*Z^(HeckeZeroSupremum.beta-11/16-sigma) at herror
-  rw [hsplit] at herror
-  have hh := normalized_nonfloor_error _ _ _ _ _ _ _ herror hb
-  apply hh.trans
+  rw [finiteCentralCubeRows_supported_split S hS hmax η rows T hT WC Yp W0 W1
+        (Z^(17/48:ℝ)) (Z^(23/48:ℝ)) Z e grid (fun u=>(3*idx u+1:ℕ)*Z^τ)] at herror
+  apply (normalized_nonfloor_error _ _ _ _ _ _ _ herror hb).trans
   have hp : Z^(3/16-sigma)≤Z^(HeckeZeroSupremum.beta-11/16-sigma) :=
     Real.rpow_le_rpow_of_exponent_le hZ (by linarith)
   calc
     _ ≤ Ct*Z^(HeckeZeroSupremum.beta-11/16-sigma)+
-      (Cf*(η.modulus.absNorm:ℝ)^(2*eps))*Z^(HeckeZeroSupremum.beta-11/16-sigma) := by gcongr
-    _ = _ := by dsimp [C];ring
-
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI
+      Cf*(η.modulus.absNorm:ℝ)^(2*eps) *Z^(HeckeZeroSupremum.beta-11/16-sigma) := by gcongr
+    _ = _ := by ring

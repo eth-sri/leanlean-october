@@ -4,12 +4,14 @@ public import OAI.NumberTheory.DirichletL.Reflection.MarkedActiveSets
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators
 open CanonicalRowCompletion
+
+open scoped Classical
+
 noncomputable section
+
 variable {α β γ σ : Type*} [Fintype α] [Fintype β] [Fintype σ]
 
 def disjSumIndexEquiv (B : Finset β) (T : Finset σ) : B⊕T≃B.disjSum T where
@@ -19,16 +21,18 @@ def disjSumIndexEquiv (B : Finset β) (T : Finset σ) : B⊕T≃B.disjSum T wher
   invFun x := match x with
     | ⟨Sum.inl b,hb⟩ => Sum.inl ⟨b,by simpa using hb⟩
     | ⟨Sum.inr t,ht⟩ => Sum.inr ⟨t,by simpa using ht⟩
-  left_inv x := by cases x <;> rfl
-  right_inv x := by rcases x with ⟨x,hx⟩; cases x <;> rfl
+  left_inv x := by grind
+  right_inv x := by grind
+
+variable (e : α⊕β≃γ) (B : Finset β) (T : Finset σ)
 
 omit [Fintype β] [Fintype σ] in
-lemma complete_marked_set (e : α⊕β≃γ) (B : Finset β) (T : Finset σ) :
+lemma complete_marked_set :
     completeActiveSet (joinedFiberEquiv e) (B.disjSum T)=markedActiveSet e B T := by
   ext x
   simp only [completeActiveSet,markedActiveSet,Finset.mem_union,Finset.mem_image]
 
-def markedActiveEquiv (e : α⊕β≃γ) (B : Finset β) (T : Finset σ) :
+def markedActiveEquiv :
     B⊕(α⊕T)≃markedActiveSet e B T :=
   (((((Equiv.sumAssoc B α T).symm.trans
     (Equiv.sumCongr (Equiv.sumComm B α) (Equiv.refl T))).trans (Equiv.sumAssoc α B T)).trans
@@ -36,13 +40,11 @@ def markedActiveEquiv (e : α⊕β≃γ) (B : Finset β) (T : Finset σ) :
     (selectedActiveEquiv (joinedFiberEquiv e) (B.disjSum T))).trans
     (Equiv.subtypeEquivRight (fun x => by rw [complete_marked_set e B T]))
 
-lemma markedActiveEquiv_frozen (e : α⊕β≃γ) (B : Finset β) (T : Finset σ) (b : B) :
+lemma markedActiveEquiv_frozen (b) :
     (markedActiveEquiv e B T (Sum.inl b)).val=Sum.inl (e (Sum.inr b.val)) := rfl
-lemma markedActiveEquiv_residual (e : α⊕β≃γ) (B : Finset β) (T : Finset σ) (a : α) :
-    (markedActiveEquiv e B T (Sum.inr (Sum.inl a))).val=Sum.inl (e (Sum.inl a)) := rfl
-lemma markedActiveEquiv_slot (e : α⊕β≃γ) (B : Finset β) (T : Finset σ) (t : T) :
-    (markedActiveEquiv e B T (Sum.inr (Sum.inr t))).val=Sum.inr t.val := rfl
-end
-end SevenEighths.InverseReflectedPhase
 
-end OAI
+lemma markedActiveEquiv_residual (a) :
+    (markedActiveEquiv e B T (Sum.inr (Sum.inl a))).val=Sum.inl (e (Sum.inl a)) := rfl
+
+lemma markedActiveEquiv_slot (t) :
+    (markedActiveEquiv e B T (Sum.inr (Sum.inr t))).val=Sum.inr t.val := rfl

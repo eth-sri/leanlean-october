@@ -3,17 +3,16 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.CanonicalRankCapChildren
 public import OAI.NumberTheory.DirichletL.Descent.CanonicalLongGeometry
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open scoped SchwartzMap
 
-open scoped Classical BigOperators SchwartzMap
 namespace SevenEighths.InverseMoment
-open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge CanonicalQuadraticSieve
-open CanonicalRowCompletion FirstPassCubeLabels SecondPassArithmetic
-open InverseMomentFirstLabelCell InverseMomentFirstChildWindows
+
+open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge CanonicalQuadraticSieve CanonicalRowCompletion InverseMomentFirstLabelCell InverseMomentFirstChildWindows
+
 local notation "O"=>ActualEisensteinCubic.O
 
 theorem actual_live_bin_rank_children
@@ -49,25 +48,19 @@ theorem actual_live_bin_rank_children
   intro h₁ h₂ k l jj negative
   let F:=InitialMeanSquare.outsideSquarefreeIdeals S D
   have hF:=InitialMeanSquare.outsideSquarefree_admissible S D hbad
-  let:∀i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal:=fun i=>by rw [poolPrimary_span F hF i];infer_instance
+  let:∀i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal:=by grind
   obtain ⟨hel,hr,hrL,helL,hFL,hgap,hqn⟩:=actual_long_bin_geometry S D hbad bW Z N V cutoff eta L j
     hZ hL heta1 hV hparentcap hbW hlog hne
-  have hs:(N-3*actualCubeLength Z j)+3*actualCubeLength Z j+V=N+V:=by ring
+  have hs: N-3*actualCubeLength Z j +3*actualCubeLength Z j+V=N+V:=by ring
   apply canonical_rank_cap_children (poolPrimary F) (poolPrimary_ne_zero F hF)
     (poolPrimary_coprime F hF) (poolPrimary_good F hF) (poolPrimary_odd F hF)
     (fun i=>(primaryPrime_spec i.val (poolPrimary_ne_zero F hF i)).2.2.2)
     Finset.univ _ k l jj negative base Ψ hΨ m hm slots lists a ω₁ ω₂
     Z M _ _ V eta tau window b (cutoff/2) Qwidth z c eps A Mnext Fnext cnext K degree
     hZ heta hbin hel hV hb hbt hwindow (by linarith) (by linarith) (by linarith)
-    (by simpa only [hs] using hparent) hpuncture ?_ hMc (by simpa only [hs] using hFc) hcc h₁ h₂
+    (by grind) hpuncture ?_ hMc (by linarith) hcc h₁ h₂
   intro v hv
   apply (hqn v hv).2.trans
   calc
-    _≤Z^eta*Z^(actualCubeLength Z j):=mul_le_mul_of_nonneg_right hexp (Real.rpow_nonneg (by linarith) _)
-    _=Z^(actualCubeLength Z j+eta):=by rw [Real.rpow_add (by linarith : 0<Z)];ring
-
-end SevenEighths.InverseMoment
-
-end
-
-end OAI
+    _≤_:=mul_le_mul_of_nonneg_right hexp (Real.rpow_nonneg (by linarith) _)
+    _=_:=by rw [Real.rpow_add (by linarith)];ring

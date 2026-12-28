@@ -2,98 +2,47 @@ module
 
 public import OAI.NumberTheory.DirichletL.CubicSieve.FirstPassage
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open MulChar AddChar Filter MeasureTheory Real Finset Complex ActualEisensteinCubic ShortDraftLatticeCount EisensteinEmbedding Ideal NumberField RingOfIntegers Set
 
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
 open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
 
-open scoped BigOperators Classical
 namespace SecondPassArithmetic
 
 section
-open ActualEisensteinCubic
-open MixedCrossSeparation (columnG columnPrimeCoprime quadraticCrossPhase)
+
+open MixedCrossSeparation (columnG columnPrimeCoprime)
+
 open FirstCauchyArithmetic (supportMobius activeGaussRowFactor)
+
 open RayFourExpansion (RayCharacter rayCharacter gCoeff crossCoeff)
 
-def rayMonoid (χ : RayCharacter) : O →* ℂ where
+section
+variable (χ : RayCharacter)
+
+def rayMonoid : O →* ℂ where
   toFun := rayCharacter χ
   map_one' := by simp [rayCharacter]
   map_mul' := RayFourExpansion.rayCharacter_mul χ
 
-def conjugateRayMonoid (χ : RayCharacter) : O →* ℂ :=
+def conjugateRayMonoid : O →* ℂ :=
   (starRingEnd ℂ).toMonoidHom.comp (rayMonoid χ)
 
-@[simp] theorem rayMonoid_apply (χ : RayCharacter) (a : O) :
+section
+variable (a : O)
+
+@[simp] theorem rayMonoid_apply :
     rayMonoid χ a = rayCharacter χ a := rfl
-@[simp] theorem conjugateRayMonoid_apply (χ : RayCharacter) (a : O) :
+
+@[simp] theorem conjugateRayMonoid_apply :
     conjugateRayMonoid χ a = star (rayCharacter χ a) := rfl
+
+end
+
+end
 
 variable {ι : Type*} [DecidableEq ι]
   (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
@@ -102,7 +51,7 @@ variable {ι : Type*} [DecidableEq ι]
 
 theorem columnG_eq_ray_sum
     (hc : ∀ i, ringChar (O ⧸ Ideal.span {p i}) ≠ 2)
-    (hpr : ∀ i, lambda ^ 2 ∣ p i - 1) (S : Finset ι) :
+    (hpr : ∀ i, lambda ^ 2 ∣ p i - 1) (S) :
     columnG p hp hcop hg S = ∑ χ : RayCharacter, gCoeff χ * rayCharacter χ (∏ i ∈ S, p i) := by
   have h := RayFourExpansion.canonicalProductG_character_expansion
     (fun i : S => p i.val) (fun i => hp i.val) (columnPrimeCoprime p hcop S)
@@ -110,15 +59,16 @@ theorem columnG_eq_ray_sum
   simpa only [columnG, Finset.prod_coe_sort] using h
 
 def secondInputCoefficient (Ψ : O →* ℂ) (m c d : O)
-    (H : Finset ι → ℂ) (S : Finset ι) : ℂ :=
+    (H : Finset ι → ℂ) (S)  :=
   Ψ (∏ i ∈ S, p i) * rowCoprimeMask (fun i => Ideal.span {p i}) S m *
     finiteSquarefreeRow (fun i => Ideal.span {p i}) hg S c ^ 4 *
     finiteSquarefreeRow (fun i => Ideal.span {p i}) hg S d * H S
 
-theorem secondColumnMinus_ray_expansion
-    (hc : ∀ i, ringChar (O ⧸ Ideal.span {p i}) ≠ 2)
-    (hpr : ∀ i, lambda ^ 2 ∣ p i - 1)
-    (Ψ : O →* ℂ) (m c d e k : O) (H : Finset ι → ℂ) (S : Finset ι) :
+section
+variable (hc : ∀ i, ringChar (O ⧸ Ideal.span {p i}) ≠ 2) (hpr : ∀ i, lambda ^ 2 ∣ p i - 1) (Ψ : O →* ℂ) (m c d e k : O) (H : Finset ι → ℂ) (S : Finset ι)
+include hc hpr
+
+theorem secondColumnMinus_ray_expansion :
     secondColumnMinus p hp hcop hg (secondInputCoefficient p hg Ψ m c d H) e k S =
       ∑ χ : RayCharacter, star (gCoeff χ) *
         secondPreColumn p hp hcop hg (conjugateRayMonoid χ * Ψ) m c d e k H S := by
@@ -129,35 +79,30 @@ theorem secondColumnMinus_ray_expansion
   simp only [secondPreColumn, secondInputCoefficient, MonoidHom.mul_apply, conjugateRayMonoid_apply]
   ring
 
-theorem secondColumnPlus_ray_expansion
-    (hc : ∀ i, ringChar (O ⧸ Ideal.span {p i}) ≠ 2)
-    (hpr : ∀ i, lambda ^ 2 ∣ p i - 1)
-    (Ψ : O →* ℂ) (m c d e k : O) (H : Finset ι → ℂ) (S : Finset ι) :
+theorem secondColumnPlus_ray_expansion :
     secondColumnPlus p hp hcop hg (secondInputCoefficient p hg Ψ m c d H) e k S =
       ∑ χ : RayCharacter, star (gCoeff χ) *
         secondPreColumn p hp hcop hg (conjugateRayMonoid χ * Ψ) m c d e (-k) H S := by
-  have hk : finiteSquarefreeRow (fun i => Ideal.span {p i}) hg S (-k) =
-      finiteSquarefreeRow (fun i => Ideal.span {p i}) hg S (-1) *
-        finiteSquarefreeRow (fun i => Ideal.span {p i}) hg S k := by
-    simpa only [neg_one_mul] using finiteSquarefreeRow_mul (fun i => Ideal.span {p i}) hg S (-1) k
   simp only [secondColumnPlus, columnG_eq_ray_sum p hp hcop hg hc hpr,
     star_sum, star_mul, Finset.mul_sum, Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro χ hχ
-  simp only [secondPreColumn, secondInputCoefficient, MonoidHom.mul_apply, conjugateRayMonoid_apply, hk]
+  simp only [secondPreColumn, secondInputCoefficient, MonoidHom.mul_apply, conjugateRayMonoid_apply, by simpa  using finiteSquarefreeRow_mul (fun i => Ideal.span {p i}) hg S (-1) k]
   ring
+
+end
 
 theorem second_gauss_ray_expansion
     (hinj : Function.Injective (fun i => Ideal.span {p i}))
     (hc : ∀ i, ringChar (O ⧸ Ideal.span {p i}) ≠ 2)
     (hpr : ∀ i, lambda ^ 2 ∣ p i - 1)
-    (Ψ₁ Ψ₂ : O →* ℂ) (m c d e k : O) (H₁ H₂ : Finset ι → ℂ)
-    (S T : Finset ι) (hd : Disjoint S T) :
+    (Ψ₁ Ψ₂) (m c d e k : O) (H₁ H₂)
+    (S T) (hd : Disjoint S T) :
     star (supportMobius (fun i => Ideal.span {p i}) S * secondInputCoefficient p hg Ψ₁ m c d H₁ S) *
       (supportMobius (fun i => Ideal.span {p i}) T * secondInputCoefficient p hg Ψ₂ m c d H₂ T) *
       activeGaussRowFactor p hp hinj hg T S e k =
     ∑ b : RayCharacter, ∑ a : RayCharacter, ∑ χ : RayCharacter, ∑ η : RayCharacter,
-      (crossCoeff χ η * gCoeff a * star (gCoeff b)) *
+      crossCoeff χ η * gCoeff a * star (gCoeff b) *
         star (secondPreColumn p hp hcop hg
           (conjugateRayMonoid η * (conjugateRayMonoid a * Ψ₁)) m c d e k H₁ S) *
         secondPreColumn p hp hcop hg
@@ -182,51 +127,49 @@ theorem second_gauss_ray_expansion
 end
 
 section
-open ActualEisensteinCubic
-open FirstCauchyArithmetic (supportMobius activeGaussRowFactor)
+
 open RayFourExpansion (RayCharacter gCoeff crossCoeff)
 
-abbrev SecondRayIndex := (RayCharacter × RayCharacter) × (RayCharacter × RayCharacter)
+abbrev SecondRayIndex := (RayCharacter × RayCharacter) × RayCharacter × RayCharacter
 
-def secondRayCoefficient (r : SecondRayIndex) : ℂ :=
+def secondRayCoefficient (r : SecondRayIndex)  :=
   crossCoeff r.2.1 r.2.2 * gCoeff r.1.2 * star (gCoeff r.1.1)
 
-def secondRayMinus (Ψ : O →* ℂ) (r : SecondRayIndex) : O →* ℂ :=
+section
+variable (Ψ : O →* ℂ) (r : SecondRayIndex)
+
+def secondRayMinus  :=
   conjugateRayMonoid r.2.2 * (conjugateRayMonoid r.1.2 * Ψ)
 
-def secondRayPlus (Ψ : O →* ℂ) (r : SecondRayIndex) : O →* ℂ :=
+def secondRayPlus  :=
   rayMonoid r.2.1 * (conjugateRayMonoid r.1.1 * Ψ)
+
+end
 
 variable {ι : Type*} [DecidableEq ι]
   (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
   (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
   (hg : ∀ i, lambda ∉ Ideal.span {p i})
 
-def secondTotalWeight (Ψ₁ Ψ₂ : O →* ℂ) (m r c d e k : O)
-    (z : SecondRayIndex × Finset ι) : ℂ :=
+def secondTotalWeight (Ψ₁ Ψ₂) (m r c d e k)
+    (z : SecondRayIndex × Finset ι)  :=
   secondRayCoefficient z.1 *
     secondCommonWeight p hp hcop hg (secondRayMinus Ψ₁ z.1) (secondRayPlus Ψ₂ z.1)
       m r c d e k (-k) z.2
 
 end
 
-open ActualEisensteinCubic
-
-variable {ι : Type*} [DecidableEq ι]
-  (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
-  (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
-  (hg : ∀ i, lambda ∉ Ideal.span {p i})
-
 end SecondPassArithmetic
 
 namespace CubicJacobiGlobal
-open ActualEisensteinCubic CompletedGauss CubicRamified
+
+open CompletedGauss CubicRamified
 
 theorem symbol_ne_zero_of_isCoprime (x a : O) (ha : lambda ^ 2 ∣ a-1)
     (hcop : IsCoprime x a) : symbol x a ≠ 0 := by
   classical
   have ha0 := primary_ne_zero a ha
-  have hI0 : (Ideal.span {a} : Ideal O) ≠ 0 := Ideal.span_singleton_eq_bot.not.mpr ha0
+  have hI0 : Ideal.span {a} ≠ 0 := Ideal.span_singleton_eq_bot.not.mpr ha0
   rw [symbol, idealSymbol, ite_eq_right hI0]
   apply Multiset.prod_ne_zero
   intro hzero
@@ -236,44 +179,42 @@ theorem symbol_ne_zero_of_isCoprime (x a : O) (ha : lambda ^ 2 ∣ a-1)
   have hle := ((Ideal.mem_normalizedFactors_iff hI0).mp hP).2
   have haP : a ∈ P := hle (Ideal.subset_span (by simp))
   have hg := primary_maximal_divisor_good a ha P haP
-  have hxP : x ∉ P := by
-    intro hxP
-    obtain ⟨r,s,hrs⟩ := hcop
-    have hmem := P.add_mem (P.mul_mem_left r hxP) (P.mul_mem_left s haP)
-    rw [hrs] at hmem
-    exact (Ideal.IsMaximal.ne_top (inferInstance : P.IsMaximal))
-      ((Ideal.eq_top_iff_one P).mpr hmem)
   rw [primeValue_eq P hg] at hzero
-  exact cubicValue_ne_zero P hg x hxP hzero
+  exact cubicValue_ne_zero P hg x (by
+      intro hxP
+      obtain ⟨r,s,hrs⟩ := hcop
+      have hmem := P.add_mem (P.mul_mem_left r hxP) (P.mul_mem_left s haP)
+      rw [hrs] at hmem
+      exact (Ideal.IsMaximal.ne_top inferInstance)
+        ((Ideal.eq_top_iff_one P).mpr hmem)) hzero
 
-theorem primary_mul (a b : O) (ha : lambda ^ 2 ∣ a-1) (hb : lambda ^ 2 ∣ b-1) :
+section
+variable (a : O)
+
+theorem primary_mul (b : O) (ha : lambda ^ 2 ∣ a-1) (hb : lambda ^ 2 ∣ b-1) :
     lambda ^ 2 ∣ a*b-1 := by
-  have h := dvd_add (dvd_mul_of_dvd_left ha b) hb
-  convert h using 1 ; ring
+  convert dvd_add (dvd_mul_of_dvd_left ha b) hb using 1 ; ring
 
-theorem primary_add_multiple_three (a c t : O) (ha : lambda ^ 2 ∣ a-1) :
-    lambda ^ 2 ∣ (a+3*t*c)-1 := by
-  have h := dvd_add ha (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left lambda_sq_dvd_three t) c)
-  convert h using 1 ; ring
+theorem primary_add_multiple_three (c t : O) (ha : lambda ^ 2 ∣ a-1) :
+    lambda ^ 2 ∣ a+3*t*c -1 := by
+  convert dvd_add ha (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left lambda_sq_dvd_three t) c) using 1 ; ring
 
-theorem kubota_mul_of_isCoprime (a b c d e g : O)
+theorem kubota_mul_of_isCoprime (b c d e g : O)
     (hdet : a*d-b*c=1) (ha : lambda ^ 2 ∣ a-1) (he : lambda ^ 2 ∣ e-1)
-    (hb : (3 : O) ∣ b) (hg : (3 : O) ∣ g) (hag : IsCoprime a g) :
+    (hb : 3 ∣ b) (hg : 3 ∣ g) (hag : IsCoprime a g) :
     symbol (c*e+d*g) (a*e+b*g) = symbol c a * symbol g e := by
   let productA := a*e+b*g
   let productC := c*e+d*g
   have hA : lambda ^ 2 ∣ productA-1 := by
     have h := dvd_add (primary_mul a e ha he)
       (dvd_mul_of_dvd_left (lambda_sq_dvd_three.trans hb) g)
-    convert h using 1 ; dsimp [productA] ; ring
+    grind
   have hrelation : a*productC-c*productA=g := by
-    dsimp [productA,productC]
-    linear_combination g*hdet
-  have hcop : IsCoprime a productA := by
-    obtain ⟨r,s,hrs⟩ := hag
-    refine ⟨r+s*productC,-s*c,?_⟩
-    linear_combination hrs + s*hrelation
-  have hnonzero := symbol_ne_zero_of_isCoprime a productA hA hcop
+    grind
+  have hnonzero := symbol_ne_zero_of_isCoprime a productA hA (by
+      obtain ⟨r,s,hrs⟩ := hag
+      refine ⟨r+s*productC,-s*c,?_⟩
+      grind)
   have h1 : symbol a productA * symbol productC productA = symbol g productA := by
     rw [← symbol_mul_numerator _ _ productA hA]
     exact symbol_congr ⟨c, by linear_combination hrelation⟩
@@ -281,129 +222,109 @@ theorem kubota_mul_of_isCoprime (a b c d e g : O)
     rw [symbol_reciprocity a productA (primary_ne_zero a ha) (primary_ne_zero productA hA) ha hA,
       ← symbol_mul_numerator _ _ a ha]
     calc
-      symbol (productA*c) a = symbol (-g) a := by
+      _ = _ := by
         apply symbol_congr
         refine ⟨productC,?_⟩
         linear_combination -hrelation
-      _ = symbol g a := symbol_neg_numerator g a ha
+      _ = _ := symbol_neg_numerator g a ha
   have h3 : symbol g productA = symbol g a * symbol g e := by
     rw [← symbol_mul_denominator]
     apply symbol_denominator_congr g productA (a*e) hA (primary_mul a e ha he)
     · obtain ⟨b0,hb0⟩ := hb
       obtain ⟨g0,hg0⟩ := hg
       refine ⟨b0*g0,?_⟩
-      dsimp [productA]
-      rw [hb0,hg0]
-      ring
-    · exact ⟨b,by dsimp [productA];ring⟩
-  change symbol productC productA = _
+      grind
+    · exact ⟨b,by ring⟩
   apply mul_left_cancel₀ hnonzero
-  rw [h1,h3,← h2]
-  ring
+  grind
 
-lemma three_dvd_primary_sub_one (a : O) (ha : lambda ^ 2 ∣ a-1) : (3 : O) ∣ a-1 := by
+lemma three_dvd_primary_sub_one (ha : lambda ^ 2 ∣ a-1) : 3 ∣ a-1 := by
   obtain ⟨A,B,rfl⟩ := exists_primaryCoord a ha
   rw [primaryCoord_eq]
-  exact ⟨(A : O)+(B : O)*omega,by ring⟩
+  exact ⟨A+B*omega,by ring⟩
 
-theorem exists_coprime_three_shift (a c g : O)
+theorem exists_coprime_three_shift (c g)
     (ha : lambda ^ 2 ∣ a-1) (hac : IsCoprime a c) (hg0 : g ≠ 0) :
-    ∃ t : O, IsCoprime (a+3*t*c) g := by
+    ∃ t, IsCoprime (a+3*t*c) g := by
   classical
   let : StrongNormalizationMonoid O := UniqueFactorizationMonoid.strongNormalizationMonoid
   let s := (UniqueFactorizationMonoid.normalizedFactors g).filter (fun p => ¬p ∣ a)
   refine ⟨s.prod, ?_⟩
   apply IsCoprime.symm
-  apply isCoprime_of_prime_dvd (by rintro ⟨h,-⟩; exact hg0 h)
+  apply isCoprime_of_prime_dvd (by grind)
   intro p hp hpg hpnew
   by_cases hpa : p ∣ a
-  · have hp3 : ¬p ∣ (3 : O) := by
-      intro h3
-      have hsub : p ∣ a-1 := h3.trans (three_dvd_primary_sub_one a ha)
-      have hone : p ∣ (1 : O) := by
-        convert dvd_sub hpa hsub using 1 ; ring
-      exact hp.not_dvd_one hone
-    have hpc : ¬p ∣ c := by
+  · have hpc : ¬p ∣ c := by
       intro hpc
       exact hp.not_isUnit (hac.isUnit_of_dvd' hpa hpc)
     have hps : ¬p ∣ s.prod := by
       intro hdiv
       obtain ⟨q,hqs,hpq⟩ := hp.exists_mem_multiset_dvd hdiv
-      have hqs' : q ∈ UniqueFactorizationMonoid.normalizedFactors g ∧ ¬q ∣ a :=
-        Multiset.mem_filter.mp hqs
-      have hqprime := UniqueFactorizationMonoid.prime_of_normalized_factor q hqs'.1
-      have hqp : q ∣ p := (hp.associated_of_dvd hqprime hpq).dvd'
-      exact hqs'.2 (hqp.trans hpa)
-    have hpterm : p ∣ 3*s.prod*c := by
-      convert dvd_sub hpnew hpa using 1 ; ring
-    rcases hp.dvd_or_dvd hpterm with hleft | hright
+      have hqs' := Multiset.mem_filter.mp hqs
+      exact hqs'.2 (((hp.associated_of_dvd (UniqueFactorizationMonoid.prime_of_normalized_factor q hqs'.1) hpq).dvd').trans hpa)
+    rcases hp.dvd_or_dvd (show p ∣ 3*s.prod*c by
+        convert dvd_sub hpnew hpa using 1
+        ring) with hleft | hright
     · rcases hp.dvd_or_dvd hleft with h3 | hs
-      · exact hp3 h3
-      · exact hps hs
-    · exact hpc hright
+      · exact (show ¬p ∣ 3 by
+          intro h3
+          exact hp.not_dvd_one (by
+              convert dvd_sub hpa (h3.trans (three_dvd_primary_sub_one a ha)) using 1
+              ring)) h3
+      grind
+    grind
   · obtain ⟨q,hq,hpq⟩ := UniqueFactorizationMonoid.exists_mem_normalizedFactors_of_dvd
       hg0 hp.irreducible hpg
-    have hqa : ¬q ∣ a := fun hqa => hpa (hpq.dvd.trans hqa)
-    have hqs : q ∈ s := Multiset.mem_filter.mpr ⟨hq,hqa⟩
-    have hps : p ∣ s.prod := hpq.dvd.trans (Multiset.dvd_prod hqs)
-    have hpterm : p ∣ 3*s.prod*c :=
-      dvd_mul_of_dvd_left (dvd_mul_of_dvd_right hps 3) c
-    have hpa' : p ∣ a := by
-      convert dvd_sub hpnew hpterm using 1 ; ring
-    exact hpa hpa'
+    exact hpa (by
+        convert dvd_sub hpnew (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (show p ∣ s.prod from hpq.dvd.trans (Multiset.dvd_prod (Multiset.mem_filter.mpr ⟨hq,fun hqa => hpa (hpq.dvd.trans hqa)⟩))) 3) c) using 1
+        ring)
 
-lemma symbol_three_shift (c a t : O) (ha : lambda ^ 2 ∣ a-1) (hc : (3 : O) ∣ c) :
+end
+
+lemma symbol_three_shift (c a t : O) (ha : lambda ^ 2 ∣ a-1) (hc : 3 ∣ c) :
     symbol c (a+3*t*c) = symbol c a := by
   apply symbol_denominator_congr c (a+3*t*c) a (primary_add_multiple_three a c t ha) ha
   · obtain ⟨c0,hc0⟩ := hc
     refine ⟨t*c0,?_⟩
-    rw [hc0]
-    ring
-  · exact ⟨3*t,by ring⟩
+    grind
+  simp
 
 theorem kubota_mul (a b c d e f g h : O)
     (hdet : a*d-b*c=1) (hdet' : e*h-f*g=1)
     (ha : lambda ^ 2 ∣ a-1) (he : lambda ^ 2 ∣ e-1)
-    (hb : (3 : O) ∣ b) (hc : (3 : O) ∣ c) (hg : (3 : O) ∣ g) :
+    (hb : 3 ∣ b) (hc : 3 ∣ c) (hg : 3 ∣ g) :
     symbol (c*e+d*g) (a*e+b*g) = symbol c a * symbol g e := by
   by_cases hg0 : g = 0
-  · have heh : e*h=1 := by simpa only [hg0,mul_zero,sub_zero] using hdet'
-    have he1 : e=1 := A3_primary_unit_eq_one e (IsUnit.of_mul_eq_one h heh) he
-    simp only [hg0,he1,mul_one,mul_zero,add_zero,symbol_one]
-  have hac : IsCoprime a c := by
-    refine ⟨d,-b,?_⟩
-    linear_combination hdet
-  obtain ⟨t,ht⟩ := exists_coprime_three_shift a c g ha hac hg0
-  have hdetShift : (a+3*t*c)*d-(b+3*t*d)*c=1 := by linear_combination hdet
-  have hbShift : (3 : O) ∣ b+3*t*d :=
-    dvd_add hb (dvd_mul_of_dvd_left (dvd_mul_right 3 t) d)
-  have hcalc := kubota_mul_of_isCoprime (a+3*t*c) (b+3*t*d) c d e g
-    hdetShift (primary_add_multiple_three a c t ha) he hbShift hg ht
-  have hC : (3 : O) ∣ c*e+d*g :=
-    dvd_add (dvd_mul_of_dvd_left hc e) (dvd_mul_of_dvd_right hg d)
-  have hA : lambda ^ 2 ∣ (a*e+b*g)-1 := by
+  · simp only [hg0,show e=1 from A3_primary_unit_eq_one e (IsUnit.of_mul_eq_one h (by grind)) he,mul_one,mul_zero,add_zero,symbol_one]
+  obtain ⟨t,ht⟩ := exists_coprime_three_shift a c g ha (by
+      refine ⟨d,-b,?_⟩
+      linear_combination hdet) hg0
+  have hcalc := kubota_mul_of_isCoprime _ _ c d e g
+    (by linear_combination hdet) (primary_add_multiple_three a c t ha) he (dvd_add hb (dvd_mul_of_dvd_left (dvd_mul_right 3 t) d)) hg ht
+  have hA : lambda ^ 2 ∣ a*e+b*g -1 := by
     have hh := dvd_add (primary_mul a e ha he)
       (dvd_mul_of_dvd_left (lambda_sq_dvd_three.trans hb) g)
-    convert hh using 1 ; ring
+    grind
   calc
-    symbol (c*e+d*g) (a*e+b*g) =
-        symbol (c*e+d*g) ((a*e+b*g)+3*t*(c*e+d*g)) :=
-      (symbol_three_shift _ _ _ hA hC).symm
+    _ =
+        symbol (c*e+d*g) (a*e+b*g +3*t*(c*e+d*g)) :=
+      (symbol_three_shift _ _ _ hA (dvd_add (dvd_mul_of_dvd_left hc e) (dvd_mul_of_dvd_right hg d))).symm
     _ = symbol c (a+3*t*c) * symbol g e := by
-      convert hcalc using 1 ; congr 1 ; ring
-    _ = symbol c a * symbol g e := by rw [symbol_three_shift c a t ha hc]
+      grind
+    _ = _ := by rw [symbol_three_shift c a t ha hc]
 
 end CubicJacobiGlobal
 
-open scoped BigOperators Classical MatrixGroups
+open scoped MatrixGroups
 
 namespace CubicJacobiGlobal
-open ActualEisensteinCubic CubicRamified
+
+open CubicRamified
 
 theorem symbol_cube_of_isCoprime (x a : O) (ha : lambda ^ 2 ∣ a-1)
     (hcop : IsCoprime x a) : symbol x a ^ 3 = 1 := by
   classical
-  have hI0 : (Ideal.span {a} : Ideal O) ≠ 0 :=
+  have hI0 : Ideal.span {a} ≠ 0 :=
     Ideal.span_singleton_eq_bot.not.mpr (primary_ne_zero a ha)
   rw [symbol, idealSymbol, ite_eq_right hI0, ← Multiset.prod_map_pow]
   apply Multiset.prod_eq_one
@@ -414,48 +335,54 @@ theorem symbol_cube_of_isCoprime (x a : O) (ha : lambda ^ 2 ∣ a-1)
   have hle := ((Ideal.mem_normalizedFactors_iff hI0).mp hP).2
   have haP : a ∈ P := hle (Ideal.subset_span (by simp))
   have hg := primary_maximal_divisor_good a ha P haP
-  have hxP : x ∉ P := by
-    intro hxP
-    obtain ⟨r,t,hrt⟩ := hcop
-    have hmem := P.add_mem (P.mul_mem_left r hxP) (P.mul_mem_left t haP)
-    rw [hrt] at hmem
-    exact (Ideal.IsMaximal.ne_top (inferInstance : P.IsMaximal))
-      ((Ideal.eq_top_iff_one P).mpr hmem)
   rw [primeValue_eq P hg]
-  exact cubicValue_cube P hg x hxP
+  exact cubicValue_cube P hg x (by
+      intro hxP
+      obtain ⟨r,t,hrt⟩ := hcop
+      have hmem := P.add_mem (P.mul_mem_left r hxP) (P.mul_mem_left t haP)
+      rw [hrt] at hmem
+      exact (Ideal.IsMaximal.ne_top inferInstance)
+        ((Ideal.eq_top_iff_one P).mpr hmem))
+
 end CubicJacobiGlobal
 
 namespace CubicKubota
-abbrev O := ActualEisensteinCubic.O
-open ActualEisensteinCubic CubicJacobiGlobal CubicRamified
 
-def levelThree : Subgroup (SL(2, O)) :=
+abbrev O := ActualEisensteinCubic.O
+
+open CubicJacobiGlobal CubicRamified
+
+def levelThree  :=
   (Matrix.SpecialLinearGroup.map (n := Fin 2)
     (Ideal.Quotient.mk (Ideal.span {(3 : O)}))).ker
 
-lemma levelThree_entry (M : levelThree) (i j : Fin 2) :
-    (3 : O) ∣ (M : SL(2,O)) i j - (if i=j then 1 else 0) := by
+section
+variable (M : levelThree)
+
+lemma levelThree_entry (i j) :
+    3 ∣ (M : SL(2,O)) i j - if i=j then 1 else 0 := by
   have hm : Matrix.SpecialLinearGroup.map (n := Fin 2)
       (Ideal.Quotient.mk (Ideal.span {(3 : O)})) (M : SL(2,O)) = 1 := M.property
-  have h := congrArg (fun N : SL(2, O ⧸ (Ideal.span {(3 : O)})) => N i j) hm
+  have h := congrArg (fun N : SL(2, O ⧸ Ideal.span {(3 : O)}) => N i j) hm
   change (Ideal.Quotient.mk (Ideal.span {(3 : O)})) ((M : SL(2,O)) i j) =
-    (1 : Matrix (Fin 2) (Fin 2) (O ⧸ (Ideal.span {(3 : O)}))) i j at h
+    (1 : Matrix (Fin 2) (Fin 2) (O ⧸ Ideal.span {(3 : O)})) i j at h
   apply Ideal.mem_span_singleton.mp
   apply (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mp
   simpa only [Matrix.one_apply, apply_ite, map_one, map_zero] using h
 
-lemma levelThree_primary (M : levelThree) :
-    lambda ^ 2 ∣ (M : SL(2,O)) 0 0 - 1 := by
-  exact lambda_sq_dvd_three.trans (by simpa using levelThree_entry M 0 0)
-lemma levelThree_upper (M : levelThree) : (3 : O) ∣ (M : SL(2,O)) 0 1 := by
+lemma levelThree_primary :
+    lambda ^ 2 ∣ (M : SL(2,O)) 0 0 - 1 := lambda_sq_dvd_three.trans (by simpa using levelThree_entry M 0 0)
+
+lemma levelThree_upper : 3 ∣ (M : SL(2,O)) 0 1 := by
   simpa using levelThree_entry M 0 1
-lemma levelThree_lower (M : levelThree) : (3 : O) ∣ (M : SL(2,O)) 1 0 := by
+
+lemma levelThree_lower : 3 ∣ (M : SL(2,O)) 1 0 := by
   simpa using levelThree_entry M 1 0
 
-def value (M : levelThree) : O :=
+def value : O :=
   symbol ((M : SL(2,O)) 1 0) ((M : SL(2,O)) 0 0)
 
-theorem value_mul (M N : levelThree) : value (M*N) = value M * value N := by
+theorem value_mul (N) : value (M*N) = value M * value N := by
   have hM : (M : SL(2,O)) 0 0 * (M : SL(2,O)) 1 1 -
       (M : SL(2,O)) 0 1 * (M : SL(2,O)) 1 0 = 1 := by
     simpa only [Matrix.det_fin_two] using (M : SL(2,O)).property
@@ -472,8 +399,9 @@ theorem value_mul (M N : levelThree) : value (M*N) = value M * value N := by
     (((M : SL(2,O)) * (N : SL(2,O))) 0 0) = _
   simpa only [value, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two] using hh
 
+end
+
 @[simp] theorem value_one : value 1 = 1 := by
-  change symbol (0 : O) 1 = 1
   exact symbol_one 0
 
 def character : levelThree →* O where
@@ -481,15 +409,15 @@ def character : levelThree →* O where
   map_one' := value_one
   map_mul' := value_mul
 
-theorem value_zero_lower_left (M : levelThree) (hc : (M : SL(2,O)) 1 0 = 0) :
-    value M = 1 := by
-  have hm : (M : SL(2,O)) 0 0 * (M : SL(2,O)) 1 1 = 1 := by
-    have hd := (M : SL(2,O)).property
-    simpa only [Matrix.det_fin_two, hc, mul_zero, sub_zero] using hd
-  have ha := A3_primary_unit_eq_one _ (IsUnit.of_mul_eq_one _ hm) (levelThree_primary M)
-  simp only [value, hc, ha, symbol_one]
+section
+variable (M : levelThree)
 
-theorem value_cube (M : levelThree) : value M ^ 3 = 1 := by
+theorem value_zero_lower_left (hc : (M : SL(2,O)) 1 0 = 0) :
+    value M = 1 := by
+  simp only [value, hc, A3_primary_unit_eq_one _ (IsUnit.of_mul_eq_one _ (by
+          simpa only [Matrix.det_fin_two, hc, mul_zero, sub_zero] using (M : SL(2,O)).property)) (levelThree_primary M), symbol_one]
+
+theorem value_cube : value M ^ 3 = 1 := by
   apply symbol_cube_of_isCoprime _ _ (levelThree_primary M)
   have hd : (M : SL(2,O)) 0 0 * (M : SL(2,O)) 1 1 -
       (M : SL(2,O)) 0 1 * (M : SL(2,O)) 1 0 = 1 := by
@@ -497,19 +425,17 @@ theorem value_cube (M : levelThree) : value M ^ 3 = 1 := by
   refine ⟨-(M : SL(2,O)) 0 1, (M : SL(2,O)) 1 1, ?_⟩
   linear_combination hd
 
+end
+
 def complexCharacter : levelThree →* ℂ :=
   ConcreteTraceCRT.eisEmbedding.toMonoidHom.comp character
 
-theorem complexCharacter_cube (M : levelThree) : complexCharacter M ^ 3 = 1 := by
+variable (M : levelThree)
+
+theorem complexCharacter_cube : complexCharacter M ^ 3 = 1 := by
   change ConcreteTraceCRT.eisEmbedding (value M) ^ 3 = 1
   rw [← map_pow, value_cube, map_one]
 
-theorem norm_complexCharacter (M : levelThree) : ‖complexCharacter M‖ = 1 := by
-  apply (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by decide : (3 : ℕ) ≠ 0)).mp
-  simpa only [norm_pow, norm_one] using congrArg norm (complexCharacter_cube M)
-
-end CubicKubota
-
-end
-
-end OAI
+theorem norm_complexCharacter : ‖complexCharacter M‖ = 1 := by
+  apply (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by decide : 3 ≠ 0)).mp
+  simpa  using congrArg norm (complexCharacter_cube M)

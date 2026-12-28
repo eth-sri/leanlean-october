@@ -3,14 +3,16 @@ module
 public import OAI.NumberTheory.DirichletL.PrimeRows.CentralSplit
 public import OAI.NumberTheory.DirichletL.Detector.SelectedPrimeIndexed
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
+
 namespace SevenEighths.ProbeHighRowFamily
-open HeckeFamily HeckeInverseAmplification ProbePhysical CanonicalQuadraticSieve CompletedGauss
+
+open HeckeFamily HeckeInverseAmplification ProbePhysical CanonicalQuadraticSieve
+
 local notation "O" => HeckeFamily.O
 
 theorem central_regular_slot_sum (eps c d B : ℝ) (heps : 0<eps)
@@ -22,8 +24,8 @@ theorem central_regular_slot_sum (eps c d B : ℝ) (heps : 0<eps)
       (51/100:ℝ)≤a → a≤1 → 0<e → e≤1/1000 →
       x.re=a+16*e → w.re=1-a-6*e → z.re=17/50 →
       (∀P∈T,198*(P.val.absNorm:ℝ)^(-10*e)≤1/2) →
-      (∑P:T,‖W ((P.val.val.absNorm:ℝ)/Y)*(P.val.val.absNorm:ℂ)^(z-1)*
-        centralRegularError η u P.val (hT P.val P.property).1 x w z‖)≤
+      ∑P:T,‖W ((P.val.val.absNorm:ℝ)/Y)*(P.val.val.absNorm:ℂ)^(z-1)*
+        centralRegularError η u P.val (hT P.val P.property).1 x w z‖ ≤
       C*((Ideal.span {u.val}:Ideal O).absNorm:ℝ)^eps*Y^(-(4/25:ℝ)) := by
   obtain ⟨C,hC,hbound⟩ := ProbeSelectedPrimeSums.weighted_slot_bound_indexed
     eps c d (-(4/25:ℝ)) 1 B 1440 heps hc hd (by norm_num) hB (by norm_num)
@@ -33,7 +35,7 @@ theorem central_regular_slot_sum (eps c d B : ℝ) (heps : 0<eps)
   have hf : Function.Injective f := fun P Q h=>Subtype.ext (Subtype.ext h)
   let E : T→ℂ := fun P=>centralRegularError η u P.val (hT P.val P.property).1 x w z
   let G : T→ℂ := fun P=>((f P).absNorm:ℂ)^(1/2:ℂ)*E P
-  have hnorm (P : T) : ‖G P‖≤1440*(if f P∣Ideal.span {u.val} then ((f P).absNorm:ℝ)^(1:ℝ) else 1) := by
+  have hnorm (P : T) : ‖G P‖≤1440* if f P∣Ideal.span {u.val} then ((f P).absNorm:ℝ)^(1:ℝ) else 1 := by
     have hQ : (480:ℝ)≤(f P).absNorm := (hT P.val P.property).2.1
     have hQ0 : (0:ℝ)<(f P).absNorm := by linarith
     have hQ1 : (1:ℝ)≤(f P).absNorm := by linarith
@@ -42,11 +44,10 @@ theorem central_regular_slot_sum (eps c d B : ℝ) (heps : 0<eps)
     have hn : ‖((f P).absNorm:ℂ)^(1/2:ℂ)‖=((f P).absNorm:ℝ)^(1/2:ℝ) := by
       rw [show ((f P).absNorm:ℂ)=(((f P).absNorm:ℝ):ℂ) by simp,
         Complex.norm_cpow_eq_rpow_re_of_pos hQ0];norm_num
-    dsimp only [G]
     rw [norm_mul,hn]
     calc
-      _ ≤ ((f P).absNorm:ℝ)^(1/2:ℝ)*(1440*(if f P∣Ideal.span {u.val} then
-          ((f P).absNorm:ℝ)^(1/2:ℝ) else ((f P).absNorm:ℝ)^(-(51/100:ℝ)))) :=
+      _ ≤ ((f P).absNorm:ℝ)^(1/2:ℝ)*(1440* if f P∣Ideal.span {u.val} then
+          ((f P).absNorm:ℝ)^(1/2:ℝ) else ((f P).absNorm:ℝ)^(-(51/100:ℝ))) :=
         mul_le_mul_of_nonneg_left hb (Real.rpow_nonneg hQ0.le _)
       _ ≤ _ := by
         by_cases hp : f P∣Ideal.span {u.val}
@@ -57,20 +58,13 @@ theorem central_regular_slot_sum (eps c d B : ℝ) (heps : 0<eps)
           rw [mul_left_comm,←Real.rpow_add hQ0]
           have hh : ((f P).absNorm:ℝ)^((1/2:ℝ)-(51/100:ℝ))≤1 := by
             exact (Real.rpow_le_rpow_of_exponent_le hQ1 (by norm_num : (1/2:ℝ)-51/100≤0)).trans_eq (Real.rpow_zero _)
-          norm_num only [show (1/2:ℝ)+-(51/100:ℝ)=(1/2:ℝ)-(51/100:ℝ) by ring]
           nlinarith
-  have hb := hbound f hf (Ideal.span {u.val}) (Ideal.span_singleton_eq_bot.not.mpr u.property.1)
-    Y hY Finset.univ (fun P _=>P.val.property.ne_zero) W hWS hWB G (fun P _=>hnorm P)
-    (z-1/2) (by simp only [Complex.sub_re];rw [hz];norm_num)
   have heq (P : T) :
-      W (((f P).absNorm:ℝ)/Y)*((f P).absNorm:ℂ)^((z-1/2)-1)*G P=
+      W (((f P).absNorm:ℝ)/Y)*((f P).absNorm:ℂ)^(z-1/2 -1)*G P=
       W (((f P).absNorm:ℝ)/Y)*((f P).absNorm:ℂ)^(z-1)*E P := by
     have hn : ((f P).absNorm:ℂ)≠0 := by exact_mod_cast Ideal.absNorm_eq_zero_iff.not.mpr P.val.property.ne_zero
-    dsimp only [G]
     rw [←mul_assoc,mul_assoc (W _) ,←Complex.cpow_add _ _ hn]
-    rw [show (z - 1 / 2) - 1 + 1 / 2 = z - 1 by ring]
-  simpa only [heq] using hb
-end SevenEighths.ProbeHighRowFamily
-end
-
-end OAI
+    rw [show z - 1 / 2 - 1 + 1 / 2 = z - 1 by ring]
+  simpa only [heq] using hbound f hf (Ideal.span {u.val}) (Ideal.span_singleton_eq_bot.not.mpr u.property.1)
+        Y hY Finset.univ (fun P _=>P.val.property.ne_zero) W hWS hWB G (fun P _=>hnorm P)
+        (z-1/2) (by simp only [Complex.sub_re];rw [hz];norm_num)

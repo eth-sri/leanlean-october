@@ -2,41 +2,41 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.GlobalPrincipalMass
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
+
 namespace SevenEighths.InverseMomentGlobalPrincipalMass
-open InverseMoment InverseFirstPriorityParents InverseInitialArithmetic
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+
+open InverseFirstPriorityParents InverseInitialArithmetic ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+
 open ConcreteTraceCRT (eisEmbedding)
+
 local notation "O" => ActualEisensteinCubic.O
 
-lemma support_family_card {ι : Type*} [DecidableEq ι] (p : ι→O) (hp : ∀i,p i≠0)
+lemma support_family_card {ι } [DecidableEq ι] (p : ι→O) (hp : ∀i,p i≠0)
     [∀i,(Ideal.span {p i}).IsMaximal]
     (hinj : Function.Injective (fun i=>Ideal.span {p i}))
-    (S : Finset (Finset ι)) (U : ℝ) (hU : 0<U) (hS : ∀A∈S,primeProductNorm p A≤U) :
+    (S : Finset (Finset ι)) (U) (hU : 0<U) (hS : ∀A∈S,primeProductNorm p A≤U) :
     (S.card:ℝ)≤128*U := by
   by_cases h1 : 1≤U
-  · have hh := DescentFiberCost.finite_ideal_count_real (S.image (sourceIdeal p)) U h1
-      (by intro I hI;obtain ⟨A,hA,rfl⟩ := Finset.mem_image.mp hI;exact sourceIdeal_ne_zero p hp A)
-      (by
-        intro I hI
-        obtain ⟨A,hA,rfl⟩ := Finset.mem_image.mp hI
-        simpa only [sourceIdeal,←eisEmbedding_norm_sq_eq_absNorm_span,primeProductNorm] using hS A hA)
-    simpa only [Finset.card_image_of_injective S (sourceIdeal_injective p hinj)] using hh
+  · simpa only [Finset.card_image_of_injective S (sourceIdeal_injective p hinj)] using DescentFiberCost.finite_ideal_count_real (S.image (sourceIdeal p)) U h1
+            (by intro I hI;obtain ⟨A,hA,rfl⟩ := Finset.mem_image.mp hI;exact sourceIdeal_ne_zero p hp A)
+            (by
+              intro I hI
+              obtain ⟨A,hA,rfl⟩ := Finset.mem_image.mp hI
+              simpa only [sourceIdeal,←eisEmbedding_norm_sq_eq_absNorm_span,primeProductNorm] using hS A hA)
 
-  · have he : S=∅ := by
-      apply Finset.eq_empty_iff_forall_notMem.mpr
-      intro A hA
-      exact h1 ((primeProductNorm_ge_one p hp A).trans (hS A hA))
-    rw [he]
+  · rw [show S=∅ by
+        apply Finset.eq_empty_iff_forall_notMem.mpr
+        intro A hA
+        exact h1 ((primeProductNorm_ge_one p hp A).trans (hS A hA))]
     simp only [Finset.card_empty, Nat.cast_zero]
     positivity
 
-theorem original_source_card (Jmax : ℕ) (eps : ℝ) (heps : 0<eps) :
+theorem original_source_card (Jmax) (eps : ℝ) (heps : 0<eps) :
     ∃C : ℝ,0<C ∧ ∀{ι : Type*}[DecidableEq ι](p : ι→O)(_hp : ∀i,p i≠0)
     [∀i,(Ideal.span {p i}).IsMaximal]
     (_hinj : Function.Injective (fun i=>Ideal.span {p i}))
@@ -57,29 +57,22 @@ theorem original_source_card (Jmax : ℕ) (eps : ℝ) (heps : 0<eps) :
   let bs := S.image Source.cube
   let cs := S.image Source.firstCommon
   let ts := S.image Source.quotientSupport
-  have hbcount : (bs.card:ℝ)≤Cb*B^(1+eps)*H := hcube p hp hinj bs B H hB hH
+  have hbcount : bs.card≤Cb*B^(1+eps)*H := hcube p hp hinj bs B H hB hH
     (by intro b hb;obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hb;exact (hS x hx).admissible)
     (by intro b hb;obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hb;exact hleft x hx)
     (by intro b hb;obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hb;exact hright x hx)
     (by intro b hb;obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hb;exact hactive x hx)
-  have hccount : (cs.card:ℝ)≤128*V := support_family_card p hp hinj cs V hV
+  have hccount : cs.card≤128*V := support_family_card p hp hinj cs V hV
     (by intro A hA;obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hA;exact hcommon x hx)
-  have htcount : (ts.card:ℝ)≤128*T := support_family_card p hp hinj ts T hT
+  have htcount : ts.card≤128*T := support_family_card p hp hinj ts T hT
     (by intro A hA;obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hA;exact hquot x hx)
-  have hsub : Q⊆bs×ˢ(cs×ˢts) := by
+  have hsub : Q⊆bs×ˢ cs×ˢts := by
     intro q hq
     obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hq
     exact Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ hx,
       Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ hx,Finset.mem_image_of_mem _ hx⟩⟩
-  have hQcard : (Q.card:ℝ)≤(Cb*B^(1+eps)*H)*(128*V)*(128*T) := by
-    have hh : (Q.card:ℝ)≤(bs.card:ℝ)*((cs.card:ℝ)*(ts.card:ℝ)) := by
-      exact_mod_cast (Finset.card_le_card hsub).trans_eq (by simp only [Finset.card_product])
-    apply hh.trans
-    calc
-      _ ≤ (Cb*B^(1+eps)*H)*((128*V)*(128*T)) := by gcongr
-      _ = _ := by ring
   have hF (q : Core ι) (hq : q∈Q) :
-      ((S.filter (fun x=>core x=q)).card:ℝ)≤Cf*(B^2*V*T)^eps := by
+      (S.filter (fun x=>core x=q)).card ≤Cf*(B^2*V*T)^eps := by
     have hf := hfiber p hp hinj Jo hJo (S.filter (fun x=>core x=q)) q
       (fun x hx=>hS x (Finset.mem_filter.mp hx).1) (fun x hx=>(Finset.mem_filter.mp hx).2)
     obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hq
@@ -88,21 +81,19 @@ theorem original_source_card (Jmax : ℕ) (eps : ℝ) (heps : 0<eps) :
     exact Real.rpow_le_rpow (Nat.cast_nonneg _)
       (divisorTarget_norm_bound p hp (core x) B V T (zero_le_one.trans hB) hV.le hT.le
         (hleft x hx) (hright x hx) (hcommon x hx) (hquot x hx)) heps.le
-  have he : (S.card:ℝ)=∑q∈Q,((S.filter (fun x=>core x=q)).card:ℝ) := by
-    calc
-      _ = ∑_x∈S,(1:ℝ) := by simp
-      _ = ∑q∈Q,∑_x∈S.filter (fun x=>core x=q),(1:ℝ) :=
-        (Finset.sum_fiberwise_of_maps_to (fun x hx=>Finset.mem_image_of_mem core hx) _).symm
-      _ = _ := by simp
-  rw [he]
+  rw [show S.card=∑q∈Q,((S.filter (fun x=>core x=q)).card:ℝ) by
+      calc
+        _ = ∑_x∈S,(1:ℝ) := by simp
+        _ = ∑q∈Q,∑_x∈S.filter (fun x=>core x=q),(1:ℝ) :=
+          (Finset.sum_fiberwise_of_maps_to (fun x hx=>Finset.mem_image_of_mem core hx) _).symm
+        _ = _ := by simp]
   calc
-    _ ≤ ∑_q∈Q,Cf*(B^2*V*T)^eps := Finset.sum_le_sum hF
-    _ = (Q.card:ℝ)*(Cf*(B^2*V*T)^eps) := by simp
-    _ ≤ ((Cb*B^(1+eps)*H)*(128*V)*(128*T))*(Cf*(B^2*V*T)^eps) :=
-      mul_le_mul_of_nonneg_right hQcard (by positivity)
+    _ ≤ _ := Finset.sum_le_sum hF
+    _ = Q.card*(Cf*(B^2*V*T)^eps) := by simp
+    _ ≤ _ :=
+      mul_le_mul_of_nonneg_right (show Q.card≤ Cb*B^(1+eps)*H *(128*V)*(128*T) by
+          apply (show (Q.card:ℝ)≤bs.card*(cs.card*ts.card) by exact_mod_cast (Finset.card_le_card hsub).trans_eq (by simp)).trans
+          calc
+            _ ≤ Cb*B^(1+eps)*H *(128*V *(128*T)) := by gcongr
+            _ = _ := by ring) (by positivity)
     _ = _ := by ring
-
-end SevenEighths.InverseMomentGlobalPrincipalMass
-end
-
-end OAI

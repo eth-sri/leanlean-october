@@ -5,22 +5,16 @@ public import OAI.NumberTheory.DirichletL.Energy.AllocatedChildren
 public import OAI.NumberTheory.DirichletL.Energy.SlotHeight
 public import OAI.NumberTheory.DirichletL.Energy.Profiles
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped SchwartzMap
 
 namespace SevenEighths.CenteredMomentEnergyReferenceChild
-open HeckeFamily HeckeDyadic ConcreteTraceCRT ConcretePrimeRowBridge
-open CenteredMomentEnergyState CenteredMomentEnergyReferenceState
-open CenteredMomentAllocatedNaturalRadial CenteredMomentNaturalRowSource
-open CenteredMomentEnergyAllocatedChildren CenteredMomentEnergySlotHeight
-open CenteredMomentOriginalRadialComparison CenteredMomentCommonMaskExpansion
-open CenteredMomentCommonMaskEnergy CenteredMomentInductionEnergy
-open CenteredMomentEnergyProfiles CenteredMomentFiniteProfileExceptional
-open CenteredMomentSecondHeightFamily CenteredMomentLattice CenteredMomentRetainedProfile CenteredMomentTwist
+
+open HeckeFamily HeckeDyadic ConcretePrimeRowBridge CenteredMomentEnergyState CenteredMomentEnergyReferenceState CenteredMomentAllocatedNaturalRadial CenteredMomentEnergyAllocatedChildren CenteredMomentEnergySlotHeight CenteredMomentOriginalRadialComparison CenteredMomentCommonMaskExpansion CenteredMomentCommonMaskEnergy CenteredMomentInductionEnergy CenteredMomentFiniteProfileExceptional CenteredMomentSecondHeightFamily CenteredMomentLattice CenteredMomentTwist
+
 local notation "O"=>HeckeFamily.O
 
 def unpuncturedState {Z Bmask bΦ:ℝ}(s:NaturalState Z Bmask bΦ):NaturalState Z 0 bΦ where
@@ -64,12 +58,10 @@ def independentProfiles {a b:ℝ}(ha:0<a)(W₁ W₂:𝓢(ℝ,ℂ))
     · exact (normPowerProfile_support W₁ a b ha hs₁ (W₁.smooth ⊤) t₁).trans hs₁
     · exact (normPowerProfile_support W₂ a b ha hs₂ (W₂.smooth ⊤) t₂).trans hs₂
 
-theorem independent_child_energy {α:Type*}[Fintype α][DecidableEq α]
-    {Z Bmask bΦ a b:ℝ}(s:NaturalState Z Bmask bΦ)(ha:0<a)
-    (W₁ W₂:𝓢(ℝ,ℂ))(hs₁:Function.support (W₁:ℝ→ℂ)⊆Set.Icc a b)
-    (hs₂:Function.support (W₂:ℝ→ℂ)⊆Set.Icc a b)
-    (F:Finset α)(pool:α→Finset (Ideal O))(β:α→Ideal O→ℂ)(P:α→ℝ)
-    (t₁ t₂ X₁ X₂:ℝ)(hX₁:0<X₁)(hX₂:0<X₂)(hP:∀i∈F,0<P i):
+variable {α : Type*} [Fintype α] [DecidableEq α] {Z Bmask bΦ a b : ℝ} (s : NaturalState Z Bmask bΦ) (ha : 0<a) (W₁ W₂ : 𝓢(ℝ,ℂ)) (hs₁ : Function.support (W₁:ℝ→ℂ)⊆Set.Icc a b) (hs₂ : Function.support (W₂:ℝ→ℂ)⊆Set.Icc a b) (F : Finset α) (pool : α→Finset (Ideal O))
+
+theorem independent_child_energy(β:α→Ideal O→ℂ)(P:α→ℝ)
+    (t₁ t₂ X₁ X₂)(hX₁:0<X₁)(hX₂:0<X₂)(hP:∀i∈F,0<P i):
     radialEnergy (fun z=>polynomial (naturalCharacter s.character z) false W₁ X₁ 0 t₁ *
       polynomial (naturalCharacter s.character z) false W₂ X₂ 0 t₂ *
       ∏i∈F,naturalSlot (naturalCharacter s.character z) (pool i) (β i) (P i))
@@ -78,7 +70,7 @@ theorem independent_child_energy {α:Type*}[Fintype α][DecidableEq α]
       ((independentProfiles ha W₁ W₂ hs₁ hs₂ t₁ t₂).profile 0)
       ((independentProfiles ha W₁ W₂ hs₁ hs₂ t₁ t₂).profile 1)
       (fun i:F=>pool i) (fun i:F=>β i) (fun i:F=>P i) X₁ X₂
-      (unpuncturedState s).radial.keep (unpuncturedState s).radial.profile (unpuncturedState s).radial.scale:=by
+      (unpuncturedState s).radial.keep (unpuncturedState s).radial.profile (unpuncturedState s).radial.scale :=by
   have hh:=natural_subset_radial_eq_energy s.character (effectiveState s).radial
     (fun z hz=>s.row_ne_zero z hz.1) F
     (normPowerProfile W₁ a b ha hs₁ (W₁.smooth ⊤) t₁)
@@ -89,13 +81,9 @@ theorem independent_child_energy {α:Type*}[Fintype α][DecidableEq α]
   simpa only [independentProfiles,unpuncturedState,NaturalState.mask,
     show (1:Fin 2)≠0 by decide,ite_false,ite_true,effectiveState,effectiveRadial] using hh
 
-theorem independent_child_ray_energy {α:Type*}[Fintype α][DecidableEq α]
-    {Z Bmask bΦ a b:ℝ}(s:NaturalState Z Bmask bΦ)(ha:0<a)
-    (W₁ W₂:𝓢(ℝ,ℂ))(hs₁:Function.support (W₁:ℝ→ℂ)⊆Set.Icc a b)
-    (hs₂:Function.support (W₂:ℝ→ℂ)⊆Set.Icc a b)
-    (F:Finset α)(pool:α→Finset (Ideal O))(ν:α→Character)(W:α→ℝ→ℂ)(P σ freq:α→ℝ)
+theorem independent_child_ray_energy(ν:α→Character)(W:α→ℝ→ℂ)(P σ freq:α→ℝ)
     (hp:∀i∈F,∀I∈pool i,Prime I)(hP:∀i∈F,0<P i)
-    (t t₁ t₂ X₁ X₂:ℝ)(hX₁:0<X₁)(hX₂:0<X₂):
+    (t t₁ t₂ X₁ X₂)(hX₁:0<X₁)(hX₂:0<X₂):
     radialEnergy (fun z=>polynomial (naturalCharacter s.character z) false W₁ X₁ 0 t₁ *
       polynomial (naturalCharacter s.character z) false W₂ X₂ 0 t₂ *
       ∏i∈F,naturalSlot (naturalCharacter s.character z) (pool i)
@@ -107,16 +95,10 @@ theorem independent_child_ray_energy {α:Type*}[Fintype α][DecidableEq α]
       (fun i:F=>pool i)
       (fun (i:F) I=>idealCoeff (ν i) I*HeckePrimeAnnular.annularWeight (W i) (P i) (σ i) (t+freq i) I)
       (fun i:F=>P i) X₁ X₂
-      (unpuncturedState s).radial.keep (unpuncturedState s).radial.profile (unpuncturedState s).radial.scale:=by
+      (unpuncturedState s).radial.keep (unpuncturedState s).radial.profile (unpuncturedState s).radial.scale :=by
   rw [independent_child_energy s ha W₁ W₂ hs₁ hs₂ F pool _ P t₁ t₂ X₁ X₂ hX₁ hX₂ hP]
   exact inherited_height_energy _ _ _ _ _ (fun i:F=>pool i)
-    (fun (i:F) I=>idealCoeff (ν i) I) (fun i:F=>W i)
+    (fun i I=>idealCoeff (ν i) I) (fun i:F=>W i)
     (fun i:F=>P i) (fun i:F=>σ i) (fun i:F=>freq i)
     (fun i=>hP i i.property) (fun i I hI=>(hp i i.property I hI).ne_zero)
     t 0 X₁ X₂ _ _ _
-
-end SevenEighths.CenteredMomentEnergyReferenceChild
-
-end
-
-end OAI

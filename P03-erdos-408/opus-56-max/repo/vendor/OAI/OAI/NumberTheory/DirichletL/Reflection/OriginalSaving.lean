@@ -3,20 +3,19 @@ module
 public import OAI.NumberTheory.DirichletL.Reflection.SurvivingGate
 public import OAI.NumberTheory.DirichletL.Reflection.OptionalWidth
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve InverseTerminalWidths InverseMoment
+open CubicEisenstein CompletedGauss InverseTerminalWidths InverseMoment
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 variable {a c₀ : Eis} {mode : Bool}
 
 theorem original_surviving_terminal_saving
     (s : FixedCuspShape (ControlledStratumArithmetic.fixedCusp a c₀ mode)) (hc₀ : c₀≠0)
-    (kK kP η : ℝ) (hkK : 0<kK) (hkP : 0<kP) (hηpos : 0<η) :
+    (kK kP η) (hkK : 0<kK) (hkP : 0<kP) (hηpos : 0<η) :
     ∃ Z₀ : ℝ, 1<Z₀ ∧
     ∀ (J I F B R Q₀ : Ideal Eis) (_hJ : J≠0) (_hI : I≠0) (_hF : F≠0) (_hB : B≠0) (_hR : R≠0),
       rowPowerfulPart J=rowPowerfulPart I → rowMaskPart J (B*F*R)=rowMaskPart I (B*F*R) →
@@ -25,10 +24,10 @@ theorem original_surviving_terminal_saving
       (Z F₀ N V M z₀ margin cstar O₀ H za Nstar hhat d δ π Ck CO CH Cf X QK QP : ℝ)
       (i : ℕ×ℕ×ℕ),
       Z₀≤Z → 0<Ck → 0<CO → 0<CH → 0<Cf → 0<X → 0<QK → 0<QP →
-      (Ideal.absNorm I:ℝ)≤Ck*Z^M →
-      Z^O₀/CO≤(Ideal.absNorm (rowPowerfulPart I):ℝ) →
-      Z^H/CH≤(Ideal.absNorm (rowResidualPart I (B*F*R)):ℝ) →
-      (Ideal.absNorm F:ℝ)≤Cf*Z^V →
+      Ideal.absNorm I ≤Ck*Z^M →
+      Z^O₀/CO≤ Ideal.absNorm (rowPowerfulPart I) →
+      Z^H/CH≤ Ideal.absNorm (rowResidualPart I (B*F*R)) →
+      Ideal.absNorm F ≤Cf*Z^V →
       Real.log (CH*Ck*CO)/Real.log Z≤η →
       Real.log (widthConstant B Ck CO CH Cf)/Real.log Z≤η →
       CanonicalMargins F₀ M (normWidth Z R) z₀ margin → F₀=N+V →
@@ -41,8 +40,8 @@ theorem original_surviving_terminal_saving
       let j := fun b : A => completedLocalExponent J F b.val.val
       i∈retainedDyads (familyRawScale G s X QK QP) (16*Z^δ) →
       e∈survivingFrozenBranches G j column (reflectedNDyad i.2.2) (reflectedBDyad i.2.1) →
-      let v := Real.logb Z (((2:ℝ)^i.2.2)/Ideal.absNorm (frozenExtracted G j e 1))
-      let ell := Real.logb Z (((2:ℝ)^i.2.1)/Ideal.absNorm (frozenExtracted G j e 2))
+      let v := Real.logb Z (2 ^i.2.2 /Ideal.absNorm (frozenExtracted G j e 1))
+      let ell := Real.logb Z (2 ^i.2.1 /Ideal.absNorm (frozenExtracted G j e 2))
       InverseTerminalWidths.reflectedExponent 0 H (normWidth Z (frozenExtracted G j e 0))
         (normWidth Z (frozenExtracted G j e 2)) za v ell (ramifiedWidth Z i.1)
         (terminalDualWidth Z H za Nstar G.ideal j e)+O₀/2+π≤F₀-cstar/4 := by
@@ -61,13 +60,9 @@ theorem original_surviving_terminal_saving
   rw [←heH,←heza,←heN] at hwidth
   exact original_optional_terminal_saving J I F B R Q₀ hJ hI hF hB hR hpower hmask A e
     Z F₀ N V M z₀ margin cstar O₀ H za Nstar hhat
-    (Real.logb Z (((2:ℝ)^i.2.2)/Ideal.absNorm (frozenExtracted G j e 1)))
-    (Real.logb Z (((2:ℝ)^i.2.1)/Ideal.absNorm (frozenExtracted G j e 2)))
+    (Real.logb Z ((2:ℝ)^i.2.2 /Ideal.absNorm (frozenExtracted G j e 1)))
+    (Real.logb Z ((2:ℝ)^i.2.1 /Ideal.absNorm (frozenExtracted G j e 2)))
     (ramifiedWidth Z i.1) d η (δ+η) π Ck CO CH Cf
     (lt_of_lt_of_le hZ₀ hZ) hCk hCO hCH hCf hk hpow hrow hf hlogH hlogT hinv hF₀ hscale hV hh
     hM hO hz hzcap hv hell hel (by simpa only [add_assoc] using hwidth)
     hc hmargin hd hη hτ hπ
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

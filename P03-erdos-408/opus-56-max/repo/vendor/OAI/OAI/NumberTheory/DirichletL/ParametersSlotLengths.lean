@@ -4,80 +4,64 @@ public import OAI.NumberTheory.DirichletL.Parameters
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Field
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.Parameters
 
-noncomputable section
-open scoped BigOperators
-namespace SevenEighths.Parameters
-
-theorem exists_distinct_slot_lengths (L : ℝ) (hL : 0<L) :
+theorem exists_distinct_slot_lengths (L) (hL : 0<L) :
     ∃N : ℕ,0<N ∧ ∃ell : Fin N→ℝ,Function.Injective ell ∧
-      (∀j,0<ell j ∧ ell j<L) ∧ (∑j,ell j)=1/6 := by
+      (∀j,0<ell j ∧ ell j<L) ∧ ∑j,ell j =1/6 := by
   obtain ⟨N,hN⟩ := exists_nat_gt (max 1 (1/(3*L)))
-  have hN1 : (1:ℝ)<N := (le_max_left _ _).trans_lt hN
+  have hN1 : (1:ℝ)<N := by grind
   have hNp : 0<(N:ℝ) := by linarith
-  have hNnat : 0<N := by exact_mod_cast hNp
-  have hNL : 1/(3*L)<(N:ℝ) := (le_max_right _ _).trans_lt hN
-  have hsmall : 1/(3*(N:ℝ))<L := by
-    have hh := (div_lt_iff₀ (show 0<3*L by positivity)).mp hNL
-    apply (div_lt_iff₀ (show 0<3*(N:ℝ) by positivity)).mpr
-    nlinarith
-  let w : Fin N→ℝ := fun j=>1+(j.val:ℝ)/(N:ℝ)
+  let w : Fin N→ℝ := fun j=>1+j.val/N
   let A : ℝ := ∑j,w j
   have hw (j : Fin N) : 1≤w j ∧ w j<2 := by
-    have hj : (j.val:ℝ)<N := by exact_mod_cast j.isLt
-    have hdiv : (j.val:ℝ)/(N:ℝ)<1 := (div_lt_one hNp).mpr hj
-    dsimp only [w]
+    have hdiv : j.val/(N:ℝ)<1 := (div_lt_one hNp).mpr (by exact_mod_cast j.isLt)
     constructor
     · linarith [div_nonneg (Nat.cast_nonneg j.val) hNp.le]
     · linarith
   have hA : (N:ℝ)≤A := by
     calc
-      _ = ∑_j : Fin N,(1:ℝ) := by simp
+      _ = _ := by simp
       _ ≤ _ := Finset.sum_le_sum fun j _=>(hw j).1
   have hAp : 0<A := hNp.trans_le hA
   let ell : Fin N→ℝ := fun j=>w j/(6*A)
-  refine ⟨N,hNnat,ell,?_,?_,?_⟩
+  refine ⟨N,by exact_mod_cast hNp,ell,?_,?_,?_⟩
   · intro j k he
     have hden : 6*A≠0 := by positivity
-    have hwjk : w j=w k := (div_left_inj' hden).mp he
-    have hjk : (j.val:ℝ)/(N:ℝ)=(k.val:ℝ)/(N:ℝ) := by dsimp [w] at hwjk;linarith
-    have he' : (j.val:ℝ)=(k.val:ℝ) := (div_left_inj' hNp.ne').mp hjk
+    have hwjk : w j=w k := by grind
     apply Fin.ext
-    exact_mod_cast he'
+    exact_mod_cast show (j.val:ℝ)=(k.val:ℝ) by grind
   · intro j
     constructor
-    · exact div_pos (by linarith [(hw j).1]) (by positivity)
+    · positivity
     · calc
-        ell j < 2/(6*A) := (div_lt_div_iff_of_pos_right (by positivity)).mpr (hw j).2
+        _ < _ := (div_lt_div_iff_of_pos_right (by positivity)).mpr (hw j).2
         _ ≤ 2/(6*(N:ℝ)) := div_le_div_of_nonneg_left (by norm_num) (by positivity) (by linarith)
         _ = 1/(3*(N:ℝ)) := by ring
-        _ < L := hsmall
-  · dsimp only [ell]
-    rw [←Finset.sum_div]
-    change A/(6*A)=1/6
-    field_simp
+        _ < L := by
+            apply (div_lt_iff₀ (show 0<3*(N:ℝ) by positivity)).mpr
+            nlinarith [(div_lt_iff₀ (show 0<3*L by positivity)).mp (show 1/(3*L)<(N:ℝ) by grind)]
+  · rw [←Finset.sum_div]
+    grind
 
-theorem exists_physical_slot_lengths (dmin dmax mesh R : ℝ)
+theorem exists_physical_slot_lengths (dmin dmax mesh R)
     (hdmin : 0<dmin) (hd : dmin≤dmax) (hm : 0<mesh) (hR : 0<R) :
     ∃N : ℕ,0<N ∧ ∃ell : Fin N→ℝ,∃rmin : ℝ,0<rmin ∧
-      Function.Injective ell ∧ (∑j,ell j)=1/6 ∧
+      Function.Injective ell ∧ ∑j,ell j =1/6 ∧
       (∀j,0<ell j ∧ dmax*rmin≤ell j ∧ ell j≤dmin*mesh ∧ ell j≤dmin*R) ∧
-      (∀d : ℝ,dmin≤d → d≤dmax → ∀j,rmin≤ell j/d ∧ ell j/d≤mesh ∧ ell j/d≤R) := by
+      ∀d : ℝ,dmin≤d → d≤dmax → ∀j,rmin≤ell j/d ∧ ell j/d≤mesh ∧ ell j/d≤R := by
   obtain ⟨N,hN,ell,hi,he,hS⟩ := exists_distinct_slot_lengths (dmin*min mesh R)
     (mul_pos hdmin (lt_min hm hR))
-  have hne : (Finset.univ : Finset (Fin N)).Nonempty := ⟨⟨0,hN⟩,Finset.mem_univ _⟩
-  obtain ⟨j,hj,hjmin⟩ := Finset.exists_min_image Finset.univ ell hne
+  obtain ⟨j,hj,hjmin⟩ := Finset.exists_min_image Finset.univ ell (⟨⟨0,hN⟩,Finset.mem_univ _⟩)
   have hmax : 0<dmax := hdmin.trans_le hd
   let rmin := ell j/(2*dmax)
   have hr : 0<rmin := div_pos (he j).1 (by positivity)
   have hlo (k : Fin N) : dmax*rmin≤ell k := by
     have hk := hjmin k (Finset.mem_univ k)
-    have hiden : dmax*rmin=ell j/2 := by dsimp [rmin]; field_simp
-    rw [hiden]
-    linarith [(he j).1]
+    have hiden : dmax*rmin=ell j/2 := by grind
+    grind
   have hup (k : Fin N) : ell k≤dmin*mesh ∧ ell k≤dmin*R := by
     constructor
     · exact (he k).2.le.trans (mul_le_mul_of_nonneg_left (min_le_left _ _) hdmin.le)
@@ -89,9 +73,3 @@ theorem exists_physical_slot_lengths (dmin dmax mesh R : ℝ)
   · exact (by nlinarith : rmin*d≤dmax*rmin).trans (hlo k)
   · exact (hup k).1.trans (by nlinarith)
   · exact (hup k).2.trans (by nlinarith)
-
-end SevenEighths.Parameters
-
-end
-
-end OAI

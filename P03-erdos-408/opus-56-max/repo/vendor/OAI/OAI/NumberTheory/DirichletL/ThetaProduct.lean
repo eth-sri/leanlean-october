@@ -4,36 +4,26 @@ public import Mathlib.NumberTheory.LSeries.HurwitzZetaEven
 public import Mathlib.Tactic.Ring
 public import Mathlib.Analysis.CStarAlgebra.Classes
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
 open Filter Asymptotics Set MeasureTheory
-open scoped Topology
 
 namespace SevenEighths.ThetaProduct
 
-theorem rapid_product_sub (f g : ℝ → ℂ) (a b : ℂ)
-    (hf : ∀ r : ℝ, (fun x => f x - a) =O[atTop] (fun x : ℝ => x ^ r))
-    (hg : ∀ r : ℝ, (fun x => g x - b) =O[atTop] (fun x : ℝ => x ^ r))
+theorem rapid_product_sub (f g : ℝ → ℂ) (a b)
+    (hf : ∀ r : ℝ, (fun x => f x - a) =O[atTop] fun x : ℝ => x ^ r)
+    (hg : ∀ r : ℝ, (fun x => g x - b) =O[atTop] fun x : ℝ => x ^ r)
     (r : ℝ) :
-    (fun x => f x * g x - a * b) =O[atTop] (fun x : ℝ => x ^ r) := by
-  have hg0 : g =O[atTop] (fun _ : ℝ => (1 : ℝ)) := by
-    have hc : (fun _ : ℝ => b) =O[atTop] (fun x : ℝ => x ^ (0 : ℝ)) := by
-      simpa using (isBigO_const_one ℝ b (atTop : Filter ℝ))
-    have h := (hg 0).add hc
-    simpa using h
-  have h₁ := (hf r).mul hg0
-  have h₂ := (hg r).const_mul_left a
-  have hid : (fun x => f x * g x - a * b) =
-      fun x => (f x - a) * g x + a * (g x - b) := by
-    funext x
-    ring
-  rw [hid]
-  have h₁' : (fun x => (f x - a) * g x) =O[atTop] (fun x : ℝ => x ^ r) := by
-    simpa using h₁
-  exact h₁'.add h₂
+    (fun x => f x * g x - a * b) =O[atTop] fun x : ℝ => x ^ r := by
+  have h₁ := (hf r).mul (show g =O[atTop] fun _ : ℝ => (1 : ℝ) by
+      have h := (hg 0).add (by simpa using isBigO_const_one ℝ b (atTop : Filter ℝ))
+      simpa using h)
+  rw [show (fun x => f x * g x - a * b) = fun x => (f x - a) * g x + a * (g x - b) by
+      funext x
+      ring]
+  exact (show (fun x => (f x - a) * g x) =O[atTop] fun x : ℝ => x ^ r by simpa using h₁).add ((hg r).const_mul_left a)
 
 def product (P Q : WeakFEPair ℂ)
     (hPf : ContinuousOn P.f (Ioi 0)) (hPg : ContinuousOn P.g (Ioi 0))
@@ -56,18 +46,12 @@ def product (P Q : WeakFEPair ℂ)
   hf_top := rapid_product_sub P.f Q.f P.f₀ Q.f₀ P.hf_top Q.hf_top
   hg_top := rapid_product_sub P.g Q.g P.g₀ Q.g₀ P.hg_top Q.hg_top
 
-theorem rapid_rescale (f : ℝ → ℂ) (a : ℂ)
-    (hf : ∀ r : ℝ, (fun x => f x - a) =O[atTop] (fun x : ℝ => x ^ r))
+theorem rapid_rescale (f : ℝ → ℂ) (a)
+    (hf : ∀ r : ℝ, (fun x => f x - a) =O[atTop] fun x : ℝ => x ^ r)
     {u : ℝ} (hu : 0 < u) (r : ℝ) :
-    (fun x => f (u * x) - a) =O[atTop] (fun x : ℝ => x ^ r) := by
-  have ht : Tendsto (fun x : ℝ => u * x) atTop atTop :=
-    (tendsto_const_mul_atTop_of_pos hu).2 tendsto_id
-  have h := (hf r).comp_tendsto ht
-  have heq : (fun x : ℝ => (u * x) ^ r) =ᶠ[atTop]
-      (fun x : ℝ => u ^ r * x ^ r) := by
-    filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-    exact Real.mul_rpow hu.le hx
-  exact h.trans (heq.isBigO.trans ((isBigO_refl (fun x : ℝ => x ^ r) atTop).const_mul_left _))
+    (fun x => f (u * x) - a) =O[atTop] fun x : ℝ => x ^ r := ((hf r).comp_tendsto ((tendsto_const_mul_atTop_of_pos hu).2 tendsto_id)).trans ((show (fun x => (u * x) ^ r) =ᶠ[atTop] fun x => u ^ r * x ^ r by
+      filter_upwards [eventually_ge_atTop 0] with x hx
+      exact Real.mul_rpow hu.le hx).isBigO.trans ((isBigO_refl (fun x => x ^ r) atTop).const_mul_left _))
 
 def rescale (P : WeakFEPair ℂ)
     (hPf : ContinuousOn P.f (Ioi 0)) (hPg : ContinuousOn P.g (Ioi 0))
@@ -94,49 +78,43 @@ def rescale (P : WeakFEPair ℂ)
   hf_top := rapid_rescale P.f P.f₀ P.hf_top hu
   hg_top := rapid_rescale P.g P.g₀ P.hg_top (inv_pos.mpr hu)
 
-def shiftedPair (a b : UnitAddCircle) : WeakFEPair ℂ :=
-  product (HurwitzZeta.hurwitzEvenFEPair a) (HurwitzZeta.hurwitzEvenFEPair b)
-    (Complex.continuous_ofReal.comp_continuousOn (HurwitzZeta.continuousOn_evenKernel a))
-    (Complex.continuous_ofReal.comp_continuousOn (HurwitzZeta.continuousOn_cosKernel a))
-    (Complex.continuous_ofReal.comp_continuousOn (HurwitzZeta.continuousOn_evenKernel b))
-    (Complex.continuous_ofReal.comp_continuousOn (HurwitzZeta.continuousOn_cosKernel b))
+section
+variable (a : UnitAddCircle) (u : ℝ) (hu : 0 < u)
 
-@[simp] theorem shiftedPair_k (a b : UnitAddCircle) : (shiftedPair a b).k = 1 := by
-  norm_num [shiftedPair, product, HurwitzZeta.hurwitzEvenFEPair]
-
-@[simp] theorem shiftedPair_f (a b : UnitAddCircle) (t : ℝ) :
-    (shiftedPair a b).f t =
-      (HurwitzZeta.evenKernel a t : ℂ) * (HurwitzZeta.evenKernel b t : ℂ) := rfl
-
-def scaledEvenPair (a : UnitAddCircle) (u : ℝ) (hu : 0 < u) : WeakFEPair ℂ :=
+def scaledEvenPair  :=
   rescale (HurwitzZeta.hurwitzEvenFEPair a)
     (Complex.continuous_ofReal.comp_continuousOn (HurwitzZeta.continuousOn_evenKernel a))
     (Complex.continuous_ofReal.comp_continuousOn (HurwitzZeta.continuousOn_cosKernel a)) u hu
 
-theorem scaledEvenPair_f_continuous (a : UnitAddCircle) (u : ℝ) (hu : 0 < u) :
+theorem scaledEvenPair_f_continuous :
     ContinuousOn (scaledEvenPair a u hu).f (Ioi 0) :=
   (Complex.continuous_ofReal.comp_continuousOn
     (HurwitzZeta.continuousOn_evenKernel a)).comp (by fun_prop)
       (fun x hx => mul_pos hu hx)
 
-theorem scaledEvenPair_g_continuous (a : UnitAddCircle) (u : ℝ) (hu : 0 < u) :
+theorem scaledEvenPair_g_continuous :
     ContinuousOn (scaledEvenPair a u hu).g (Ioi 0) :=
   (Complex.continuous_ofReal.comp_continuousOn
     (HurwitzZeta.continuousOn_cosKernel a)).comp (by fun_prop)
       (fun x hx => mul_pos (inv_pos.mpr hu) hx)
 
-def rectangularPair (a b : UnitAddCircle) (u v : ℝ) (hu : 0 < u) (hv : 0 < v) :
-    WeakFEPair ℂ :=
+end
+
+section
+variable (a b : UnitAddCircle) (u v : ℝ) (hu : 0 < u) (hv : 0 < v)
+
+def rectangularPair  :=
   product (scaledEvenPair a u hu) (scaledEvenPair b v hv)
     (scaledEvenPair_f_continuous a u hu) (scaledEvenPair_g_continuous a u hu)
     (scaledEvenPair_f_continuous b v hv) (scaledEvenPair_g_continuous b v hv)
 
-@[simp] theorem rectangularPair_k (a b : UnitAddCircle) (u v : ℝ)
-    (hu : 0 < u) (hv : 0 < v) : (rectangularPair a b u v hu hv).k = 1 := by
+@[simp] theorem rectangularPair_k : (rectangularPair a b u v hu hv).k = 1 := by
   norm_num [rectangularPair, scaledEvenPair, rescale, product, HurwitzZeta.hurwitzEvenFEPair]
 
-theorem rectangularPair_hasSum (a b u v : ℝ) (hu : 0 < u) (hv : 0 < v)
-    {t : ℝ} (ht : 0 < t) :
+end
+
+theorem rectangularPair_hasSum (a b u v) (hu : 0 < u) (hv : 0 < v)
+    {t } (ht : 0 < t) :
     HasSum (fun n : ℤ × ℤ =>
       (Real.exp (-Real.pi * (u * (n.1 + a) ^ 2 + v * (n.2 + b) ^ 2) * t) : ℂ))
       ((rectangularPair a b u v hu hv).f t) := by
@@ -154,10 +132,4 @@ theorem rectangularPair_hasSum (a b u v : ℝ) (hu : 0 < u) (hv : 0 < v)
   simp_rw [hid]
   simpa only [rectangularPair, product, scaledEvenPair, rescale,
     HurwitzZeta.hurwitzEvenFEPair, Function.comp_apply, Complex.ofReal_mul] using
-    (Complex.hasSum_ofReal.mpr hprod)
-
-end SevenEighths.ThetaProduct
-
-end
-
-end OAI
+    Complex.hasSum_ofReal.mpr hprod

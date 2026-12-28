@@ -5,24 +5,18 @@ public import OAI.NumberTheory.DirichletL.Descent.FirstCoupledReindex
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
 open ActualEisensteinCubic FirstPassCubeLabels FirstCauchyArithmetic RayFourExpansion
-noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
 
-theorem firstNormProfile_common_support (W₁ W₂ : ℝ → ℂ) (Φ : 𝓢(ℝ,ℂ))
-    (A₁ A₂ C D R T H X₁ X₂ K : ℝ) (hT : 0 ≤ T) :
+open scoped SchwartzMap
+
+noncomputable section
+
+theorem firstNormProfile_common_support (W₁ W₂) (Φ)
+    (A₁ A₂ C D R T H X₁ X₂ K) (hT : 0 ≤ T) :
     firstNormProfile W₁ W₂ Φ (fun _ _ => 1) K ![A₁,A₂,C,D,R,1,H,T*X₁,T*X₂] =
       firstNormProfile W₁ W₂ Φ (fun _ _ => 1) K ![A₁,A₂,C,D,R,T,H,X₁,X₂] := by
-  have hroot : Real.sqrt (T*X₁)*Real.sqrt (T*X₂) =
-      T*Real.sqrt X₁*Real.sqrt X₂ := by
-    rw [Real.sqrt_mul hT,Real.sqrt_mul hT]
-    calc
-      _ = (Real.sqrt T)^2*Real.sqrt X₁*Real.sqrt X₂ := by ring
-      _ = _ := by rw [Real.sq_sqrt hT]
   unfold firstNormProfile
   simp only [Finset.prod_const_one,one_mul,Matrix.cons_val_zero,
     Fin.isValue,]
@@ -36,16 +30,16 @@ theorem firstNormProfile_common_support (W₁ W₂ : ℝ → ℂ) (Φ : 𝓢(ℝ
   rw [show A₁*C*(T*X₁) = A₁*C*T*X₁ from by ring,
     show A₂*C*(T*X₂) = A₂*C*T*X₂ from by ring,
     show K*H/(D*R*(T*X₁)*(T*X₂)) = K*H/(D*R*T^2*X₁*X₂) from by ring]
-  have hc : (Real.sqrt (T*X₁):ℂ)*(Real.sqrt (T*X₂):ℂ) =
-      (T:ℂ)*(Real.sqrt X₁:ℂ)*(Real.sqrt X₂:ℂ) := by exact_mod_cast hroot
-  rw [show (D:ℂ)*(Real.sqrt R:ℂ)*(Real.sqrt (T*X₁):ℂ)*(Real.sqrt (T*X₂):ℂ) =
-    (D:ℂ)*(Real.sqrt R:ℂ)*((Real.sqrt (T*X₁):ℂ)*(Real.sqrt (T*X₂):ℂ)) from by ring,hc]
-  ring
+  have hc : Real.sqrt (T*X₁) * Real.sqrt (T*X₂) =
+      T* Real.sqrt X₁ *(Real.sqrt X₂:ℂ) := by exact_mod_cast (by
+          rw [Real.sqrt_mul hT,Real.sqrt_mul hT]
+          grind)
+  grind
 
-theorem firstNormProfile_actual_common {ι : Type*} [DecidableEq ι]
+theorem firstNormProfile_actual_common {ι } [DecidableEq ι]
     (p : ι → Eis) (hp : ∀ i, p i ≠ 0) (D U V : Finset ι)
     (hDU : Disjoint D U) (hDV : Disjoint D V)
-    (W₁ W₂ : ℝ → ℂ) (Φ : 𝓢(ℝ,ℂ)) (A₁ A₂ C E R H K : ℝ) :
+    (W₁ W₂) (Φ) (A₁ A₂ C E R H K) :
     firstNormProfile W₁ W₂ Φ (fun _ _ => 1) K
       ![A₁,A₂,C,E,R,1,H,primeProductNorm p (D∪U),primeProductNorm p (D∪V)] =
     firstNormProfile W₁ W₂ Φ (fun _ _ => 1) K
@@ -59,8 +53,8 @@ variable {ι : Type*} [DecidableEq ι]
   (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
   (hg : ∀ i, ConcretePrimeRowBridge.goodLambda ∉ Ideal.span {p i})
 
-def firstCoupledRayColumns (F : Finset ι) (C₁ C₂ : Finset ι → ℂ)
-    (H : Finset ι → Finset ι → ℂ) (h : Eis) : ℂ :=
+def firstCoupledRayColumns (F) (C₁ C₂ : Finset ι → ℂ)
+    (H : Finset ι → Finset ι → ℂ) (h : Eis)  :=
   ∑ r : RayCharacter × RayCharacter, crossCoeff r.1 r.2 *
     ∑ D ∈ F.powerset, supportMobius (fun i => Ideal.span {p i}) D * rowCoprimeMask (fun i => Ideal.span {p i}) D h *
       ∑ U ∈ (F \ D).powerset, ∑ V ∈ (F \ D).powerset,
@@ -74,9 +68,9 @@ theorem actual_first_gauss_coupled_reindex
     (hinj : Function.Injective (fun i => Ideal.span {p i}))
     (hc : ∀ i, ringChar (Eis ⧸ Ideal.span {p i}) ≠ 2)
     (hpr : ∀ i, ConcretePrimeRowBridge.goodLambda^2 ∣ p i-1)
-    (F B : Finset ι) (hFB : Disjoint F B)
-    (v : ι → ℕ) (ε₁ ε₂ : ι → Bool) (C₁ C₂ : Finset ι → ℂ)
-    (H : Finset ι → Finset ι → ℂ) (d h : Eis) :
+    (F B) (hFB : Disjoint F B)
+    (v) (ε₁ ε₂) (C₁ C₂)
+    (H) (d h : Eis) :
     (∑ N ∈ F.powerset, ∑ P ∈ F.powerset, if Disjoint N P then
       H N P * threeGaussRowFactor p hp hcop hg N P B v ε₁ ε₂ C₁ C₂ d h else 0) =
     cubeBaseFactor p hp hg B v ε₁ ε₂ d h *
@@ -94,9 +88,4 @@ theorem actual_first_gauss_coupled_reindex
     rw [threeGaussRowFactor_eq_ray_columns p hp hcop hg hc hpr N P B hd
       (hFB.mono_left (Finset.mem_powerset.mp hN)) (hFB.mono_left (Finset.mem_powerset.mp hP))]
     ring
-  · simp [hd]
-
-end
-end SevenEighths.InverseMoment
-
-end OAI
+  grind

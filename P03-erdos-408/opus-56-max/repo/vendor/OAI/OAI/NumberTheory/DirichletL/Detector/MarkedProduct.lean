@@ -3,19 +3,25 @@ module
 public import OAI.NumberTheory.DirichletL.Detector.MarkedLocal
 public import OAI.NumberTheory.DirichletL.Detector.SourceExclusions
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
+
 namespace SevenEighths.ProbePhysical
-open ActualEisensteinCubic ProbeEuler ProbeEulerFinsupp
+
+open ProbeEuler ProbeEulerFinsupp
+
 local notation "O" => ActualEisensteinCubic.O
+
 local notation "Id" => Ideal O
 
-lemma source_idealHighLocalFactor_ne_zero (S : Finset Id) (hS : SourceExclusions S)
-    (η : HeckeFamily.Character) (P : PrimeIdeal) (hP : P.val∉S) (x w z : ℂ)
+variable (S : Finset Id) (hS : SourceExclusions S)
+include hS
+
+lemma source_idealHighLocalFactor_ne_zero
+    (η) (P : PrimeIdeal) (hP : P.val∉S) (x w z)
     (hx : 3/2<x.re) (hw : 2<w.re) (hz : 1/6<z.re) :
     idealHighLocalFactor η P.val x w z≠0 := by
   rw [idealHighLocalFactor_rational η P (outside_prime_supported S hS.bad P hP) x w z hx hw hz]
@@ -41,39 +47,56 @@ lemma source_idealHighLocalFactor_ne_zero (S : Finset Id) (hS : SourceExclusions
   · exact factor_ne_zero_of_defect _ ((idealClosedCorrection_bound η P (hS.tail.norm_four P hP)
       x w z (by linarith) (by linarith) (by linarith)).trans (hS.tail.half ⟨P,hP⟩))
 
-theorem markedIdealHighSeries_eq_product (S : Finset Id) (hS : SourceExclusions S)
-    (T : Finset PrimeIdeal) (hT : ∀P∈T,P.val∉S) (η : HeckeFamily.Character) (x w z : ℂ)
+theorem markedIdealHighSeries_eq_product
+    (T) (hT : ∀P∈T,P.val∉S) (η) (x w z)
     (hx : 3/2<x.re) (hw : 2<w.re) (hz : 1/6<z.re) :
     markedIdealHighSeries S (∏P∈T,P.val) η 1 x w z=
       markedIdealHighSeries S 1 η 1 x w z *
         ∏P∈T,idealMarkedLocalFactor η P x w z/idealHighLocalFactor η P.val x w z := by
   let R := fun P : PrimeIdeal=>if P∈T then
     idealMarkedLocalFactor η P x w z/idealHighLocalFactor η P.val x w z else 1
-  have hR : HasProd R (∏P∈T,idealMarkedLocalFactor η P x w z/idealHighLocalFactor η P.val x w z) := by
-    have hh := hasProd_prod_of_ne_finset_one (s:=T) (f:=R) (L:=SummationFilter.unconditional PrimeIdeal) (fun P hP=>ite_eq_right hP)
-    simpa only [R,Finset.prod_ite_mem,Finset.inter_self] using hh
-  have he := (excludedIdealHighSeries_hasProd S hS.prime η x w z hx hw hz).mul hR
   have heq (P : PrimeIdeal) :
       (∑'b : HighValuation,excludedHighPrimeTerm S η x w z P b)*R P=
       ∑'b : HighValuation,markedLocal T completedValuationMark (excludedHighPrimeTerm S η x w z) P b := by
     by_cases hp : P∈T
-    · rw [selectedLocal_outside S hS.prime T η P (hT P hp) x w z hx hw hz,ite_eq_left hp]
-      have hu : (∑'b : HighValuation,excludedHighPrimeTerm S η x w z P b)=idealHighLocalFactor η P.val x w z := by
+    · rw [show ∑'b : HighValuation,ProbeEulerFinsupp.markedLocal T completedValuationMark (excludedHighPrimeTerm S η x w z) P b = if P∈T then idealMarkedLocalFactor η P x w z else idealHighLocalFactor η P.val x w z by
+        have he (b : HighValuation) : excludedHighPrimeTerm S η x w z P b=highPrimeTerm η x w z P b := by
+          simp only [excludedHighPrimeTerm,excludedHighArray,markedIdealHighSummand,
+            highIdealMask_prime_outside S hS.prime P (hT P hp),one_mul,highPrimeTerm]
+        simp only [ProbeEulerFinsupp.markedLocal,he]
+        by_cases hPT : P∈T
+        · grind [markedPrimeTerm_tsum]
+        · simp only [ite_eq_right hPT,one_mul]
+          exact highPrimeTerm_tsum_eq_localFactor η x w z hx hw hz P,ite_eq_left hp]
+      have hu : ∑'b : HighValuation,excludedHighPrimeTerm S η x w z P b =idealHighLocalFactor η P.val x w z := by
         simpa only [excludedHighPrimeTerm,excludedHighArray,ite_eq_right (hT P hp)] using
           excludedHighLocalFactor S hS.prime η x w z hx hw hz P
-      rw [hu,show R P=idealMarkedLocalFactor η P x w z/idealHighLocalFactor η P.val x w z from ite_eq_left hp]
-      exact mul_div_cancel₀ _ (source_idealHighLocalFactor_ne_zero S hS η P (hT P hp) x w z hx hw hz)
+      grind [source_idealHighLocalFactor_ne_zero]
     · simp only [R,hp,ite_false,mul_one,markedLocal,one_mul]
-  have he' : HasProd (fun P : PrimeIdeal=>∑'b : HighValuation,
-      markedLocal T completedValuationMark (excludedHighPrimeTerm S η x w z) P b)
-      (markedIdealHighSeries S 1 η 1 x w z *
-        ∏P∈T,idealMarkedLocalFactor η P x w z/idealHighLocalFactor η P.val x w z) := by
-    convert he using 1
-    funext P
-    exact (heq P).symm
-  exact (markedIdealHighSeries_hasProd S hS.prime T η x w z hx hw hz).unique he'
-
-end SevenEighths.ProbePhysical
-end
-
-end OAI
+  exact (show HasProd (fun P : PrimeIdeal=>∑'b : HighValuation, markedLocal T completedValuationMark (excludedHighPrimeTerm S η x w z) P b) (markedIdealHighSeries S (∏P∈T,P.val) η 1 x w z) by
+      have hS := hS.prime
+      have h0 (P : PrimeIdeal) : excludedHighPrimeTerm S η x w z P 0=1 := by
+        exact excludedHighArray_one S hS η x w z
+      have hs := (markedIdealHighSummand_summable S 1 η 1 x w z hx hw hz).norm.comp_injective highIdeals_injective
+      change Summable (fun v=>‖excludedHighArray S η x w z (highIdeals v)‖) at hs
+      simp only [excludedHighArray_prod S hS] at hs
+      have he := marked_hasProd T completedValuationMark (excludedHighPrimeTerm S η x w z) h0 hs
+        (fun P _ b=>completedValuationMark_norm P b)
+      have hsum : ∑'v : PrimeIdeal→₀HighValuation,
+          markedArray T completedValuationMark (excludedHighPrimeTerm S η x w z) v =
+          markedIdealHighSeries S (∏P∈T,P.val) η 1 x w z := by
+        simp only [←markedHighArray_val S hS T η x w z]
+        unfold markedIdealHighSeries
+        apply highIdeals_injective.tsum_eq (f:=fun a=>
+          markedIdealHighSummand S (∏P∈T,P.val) η 1 x w z a.1.1 a.1.2 a.2.1 a.2.2)
+        intro a ha
+        have hc := bareIdealHighSummand_support η 1 x w z a.1.1 a.1.2 a.2.1 a.2.2 ((mul_ne_zero_iff.mp ha).2)
+        let b : (NonzeroIdeal×NonzeroIdeal)× NonzeroIdeal×NonzeroIdeal :=
+          ((⟨a.1.1,hc.2.1.1⟩,⟨a.1.2,hc.2.2.1.1⟩),(⟨a.2.1,hc.2.2.2.1.1⟩,⟨a.2.2,hc.2.2.2.2.1⟩))
+        refine ⟨highValuationEquiv b,?_⟩
+        rw [highIdeals_eq_equiv,highValuationEquiv.symm_apply_apply]
+      grind).unique (by
+      convert (excludedIdealHighSeries_hasProd S hS.prime η x w z hx hw hz).mul (by
+          simpa only [R,Finset.prod_ite_mem,Finset.inter_self] using hasProd_prod_of_ne_finset_one (s:=T) (f:=R) (L:=SummationFilter.unconditional PrimeIdeal) (fun P hP=>ite_eq_right hP)) using 1
+      funext P
+      exact (heq P).symm)

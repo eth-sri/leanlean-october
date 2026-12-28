@@ -21,11 +21,11 @@ labels, the four boxes) and `Comparison/ArcsCore.lean` (energies, minor arcs, th
 crude U7 and U9 are in `Setup.lean`.
 -/
 
-@[expose] public section
+public section
 
 namespace Erdos408.TwoSided
 
-open Filter MeasureTheory
+open Filter
 
 /-- **One bilinear form from the mean square (S6–S10).** For `m₀`, the derivative bounds
 `M₁` of the pieces and every minor-arc saving `A_m` there are `C_arc` (the arc exponent of
@@ -42,9 +42,9 @@ range. Then `exists_norm_sum_shift_le` applies with `ε = 4K' L^{-A_m'}` (C1, C2
 boxes), the energies `A ≤ Y L^{C_A}`, `B ≤ Y L^{C_V}` (6.19, `C_A = 2C_W + 3`,
 `C_V = 2B₀ + 2C_W + 1`) and the arcs `H = UU'/L^{C_arc}`, `R = ⌊L^{C_arc}⌋`; with `j` chosen
 from `A_e`, the arc energy is `≤ K_j Y (Ξ₀ + 2L^{-2A_e})` (`energy_le`). -/
-theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K₀ : ℕ)
-    (CN c : ℝ) (d : ℕ) (B₀ κ : ℝ) (hq : 0 < q) (hq₁ : q < 1) (hq₀ : 0 < q₀) (hq₀₁ : q₀ < 1)
-    (hvlo : 0 < vlo) (halo : 1 / 10 < alo) (hc : 0 < c) (hκ : 1 < κ) (m₀ : ℕ) (M₁ : ℕ → ℝ)
+theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi) (K₀)
+    (CN c) (d) (B₀ κ) (hq : 0 < q) (hq₁ : q < 1) (hq₀ : 0 < q₀) (hq₀₁ : q₀ < 1)
+    (hvlo : 0 < vlo) (halo : 1 / 10 < alo) (hc : 0 < c) (hκ : 1 < κ) (m₀) (M₁ : ℕ → ℝ)
     (Am : ℝ) :
     ∃ Carc Ccost : ℝ, ∀ Cm : ℝ, Carc ≤ Cm → ∀ A₀ : ℝ, ∃ K : ℝ, ∀ᶠ x : ℝ in atTop,
       ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ) (big : Finset ι),
@@ -62,23 +62,128 @@ theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi
           (x * Real.exp (Real.log x ^ (0.38 : ℝ)) ≤ y₀ * (x * U * U') →
             y₀ * (x * U * U') ≤ x * Real.exp (Real.log x ^ (0.47 : ℝ)) →
             ∀ (k : ℕ) (h : ℤ), 1 ≤ k → (k : ℝ) ≤ Real.log x ^ Cm →
-              ∫ t in -(x * Real.log x ^ (Cm + 2))..(x * Real.log x ^ (Cm + 2)),
+              ∫ t in -(x * Real.log x ^ (Cm + 2)).. x * Real.log x ^ (Cm + 2),
                   ‖twistedPoly (y₀ * (x * U * U'))
                       (endpointCoeff x q q₀ a u v Bc P (fun g => A g ∪ B g)
                         (fun p => ψ' (slotProduct B fun g i => p g i.castSucc)) ψ₁
                         (y₀ * (x * U * U')) σ) h k t‖ ^ 2 ≤ Ξ₀) →
-          ‖(((y₀ * (x * U * U')) : ℝ) : ℂ)⁻¹ *
+          ‖((y₀ * (x * U * U') : ℝ) : ℂ)⁻¹ *
               comparisonBilinear x q q₀ a u v Bc P A B φ φ' ψ ψ' G ψ₁ (y₀ * (x * U * U')) σ‖ ≤
             K * (Real.log x ^ (-Am) +
               Real.log x ^ Ccost * (Real.sqrt Ξ₀ + Real.log x ^ (-A₀))) := by
-  obtain ⟨C₇, hC1⟩ := eventually_sum_auxLabels_eq_le c₀ C₀ vlo vhi hvlo m₀
+  obtain ⟨C₇, hC1⟩ := show ∃ C₇ : ℝ, ∀ᶠ x : ℝ in atTop, ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ) (big : Finset ι), GroupAdmissible c₀ C₀ vlo vhi x P big → ∀ (J : ℕ) (A : ι → Finset (Fin J)), (∀ g, (A g).card ≤ m₀) → ∀ n : ℕ, 1 ≤ n → ∑ l ∈ (auxLabels P A).filter (fun l => slotProduct A l = n), ∏ g, ∏ i ∈ A g, (harmonicMass (P g) * l g i)⁻¹ ≤ Real.log x ^ C₇ / n by
+      set β : ℝ := max 1 vlo⁻¹ with hβ
+      set γ : ℝ := max 1 (m₀ : ℝ) * β with hγ
+      have hβ1 : 1 ≤ β := le_max_left _ _
+      have hγ1 : 1 ≤ γ := one_le_mul_of_one_le_of_one_le (le_max_left _ _) hβ1
+      refine ⟨2 * m₀ * C₀ * Real.log γ, ?_⟩
+      filter_upwards [Real.tendsto_log_atTop.eventually_gt_atTop 0] with x hL
+      intro ι _ _ P big hadm J A hA n hn
+      set S := (auxLabels P A).filter (fun l => slotProduct A l = n) with hSdef
+      set k : ℕ := m₀ * Fintype.card ι with hk
+      have hprime : ∀ g, ∀ p ∈ P g, p.Prime := by
+        intro g p hp
+        by_cases hg : g ∈ big
+        · exact (Finset.mem_filter.1 (hadm.2.2.2.2.2.2.2.1 g hg hp)).2
+        · exact (Finset.mem_filter.1 (hadm.2.2.2.2.2.2.1 g hg hp)).2
+      have hterm : ∀ l ∈ S, ∏ g, ∏ i ∈ A g, (harmonicMass (P g) * l g i)⁻¹ ≤ β ^ k / n := by
+        intro l hl
+        have hln := (Finset.mem_filter.1 hl).2
+        have hcast : n = ∏ g, ∏ i ∈ A g, (l g i : ℝ) := by
+          rw [← hln, slotProduct]
+          push_cast
+          rfl
+        have hsplit : ∏ g, ∏ i ∈ A g, (harmonicMass (P g) * l g i)⁻¹ =
+            (∏ g, ∏ _i ∈ A g, (harmonicMass (P g))⁻¹) / n := by
+          rw [hcast, div_eq_mul_inv, ← Finset.prod_inv_distrib, ← Finset.prod_mul_distrib]
+          refine Finset.prod_congr rfl fun g _ => ?_
+          rw [← Finset.prod_inv_distrib, ← Finset.prod_mul_distrib]
+          ring
+        rw [hsplit]
+        refine div_le_div_of_nonneg_right ?_ (show (0 : ℝ) < n by exact_mod_cast hn).le
+        calc _ ≤ ∏ _g : ι, β ^ m₀ := by
+              refine Finset.prod_le_prod₀ (fun g _ => Finset.prod_nonneg fun i _ =>
+                inv_nonneg.2 (hvlo.le.trans (hadm.2.2.2.2.2.1 g).1)) fun g _ => ?_
+              rw [Finset.prod_const]
+              have hV := hadm.2.2.2.2.2.1 g
+              exact (pow_le_pow_left₀ (inv_nonneg.2 (hvlo.le.trans hV.1)) ((inv_anti₀ hvlo hV.1).trans (le_max_right _ _)) _).trans
+                (pow_le_pow_right₀ hβ1 (hA g))
+          _ = _ := by rw [Finset.prod_const, Finset.card_univ, ← pow_mul]
+      have hcard : S.card ≤ max 1 (m₀ : ℝ) ^ k := by
+        rcases S.eq_empty_or_nonempty with hS | ⟨l₀, hl₀⟩
+        · rw [hS, Finset.card_empty, Nat.cast_zero]
+          positivity
+        have hl₀a := Finset.mem_filter.1 hl₀ |>.1
+        simp only [auxLabels, Fintype.mem_piFinset] at hl₀a
+        have hc : ∀ g, ((P g).filter (· ∣ n)).card ≤ (A g).card := by
+          intro g
+          refine (Finset.card_le_card fun p hp => ?_).trans (Finset.card_image_le (s := A g)
+            (f := l₀ g))
+          obtain ⟨hpP, hpn⟩ := Finset.mem_filter.1 hp
+          have hpp := (hprime g p hpP).prime
+          rw [← (Finset.mem_filter.1 hl₀).2, slotProduct] at hpn
+          obtain ⟨g', -, hg'⟩ := (Prime.dvd_finsetProd_iff hpp _).1 hpn
+          obtain ⟨i, hi, hgi⟩ := (Prime.dvd_finsetProd_iff hpp _).1 hg'
+          have hmem : l₀ g' i ∈ P g' := by grind
+          have heq : p = l₀ g' i := (Nat.prime_dvd_prime_iff_eq (hprime g p hpP)
+            (hprime g' _ hmem)).1 hgi
+          have hgg : g' = g := by
+            by_contra hne
+            exact Finset.disjoint_left.1 (hadm.1 g g' (Ne.symm hne)) hpP (heq ▸ hmem)
+          grind
+        have := (Finset.card_le_card (show S ⊆ Fintype.piFinset fun g => Fintype.piFinset fun i => if i ∈ A g then (P g).filter (· ∣ n) else {1} by
+            intro l hl
+            obtain ⟨hla, hln⟩ := Finset.mem_filter.1 hl
+            simp only [auxLabels, Fintype.mem_piFinset] at hla
+            simp only [Fintype.mem_piFinset]
+            intro g i
+            have := hla g i
+            split_ifs with hi
+            · rw [ite_eq_left hi] at this
+              refine Finset.mem_filter.2 ⟨this, ?_⟩
+              rw [← hln, slotProduct]
+              exact (Finset.dvd_prod_of_mem _ hi).trans (Finset.dvd_prod_of_mem _ (Finset.mem_univ g))
+            grind)).trans (show (Fintype.piFinset fun g => Fintype.piFinset fun i => if i ∈ A g then (P g).filter (· ∣ n) else {1}).card ≤ max 1 m₀ ^ k by
+            rw [Fintype.card_piFinset]
+            calc ∏ g, (Fintype.piFinset fun i =>
+                  if i ∈ A g then (P g).filter (· ∣ n) else {1}).card
+                = ∏ g, ((P g).filter (· ∣ n)).card ^ (A g).card := by
+                  refine Finset.prod_congr rfl fun g _ => ?_
+                  rw [Fintype.card_piFinset]
+                  simp only [apply_ite Finset.card, Finset.card_singleton]
+                  simp
+              _ ≤ ∏ _g : ι, max 1 m₀ ^ m₀ := by
+                  refine Finset.prod_le_prod fun g _ => ?_
+                  exact (Nat.pow_le_pow_left ((hc g).trans ((hA g).trans (le_max_right _ _))) _).trans
+                    (Nat.pow_le_pow_right (lt_of_lt_of_le Nat.one_pos (le_max_left 1 m₀)) (hA g))
+              _ = max 1 m₀ ^ k := by rw [Finset.prod_const, Finset.card_univ, ← pow_mul])
+        calc _ ≤ (max 1 m₀ ^ k : ℝ) := by exact_mod_cast this
+          _ = _ := by push_cast; rfl
+      have hι : Fintype.card ι ≤ 2 * C₀ * Real.log (Real.log x) := by
+        have h := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ big)
+        rw [Finset.card_univ] at h
+        rw [← h]
+        push_cast
+        linarith [hadm.2.2.1, hadm.2.2.2.2.1]
+      have hγk : γ ^ k ≤ Real.log x ^ (2 * m₀ * C₀ * Real.log γ) := by
+        rw [← Real.rpow_natCast, Real.rpow_def_of_pos (by linarith), Real.rpow_def_of_pos hL,
+          Real.exp_le_exp, hk]
+        push_cast
+        have h₀ : 0 ≤ m₀ * Real.log γ := mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg hγ1)
+        nlinarith
+      calc _ ≤ _ :=
+            Finset.sum_le_card_nsmul _ _ _ hterm
+        _ = S.card * β ^ k / n := by ring
+        _ ≤ max 1 (m₀ : ℝ) ^ k * β ^ k / n := by gcongr
+        _ = γ ^ k / n := by ring
+        _ ≤ _ := by gcongr
   obtain ⟨CW, hU9⟩ := exists_norm_markedListWeight_le_rpow q₀ c₀ C₀ vlo vhi hq₀ hq₀₁ hvlo m₀
   -- the energy exponents `A ≤ Y L^{CA}`, `B ≤ Y L^{CB}` and the minor-arc saving
   set CA : ℝ := 2 * CW + 3 with hCA
   set CB : ℝ := 2 * B₀ + 2 * CW + 1 with hCB
   set Am' : ℝ := |Am| + |CA| + |CB| + 1 with hAm'
-  obtain ⟨Carc, Kmin, hCarc, hKmin, hC2⟩ := exists_minorArc_bound (max C₇ 1) 0.38 Am'
-    (by positivity) (by norm_num) (by positivity)
+  obtain ⟨Carc, Kmin, hCarc, hKmin, hC2⟩ := Erdos821.P5Core.minorArcTask_proof Erdos821.Blueprint.Analytic.integer_bilinear_proof (max C₇ 1) 0.38 Am'
+      (by positivity) (by norm_num) (by positivity)
   refine ⟨Carc, 2 * Carc + CB / 2, fun Cm hCm A₀ => ?_⟩
   -- the decay order of the local Mellin energy
   set j : ℕ := ⌈|CA| + 2 * |A₀| + 6⌉₊ + 4 with hj
@@ -88,7 +193,48 @@ theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi
   have hlogκ := Real.tendsto_log_atTop
   filter_upwards [hC1, hU9,
     eventually_abs_centeredCore_le_log q alo ahi K₀ CN c d hq hq₁ halo hc, hC2,
-    Arcs.eventually_slotProduct_le c₀ C₀ vlo vhi m₀,
+    show ∀ᶠ x : ℝ in atTop, ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ) (big : Finset ι), GroupAdmissible c₀ C₀ vlo vhi x P big → ∀ (J : ℕ) (C S : ι → Finset (Fin J)), (∀ g ∉ big, S g = ∅) → (∀ g, (S g).card ≤ m₀) → (∀ g, S g ⊆ C g) → ∀ l ∈ auxLabels P C, (slotProduct S l : ℝ) ≤ Real.exp (Real.log x ^ (0.465 : ℝ)) by
+        filter_upwards [Real.tendsto_log_atTop.eventually ((isLittleO_log_rpow_atTop (show 0 < 0.005 by norm_num)).bound
+              (show 0 < 1 / (m₀ * |C₀| + 1) by positivity)),
+          Real.tendsto_log_atTop.eventually_gt_atTop 1] with x hx hL
+        intro ι _ _ P big hadm J C S hC hCm hSC l hl
+        set L := Real.log x
+        have hL0 : 0 < L := by linarith
+        have hl' := mem_auxLabels.1 hl
+        rw [Real.norm_of_nonneg (Real.log_nonneg hL.le),
+          Real.norm_of_nonneg (Real.rpow_nonneg hL0.le _)] at hx
+        refine (show slotProduct S l ≤ ∏ g, Real.exp (L ^ (0.46 : ℝ)) ^ (S g).card by
+            rw [slotProduct]
+            push_cast
+            refine Finset.prod_le_prod₀ (fun g _ => Finset.prod_nonneg fun i _ => by positivity)
+              fun g _ => ?_
+            rw [← Finset.prod_const]
+            exact Finset.prod_le_prod₀ (fun i _ => by positivity) fun i hi => (show ∀ g, ∀ i ∈ S g, l g i ≤ Real.exp (L ^ (0.46 : ℝ)) by
+                intro g i hi
+                have hp := hadm.2.2.2.2.2.2.2.1 g (by grind) (show l g i ∈ P g by grind)
+                simp only [primesIcc, Finset.mem_filter, Finset.mem_Icc] at hp
+                exact (Nat.le_floor_iff (Real.exp_pos _).le).1 hp.1.2) g i hi).trans ?_
+        rw [Finset.prod_pow_eq_pow_sum, ← Real.exp_nat_mul, Real.exp_le_exp]
+        calc _
+              ≤ _ :=
+              mul_le_mul_of_nonneg_right (by
+                  have h₂ : ∑ g, (S g).card ≤ big.card * m₀ := by
+                    rw [show ∑ g, (S g).card = ∑ g ∈ big, (S g).card by
+                        refine (Finset.sum_subset (Finset.subset_univ big) fun g _ hg => ?_).symm
+                        grind]
+                    simpa [smul_eq_mul] using Finset.sum_le_card_nsmul big (fun g => (S g).card) m₀
+                      fun g _ => hCm g
+                  have h₃ : (big.card : ℝ) ≤ |C₀| * Real.log L :=
+                    hadm.2.2.2.2.1.trans (mul_le_mul_of_nonneg_right (le_abs_self _)
+                      (Real.log_nonneg hL.le))
+                  have h₄ : ((∑ g, (S g).card : ℕ) : ℝ) ≤ big.card * m₀ := by exact_mod_cast h₂
+                  nlinarith) (by positivity)
+          _ ≤ _ :=
+              mul_le_mul_of_nonneg_right (show m₀ * |C₀| * Real.log L ≤ L ^ (0.005 : ℝ) by
+                  have h := mul_le_mul_of_nonneg_left hx (show 0 ≤ m₀ * |C₀| + 1 by positivity)
+                  rw [← mul_assoc, mul_one_div_cancel (by positivity), one_mul] at h
+                  nlinarith [Real.log_nonneg hL.le]) (by positivity)
+          _ = L ^ (0.465 : ℝ) := by rw [← Real.rpow_add hL0]; norm_num,
     hlogκ.eventually (Arcs.eventually_add_le_rpow 1 1 (by norm_num : (0 : ℝ) ≤ 0.38)
       (by norm_num : (0.38 : ℝ) < 0.39)),
     hlogκ.eventually (Arcs.eventually_add_le_rpow (1 / 2) ((Real.log (4 * κ) + 2) / 2)
@@ -110,16 +256,16 @@ theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi
   clear hC1 hU9 hC2 hlogκ
   set L := Real.log x with hLdef
   set Y := y₀ * (x * U * U') with hYdef
-  have hκ0 : 0 < κ := by linarith only [hκ]
+  have hκ0 : 0 < κ := by positivity
   have he2 : 0 < Real.exp 2 := Real.exp_pos 2
   have hM0sq : 0 ≤ M0 ^ 2 := sq_nonneg _
   have hκe : 0 ≤ 4 * κ * Real.exp 2 := by positivity
   have hκ2 : 0 ≤ 16 * κ ^ 2 := by positivity
   have hL7 : 7 ≤ L := by linarith only [hF6, hκe, hM0sq]
-  have hL0 : 0 < L := by linarith only [hL7]
+  have hL0 : 0 < L := by positivity
   have hL1 : 1 ≤ L := by linarith only [hL7]
   have hx10 : 10 ≤ x := by linarith only [hF7, hκ0, hκe, hκ2]
-  have hx0 : 0 < x := by linarith only [hx10]
+  have hx0 : 0 < x := by positivity
   have hy₀0 : 0 < y₀ := lt_of_lt_of_le (by positivity) hy₀
   have he1 : Real.exp 1 ≤ 4 := (Real.exp_one_lt_d9).le.trans (by norm_num)
   have he1' : 0 < Real.exp 1 := Real.exp_pos 1
@@ -187,7 +333,7 @@ theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi
   have hU0 : 0 < U := lt_of_lt_of_le (Real.exp_pos _) hU_lo
   have hU'0 : 0 < U' := lt_of_lt_of_le (Real.exp_pos _) hU'_lo
   have hUU_lo : Real.exp (2 * L ^ (0.39 : ℝ) - 2) ≤ U * U' := by
-    rw [show 2 * L ^ (0.39 : ℝ) - 2 = (L ^ (0.39 : ℝ) - 1) + (L ^ (0.39 : ℝ) - 1) by ring,
+    rw [show 2 * L ^ (0.39 : ℝ) - 2 = L ^ (0.39 : ℝ) - 1 + (L ^ (0.39 : ℝ) - 1) by ring,
       Real.exp_add]
     exact mul_le_mul hU_lo hU'_lo (Real.exp_pos _).le hU0.le
   have hUU_hi : U * U' ≤ Real.exp (2 * L ^ (0.465 : ℝ)) := by
@@ -209,7 +355,7 @@ theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi
         _ ≤ y₀ * (U * U') := mul_le_mul hy₀ h₁ (by positivity) hy₀0.le
     calc x * Real.exp (L ^ (0.38 : ℝ)) ≤ x * (y₀ * (U * U')) :=
           mul_le_mul_of_nonneg_left h₂ hx0.le
-      _ = Y := by rw [hYdef]; ring
+      _ = Y := by ring
   have hY_hi : Y ≤ x * Real.exp (L ^ (0.47 : ℝ)) := by
     have h₁ : y₀ * (U * U') ≤ Real.exp (L ^ (0.47 : ℝ)) := by
       calc y₀ * (U * U') ≤ 2 * κ * Real.exp 2 * Real.exp (2 * L ^ (0.465 : ℝ)) :=
@@ -217,7 +363,7 @@ theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi
         _ = Real.exp (Real.log (2 * κ * Real.exp 2) + 2 * L ^ (0.465 : ℝ)) := by
             rw [Real.exp_add, Real.exp_log (by positivity)]
         _ ≤ Real.exp (L ^ (0.47 : ℝ)) := Real.exp_le_exp.2 (by linarith only [hF4])
-    calc Y = x * (y₀ * (U * U')) := by rw [hYdef]; ring
+    calc Y = x * (y₀ * (U * U')) := by ring
       _ ≤ x * Real.exp (L ^ (0.47 : ℝ)) := mul_le_mul_of_nonneg_left h₁ hx0.le
   have hΞall := hΞ hY_lo hY_hi
   -- the arc parameters: `H = UU'/L^{C_arc}`, `T₀ = x L^{C_m + 2}`, `R = ⌊L^{C_arc}⌋`
@@ -243,7 +389,7 @@ theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi
       mul_le_mul hy₀ (by linarith only [hF7, hκe, hκ2]) (by positivity) hy₀0.le
     rwa [show (4 * κ)⁻¹ * (40 * κ) = 10 by
       rw [inv_mul_eq_div, div_eq_iff (by positivity)]; ring] at this
-  have hY0 : 0 < Y := by rw [hYdef]; positivity
+  have hY0 : 0 < Y := by positivity
   have hY10 : 10 ≤ Y :=
     hx10.trans (le_trans (le_mul_of_one_le_right hx0.le (Real.one_le_exp (by positivity)))
       hY_lo)
@@ -258,7 +404,7 @@ theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi
     exact Real.rpow_le_rpow_of_exponent_le hL1 (by push_cast; linarith only [hCm])
   have hT₀H : 2 * Y * L ≤ T₀ * H := by
     have h₁ : 2 * y₀ ≤ L := by linarith only [hy₀', hF6, hM0sq]
-    calc 2 * Y * L = (2 * y₀) * L * (x * (U * U')) := by rw [hYdef]; ring
+    calc 2 * Y * L = 2 * y₀ * L * (x * (U * U')) := by ring
       _ ≤ L * L * (x * (U * U')) := by gcongr
       _ = x * (L ^ 2 * L ^ Carc) * (U * U') / L ^ Carc := by
           rw [eq_div_iff (by positivity)]; ring
@@ -303,12 +449,12 @@ theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi
         rfl
       rw [this, show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]
       calc (slotProduct A l : ℝ) * (slotProduct B l : ℝ)
-          ≤ (Real.exp 1 * U) * (Real.exp 1 * U') :=
+          ≤ Real.exp 1 * U * (Real.exp 1 * U') :=
             mul_le_mul h₁ h₂ (Nat.cast_nonneg _) (by positivity)
         _ = Real.exp 1 * Real.exp 1 * (U * U') := by ring
     have hDY : Real.exp 2 * (U * U') ≤ Y := by
       rw [hYdef]
-      calc Real.exp 2 * (U * U') ≤ (y₀ * x) * (U * U') :=
+      calc Real.exp 2 * (U * U') ≤ y₀ * x * (U * U') :=
             mul_le_mul_of_nonneg_right hxe hUU0.le
         _ = y₀ * (x * U * U') := by ring
     have hn2 : (n : ℝ) ≤ 2 * Y := (Nat.le_floor_iff (by positivity)).1 (Finset.mem_Icc.1 hn).2
@@ -411,7 +557,7 @@ theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi
       have := mul_le_mul_of_nonneg_left hy₀ (show 0 ≤ 4 * κ by positivity)
       rwa [mul_inv_cancel₀ (by positivity)] at this
     calc H * x ≤ U * U' * x := mul_le_mul_of_nonneg_right hHle hx0.le
-      _ ≤ (4 * κ * y₀) * (U * U' * x) := le_mul_of_one_le_left (by positivity) h₁
+      _ ≤ 4 * κ * y₀ * (U * U' * x) := le_mul_of_one_le_left (by positivity) h₁
       _ = 4 * κ * (y₀ * (x * U * U')) := by ring
   have hE := Arcs.energy_le (K₃ := K₃) (Ξ₀ := Ξ₀) hx0 hLdef.symm hL7
     (by linarith only [hY10]) hY_hi hH1 hT₀H hm hHY4 (by linarith only [hF7, hκ0, hκe]) hF8 hK₃.le
@@ -422,5 +568,3 @@ theorem exists_norm_comparisonBilinear_le_arcs (q q₀ c₀ C₀ vlo vhi alo ahi
   have hfin := Arcs.div_le_of_arcs hY0 hL1 hKmin.le hK₃.le hΞ0 hmain hE hRL hAm
   rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hY0.le, inv_mul_eq_div]
   exact hfin
-
-end Erdos408.TwoSided

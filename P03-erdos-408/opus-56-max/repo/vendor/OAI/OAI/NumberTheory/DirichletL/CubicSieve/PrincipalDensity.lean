@@ -2,126 +2,58 @@ module
 
 public import OAI.NumberTheory.DirichletL.QuadraticSieve.RetainedDualBounds
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open MulChar Filter Finset Complex ActualEisensteinCubic EisensteinEmbedding ConcreteTraceCRT Ideal NumberField Set
 
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
-open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
-open scoped BigOperators
+open scoped SchwartzMap Classical
 
-namespace SecondPassIntegration
-
-open scoped BigOperators Classical
-open MeasureTheory
-open ActualEisensteinCubic SecondPassArithmetic
-
-end SecondPassIntegration
-
-open scoped BigOperators Classical SchwartzMap
 namespace CanonicalQuadraticSieve
 
 section
-open ActualEisensteinCubic ConcreteTraceCRT ConcretePrimeRowBridge EisensteinSchwartzPoisson
-open TruncatedPrincipalPoisson IdealMobiusDivisorSum
 
-def sourcePrincipalScale (M : ℝ) (I : Ideal O) : ℝ := Real.sqrt (M/(Ideal.absNorm I:ℝ))
+open ConcretePrimeRowBridge EisensteinSchwartzPoisson TruncatedPrincipalPoisson IdealMobiusDivisorSum
+
+def sourcePrincipalScale (M) (I : Ideal O)  := Real.sqrt (M/ Ideal.absNorm I)
 
 variable {m n : Type} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-def maskedSourceDensity (G : Ideal O) (rows : m → Ideal O) (cols : n → Ideal O)
-    (a : n → ℂ) (M : ℝ) : ℂ :=
-  ∑ i, ∑ j, ∑ k, originalTerm rows cols cols a a 1 1 i j k *
-    ((sourcePrincipalScale M (rows i):ℝ):ℂ)*primePoolDensity (G*(cols j*cols k))
+variable (G : Ideal O)
 
-def maskedPrincipalSourceSum (G : Ideal O) (W : 𝓢(ℝ,ℂ))
-    (rows : m → Ideal O) (cols : n → Ideal O) (a : n → ℂ) (M : ℝ) : ℂ :=
+def maskedSourceDensity (rows : m → Ideal O) (cols)
+    (a : n → ℂ) (M)  :=
+  ∑ i, ∑ j, ∑ k, originalTerm rows cols cols a a 1 1 i j k *
+    sourcePrincipalScale M (rows i) *primePoolDensity (G*(cols j*cols k))
+
+section
+variable (W : 𝓢(ℝ,ℂ)) (rows : m → Ideal O) (cols : n → Ideal O) (a : n → ℂ) (M : ℝ)
+
+def maskedPrincipalSourceSum  :=
   ∑ i, ∑ j, ∑ k, originalTerm rows cols cols a a 1 1 i j k *
     ∑' z : O, rowCoprimeMask (fun P : primePool {G*(cols j*cols k)} => P.val) Finset.univ z *
-      (if z=0 then 0 else W (‖eisEmbedding z‖^2/sourcePrincipalScale M (rows i)))
+      if z=0 then 0 else W (‖eisEmbedding z‖^2/sourcePrincipalScale M (rows i))
 
-def maskedSourcePrincipalTruncation (G : Ideal O) (W : 𝓢(ℝ,ℂ))
-    (rows : m → Ideal O) (cols : n → Ideal O) (a : n → ℂ) (M : ℝ) (Z : m → ℝ) : ℂ :=
+def maskedSourcePrincipalTruncation (Z : m → ℝ)  :=
   ∑ i, ∑ j, ∑ k, originalTerm rows cols cols a a 1 1 i j k *
     principalTruncation (fun P : primePool {G*(cols j*cols k)} => P.val) Finset.univ W
       (sourcePrincipalScale M (rows i)) (Z i)
 
-def maskedSourceErrorSum (G : Ideal O) (W : 𝓢(ℝ,ℂ))
-    (rows : m → Ideal O) (cols : n → Ideal O) (a : n → ℂ) (M T : ℝ) : ℂ :=
+def maskedSourceErrorSum (T)  :=
   ∑ i, ∑ j, ∑ k, originalTerm rows cols cols a a 1 1 i j k *
     truncationError (fun P : primePool {G*(cols j*cols k)} => P.val) Finset.univ W
       (sourcePrincipalScale M (rows i))
       (sourcePrincipalScale M (rows i)/T)
       (T*sourcePrincipalScale M (rows i)) (T^4)
 
+end
+
+variable (hG : Squarefree G) (W : 𝓢(ℝ,ℂ)) (hW : W 0=0) (rows : m → Ideal O) (cols : n → Ideal O) (a : n → ℂ) (M : ℝ)
+include hG hW
+
 omit [DecidableEq m] [DecidableEq n] in
-theorem maskedSourcePrincipalTruncation_eq (G : Ideal O) (hG : Squarefree G)
-    (W : 𝓢(ℝ,ℂ)) (hW : W 0=0) (rows : m → Ideal O) (cols : n → Ideal O)
-    (a : n → ℂ) (M : ℝ) (Z : m → ℝ)
+theorem maskedSourcePrincipalTruncation_eq (Z)
     (hcols : ∀ j, Admissible (cols j)) (hGc : ∀ j, IsCoprime G (cols j)) :
     maskedSourcePrincipalTruncation G W rows cols a M Z =
       paperRadialFourier W 0*maskedSourceDensity G rows cols a M -
@@ -138,25 +70,20 @@ theorem maskedSourcePrincipalTruncation_eq (G : Ideal O) (hG : Squarefree G)
           (UniqueFactorizationMonoid.moebius d:ℂ)*
             ((sourcePrincipalScale M (rows i)/(Ideal.absNorm d:ℝ):ℝ):ℂ) else 0) := by
     by_cases hc : IsCoprime (cols j) (cols k)
-    · have hC : Squarefree (cols j*cols k) := squarefree_mul_iff.mpr
-        ⟨hc.isRelPrime,(hcols j).2.1,(hcols k).2.1⟩
-      have hprod : Squarefree (G*(cols j*cols k)) := squarefree_mul_iff.mpr
-        ⟨((hGc j).mul_right (hGc k)).isRelPrime,hG,hC⟩
-      have hp := principalTruncation_scaled (G*(cols j*cols k)) hprod W 1
+    · have hp := principalTruncation_scaled (G*(cols j*cols k)) (squarefree_mul_iff.mpr
+              ⟨((hGc j).mul_right (hGc k)).isRelPrime,hG,squarefree_mul_iff.mpr
+                      ⟨hc.isRelPrime,(hcols j).2.1,(hcols k).2.1⟩⟩) W 1
         (sourcePrincipalScale M (rows i)) (Z i)
       simp only [Complex.ofReal_one,one_mul,hW,zero_mul,sub_zero] at hp
-      rw [hp]
-      ring
+      grind
     · have hz : originalTerm rows cols cols a a 1 1 i j k=0 := by simp only [originalTerm,hc,ite_false]
-      simp only [hz,zero_mul,mul_zero,sub_zero]
+      grind
   unfold maskedSourcePrincipalTruncation
   simp_rw [ht]
   simp only [maskedSourceDensity,maskedPrincipalDivisorCorrection,sourcePrincipalScale,Finset.sum_sub_distrib,Finset.mul_sum]
 
 omit [DecidableEq m] [DecidableEq n] in
-theorem maskedPrincipalSourceSum_eq (G : Ideal O) (hG : Squarefree G)
-    (W : 𝓢(ℝ,ℂ)) (hW : W 0=0) (rows : m → Ideal O) (cols : n → Ideal O)
-    (a : n → ℂ) (M T : ℝ)
+theorem maskedPrincipalSourceSum_eq (T)
     (hcols : ∀ j, Admissible (cols j)) (hGc : ∀ j, IsCoprime G (cols j)) :
     maskedPrincipalSourceSum G W rows cols a M =
       paperRadialFourier W 0*maskedSourceDensity G rows cols a M -
@@ -179,42 +106,39 @@ theorem maskedPrincipalSourceSum_eq (G : Ideal O) (hG : Squarefree G)
   ring
 
 end
+
 section
 
-open ActualEisensteinCubic ConcreteTraceCRT ConcretePrimeRowBridge EisensteinSchwartzPoisson
-open TruncatedPrincipalPoisson IdealCoprimeSieveOperator
+open ConcretePrimeRowBridge EisensteinSchwartzPoisson TruncatedPrincipalPoisson IdealCoprimeSieveOperator
 
-theorem maskedSource_error_uniform (l : ℕ) :
+theorem maskedSource_error_uniform (l) :
     ∃ (s : Finset (ℕ×ℕ)) (C : ℝ), 0<C ∧
       ∀ {m n : Type} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
         (ε : ℝ) (hε : 0<ε) (G : Ideal O), G≠0 →
       ∀ (B N M T : ℝ), 1≤B → 1≤N → 0<M → 4≤T →
       ∀ (rows : m → Ideal O) (cols : n → Ideal O),
         Function.Injective rows → Function.Injective cols →
-        (∀ i, rows i≠0 ∧ (Ideal.absNorm (rows i):ℝ)≤B) →
-        (∀ j, cols j≠0 ∧ (Ideal.absNorm (cols j):ℝ)≤N) →
+        (∀ i, rows i≠0 ∧ Ideal.absNorm (rows i) ≤B) →
+        (∀ j, cols j≠0 ∧ Ideal.absNorm (cols j) ≤N) →
       ∀ (a : n → ℂ) (W : 𝓢(ℝ,ℂ)),
         ‖maskedSourceErrorSum G W rows cols a M T‖ ≤
-          16384*B*N*((supportConstant ε hε*((Ideal.absNorm G:ℝ)*(N*N))^ε)*
+          16384*B*N*(supportConstant ε hε*(Ideal.absNorm G *(N*N))^ε *
             (C*s.sup (schwartzSeminormFamily ℝ ℝ ℂ) W)/T^l)*∑ j, ‖a j‖^2 := by
   obtain ⟨s,C,hC,hbound⟩ := primePool_symmetric_error_bound l
   refine ⟨s,C,hC,?_⟩
   intro m n _ _ _ _ ε hε G hG B N M T hB hN hM hT rows cols hr hc hrows hcols a W
-  let E := (supportConstant ε hε*((Ideal.absNorm G:ℝ)*(N*N))^ε)*
+  let E := supportConstant ε hε*((Ideal.absNorm G:ℝ)*(N*N))^ε *
     (C*s.sup (schwartzSeminormFamily ℝ ℝ ℂ) W)/T^l
   let error := fun i j k =>
     truncationError (fun P : primePool {G*(cols j*cols k)} => P.val) Finset.univ W
       (sourcePrincipalScale M (rows i)) (sourcePrincipalScale M (rows i)/T)
       (T*sourcePrincipalScale M (rows i)) (T^4)
   have hs := (supportConstant_pos ε hε).le
-  have hE : 0≤E := by dsimp only [E]; positivity
   have herr (i : m) (j k : n) : ‖error i j k‖≤E := by
-    have hi : 0<(Ideal.absNorm (rows i):ℝ) := by
-      exact_mod_cast Nat.pos_iff_ne_zero.mpr (fun h => (hrows i).1 (Ideal.absNorm_eq_zero_iff.mp h))
-    have hX : 0<sourcePrincipalScale M (rows i) := Real.sqrt_pos.mpr (div_pos hM hi)
+    have hX : 0<sourcePrincipalScale M (rows i) := Real.sqrt_pos.mpr (div_pos hM (by exact_mod_cast Nat.pos_iff_ne_zero.mpr (fun h => (hrows i).1 (Ideal.absNorm_eq_zero_iff.mp h))))
     have h := hbound ε hε (G*(cols j*cols k))
       (mul_ne_zero hG (mul_ne_zero (hcols j).1 (hcols k).1)) W
-      (sourcePrincipalScale M (rows i)) (sourcePrincipalScale M (rows i)) T hX
+      _ (sourcePrincipalScale M (rows i)) T hX
       (by linarith) (by linarith) hT
     simp only [map_mul,Nat.cast_mul] at h
     apply h.trans
@@ -222,28 +146,28 @@ theorem maskedSource_error_uniform (l : ℕ) :
     gcongr
     · exact (hcols j).2
     · exact (hcols k).2
-  exact actual_pair_error_ideal_bound rows cols hr hc B N hB hN hrows hcols a E hE error herr
+  exact actual_pair_error_ideal_bound rows cols hr hc B N hB hN hrows hcols a E (by positivity) error herr
 
 section
-open ActualEisensteinCubic ConcreteTraceCRT ConcretePrimeRowBridge EisensteinSchwartzPoisson
-open TruncatedPrincipalPoisson IdealCoprimeSieveOperator IdealMobiusDivisorSum
+
+open IdealMobiusDivisorSum
 
 def sourcePrincipalMajorant {n : Type} [Fintype n]
-    (s : Finset (ℕ×ℕ)) (C : ℝ) (l : ℕ)
-    {α : ℝ} (hexp : HasSieveExponent α) (deltaLoss : ℝ) (hδ : 0<deltaLoss)
-    (ε : ℝ) (hε : 0<ε) (G : Ideal O) (B N M T : ℝ) (a : n → ℂ) (W : 𝓢(ℝ,ℂ)) : ℝ :=
+    (s : Finset (ℕ×ℕ)) (C) (l)
+    {α } (hexp : HasSieveExponent α) (deltaLoss : ℝ) (hδ : 0<deltaLoss)
+    (ε : ℝ) (hε : 0<ε) (G : Ideal O) (B N M T) (a : n → ℂ) (W : 𝓢(ℝ,ℂ))  :=
   ‖paperRadialFourier W 0‖*((idealDivisors G).card *
-    (((columnDyadicLength N+1:ℕ):ℝ)^2 *
+    ((columnDyadicLength N+1:ℕ) ^2 *
       (2*divisorEnergyFactor ε hε N a a*(divisorExponentConstant hexp deltaLoss hδ*(B*N)^deltaLoss)*
         (4*N/T+Real.sqrt M*B^(α-1/2))))) +
-  (idealDivisors G).card * (((columnDyadicLength N+1:ℕ):ℝ)^2 *
-    ((2*nonzeroLatticeEnvelopeConstant*originalMiddleDecayConstant W)*
+  (idealDivisors G).card * ((columnDyadicLength N+1:ℕ) ^2 *
+    (2*nonzeroLatticeEnvelopeConstant*originalMiddleDecayConstant W *
       divisorEnergyFactor ε hε N a a*(divisorExponentConstant hexp deltaLoss hδ*(B*N)^deltaLoss)*
-        (N+(2*T)*Real.sqrt M*B^(α-1/2)))) +
-  16384*B*N*((supportConstant ε hε*((Ideal.absNorm G:ℝ)*(N*N))^ε)*
+        (N+ 2*T *Real.sqrt M*B^(α-1/2)))) +
+  16384*B*N*(supportConstant ε hε*(Ideal.absNorm G *(N*N))^ε *
     (C*s.sup (schwartzSeminormFamily ℝ ℝ ℂ) W)/T^l)*∑ j, ‖a j‖^2
 
-theorem masked_source_principal_difference (l : ℕ) :
+theorem masked_source_principal_difference (l) :
     ∃ (s : Finset (ℕ×ℕ)) (C : ℝ), 0<C ∧
       ∀ {m n : Type} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
         {α : ℝ} (hexp : HasSieveExponent α) (deltaLoss : ℝ) (hδ : 0<deltaLoss) (ε : ℝ) (hε : 0<ε)
@@ -251,8 +175,8 @@ theorem masked_source_principal_difference (l : ℕ) :
       ∀ (B N M T : ℝ), 1≤B → 1≤N → 0<M → 4≤T →
       ∀ (rows : m → Ideal O) (cols : n → Ideal O),
         Function.Injective rows → Function.Injective cols →
-        (∀ i, Admissible (rows i) ∧ B/2≤(Ideal.absNorm (rows i):ℝ) ∧ (Ideal.absNorm (rows i):ℝ)≤B) →
-        (∀ j, Admissible (cols j) ∧ (Ideal.absNorm (cols j):ℝ)≤N) →
+        (∀ i, Admissible (rows i) ∧ B/2≤ Ideal.absNorm (rows i) ∧ Ideal.absNorm (rows i) ≤B) →
+        (∀ j, Admissible (cols j) ∧ Ideal.absNorm (cols j) ≤N) →
         (∀ j, IsCoprime G (cols j)) →
       ∀ (a : n → ℂ) (W : 𝓢(ℝ,ℂ)), W 0=0 →
         ‖maskedPrincipalSourceSum G W rows cols a M -
@@ -263,38 +187,27 @@ theorem masked_source_principal_difference (l : ℕ) :
   intro m n _ _ _ _ α hexp deltaLoss hδ ε hε G hG B N M T hB hN hM hT rows cols hr hc hrows hcols hGc a W hW
   let Z := fun i => T*sourcePrincipalScale M (rows i)
   let Y := fun i => sourcePrincipalScale M (rows i)/T
-  have hT0 : 0≤T := by linarith
   have hsplit := maskedPrincipalSourceSum_eq G hG W hW rows cols a M T (fun j => (hcols j).1) hGc
-  change maskedPrincipalSourceSum G W rows cols a M =
-    paperRadialFourier W 0*maskedSourceDensity G rows cols a M -
-    paperRadialFourier W 0*maskedPrincipalDivisorCorrection G rows cols cols a a M Z +
-    originalMaskedTruncatedMiddle G W rows cols cols a a M Y Z (T^4) +
-    maskedSourceErrorSum G W rows cols a M T at hsplit
-  have heq : maskedPrincipalSourceSum G W rows cols a M -
-      paperRadialFourier W 0*maskedSourceDensity G rows cols a M =
-      -(paperRadialFourier W 0*maskedPrincipalDivisorCorrection G rows cols cols a a M Z) +
-      originalMaskedTruncatedMiddle G W rows cols cols a a M Y Z (T^4) +
-      maskedSourceErrorSum G W rows cols a M T := by rw [hsplit]; ring
-  have hl := hexp.masked_source_large_principal_sum deltaLoss hδ ε hε G hG.ne_zero B N M T hB hN hM (by linarith)
-    rows cols cols hr hc hc hrows hcols hcols hGc hGc a a Z (fun _ => le_rfl)
-  have hm := hexp.original_masked_truncated_middle deltaLoss hδ ε hε G hG B N M T hB hN hM hT0
-    rows cols cols hr hc hc hrows a a W Y Z (T^4) hcols hcols hGc hGc (fun _ => le_rfl)
-  have he := herr ε hε G hG.ne_zero B N M T hB hN hM hT rows cols hr hc
-    (fun i => ⟨(hrows i).1.1,(hrows i).2.2⟩) (fun j => ⟨(hcols j).1.1,(hcols j).2⟩) a W
   have hn := norm_four_correction_terms
     (paperRadialFourier W 0*maskedPrincipalDivisorCorrection G rows cols cols a a M Z) 0
     (originalMaskedTruncatedMiddle G W rows cols cols a a M Y Z (T^4))
     (maskedSourceErrorSum G W rows cols a M T)
   simp only [sub_zero,norm_zero,add_zero] at hn
-  rw [heq]
+  rw [show maskedPrincipalSourceSum G W rows cols a M - paperRadialFourier W 0*maskedSourceDensity G rows cols a M = -(paperRadialFourier W 0*maskedPrincipalDivisorCorrection G rows cols cols a a M Z) + originalMaskedTruncatedMiddle G W rows cols cols a a M Y Z (T^4) + maskedSourceErrorSum G W rows cols a M T by
+      rw [hsplit]
+      ring]
   apply hn.trans
   rw [norm_mul]
-  exact add_le_add (add_le_add (mul_le_mul_of_nonneg_left hl (norm_nonneg _)) hm) he
+  exact add_le_add (add_le_add (mul_le_mul_of_nonneg_left (hexp.masked_source_large_principal_sum deltaLoss hδ ε hε G hG.ne_zero B N M T hB hN hM (by linarith)
+        rows cols cols hr hc hc hrows hcols hcols hGc hGc a a Z (fun _ => le_rfl)) (norm_nonneg _)) (hexp.original_masked_truncated_middle deltaLoss hδ ε hε G hG B N M T hB hN hM (by linarith)
+              rows cols cols hr hc hc hrows a a W Y Z (T^4) hcols hcols hGc hGc (fun _ => le_rfl))) (herr ε hε G hG.ne_zero B N M T hB hN hM hT rows cols hr hc
+              (fun i => ⟨(hrows i).1.1,(hrows i).2.2⟩) (fun j => ⟨(hcols j).1.1,(hcols j).2⟩) a W)
 
-lemma sourcePrincipalMajorant_nonneg {n : Type} [Fintype n]
-    (s : Finset (ℕ×ℕ)) (C : ℝ) (hC : 0≤C) (l : ℕ)
-    {α : ℝ} (hexp : HasSieveExponent α) (deltaLoss : ℝ) (hδ : 0<deltaLoss)
-    (ε : ℝ) (hε : 0<ε) (G : Ideal O) (B N M T : ℝ) (a : n → ℂ) (W : 𝓢(ℝ,ℂ))
+variable {n : Type} [Fintype n] (s : Finset (ℕ×ℕ)) (C : ℝ) (hC : 0≤C) (l : ℕ) {α : ℝ} (hexp : HasSieveExponent α)
+include hC
+
+lemma sourcePrincipalMajorant_nonneg (deltaLoss : ℝ) (hδ : 0<deltaLoss)
+    (ε : ℝ) (hε : 0<ε) (G : Ideal O) (B N M T : ℝ) (a : n → ℂ) (W)
     (hB : 0≤B) (hN : 0≤N) (_hM : 0≤M) (hT : 0≤T) :
     0≤sourcePrincipalMajorant s C l hexp deltaLoss hδ ε hε G B N M T a W := by
   have he := divisorEnergyFactor_nonneg ε hε N a a
@@ -305,15 +218,12 @@ lemma sourcePrincipalMajorant_nonneg {n : Type} [Fintype n]
   unfold sourcePrincipalMajorant
   positivity
 
-lemma sourcePrincipalMajorant_mono {n : Type} [Fintype n]
-    (s : Finset (ℕ×ℕ)) (C : ℝ) (hC : 0≤C) (l : ℕ)
-    {α : ℝ} (hexp : HasSieveExponent α) (hα : 1/2≤α) (deltaLoss : ℝ) (hδ : 0<deltaLoss)
-    (ε : ℝ) (hε : 0<ε) (G : Ideal O) (B' B N M T : ℝ) (a : n → ℂ) (W : 𝓢(ℝ,ℂ))
+lemma sourcePrincipalMajorant_mono (hα : 1/2≤α) (deltaLoss) (hδ : 0<deltaLoss)
+    (ε) (hε : 0<ε) (G) (B' B N M T) (a : n → ℂ) (W : 𝓢(ℝ,ℂ))
     (hB' : 0≤B') (hB : B'≤B) (hN : 0≤N) (_hM : 0≤M) (hT : 0≤T) :
     sourcePrincipalMajorant s C l hexp deltaLoss hδ ε hε G B' N M T a W ≤
       sourcePrincipalMajorant s C l hexp deltaLoss hδ ε hε G B N M T a W := by
   have hB0 := hB'.trans hB
-  have hα0 : 0≤α-1/2 := by linarith
   have he := divisorEnergyFactor_nonneg ε hε N a a
   have hc := (divisorExponentConstant_pos hexp deltaLoss hδ).le
   have hs := (supportConstant_pos ε hε).le
@@ -324,12 +234,9 @@ lemma sourcePrincipalMajorant_mono {n : Type} [Fintype n]
 
 end
 
-open ActualEisensteinCubic ConcreteTraceCRT ConcretePrimeRowBridge EisensteinSchwartzPoisson
-open TruncatedPrincipalPoisson IdealCoprimeSieveOperator
-
-lemma maskedPrincipalSourceDifference_dyadic {n : Type} [Fintype n] [DecidableEq n]
-    (G : Ideal O) (W : 𝓢(ℝ,ℂ)) (S : Finset (Ideal O)) (K : ℝ)
-    (cols : n → Ideal O) (a : n → ℂ) (M : ℝ) :
+lemma maskedPrincipalSourceDifference_dyadic {n } [Fintype n] [DecidableEq n]
+    (G : Ideal O) (W : 𝓢(ℝ,ℂ)) (S : Finset (Ideal O)) (K)
+    (cols : n → Ideal O) (a) (M) :
     maskedPrincipalSourceSum G W (fun I : S => I.val) cols a M -
       paperRadialFourier W 0*maskedSourceDensity G (fun I : S => I.val) cols a M =
     ∑ j : Fin (columnDyadicLength K+1),
@@ -342,14 +249,14 @@ lemma maskedPrincipalSourceDifference_dyadic {n : Type} [Fintype n] [DecidableEq
   simpa only [maskedPrincipalSourceSum,maskedSourceDensity,originalTerm,
     Finset.mul_sum,←Finset.sum_sub_distrib,Fintype.sum_unique] using h
 
-theorem masked_source_principal_global (l : ℕ) :
+theorem masked_source_principal_global (l) :
     ∃ (s : Finset (ℕ×ℕ)) (C : ℝ), 0<C ∧
       ∀ {n : Type} [Fintype n] [DecidableEq n] {α : ℝ} (hexp : HasSieveExponent α), 1/2≤α →
       ∀ (deltaLoss : ℝ) (hδ : 0<deltaLoss) (ε : ℝ) (hε : 0<ε) (G : Ideal O), Squarefree G →
       ∀ (K N M T : ℝ), 1≤K → 1≤N → 0<M → 4≤T →
-      ∀ (S : Finset (Ideal O)), (∀ I∈S, Admissible I ∧ (Ideal.absNorm I:ℝ)≤K) →
+      ∀ (S : Finset (Ideal O)), (∀ I∈S, Admissible I ∧ Ideal.absNorm I ≤K) →
       ∀ (cols : n → Ideal O), Function.Injective cols →
-        (∀ j, Admissible (cols j) ∧ (Ideal.absNorm (cols j):ℝ)≤N) →
+        (∀ j, Admissible (cols j) ∧ Ideal.absNorm (cols j) ≤N) →
         (∀ j, IsCoprime G (cols j)) →
       ∀ (a : n → ℂ) (W : 𝓢(ℝ,ℂ)), W 0=0 →
         ‖maskedPrincipalSourceSum G W (fun I : S => I.val) cols a M -
@@ -371,19 +278,16 @@ theorem masked_source_principal_global (l : ℕ) :
         paperRadialFourier W 0*maskedSourceDensity G (fun I : divisorDyadicBin S K j => I.val) cols a M‖ ≤ R := by
     by_cases hj : (divisorDyadicBin S K j).Nonempty
     · let B := 2*divisorDyadicScale j.val
-      have hB : 1≤B := by dsimp only [B]; linarith [divisorDyadicScale_ge_one j.val]
+      have hB : 1≤B := by linarith [divisorDyadicScale_ge_one j.val]
       have hBK : B≤2*K := by
-        dsimp only [B]
         exact mul_le_mul_of_nonneg_left (divisorDyadicBin_scale_le S K hSnorm j hj) (by norm_num)
       have hrows (I : divisorDyadicBin S K j) : Admissible I.val ∧
           B/2≤(Ideal.absNorm I.val:ℝ) ∧ (Ideal.absNorm I.val:ℝ)≤B := by
         have hi := divisorDyadicBin_bounds S K hSnorm j I.val I.property
         refine ⟨(hS I.val (Finset.mem_filter.mp I.property).1).1,?_,hi.2⟩
-        dsimp only [B]
         linarith
-      have hh := hbound hexp deltaLoss hδ ε hε G hG B N M T hB hN hM hT
-        (fun I : divisorDyadicBin S K j => I.val) cols Subtype.val_injective hc hrows hcols hGc a W hW
-      apply hh.trans
+      apply (hbound hexp deltaLoss hδ ε hε G hG B N M T hB hN hM hT
+            (fun I : divisorDyadicBin S K j => I.val) cols Subtype.val_injective hc hrows hcols hGc a W hW).trans
       exact sourcePrincipalMajorant_mono s C hC.le l hexp hα deltaLoss hδ ε hε G B (2*K) N M T a W
         (by linarith) hBK (by linarith) hM.le (by linarith)
     · have he := Finset.not_nonempty_iff_eq_empty.mp hj
@@ -396,39 +300,42 @@ theorem masked_source_principal_global (l : ℕ) :
   rw [maskedPrincipalSourceDifference_dyadic G W S K cols a M]
   apply (norm_sum_le _ _).trans
   calc
-    _ ≤ ∑ _j : Fin (columnDyadicLength K+1), R := Finset.sum_le_sum (fun j _ => hb j)
+    _ ≤ _ := Finset.sum_le_sum (fun j _ => hb j)
     _ = _ := by simp only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,R]
 
 end
 
 section
-open ActualEisensteinCubic ConcretePrimeRowBridge IdealMobiusDivisorSum
 
-theorem primePoolDensity_eq_support (G : Ideal O) :
-    primePoolDensity G = ∏ P ∈ primeSupport G, (1-(1:ℂ)/(Ideal.absNorm P:ℂ)) := by
+open ConcretePrimeRowBridge IdealMobiusDivisorSum
+
+section
+variable (G : Ideal O)
+
+theorem primePoolDensity_eq_support :
+    primePoolDensity G = ∏ P ∈ primeSupport G, (1- 1 /(Ideal.absNorm P:ℂ)) := by
   rw [primePoolDensity,Finset.prod_coe_sort (primePool {G})
-    (fun P : Ideal O => (1-(1:ℂ)/(Ideal.absNorm P:ℂ)))]
+    (fun P : Ideal O => (1-(1:ℂ)/ Ideal.absNorm P))]
   simp [primePool,primeSupport]
 
-theorem primePoolDensity_eq_real (G : Ideal O) :
-    primePoolDensity G = (idealPrimeDensity {G} G : ℂ) := by
+theorem primePoolDensity_eq_real :
+    primePoolDensity G = idealPrimeDensity {G} G := by
   simp only [primePoolDensity,idealPrimeDensity,idealSupport_singleton_univ,
     Complex.ofReal_prod,Complex.ofReal_sub,Complex.ofReal_one,
     Complex.ofReal_div,Complex.ofReal_natCast]
 
-theorem primePoolDensity_norm_le_one (G : Ideal O) (hG : G ≠ 0) :
+theorem primePoolDensity_norm_le_one (hG : G ≠ 0) :
     ‖primePoolDensity G‖ ≤ 1 := by
   rw [primePoolDensity_eq_real,Complex.norm_real,Real.norm_eq_abs]
   have hb := idealPrimeDensity_mem_Icc {G}
     (by intro I hI; simpa only [Finset.mem_singleton.mp hI,Ideal.zero_eq_bot] using hG) G
-  rw [abs_of_nonneg hb.1]
-  exact hb.2
+  grind
 
-theorem primePoolDensity_star (G : Ideal O) : star (primePoolDensity G) = primePoolDensity G := by
+theorem primePoolDensity_star : star (primePoolDensity G) = primePoolDensity G := by
   rw [primePoolDensity_eq_real]
   simp
 
-theorem primePoolDensity_mul (G H : Ideal O) (hG : G ≠ 0) (hH : H ≠ 0)
+theorem primePoolDensity_mul (H) (hG : G ≠ 0) (hH : H ≠ 0)
     (hcop : IsCoprime G H) : primePoolDensity (G*H) = primePoolDensity G*primePoolDensity H := by
   simp only [primePoolDensity_eq_support,primeSupport]
   rw [UniqueFactorizationMonoid.normalizedFactors_mul hG hH,Multiset.toFinset_add,
@@ -438,18 +345,19 @@ theorem primePoolDensity_mul (G H : Ideal O) (hG : G ≠ 0) (hH : H ≠ 0)
   exact (Multiset.disjoint_left.mp (UniqueFactorizationMonoid.disjoint_normalizedFactors hcop.isRelPrime))
     (Multiset.mem_toFinset.mp hPG) (Multiset.mem_toFinset.mp hPH)
 
-theorem idealZeroMask_generator_eq_one (I G : Ideal O) (hcop : IsCoprime I G) :
+end
+
+theorem idealZeroMask_generator_eq_one (I G) (hcop : IsCoprime I G) :
     idealZeroMask I (idealGenerator G) = 1 := by
   apply ite_eq_right
   rintro ⟨P,hP,hgen⟩
-  have hPG : P ∣ G := by
-    apply Ideal.dvd_iff_le.mpr
-    rw [← span_idealGenerator G]
-    exact Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hgen)
   exact (UniqueFactorizationMonoid.prime_of_normalized_factor P hP).not_isUnit
-    (hcop.isRelPrime (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hP) hPG)
+    (hcop.isRelPrime (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hP) (by
+        apply Ideal.dvd_iff_le.mpr
+        rw [← span_idealGenerator G]
+        exact Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hgen)))
 
-theorem normalizedPairDensity_eq_primePoolDensity (I J G : Ideal O)
+theorem normalizedPairDensity_eq_primePoolDensity (I J G)
     (hI : IsCoprime I G) (hJ : IsCoprime J G) :
     normalizedPairDensity I J G = primePoolDensity G := by
   rw [normalizedPairDensity,primePoolDensity_eq_support]
@@ -462,35 +370,42 @@ theorem normalizedPairDensity_eq_primePoolDensity (I J G : Ideal O)
 
 end
 
-open ActualEisensteinCubic
+section
+variable {n : Type*}
 
-def densityColumn {n : Type*} (cols : n → Ideal O) (a : n → ℂ) : n → ℂ :=
+section
+variable (cols : n → Ideal O) (a : n → ℂ)
+
+def densityColumn  :=
   fun j => primePoolDensity (cols j) * a j
 
-theorem densityColumn_norm_le {n : Type*} (cols : n → Ideal O) (a : n → ℂ)
-    (hcols : ∀ j, cols j ≠ 0) (j : n) : ‖densityColumn cols a j‖ ≤ ‖a j‖ := by
+theorem densityColumn_norm_le
+    (hcols : ∀ j, cols j ≠ 0) (j) : ‖densityColumn cols a j‖ ≤ ‖a j‖ := by
   rw [densityColumn,norm_mul]
   exact (mul_le_mul_of_nonneg_right (primePoolDensity_norm_le_one _ (hcols j))
     (norm_nonneg _)).trans_eq (one_mul _)
 
-theorem densityColumn_energy_le {n : Type*} [Fintype n]
-    (cols : n → Ideal O) (a : n → ℂ) (hcols : ∀ j, cols j ≠ 0) :
-    (∑ j, ‖densityColumn cols a j‖^2) ≤ ∑ j, ‖a j‖^2 := by
+end
+
+section
+variable [Fintype n] (cols : n → Ideal O) (a : n → ℂ)
+
+theorem densityColumn_energy_le (hcols : ∀ j, cols j ≠ 0) :
+    ∑ j, ‖densityColumn cols a j‖^2 ≤ ∑ j, ‖a j‖^2 := by
   apply Finset.sum_le_sum
   intro j _
   exact pow_le_pow_left₀ (norm_nonneg _) (densityColumn_norm_le cols a hcols j) 2
 
-theorem actualPrincipalDifference_densityColumn {n : Type*} [Fintype n]
-    (cols : n → Ideal O) (a : n → ℂ) (G : Ideal O) (K : ℝ)
+theorem actualPrincipalDifference_densityColumn (G) (K)
     (hcols : ∀ j, cols j ≠ 0) (hcop : ∀ j, IsCoprime (cols j) G) :
     actualPrincipalDifference cols (densityColumn cols a) G K =
       (∑ j, ∑ k, if IsCoprime (cols j) (cols k) then
         star (a j)*a k*primePoolDensity (cols j*cols k)*
           (normalizedPairPartial (cols j) (cols k) K * normalizedPairDivisors (cols j) (cols k) G)
         else 0) -
-      primePoolDensity G * (∑ j, ∑ k, if IsCoprime (cols j) (cols k) then
+      primePoolDensity G * ∑ j, ∑ k, if IsCoprime (cols j) (cols k) then
         star (a j)*a k*primePoolDensity (cols j*cols k)*
-          normalizedPairCoprimePartial (cols j) (cols k) G K else 0) := by
+          normalizedPairCoprimePartial (cols j) (cols k) G K else 0 := by
   unfold actualPrincipalDifference
   rw [Finset.mul_sum,← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
@@ -503,18 +418,22 @@ theorem actualPrincipalDifference_densityColumn {n : Type*} [Fintype n]
       primePoolDensity_mul _ _ (hcols j) (hcols k) hjk,
       normalizedPairDensity_eq_primePoolDensity _ _ _ (hcop j) (hcop k)]
     ring
-  · simp only [hjk,ite_false,mul_zero,sub_self]
+  grind
 
-open ActualEisensteinCubic ConcretePrimeRowBridge CompletedGauss IdealMobiusDivisorSum
+end
+
+end
+
+open ConcretePrimeRowBridge CompletedGauss IdealMobiusDivisorSum
 
 def densityPairSum {n : Type} [Fintype n] (cols : n → Ideal O) (a : n → ℂ)
-    (P : Ideal O → Ideal O → ℂ) : ℂ :=
+    (P : Ideal O → Ideal O → ℂ)  :=
   ∑ j, ∑ k, if IsCoprime (cols j) (cols k) then
     star (a j)*a k*primePoolDensity (cols j*cols k)*P (cols j) (cols k) else 0
 
-theorem unrestrictedPrincipalDensity_eq {m n : Type} [Fintype m] [Fintype n]
+theorem unrestrictedPrincipalDensity_eq {m n } [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n]
-    (rows : m → Ideal O) (cols : n → Ideal O) (a : n → ℂ) (R : ℝ) (hR : 0 ≤ R) :
+    (rows : m → Ideal O) (cols : n → Ideal O) (a) (R) (hR : 0 ≤ R) :
     unrestrictedPrincipalDensity rows cols cols a a R =
       (Real.sqrt R : ℂ)*densityPairSum cols a
         (fun I J => ∑ i, normalizedIdealPair I J (rows i)) := by
@@ -535,15 +454,17 @@ theorem unrestrictedPrincipalDensity_eq {m n : Type} [Fintype m] [Fintype n]
     ring
   · simp only [unrestrictedPairTerm,hc,ite_false,zero_mul,mul_zero,Finset.sum_const_zero]
 
-theorem unrestrictedPrincipalDensity_squarefree {n : Type} [Fintype n] [DecidableEq n]
-    (cols : n → Ideal O) (a : n → ℂ) (R K : ℝ) (hR : 0 ≤ R) :
+theorem unrestrictedPrincipalDensity_squarefree {n } [Fintype n] [DecidableEq n]
+    (cols : n → Ideal O) (a) (R K) (hR : 0 ≤ R) :
     unrestrictedPrincipalDensity (fun I : squarefreeIdealRange K => I.val) cols cols a a R =
       (Real.sqrt R : ℂ)*densityPairSum cols a (fun I J => normalizedPairPartial I J K) := by
   simpa only [normalizedPairPartial] using
-    unrestrictedPrincipalDensity_eq (fun I : squarefreeIdealRange K => I.val) cols a R hR
+    unrestrictedPrincipalDensity_eq _ cols a R hR
 
-theorem originalTerm_one_eq_unrestricted {m n : Type} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] (rows : m → Ideal O) (cols : n → Ideal O)
+section
+variable {m n : Type} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+
+theorem originalTerm_one_eq_unrestricted (rows : m → Ideal O) (cols : n → Ideal O)
     (a : n → ℂ) (hrows : ∀ i, Supported (rows i)) (hcols : ∀ j, Admissible (cols j))
     (hray : ∀ j k, columnRay (cols j)=columnRay (cols k)) (i : m) (j k : n) :
     originalTerm rows cols cols a a 1 1 i j k = unrestrictedPairTerm rows cols cols a a i j k := by
@@ -554,9 +475,8 @@ theorem originalTerm_one_eq_unrestricted {m n : Type} [Fintype m] [Fintype n]
     ring
   · simp only [originalTerm,unrestrictedPairTerm,hc,ite_false]
 
-theorem maskedSourceDensity_eq {m n : Type} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] (G : Ideal O) (hG : G ≠ 0)
-    (rows : m → Ideal O) (cols : n → Ideal O) (a : n → ℂ) (M : ℝ)
+theorem maskedSourceDensity_eq (G : Ideal O) (hG : G ≠ 0)
+    (rows : m → Ideal O) (cols : n → Ideal O) (a) (M)
     (hrows : ∀ i, Supported (rows i)) (hcols : ∀ j, Admissible (cols j))
     (hray : ∀ j k, columnRay (cols j)=columnRay (cols k))
     (hGc : ∀ j, IsCoprime G (cols j)) :
@@ -576,8 +496,10 @@ theorem maskedSourceDensity_eq {m n : Type} [Fintype m] [Fintype n]
     ring
   · simp only [unrestrictedPairTerm,hc,ite_false,zero_mul,mul_zero]
 
-theorem maskedSourceDensity_coprime_squarefree {n : Type} [Fintype n] [DecidableEq n]
-    (G : Ideal O) (hG : G ≠ 0) (K M : ℝ) (hM : 0 ≤ M) (cols : n → Ideal O) (a : n → ℂ)
+end
+
+theorem maskedSourceDensity_coprime_squarefree {n } [Fintype n] [DecidableEq n]
+    (G : Ideal O) (hG : G ≠ 0) (K M : ℝ) (hM : 0 ≤ M) (cols : n → Ideal O) (a)
     (hcols : ∀ j, Admissible (cols j)) (hray : ∀ j k, columnRay (cols j)=columnRay (cols k))
     (hGc : ∀ j, IsCoprime G (cols j)) (hbad : ∀ P ∈ fixedBadPrimes, P ∣ G) :
     maskedSourceDensity G (fun I : coprimeSquarefreeRange G K => I.val) cols a M =
@@ -593,9 +515,3 @@ theorem maskedSourceDensity_coprime_squarefree {n : Type} [Fintype n] [Decidable
   · exact hcols
   · exact hray
   · exact hGc
-
-end CanonicalQuadraticSieve
-
-end
-
-end OAI

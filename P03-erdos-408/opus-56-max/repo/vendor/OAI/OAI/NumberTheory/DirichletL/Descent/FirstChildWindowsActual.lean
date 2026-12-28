@@ -2,22 +2,23 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.FirstChildWindows
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped SchwartzMap
+
 namespace SevenEighths.InverseMomentFirstChildWindows
-open InverseMoment InverseMomentFirstProfileUniform ActualEisensteinCubic
-open FirstPassCubeLabels FirstCauchyArithmetic RayFourExpansion
+
+open InverseMoment InverseMomentFirstProfileUniform FirstPassCubeLabels
+
 local notation "O" => ActualEisensteinCubic.O
 
-def actualOuterRatios {ι : Type*} (p : ι→O) (A₁ A₂ C R : ℝ) (d h : O)
-    (j : FirstCommonIndex ι) (s : Fin 9→ℝ) (i : Fin 7) : ℝ :=
+def actualOuterRatios {ι } (p) (A₁ A₂ C R) (d h)
+    (j : FirstCommonIndex ι) (s : Fin 9→ℝ) (i)  :=
   firstCommonNorms p A₁ A₂ C R d h j (outerIndex i)/s (outerIndex i)
 
-theorem actual_first_child_windows (g₁ g₂ : 𝓢(ℝ,ℂ)) (m₁ m₂ bcap : ℝ)
+theorem actual_first_child_windows (g₁ g₂ : 𝓢(ℝ,ℂ)) (m₁ m₂ bcap)
     (lo hi : Fin 7→ℝ) (Bρ : Fin 9→ℝ)
     (hm₁ : 0≤m₁) (hm₂ : 0≤m₂)
     (hg₁ : Function.support g₁⊆Set.Icc (-m₁) m₁)
@@ -47,10 +48,10 @@ theorem actual_first_child_windows (g₁ g₂ : 𝓢(ℝ,ℂ)) (m₁ m₂ bcap :
         selector x j.2.1*firstCommonWeight p hg (C₁ x) (C₂ x) (h x) j≠0 →
         positiveSource g₂ c₂ θ₂ (A₂ x*C x*primeProductNorm p j.2.1*primeProductNorm p j.2.2.2/(s 1*s 2*s 5*s 8))≠0 →
         w₂ (primeProductNorm p j.2.2.2/s 8)=1) ∧
-      (∀x∈source,∀j∈firstCommonIndices F,
+      ∀x∈source,∀j∈firstCommonIndices F,
         selector x j.2.1*firstCommonWeight p hg (C₁ x) (C₂ x) (h x) j≠0 →
         w₁ (primeProductNorm p j.2.2.1/s 7)≠0 → w₂ (primeProductNorm p j.2.2.2/s 8)≠0 →
-        ∀i,U₀ i (firstRelativeLog (firstCommonNorms p (A₁ x) (A₂ x) (C x) (R x) (d x) (h x) j) s i+ρ i)=1) := by
+        ∀i,U₀ i (firstRelativeLog (firstCommonNorms p (A₁ x) (A₂ x) (C x) (R x) (d x) (h x) j) s i+ρ i)=1 := by
   obtain ⟨w₁,w₂,U,M,a,b,ha,hab,hwc₁,hwc₂,hws₁,hws₂,hM,hUc,hUs,hfresh₁,hfresh₂,hcut⟩ :=
     fixed_windows g₁ g₂ m₁ m₂ bcap lo hi Bρ hm₁ hm₂ hg₁ hg₂ hlo hhi hBρ
   refine ⟨w₁,w₂,U,M,a,b,ha,hab,hwc₁,hwc₂,hws₁,hws₂,hM,hUc,hUs,?_⟩
@@ -70,8 +71,3 @@ theorem actual_first_child_windows (g₁ g₂ : 𝓢(ℝ,ℂ)) (m₁ m₂ bcap :
   · intro x hx j hj hn hw₁ hw₂ i
     exact hcut (fun i=>firstCommonNorms p (A₁ x) (A₂ x) (C x) (R x) (d x) (h x) j i/s i)
       ρ hρ (hblock x hx j hj hn) hw₁ hw₂ i
-
-end SevenEighths.InverseMomentFirstChildWindows
-end
-
-end OAI

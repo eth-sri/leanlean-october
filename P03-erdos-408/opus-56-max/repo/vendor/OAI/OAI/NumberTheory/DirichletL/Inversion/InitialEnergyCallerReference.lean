@@ -2,43 +2,38 @@ module
 
 public import OAI.NumberTheory.DirichletL.Inversion.InitialEnergyCallerUniform
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open CompletedGauss SecondPassArithmetic IdealMobiusDivisorSum
 
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory
-open ActualEisensteinCubic CompletedGauss FirstPassCubeLabels SecondPassArithmetic IdealMobiusDivisorSum
+open scoped SchwartzMap ContDiff
+
 namespace SevenEighths.InverseInitialEnergyCallerReference
-open InverseMoment InverseInitialArithmetic InverseInitialPhysicalMeasure InverseInitialKernelBridge
-open InverseInitialEnergyCallerModes InverseInitialEnergyCallerSource
-open InverseInitialEnergyCallerCanonical InverseInitialEnergyCallerOpposite InverseInitialProfile
-open InverseInitialEnergyCallerAllocation InverseInitialEnergyCallerAssigned
-open InverseInitialQuotientGeometry InverseInitialClippedColumns InverseInitialEnergyCallerBranch
-local notation "Eis"=>ActualEisensteinCubic.O
-local instance initialEnergyUnits : Fintype Eisˣ := @Fintype.ofFinite _ PrimaryIdealUnitReindex.finite_units
+
+open InverseMoment InverseInitialArithmetic InverseInitialPhysicalMeasure InverseInitialEnergyCallerModes InverseInitialEnergyCallerSource InverseInitialProfile InverseInitialQuotientGeometry InverseInitialClippedColumns
+
 variable {ι σ:Type*} [DecidableEq ι] [DecidableEq σ]
   (p:ι→Eis)(hp:∀i,p i≠0) [∀i,(Ideal.span {p i}).IsMaximal]
   (hcop:Pairwise (Function.onFun IsCoprime (fun i=>Ideal.span {p i})))
   (hg:∀i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
 
 theorem actual_physical_reference_bound
-    (W₁ W₂:ℝ→ℂ)(a₀ b₀:ℝ)(ha₀:0<a₀)
+    (W₁ W₂)(a₀ b₀)(ha₀:0<a₀)
     (hs₁:Function.support W₁⊆Set.Icc a₀ b₀)(hs₂:Function.support W₂⊆Set.Icc a₀ b₀)
     (hW₁:ContDiff ℝ ∞ W₁)(hW₂:ContDiff ℝ ∞ W₂)
-    (Φ:𝓢(ℝ,ℂ))(V:Fin 6→ℝ→ℂ)(M:Fin 6→ℝ)
+    (Φ)(V)(M:Fin 6→ℝ)
     (hV:∀i,ContDiff ℝ ∞ (V i))(hS:∀i,HasCompactSupport (V i))
     (hM:∀i,0≤M i)(hbox:∀i y,V i y≠0→|y|≤M i)
-    (ω₁ ω₂:ℝ→ℂ)(lo b:ℝ)(hlo:0<lo)(hb:1≤b)
+    (ω₁ ω₂)(lo b)(hlo:0<lo)(hb:1≤b)
     (hω₁:Function.support ω₁⊆Set.Icc lo b)(hω₂:Function.support ω₂⊆Set.Icc lo b)
     (hd₁:ContDiff ℝ ∞ ω₁)(hd₂:ContDiff ℝ ∞ ω₂) :
     ∃(fresh₁ fresh₂:𝓢(ℝ,ℂ)),
-      (∃af bf:ℝ,0<af ∧ af≤bf ∧ HasCompactSupport (fresh₁:ℝ→ℂ) ∧
-        tsupport (fresh₁:ℝ→ℂ)⊆Set.Icc af bf) ∧
-      (∃af bf:ℝ,0<af ∧ af≤bf ∧ HasCompactSupport (fresh₂:ℝ→ℂ) ∧
-        tsupport (fresh₂:ℝ→ℂ)⊆Set.Icc af bf) ∧
+      (∃af bf:ℝ,0<af ∧ af≤bf ∧ HasCompactSupport fresh₁ ∧
+        tsupport fresh₁ ⊆Set.Icc af bf) ∧
+      (∃af bf:ℝ,0<af ∧ af≤bf ∧ HasCompactSupport fresh₂ ∧
+        tsupport fresh₂ ⊆Set.Icc af bf) ∧
     ∀(J N:ℕ)(U π:ℝ),0≤U→0<π→∃C:ℝ,0<C ∧ ∀{ι σ:Type*}[DecidableEq ι][DecidableEq σ]
       (p:ι→Eis)(hp:∀i,p i≠0)[∀i,(Ideal.span {p i}).IsMaximal]
       (hcop:Pairwise (Function.onFun IsCoprime (fun i=>Ideal.span {p i})))
@@ -53,7 +48,7 @@ theorem actual_physical_reference_bound
       (Z D B v θ H R m η:ℝ)(_hZ:1<Z)(_hR:R≤U)
       (_hη:0≤η*Real.log Z)(c₁ c₂ θ₁ θ₂:ℝ)(_hc₁:0<c₁)(_hc₂:0<c₂)
       (_hsupport:BlockSupport p (pointSource pool S) W₁ W₂ ω₁ ω₂ V Z D B v θ H c₁ c₂ θ₁ θ₂)
-      (_hn:∀t∈quotientSet p S,(t.absNorm:ℝ)≤Z^R)
+      (_hn:∀t∈quotientSet p S, t.absNorm ≤Z^R)
       (w:Source (ι:=ι) 0→ℂ)(_hw:∀x∈S,‖w x‖≤1)
       (labels:Finset (Ideal Eis))(rows:Finset Eis)
       (_hlabels:∀f∈labels,f≠0)(_hneg:∀k∈rows,-k∈rows)
@@ -66,13 +61,13 @@ theorem actual_physical_reference_bound
       (_hmoment:∀s:ℝ,∀ρ:SecondRayIndex,∀J₁∈slots.powerset,∀J₂∈slots.powerset,
         ∀t∈quotientSet p S,
         normalizedColumnEnergy p hp hcop hg pool (secondRayMinus Ψ ρ) (j*primaryGenerator t)
-          (slots\J₁) lists a labels rows (fun f=>((idealDivisors f).card:ℝ)^(J₁.card+J₂.card+1))
+          (slots\J₁) lists a labels rows (fun f=> (idealDivisors f).card ^(J₁.card+J₂.card+1))
           (childLogTest fresh₁ s)
-          (Z^(max 0 (columnCenter D B v))) Z F≤(A*Z^(F+ε))*(1+‖s‖)^(2*J) ∧
+          (Z^ max 0 (columnCenter D B v)) Z F≤ A*Z^(F+ε) *(1+‖s‖)^(2*J) ∧
         normalizedColumnEnergy p hp hcop hg pool (secondRayPlus Ψ ρ) (j*primaryGenerator t)
-          (slots\J₂) lists a labels rows (fun f=>((idealDivisors f).card:ℝ)^(J₁.card+J₂.card+1))
+          (slots\J₂) lists a labels rows (fun f=> (idealDivisors f).card ^(J₁.card+J₂.card+1))
           (childLogTest fresh₂ s)
-          (Z^(max 0 (columnCenter D B v))) Z F≤(A*Z^(F+ε))*(1+‖s‖)^(2*J)),
+          (Z^ max 0 (columnCenter D B v)) Z F≤ A*Z^(F+ε) *(1+‖s‖)^(2*J)),
       ‖physicalBlock p hp hcop hg (pointSource pool S) (w ∘ erasePoint) Ψ j
         (primeMark slots lists a) (clippedSource W₁ c₁ θ₁) (clippedSource W₂ c₂ θ₂) Φ Z D m‖≤
         C*Z^(m+11*η+π+ε)*A*
@@ -92,56 +87,38 @@ theorem actual_physical_reference_bound
   intro ι σ _ _ p hp _ hcop hg hinj hpr hc S hdiv hf pool Ψ hΨ j slots hslots lists a ha
     Z D B v θ H R m η hZ hR hη c₁ c₂ θ₁ θ₂ hc₁ hc₂ hsupport hn
     w hw labels rows hlabels hneg hchild F A ε hA hδ hF hReq hmoment
-  have hZp : 0<Z := zero_lt_one.trans hZ
-  have hm : ∀z:JointLogSeparation.Frequency×(Fin 6→ℝ),∀ρ:SecondRayIndex,
-      ∀J₁∈slots.powerset,∀J₂∈slots.powerset,∀t∈quotientSet p S,
-      normalizedColumnEnergy p hp hcop hg pool (secondRayMinus Ψ ρ) (j*primaryGenerator t)
-        (slots\J₁) lists a labels rows (fun f=>((idealDivisors f).card:ℝ)^(J₁.card+J₂.card+1))
-        (childLogTest ω₁ (-(profileHeight secondLeftSlope secondRightSlope secondKernelSlope z.1 z.2) 4))
-        (Z^(columnCenter D B v)) Z F≤((C₁+C₂)*(A*Z^(F+ε)))*
-          (tripleHeight (4*J) z.1*coordinateHeight (4*J) z.2) ∧
-      normalizedColumnEnergy p hp hcop hg pool (secondRayPlus Ψ ρ) (j*primaryGenerator t)
-        (slots\J₂) lists a labels rows (fun f=>((idealDivisors f).card:ℝ)^(J₁.card+J₂.card+1))
-        (childLogTest ω₂ ((profileHeight secondLeftSlope secondRightSlope secondKernelSlope z.1 z.2) 5))
-        (Z^(columnCenter D B v)) Z F≤((C₁+C₂)*(A*Z^(F+ε)))*
-          (tripleHeight (4*J) z.1*coordinateHeight (4*J) z.2) := by
-    intro z ρ J₁ hJ₁ J₂ hJ₂ t ht
-    have hb₁ := hh₁ p hp hcop hg hpr pool (secondRayMinus Ψ ρ) (j*primaryGenerator t)
-      (slots\J₁) lists a labels rows (fun f=>((idealDivisors f).card:ℝ)^(J₁.card+J₂.card+1))
-      (by intros;positivity) Z (columnCenter D B v) F (A*Z^(F+ε)) z (-leftHeight z)
-      hZ (by positivity) (Or.inl rfl) (fun s=>(hmoment s ρ J₁ hJ₁ J₂ hJ₂ t ht).1)
-    have hb₂ := hh₂ p hp hcop hg hpr pool (secondRayPlus Ψ ρ) (j*primaryGenerator t)
-      (slots\J₂) lists a labels rows (fun f=>((idealDivisors f).card:ℝ)^(J₁.card+J₂.card+1))
-      (by intros;positivity) Z (columnCenter D B v) F (A*Z^(F+ε)) z (rightHeight z)
-      hZ (by positivity) (Or.inr rfl) (fun s=>(hmoment s ρ J₁ hJ₁ J₂ hJ₂ t ht).2)
-    rw [leftHeight_eq] at hb₁
-    rw [rightHeight_eq] at hb₂
-    have hh : 0≤tripleHeight (4*J) z.1*coordinateHeight (4*J) z.2 := by
-      dsimp [tripleHeight,coordinateHeight];positivity
-    constructor
-    · apply hb₁.trans
-      gcongr
-      linarith
-    · apply hb₂.trans
-      gcongr
-      linarith
   have hb := hphysical p hp hcop hg hinj hpr hc S hdiv hf pool Ψ hΨ j slots hslots lists a ha
     ω₁ ω₂ Z D B v θ H R m η hZ.le hR hη c₁ c₂ θ₁ θ₂ hc₁ hc₂ hsupport hn
-    w hw labels rows hlabels hneg hchild F ((C₁+C₂)*(A*Z^(F+ε))) (by positivity) hm
+    w hw labels rows hlabels hneg hchild F _ (by positivity) (show ∀z:JointLogSeparation.Frequency×(Fin 6→ℝ),∀ρ:SecondRayIndex, ∀J₁∈slots.powerset,∀J₂∈slots.powerset,∀t∈quotientSet p S, normalizedColumnEnergy p hp hcop hg pool (secondRayMinus Ψ ρ) (j*primaryGenerator t) (slots\J₁) lists a labels rows (fun f=>((idealDivisors f).card:ℝ)^(J₁.card+J₂.card+1)) (childLogTest ω₁ (-(profileHeight secondLeftSlope secondRightSlope secondKernelSlope z.1 z.2) 4)) (Z^ columnCenter D B v) Z F≤ (C₁+C₂)*(A*Z^(F+ε)) * (tripleHeight (4*J) z.1*coordinateHeight (4*J) z.2) ∧ normalizedColumnEnergy p hp hcop hg pool (secondRayPlus Ψ ρ) (j*primaryGenerator t) (slots\J₂) lists a labels rows (fun f=>((idealDivisors f).card:ℝ)^(J₁.card+J₂.card+1)) (childLogTest ω₂ ((profileHeight secondLeftSlope secondRightSlope secondKernelSlope z.1 z.2) 5)) (Z^ columnCenter D B v) Z F≤ (C₁+C₂)*(A*Z^(F+ε)) * (tripleHeight (4*J) z.1*coordinateHeight (4*J) z.2) by
+        intro z ρ J₁ hJ₁ J₂ hJ₂ t ht
+        have hb₁ := hh₁ p hp hcop hg hpr pool (secondRayMinus Ψ ρ) (j*primaryGenerator t)
+          (slots\J₁) lists a labels rows (fun f=>((idealDivisors f).card:ℝ)^(J₁.card+J₂.card+1))
+          (by intros;positivity) Z (columnCenter D B v) F (A*Z^(F+ε)) z (-leftHeight z)
+          hZ (by positivity) (Or.inl rfl) (fun s=>(hmoment s ρ J₁ hJ₁ J₂ hJ₂ t ht).1)
+        have hb₂ := hh₂ p hp hcop hg hpr pool (secondRayPlus Ψ ρ) (j*primaryGenerator t)
+          (slots\J₂) lists a labels rows (fun f=>((idealDivisors f).card:ℝ)^(J₁.card+J₂.card+1))
+          (by intros;positivity) Z (columnCenter D B v) F _ z (rightHeight z)
+          hZ (by positivity) (Or.inr rfl) (fun s=>(hmoment s ρ J₁ hJ₁ J₂ hJ₂ t ht).2)
+        rw [leftHeight_eq] at hb₁
+        rw [rightHeight_eq] at hb₂
+        have hh : 0≤tripleHeight (4*J) z.1*coordinateHeight (4*J) z.2 := by
+          dsimp [tripleHeight,coordinateHeight];positivity
+        constructor
+        · apply hb₁.trans
+          gcongr
+          linarith
+        · apply hb₂.trans
+          gcongr
+          linarith)
   apply hb.trans
-  have he : prefactorCenter m D B θ+3*η+F+R+π+(F+ε)≤m+11*η+π+ε := by
-    rw [hF,hReq]
-    exact InverseInitialEnergyCallerClipping.initial_scalar_le m D B v θ η _ π ε hδ
-  have hexp := Real.rpow_add hZp (prefactorCenter m D B θ+3*η+F+R+π) (F+ε)
-  have hpow := Real.rpow_le_rpow_of_exponent_le hZ.le he
+  have hpow := Real.rpow_le_rpow_of_exponent_le hZ.le (show prefactorCenter m D B θ+3*η+F+R+π+(F+ε)≤m+11*η+π+ε by
+      rw [hF,hReq]
+      rw [show prefactorCenter m D B θ+3*η+(D-B+θ+(Max.max 0 (OAI.SevenEighths.InverseInitialProfile.columnCenter D B v) - OAI.SevenEighths.InverseInitialProfile.columnCenter D B v))+(B-θ+2*η)+π+ (D-B+θ+(Max.max 0 (OAI.SevenEighths.InverseInitialProfile.columnCenter D B v) - OAI.SevenEighths.InverseInitialProfile.columnCenter D B v) +ε)=m+5*η+2*(Max.max 0 (OAI.SevenEighths.InverseInitialProfile.columnCenter D B v) - OAI.SevenEighths.InverseInitialProfile.columnCenter D B v)+π+ε by
+          unfold prefactorCenter
+          ring]
+      linarith)
   calc
-    _=(Cp*(C₁+C₂))*Z^(prefactorCenter m D B θ+3*η+F+R+π+(F+ε))*A*
+    _= Cp*(C₁+C₂) *Z^(prefactorCenter m D B θ+3*η+F+R+π+(F+ε))*A*
         ((1+‖θ₁‖)^InverseClippingProfiles.momentOrder (4*J)*
-          (1+‖θ₂‖)^InverseClippingProfiles.momentOrder (4*J)) := by rw [hexp];ring
+          (1+‖θ₂‖)^InverseClippingProfiles.momentOrder (4*J)) := by rw [Real.rpow_add (zero_lt_one.trans hZ) (prefactorCenter m D B θ+3*η+F+R+π) (F+ε)];ring
     _≤_ := by gcongr
-
-end SevenEighths.InverseInitialEnergyCallerReference
-
-end
-
-end OAI

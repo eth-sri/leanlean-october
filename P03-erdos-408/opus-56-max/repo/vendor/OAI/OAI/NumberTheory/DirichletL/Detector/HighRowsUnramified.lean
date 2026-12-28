@@ -2,19 +2,21 @@ module
 
 public import OAI.NumberTheory.DirichletL.Detector.HighRowsActual
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbeEuler
 
-noncomputable section
-open scoped Classical BigOperators
-namespace SevenEighths.ProbeEuler
-open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge ProbePrimePower
+open ConcretePrimeRowBridge
+
 local notation "O" => ActualEisensteinCubic.O
+
 variable (p : O) (hp : Prime p) [(Ideal.span {p}:Ideal O).IsMaximal]
   (hg : goodLambda∉Ideal.span {p}) (hc : ringChar (O ⧸ Ideal.span {p})≠2)
 
-lemma rowMarkedTerm_unramified (eta a X W V rho : ℂ) (e l k m : ℕ) :
+section
+variable (eta a X W V rho : ℂ)
+
+lemma rowMarkedTerm_unramified (e l k m) :
     rowMarkedTerm p hp hg eta a X W V rho 0 e l k m=
       principalMarkedTerm p hp hg (eta/rho) (a/rho^3) X (rho*W) V e l k m := by
   unfold rowMarkedTerm principalMarkedTerm
@@ -22,29 +24,25 @@ lemma rowMarkedTerm_unramified (eta a X W V rho : ℂ) (e l k m : ℕ) :
   · rfl
   · simp only [zero_add,rowWeightedScalar_parameters]
 
-lemma rowMarkedSeries_unramified (eta a X W V rho : ℂ) :
+lemma rowMarkedSeries_unramified :
     rowMarkedSeries p hp hg eta a X W V rho 0=
       principalMarkedSeries p hp hg (eta/rho) (a/rho^3) X (rho*W) V := by
-  unfold rowMarkedSeries principalMarkedSeries rowInner principalInner
   apply Finset.sum_congr rfl
   intro e he
   apply tsum_congr
   intro l
   apply tsum_congr
-  intro k
-  apply tsum_congr
-  intro m
-  exact rowMarkedTerm_unramified p hp hg eta a X W V rho e.val l k m
+  grind [rowMarkedTerm_unramified]
 
 include hc in
-lemma rowClosedMarked_unramified (eta a X W V rho : ℂ) (hρ : rho^6=1)
+lemma rowClosedMarked_unramified (hρ : rho^6=1)
     (hV : ‖V‖<1) (hR : ‖evenRatio (Ideal.absNorm (Ideal.span {p})) a X V‖<1) :
     rowClosedMarked p hp hg eta a X W V rho 0=
       markedFactor (evenRatio (Ideal.absNorm (Ideal.span {p})) a X V) V
-        (Ideal.absNorm (Ideal.span {p}):ℂ)⁻¹
-        (eta*((Ideal.absNorm (Ideal.span {p}):ℂ)-1)*X*W)
-        (-(eta/rho)*X+(rho*W)*evenRatio (Ideal.absNorm (Ideal.span {p})) a X V) 1 := by
-  have hn : rho≠0 := by intro h; simp [h] at hρ
+        (Ideal.absNorm (Ideal.span {p}))⁻¹
+        (eta*(Ideal.absNorm (Ideal.span {p}) -1)*X*W)
+        (-(eta/rho)*X+ rho*W *evenRatio (Ideal.absNorm (Ideal.span {p})) a X V) 1 := by
+  have hn : rho≠0 := by grind
   rw [←rowMarkedSeries_eq_closed p hp hg hc eta a X W V rho hρ hV hR 0 (by decide),
     rowMarkedSeries_unramified p hp hg,
     principalMarkedSeries_eq p hp hg hc _ _ _ _ _ hV
@@ -53,9 +51,11 @@ lemma rowClosedMarked_unramified (eta a X W V rho : ℂ) (hρ : rho^6=1)
   congr 1
   field_simp
 
+end
+
 include hc in
 
-theorem sourceRowSeries_unramified_euler (eta a rho x w z : ℂ) (hρ : rho^6=1)
+theorem sourceRowSeries_unramified_euler (eta a rho x w z) (hρ : rho^6=1)
     (hV : ‖coordV (Ideal.absNorm (Ideal.span {p})) z‖<1)
     (hR : ‖coordR (Ideal.absNorm (Ideal.span {p})) (a^2) x z‖<1)
     (hW : ‖coordW (Ideal.absNorm (Ideal.span {p})) rho w‖<1)
@@ -72,7 +72,7 @@ theorem sourceRowSeries_unramified_euler (eta a rho x w z : ℂ) (hρ : rho^6=1)
   simp only [Complex.ofReal_natCast] at hr
   have hr' : ‖evenRatio (Ideal.absNorm (Ideal.span {p})) a
       ((Ideal.absNorm (Ideal.span {p}):ℂ)^(-x)) (coordV (Ideal.absNorm (Ideal.span {p})) z)‖<1 := by
-    rw [hr]; exact hR
+    grind
   rw [sourceRowSeries_eq_closed p hp hg hc eta a rho x w z hρ hV hr' hW 0 (by decide)]
   rw [rowClosedMarked_unramified p hp hg hc _ _ _ _ _ _ hρ hV hr',hr]
   have hk := coordK_eq_geometric (Ideal.absNorm (Ideal.span {p}):ℝ) hQ eta x w
@@ -87,8 +87,3 @@ theorem sourceRowSeries_unramified_euler (eta a rho x w z : ℂ) (hρ : rho^6=1)
   simp only [coordW,coordD,Complex.ofReal_natCast] at hD hw ⊢
   field_simp [hD,hv,hw]
   ; ring
-
-end SevenEighths.ProbeEuler
-end
-
-end OAI

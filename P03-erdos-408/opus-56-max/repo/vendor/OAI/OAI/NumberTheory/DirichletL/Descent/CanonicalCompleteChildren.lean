@@ -3,18 +3,16 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.CanonicalLongCosts
 public import OAI.NumberTheory.DirichletL.Descent.CanonicalLongHeightBin
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open scoped SchwartzMap ContDiff
 
-open scoped BigOperators Classical SchwartzMap ContDiff
 namespace SevenEighths.InverseMoment
-open MeasureTheory ActualEisensteinCubic CompletedGauss CanonicalRowCompletion ConcretePrimeRowBridge
-open CanonicalQuadraticSieve CanonicalCubeSeparation FirstPassCubeLabels SecondPassArithmetic
-open InverseMomentFirstLabelCell InverseMomentFirstSecondHeightCost CompletedHeight
-open FourierBridge JointLogSeparation InverseReflectedPhase InverseTerminalWidths InverseSecondFibers
+
+open MeasureTheory ActualEisensteinCubic CanonicalRowCompletion ConcretePrimeRowBridge CanonicalQuadraticSieve CanonicalCubeSeparation SecondPassArithmetic InverseMomentFirstLabelCell InverseMomentFirstSecondHeightCost CompletedHeight InverseTerminalWidths
+
 local notation "O"=>ActualEisensteinCubic.O
 
 theorem actual_complete_state_from_children
@@ -52,7 +50,7 @@ theorem actual_complete_state_from_children
     ∀D:ℕ,hi*Z^N≤D → ∀slots:Finset σ,slots.card≤K →
     ∀(lists:σ→Finset (primePool (InitialMeanSquare.outsideSquarefreeIdeals (reflectionExcludedPrimes q) D)))(H:σ→ℝ),
       (slots:Set σ).PairwiseDisjoint lists →
-      (∀i∈slots,1≤H i) → (∀i∈slots,∀P∈lists i,(Ideal.absNorm P.val:ℝ)≤H i) → (∏i∈slots,H i)≤Z^z₀ →
+      (∀i∈slots,1≤H i) → (∀i∈slots,∀P∈lists i,(Ideal.absNorm P.val:ℝ)≤H i) → ∏i∈slots,H i ≤Z^z₀ →
     ∀(Ψ:O→*ℂ),(∀u,‖Ψ u‖≤1) →
       CanonicalCoefficientClass.FactorsModulo (CanonicalCoefficientClass.fixedBaseConductor q) Ψ →
     ∀a:σ→primePool (InitialMeanSquare.outsideSquarefreeIdeals (reflectionExcludedPrimes q) D)→ℂ,
@@ -80,9 +78,9 @@ theorem actual_complete_state_from_children
           ChildBounds (poolPrimary F) (poolPrimary_ne_zero F hF) (poolPrimary_coprime F hF)
             (poolPrimary_good F hF) Finset.univ Q k.1 k.2.1 k.2.2 false Ψ m slots lists a ω₂₁ ω₂₂
             Z M (N-3*ell) ell V eta tau window bw epschild A K degree) →
-      Z^(-(N+V))*(∑I∈labels,secondLabelWeight K I*∑z∈nonzeroChildFrequencyBall 1 (Z^M),
+      Z^(-(N+V))* ∑I∈labels,secondLabelWeight K I*∑z∈nonzeroChildFrequencyBall 1 (Z^M),
         ‖outsideCanonicalMarkedRow S D (reflectionExcludedPrimes_bad q) Ψ m (idealGenerator I) z
-          slots lists a (normTwistedSource W theta) (Z^N)‖^2)≤
+          slots lists a (normTwistedSource W theta) (Z^N)‖^2 ≤
       Cs*(1+‖theta‖)^shortDegree*Z^(N+V-cstar/256)+
       Cb*(1+A)*(1+‖theta‖)^(2*(InverseClippingProfiles.momentOrder (firstDegree degree)+(volume:Measure ℝ).integrablePower))*
         Z^(N+V+lossFinal+2*L*epsFirst+eps) := by
@@ -99,64 +97,47 @@ theorem actual_complete_state_from_children
   obtain ⟨Ccoef,C,hcoef,hC,hbin⟩:=hbin epsFirst epsSecond heF heS degree
   obtain ⟨Cs,Z₀,hCs,hZ₀,hstate⟩:=hstate q hq
   let Cb:=C*Ccoef^2*Real.exp (2*epsFirst)
-  refine ⟨Cs,Cs*Cb,Z₀,hCs,by dsimp [Cb];positivity,hZ₀,?_⟩
+  refine ⟨Cs,Cs*Cb,Z₀,hCs,by positivity,hZ₀,?_⟩
   intro σ _ m hm Z N V M z₀ margin cutoff pi epschild A loss lossFinal theta hZ hZ2 h2 hExp hlog
     hN hV hM hFcap hMF hzcap hbZ hAZ hwin hcut hcutL hcutc hmN hmargin hreserve
     hpi hpieta hemc hedc hechild hsave hloss hprincipal hretained htail hA
     labels hlabels D hD slots hcard lists H hdis hH1 hH hprod Ψ hΨ hperiod a ha
   dsimp only
   intro hleft hright
-  have hz:0<Z:=by linarith
   have hZ1:1≤Z:=by linarith
   let d:=2*(InverseClippingProfiles.momentOrder (firstDegree degree)+(volume:Measure ℝ).integrablePower)
   let E:=Cb*(1+A)*Z^(N+V+lossFinal+2*L*epsFirst)*(1+‖theta‖)^d
-  have hE:0≤E:=by dsimp [E,Cb];positivity
-  have hbins:∀j∈cubeLogRange hi (Z^N),
-      (progressingCubes (reflectionExcludedPrimes q) D (Z^(cutoff-V))
-        (activeCubeLogBin (reflectionExcludedPrimes q) D hi (Z^N) j)).Nonempty →
-      Z^(-V)*rowFamilyEnergy labels (fun I z=>markedReopenedCubeBin (reflectionExcludedPrimes q) D
-        (progressingCubes (reflectionExcludedPrimes q) D (Z^(cutoff-V))
-          (activeCubeLogBin (reflectionExcludedPrimes q) D hi (Z^N) j))
-        Ψ m (idealGenerator I) z (normTwistedSource W theta) (Z^N) (Z^(cutoff-V)) slots lists a) (Z^M)≤E := by
-    intro j hj hne
-    let ell:=actualCubeLength Z j
-    let S:=reflectionExcludedPrimes q
-    let F:=InitialMeanSquare.outsideSquarefreeIdeals S D
-    have hF:=InitialMeanSquare.outsideSquarefree_admissible S D (reflectionExcludedPrimes_bad q)
-    let : ∀i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal:=fun i=>by rw [poolPrimary_span F hF i];infer_instance
-    let Q:=progressingCubes S D (Z^(cutoff-V)) (activeCubeLogBin S D hi (Z^N) j)
-    obtain ⟨hel,hr,hrL,helL,hFL,hgap,hqn⟩:=actual_long_bin_geometry S D (reflectionExcludedPrimes_bad q)
-      hi Z N V cutoff eta L j (by linarith) hL heta1 hV hFcap hbZ hlog hne
-    have hsN:(N-3*ell)+3*ell=N:=by ring
-    have hpr:3*eta+epsFirst*(5*ell+2*(N-3*ell)+7*eta)≤lossFinal:=by
-      have hNL:N≤L:=by linarith
-      nlinarith
-    have hh:=hbin theta S D (reflectionExcludedPrimes_bad q) (reflectionExcludedPrimes_prime q)
-      Q labels Ψ m slots lists a Z M (N-3*ell) ell V (Z^(cutoff-V)) pi epschild A loss lossFinal
-      hZ2 h2 hExp hM hFL (by linarith) hel hV hr hAZ
-      (by intro v hv;rw [←cubeIdeal_primeProduct_norm F hF];exact (hqn v hv).1)
-      (by intro v hv;rw [←cubeIdeal_primeProduct_norm F hF];exact (hqn v hv).2)
-      hrL helL (by linarith) hwin hpi hpieta hemc hedc hechild (by linarith) hloss hcard
-      (by linarith) hpr hretained (by linarith) hΨ hA
-      (fun I hI=>(hlabels I hI).2.1) (fun I hI=>(hlabels I hI).1.1)
-      (fun I hI=>((hlabels I hI).2.2).trans (Real.rpow_le_rpow_of_exponent_le hZ1 (by linarith)))
-      hdis ha (by simpa only [hsN] using hD) (hleft j hj hne) (hright j hj hne)
-    rw [hsN] at hh
-    apply hh.trans
-    have hc:=mul_le_mul_of_nonneg_right
-      (actual_long_uniform_parent_cost Z ell N V L epsFirst Ccoef C A lossFinal hZ1 helL heF.le hC hA)
-      (show 0≤(1+‖theta‖)^d by positivity)
-    simpa only [hsN] using hc
   have hs:=hstate m hm Z N V M z₀ margin cutoff hZ hN (by linarith) hV (by linarith) hM (by linarith)
     hzcap hcut hcutL hcutc hmN hmargin hreserve labels hlabels D hD slots hcard lists H
-    hdis hH1 hH hprod Ψ hΨ hperiod theta a ha E hE hbins
+    hdis hH1 hH hprod Ψ hΨ hperiod theta a ha E (by
+        positivity) (by
+        intro j hj hne
+        let ell:=actualCubeLength Z j
+        let S:=reflectionExcludedPrimes q
+        let F:=InitialMeanSquare.outsideSquarefreeIdeals S D
+        have hF:=InitialMeanSquare.outsideSquarefree_admissible S D (reflectionExcludedPrimes_bad q)
+        let : ∀i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal:=fun i=>by rw [poolPrimary_span F hF i];infer_instance
+        let Q:=progressingCubes S D (Z^(cutoff-V)) (activeCubeLogBin S D hi (Z^N) j)
+        obtain ⟨hel,hr,hrL,helL,hFL,hgap,hqn⟩:=actual_long_bin_geometry S D (reflectionExcludedPrimes_bad q)
+          hi Z N V cutoff eta L j (by linarith) hL heta1 hV hFcap hbZ hlog hne
+        have hsN: N-3*ell +3*ell=N:=by ring
+        have hpr:3*eta+epsFirst*(5*ell+2*(N-3*ell)+7*eta)≤lossFinal:=by
+          nlinarith
+        have hh:=hbin theta S D (reflectionExcludedPrimes_bad q) (reflectionExcludedPrimes_prime q)
+          Q labels Ψ m slots lists a Z M (N-3*ell) ell V (Z^(cutoff-V)) pi epschild A loss lossFinal
+          hZ2 h2 hExp hM hFL (by linarith) hel hV hr hAZ
+          (by intro v hv;rw [←cubeIdeal_primeProduct_norm F hF];exact (hqn v hv).1)
+          (by intro v hv;rw [←cubeIdeal_primeProduct_norm F hF];exact (hqn v hv).2)
+          hrL helL (by linarith) hwin hpi hpieta hemc hedc hechild (by linarith) hloss hcard
+          (by linarith) hpr hretained (by linarith) hΨ hA
+          (fun I hI=>(hlabels I hI).2.1) (fun I hI=>(hlabels I hI).1.1)
+          (fun I hI=>((hlabels I hI).2.2).trans (Real.rpow_le_rpow_of_exponent_le hZ1 (by linarith)))
+          hdis ha (by simpa only [hsN] using hD) (hleft j hj hne) (hright j hj hne)
+        rw [hsN] at hh
+        apply hh.trans
+        simpa only [hsN] using mul_le_mul_of_nonneg_right
+              (actual_long_uniform_parent_cost Z ell N V L epsFirst Ccoef C A lossFinal hZ1 helL heF.le hC hA)
+              (show 0≤(1+‖theta‖)^d by positivity))
   apply hs.trans_eq
-  dsimp [E,d]
-  rw [Real.rpow_add hz (N+V+lossFinal+2*L*epsFirst) eps]
+  rw [Real.rpow_add (by linarith) (N+V+lossFinal+2*L*epsFirst) eps]
   ring
-
-end SevenEighths.InverseMoment
-
-end
-
-end OAI

@@ -2,22 +2,21 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.GlobalPriorityTailAggregate
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped SchwartzMap
+
 namespace SevenEighths.InverseMomentGlobalPriorityTail
-open InverseMoment InverseFirstPriorityParents InverseMomentWholePriorityParents
-open InverseMomentGlobalPrincipalMass InverseInitialArithmetic
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic RayFourExpansion
-open InversePrioritySecondSource InverseSecondPrincipalCaller InversePrincipalEnergy
-open InverseWholePriorityRetainedSource FirstCauchyArithmetic
+
+open InverseMoment InverseFirstPriorityParents InverseMomentWholePriorityParents InverseMomentGlobalPrincipalMass InverseInitialArithmetic FirstPassCubeLabels SecondPassArithmetic RayFourExpansion InverseSecondPrincipalCaller
+
 open ConcreteTraceCRT (eisEmbedding)
+
 local notation "O" => ActualEisensteinCubic.O
 
-theorem global_physical_tail_rapid (Jmax : ℕ) (Lcap tau saving : ℝ)
+theorem global_physical_tail_rapid (Jmax) (Lcap tau saving : ℝ)
     (hLcap : 0≤Lcap) (htau : 0<tau) :
     ∃(s : Finset (ℕ×ℕ))(C : ℝ),0<C ∧
     ∀{ι σ : Type*}[DecidableEq ι][DecidableEq σ]
@@ -46,47 +45,37 @@ theorem global_physical_tail_rapid (Jmax : ℕ) (Lcap tau saving : ℝ)
       (∀x∈source,∀G∈pool.powerset,∀E:G.powerset,
         correlatedSecondRadius p (secondParentDivisor p (parent p x)) G E.val
           (X*Real.exp M) Y (Z^tau)≤R G E.val) →
-      (Z^kappa*Real.exp ((9/2:ℝ)*(eta*Real.log Z)))*((32*512)*(2:ℝ)^slots.card*
-      (∑ray:RayCharacter×RayCharacter,∑core:FirstCoreIndex,∑J∈slots.powerset,
+      Z^kappa*Real.exp ((9/2:ℝ)*(eta*Real.log Z)) *(32*512 *(2:ℝ)^slots.card*
+      ∑ray:RayCharacter×RayCharacter,∑core:FirstCoreIndex,∑J∈slots.powerset,
         ‖∑y∈wholeAssignedParents p (fun x=>extra x.cube) source negative J lists,
         coefficient p J a (globalPriorityOuter p hg negative Ψ m ray core w) y*
         priorityTailParent p hg hp hinj extra pool negative
           (firstCoreTwist negative (if negative then ray.1 else ray.2) Ψ core)
-          m slots J lists a (principalWindow om lo hi hlo hs negative height) X Y R y‖))≤
-      C*(4:ℝ)^slots.card*(s.sup (schwartzSeminormFamily ℝ ℝ ℂ) rowMajorant)*
-        (SchwartzMap.seminorm ℝ 0 0 om)^2*Z^(-saving) := by
+          m slots J lists a (principalWindow om lo hi hlo hs negative height) X Y R y‖)≤
+      C*(4:ℝ)^slots.card* s.sup (schwartzSeminormFamily ℝ ℝ ℂ) rowMajorant *
+        SchwartzMap.seminorm ℝ 0 0 om ^2*Z^(-saving) := by
   obtain ⟨s,C,hC,hbound⟩ := global_parent_tail_aggregate_rapid Jmax Lcap tau (saving+Lcap) hLcap htau
   refine ⟨s,C,hC,?_⟩
   intro ι σ _ _ p hp _ hg hinj hcop hc Jo hJo extra pool source negative Ψ m w slots lists a
     hslots ha hΨ hw om lo hi hlo hs X M Y Z height kappa eta R hkappa hX hhi hZ hY hscale hy hyi hXcap
     hsource hextra hb₁ hb₂ hactive hcommon hquot hR
-  have hz : 0<Z := zero_lt_one.trans_le hZ
-  have hh := hbound p hp hg hinj hcop hc Jo hJo extra pool source negative Ψ m w slots lists a
-    hslots ha hΨ hw om lo hi hlo hs X M Y Z height R hX hhi hZ hY hscale hy hyi hXcap
-    hsource hextra hb₁ hb₂ hactive hcommon hquot hR
-  have he : Z^kappa*Real.exp ((9/2:ℝ)*(eta*Real.log Z))=Z^(kappa+(9/2:ℝ)*eta) := by
-    rw [Real.rpow_add hz,Real.rpow_def_of_pos hz ((9/2:ℝ)*eta)]
-    congr 2
-    ring
-  have hP : Z^kappa*Real.exp ((9/2:ℝ)*(eta*Real.log Z))≤Z^Lcap := by
-    rw [he]
-    exact Real.rpow_le_rpow_of_exponent_le hZ hkappa
-  apply (mul_le_mul_of_nonneg_left hh (by positivity)).trans
+  have hz := zero_lt_one.trans_le hZ
+  apply (mul_le_mul_of_nonneg_left (hbound p hp hg hinj hcop hc Jo hJo extra pool source negative Ψ m w slots lists a
+        hslots ha hΨ hw om lo hi hlo hs X M Y Z height R hX hhi hZ hY hscale hy hyi hXcap
+        hsource hextra hb₁ hb₂ hactive hcommon hquot hR) (by positivity)).trans
   calc
-    _ ≤ Z^Lcap*(C*(4:ℝ)^slots.card*(s.sup (schwartzSeminormFamily ℝ ℝ ℂ) rowMajorant)*
-      (SchwartzMap.seminorm ℝ 0 0 om)^2*Z^(-(saving+Lcap))) :=
-      mul_le_mul_of_nonneg_right hP (by positivity)
+    _ ≤ _ :=
+      mul_le_mul_of_nonneg_right (show Z^kappa*Real.exp (9/2 *(eta*Real.log Z))≤Z^Lcap by
+          rw [show Z^kappa*Real.exp (9/2 *(eta*Real.log Z))=Z^(kappa+ 9/2 *eta) by
+              rw [Real.rpow_add hz,Real.rpow_def_of_pos hz (9/2 *eta)]
+              congr 2
+              ring]
+          gcongr) (by positivity)
     _ = _ := by
-      have he₂ : Z^Lcap*Z^(-(saving+Lcap))=Z^(-saving) := by
-        rw [←Real.rpow_add hz]
-        congr 1
-        ring
       calc
-        _ = C*(4:ℝ)^slots.card*(s.sup (schwartzSeminormFamily ℝ ℝ ℂ) rowMajorant)*
-          (SchwartzMap.seminorm ℝ 0 0 om)^2*(Z^Lcap*Z^(-(saving+Lcap))) := by ring
-        _ = _ := by rw [he₂]
-
-end SevenEighths.InverseMomentGlobalPriorityTail
-end
-
-end OAI
+        _ = C*4^slots.card* s.sup (schwartzSeminormFamily ℝ ℝ ℂ) rowMajorant *
+          SchwartzMap.seminorm ℝ 0 0 om ^2*(Z^Lcap*Z^(-(saving+Lcap))) := by ring
+        _ = _ := by rw [show Z^Lcap*Z^(-(saving+Lcap))=Z^(-saving) by
+            rw [←Real.rpow_add hz]
+            congr 1
+            ring]

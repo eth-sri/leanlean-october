@@ -5,34 +5,23 @@ public import OAI.NumberTheory.DirichletL.Moments.SecondSupportedChildren
 public import OAI.NumberTheory.DirichletL.Moments.SecondOriginalChildren
 public import OAI.NumberTheory.DirichletL.Moments.SecondDivisorSupport
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped Classical SchwartzMap
 
 namespace SevenEighths.CenteredMomentSecondFrozenSupported
-open HeckeFamily CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss ConcreteTraceCRT
-open CenteredMomentSecondSectorColumns CenteredMomentSecondCanonical CenteredMomentCanonicalFirst
-open CenteredMomentSecondCanonicalFrequency CenteredMomentSecondCanonicalNonunit CenteredMomentSecondCanonicalScalar
-open CenteredMomentLogDyadic CenteredMomentSmooth CenteredMomentSupport
-open CenteredMomentSecondNonexceptional CenteredMomentRestrictedEnergy CenteredMomentSecondScaled
-open CenteredMomentChildAssembly CenteredMomentMobiusRegroup CenteredMomentRowNorm
-open CenteredMomentHeckeColumnWindow CenteredMomentSectorLocalization RayFourExpansion
-open CenteredMomentSecondMaskedWindow CenteredMomentSecondRadicalColumns CenteredMomentSecondWindowBudget
-open CenteredMomentRestrictedSource CenteredMomentFirstSectors CenteredMomentSecondWindowSource
-open CenteredMomentSecondIdealBlockBound CenteredMomentSecondDivisorSupport CenteredMomentSourceRow
-open Filter
-open CenteredMomentCommonHeightEnvelope CenteredMomentCommonRadialData CenteredMomentCommonRadialPointwise
-open CenteredMomentRadialEligibleEnergy CenteredMomentSourceMass CenteredMomentSourceProfileMass
-open CenteredMomentCommonAllocationSum CenteredMomentEligibleEnergy CenteredMomentSecondOriginalChildren
-open CenteredMomentSecondSupportedChildren CenteredMomentSourceLiveColumn
+
+open HeckeFamily CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss CenteredMomentSecondSectorColumns CenteredMomentSecondCanonical CenteredMomentCanonicalFirst CenteredMomentSecondCanonicalNonunit CenteredMomentSecondCanonicalScalar CenteredMomentLogDyadic CenteredMomentSmooth CenteredMomentSupport CenteredMomentRestrictedEnergy CenteredMomentMobiusRegroup CenteredMomentHeckeColumnWindow CenteredMomentSectorLocalization RayFourExpansion CenteredMomentSecondWindowBudget Filter CenteredMomentCommonHeightEnvelope CenteredMomentCommonRadialData CenteredMomentCommonRadialPointwise CenteredMomentRadialEligibleEnergy CenteredMomentSourceMass CenteredMomentSourceProfileMass CenteredMomentCommonAllocationSum CenteredMomentSecondOriginalChildren CenteredMomentSecondSupportedChildren CenteredMomentSourceLiveColumn
+
 local notation "O" => ActualEisensteinCubic.O
 
 variable {ι:Type*} [Fintype ι] [DecidableEq ι]
+
 local instance : DecidableEq (ι⊕Fin 2) := Classical.decEq _
-theorem actual_block_from_supported_children (lo hi:ι→ℝ) (W : 𝓢(ℝ,ℂ)) (decay J₁ J₂ : ℕ) (B δ:ℝ) (hB:0≤B) (hδ:0<δ) :
+
+theorem actual_block_from_supported_children (lo hi:ι→ℝ) (W) (decay J₁ J₂) (B δ:ℝ) (hB:0≤B) (hδ:0<δ) :
     ∃C0 Ce:ℝ,0<C0 ∧ 0<Ce ∧ ∀ᶠZ:ℝ in atTop,1<Z ∧ ∀r:ℝ,0<r →
       ∀(η:Character) (τ:RayCharacter→Character) (t:ℝ) (s:Input ι),
       (∀i,s.lo i=lo i) → (∀i,s.hi i=hi i) → ∀R0 seed:Ideal O,
@@ -43,7 +32,7 @@ theorem actual_block_from_supported_children (lo hi:ι→ℝ) (W : 𝓢(ℝ,ℂ)
       seed∣C → seed∣D → (Ideal.absNorm C:ℝ)≤Z^B → (Ideal.absNorm D:ℝ)≤Z^B →
       primeSupport C=primeSupport D → ∀U:Finset (CommonIndex C D),
       let A:=commonFrequencyGenerator C D*nonunitFrequencyGenerator C D U
-      (∀χ:RayCharacter,∀I:Ideal O,Supported I → (IsCoprime C I ∨ IsCoprime D I) → ∀v:ℝ,
+      (∀χ:RayCharacter,∀I:Ideal O,Supported I → IsCoprime C I ∨ IsCoprime D I → ∀v:ℝ,
         heightCoeff (τ χ) v I=heightCoeff η v I*idealRowHom A I*rayCharacter χ (primaryGenerator I)) →
       ∀Hsource:ℝ,(∀I,β I≠0→(I.absNorm:ℝ)≤Hsource) →
       Hsource/(D.absNorm:ℝ)≤Z^B →
@@ -73,7 +62,7 @@ theorem actual_block_from_supported_children (lo hi:ι→ℝ) (W : 𝓢(ℝ,ℂ)
             idealCorrelation (C*I) (D*J)
               ((supported_mul_iff _ _).mpr ⟨hC,sectorPool_supported C hC.1 S I⟩)
               ((supported_mul_iff _ _).mpr ⟨hD,sectorPool_supported D hD.1 S J⟩) (A*z) else 0)*
-            ((β (C*I)*heightCoeff η t I)*star (β (D*J)*heightCoeff η t J))*
+            (β (C*I)*heightCoeff η t I *star (β (D*J)*heightCoeff η t J))*
               wholeKernel W (fun _=>logAnnulus) r (ρ z) (x z)
                 (Real.log ((Ideal.absNorm (I:Ideal O):ℝ)/X))
                 (Real.log ((Ideal.absNorm (J:Ideal O):ℝ)/Y))‖≤
@@ -94,18 +83,8 @@ theorem actual_block_from_supported_children (lo hi:ι→ℝ) (W : 𝓢(ℝ,ℂ)
     hrows Φ H hH hΦ hmajor (core s C Ce Z δ E₁) (core s D Ce Z δ E₂)
     (hcore C E₁ hE₁) (hcore D E₂ hE₂)
   · intro L hL hcap hsf χ v
-    have hNL: (Ideal.absNorm L:ℝ)≤Z^B:=hcap.trans hn
-    have hh:=hsource s hlo hhi (sourceRadial (nonexceptional η χ Q m A) Φ H hH hΦ) C hC R0 seed L hsC hsf
-      E₁ Z hE₁ hZ.1 hnC hNL J₁ (τ χ) v (hleft L hL hcap hsf χ v)
-    simpa only [envelope_eq_core,sourceRadial,S,β,A] using hh
+    simpa only [envelope_eq_core,sourceRadial,S,β,A] using hsource s hlo hhi (sourceRadial (nonexceptional η χ Q m A) Φ H hH hΦ) C hC R0 seed L hsC hsf
+          E₁ Z hE₁ hZ.1 hnC (hcap.trans hn) J₁ (τ χ) v (hleft L hL hcap hsf χ v)
   · intro L hL hcap hsf χ v
-    have hNL: (Ideal.absNorm L:ℝ)≤Z^B:=hcap.trans hn
-    have hh:=hsource s hlo hhi (sourceRadial (nonexceptional η χ Q m A) Φ H hH hΦ) D hD R0 seed L hsD hsf
-      E₂ Z hE₂ hZ.1 hnD hNL J₂ (τ χ) v (hright L hL hcap hsf χ v)
-    simpa only [envelope_eq_core,sourceRadial,S,β,A] using hh
-
-end SevenEighths.CenteredMomentSecondFrozenSupported
-
-end
-
-end OAI
+    simpa only [envelope_eq_core,sourceRadial,S,β,A] using hsource s hlo hhi (sourceRadial (nonexceptional η χ Q m A) Φ H hH hΦ) D hD R0 seed L hsD hsf
+          E₂ Z hE₂ hZ.1 hnD (hcap.trans hn) J₂ (τ χ) v (hright L hL hcap hsf χ v)

@@ -2,47 +2,50 @@ module
 
 public import Mathlib.Analysis.Complex.Norm
 
-@[expose] public section
-
-set_option autoImplicit false
-open scoped BigOperators Classical
+@[expose] public noncomputable section
 
 namespace Erdos821.P4Probe
 
-noncomputable section
-
-abbrev ProbeSample {s : ℕ} (α : Fin s → Type) (M : ℕ) :=
+abbrev ProbeSample {s } (α : Fin s → Type) (M) :=
   ∀ g, Fin M → α g
 
-def sampleWeight {s M : ℕ} {α : Fin s → Type}
-    (w : ∀ g, α g → ℝ) (x : ProbeSample α M) : ℝ :=
+section
+variable {s M : ℕ} {α : Fin s → Type}
+
+def sampleWeight
+    (w : ∀ g, α g → ℝ) (x : ProbeSample α M)  :=
   ∏ g, ∏ i, w g (x g i)
 
-def sampleSqNorm {s M : ℕ} {α : Fin s → Type} [∀ g, Fintype (α g)]
-    (w : ∀ g, α g → ℝ) (f : ProbeSample α M → ℂ) : ℝ :=
+def sampleSqNorm [∀ g, Fintype (α g)]
+    (w : ∀ g, α g → ℝ) (f : ProbeSample α M → ℂ)  :=
   ∑ x, sampleWeight w x * ‖f x‖ ^ 2
 
-def replaceCoords {s M : ℕ} {α : Fin s → Type}
+def replaceCoords
     (I : Finset (Fin s × Fin M)) (x y : ProbeSample α M) : ProbeSample α M :=
   fun g i => if (g, i) ∈ I then y g i else x g i
 
-def averageCoords {s M : ℕ} {α : Fin s → Type} [∀ g, Fintype (α g)]
-    (w : ∀ g, α g → ℝ) (I : Finset (Fin s × Fin M))
-    (f : ProbeSample α M → ℂ) (x : ProbeSample α M) : ℂ :=
-  ∑ y, (sampleWeight w y : ℂ) * f (replaceCoords I x y)
+section
+variable [∀ g, Fintype (α g)] (w : ∀ g, α g → ℝ)
+
+def averageCoords (I)
+    (f : ProbeSample α M → ℂ) (x)  :=
+  ∑ y, sampleWeight w y * f (replaceCoords I x y)
 
 /-- Projection onto components involving every coordinate in I, after
 averaging the disjoint tail. This is ∏(1-E_i) E_tail, expressed finitely. -/
-def fullProbeComponent {s M : ℕ} {α : Fin s → Type} [∀ g, Fintype (α g)]
-    (w : ∀ g, α g → ℝ) (tail I : Finset (Fin s × Fin M))
-    (f : ProbeSample α M → ℂ) (x : ProbeSample α M) : ℂ :=
-  ∑ U ∈ I.powerset, (-1 : ℂ) ^ U.card * averageCoords w (tail ∪ U) f x
+def fullProbeComponent (tail I : Finset (Fin s × Fin M))
+    (f) (x)  :=
+  ∑ U ∈ I.powerset, (-1) ^ U.card * averageCoords w (tail ∪ U) f x
+
+end
+
+end
 
 /-- Pure finite weighted symmetry estimate used at eq:ideal-full-component.
 All labels in a row have the same probability law. The source vector may
 couple every row; resolve joint cardinality tuples rather than assuming it
 is a tensor product. Genuine scalar Hoeffding bounds are in S34/Hoeffding. -/
-def SymmetricFullComponentTask : Prop :=
+def SymmetricFullComponentTask  :=
   ∀ (s J ell m : ℕ) (α : Fin s → Type) [∀ g, Fintype (α g)]
     (w : ∀ g, α g → ℝ) (block : Finset (Fin s))
     (f : ProbeSample α (J + ell) → ℂ),
@@ -55,7 +58,4 @@ def SymmetricFullComponentTask : Prop :=
     let I := Finset.univ.filter
       (fun z : Fin s × Fin (J + ell) => z.1 ∈ block ∧ z.2.val < m)
     sampleSqNorm w (fullProbeComponent w tail I f) ≤
-      (2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell) ^ block.card * sampleSqNorm w f
-
-end
-end Erdos821.P4Probe
+      (2 * ell ^ ell / m ^ ell) ^ block.card * sampleSqNorm w f

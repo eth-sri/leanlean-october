@@ -3,18 +3,21 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.FirstPhysicalCutoff
 public import OAI.NumberTheory.DirichletL.Descent.FirstWholeTail
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
 open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+
+open scoped SchwartzMap
+
 open ConcreteTraceCRT (eisEmbedding)
+
 noncomputable section
+
 local notation "O" => ActualEisensteinCubic.O
 
-theorem full_first_physical_tail (order : ℕ) :
+theorem full_first_physical_tail (order) :
     ∃ (s : Finset (ℕ×ℕ)) (Ct : ℝ),0<Ct ∧
     ∀ {ι : Type*} [DecidableEq ι]
       (p : ι→O) (hp : ∀ i,p i≠0) [∀ i,(Ideal.span {p i}).IsMaximal]
@@ -29,7 +32,7 @@ theorem full_first_physical_tail (order : ℕ) :
       (∀ U∈pool.powerset,‖C₁ U‖≤G₁) → (∀ U∈pool.powerset,‖C₂ U‖≤G₂) →
       ‖eisEmbedding (primeProduct p S v₁)‖^2≤Z^(ell+eta) →
       ‖eisEmbedding (primeProduct p S v₂)‖^2≤Z^(ell+eta) →
-      (Ideal.absNorm f : ℝ)≤Z^(V+eta) → primeProductNorm p divisor≤Z^(delta+eta) →
+      Ideal.absNorm f ≤Z^(V+eta) → primeProductNorm p divisor≤Z^(delta+eta) →
       Z^(B-eta)≤primeProductNorm p common →
       Z^(j-eta)≤‖eisEmbedding (jLabel p S (fun i=>v₁ i+v₂ i) ε₁ ε₂)‖^2 →
       (∀ N∈pool.powerset,C₁ N≠0 →
@@ -45,8 +48,8 @@ theorem full_first_physical_tail (order : ℕ) :
       ‖∑' h : {h : O // h∉T},actualFirstKernel p hp hcop hg pool S (fun i=>v₁ i+v₂ i) ε₁ ε₂
         C₁ C₂ W (fun _=>1) (fun _=>1) 1 1 (Z^M)
         (primeSubsetGenerator (fun i=>Ideal.span {p i}) divisor) h.val‖ ≤
-      (128*U₁)*(128*U₂)*(G₁*G₂*Z^M)*
-        ((Ct*s.sup (schwartzSeminormFamily ℝ ℝ ℂ) W)/((min 1 slow)^2*(1+Z^tau)^order)) := by
+      128*U₁ *(128*U₂)*(G₁*G₂*Z^M)*
+        (Ct*s.sup (schwartzSeminormFamily ℝ ℝ ℂ) W /(min 1 slow ^2*(1+Z^tau)^order)) := by
   obtain ⟨s,Ct,hCt,hfull⟩ := full_first_supported_remainder order
   refine ⟨s,Ct,hCt,?_⟩
   intro ι _ p hp _ hinj hcop hg hchar pool S common divisor v₁ v₂ ε₁ ε₂ hv hpool f hf0
@@ -54,8 +57,6 @@ theorem full_first_physical_tail (order : ℕ) :
     U₁ U₂ active slow T
   have hA (ε : ι→Bool) : 0<‖eisEmbedding (aLabel p S ε)‖^2 :=
     SecondPassIntegration.elementNorm_pos _ (primeProduct_ne_zero p hp _ _)
-  have hU₁ : 0<U₁ := div_pos (Real.rpow_pos_of_pos hZ _)
-    (mul_pos (hA ε₂) (primeProductNorm_pos p hp _))
   have hU₂ : 0<U₂ := div_pos (Real.rpow_pos_of_pos hZ _)
     (mul_pos (hA ε₁) (primeProductNorm_pos p hp _))
   have hlog₁ (N : Finset ι) (hN : N∈pool.powerset) (hn : C₁ N≠0) : columnLog p 1 N≤Real.log U₁ := by
@@ -76,14 +77,32 @@ theorem full_first_physical_tail (order : ℕ) :
     (primeSubsetGenerator (fun i=>Ideal.span {p i}) divisor) (primeSubsetGenerator_ne_zero _ _) T
     (fun N hN Q hQ hNQ hn hq h hout=>by
       simpa only [primeSubsetGenerator_norm_eq_productNorm, Finset.union_comm] using
-        first_physical_cutoff_raw_tail p hp S Q N v₁ v₂ ε₁ ε₂ hv hNQ.symm
-          (hpool.mono_left (Finset.mem_powerset.mp hQ)) (hpool.mono_left (Finset.mem_powerset.mp hN))
-          common divisor f hf0 h Z M r ell V delta B j eta tau hZ hb₁ hb₂ hf hd hc hj
-          (hcol₂ Q hQ hq) (hcol₁ N hN hn) hout)
-  simpa only [Real.exp_log hU₁,Real.exp_log hU₂,one_mul,primeSubsetGenerator_norm_eq_productNorm]
+        show Z^tau ≤ Z^M/(primeProductNorm p divisor * primeProductNorm p (Q∪N ∪cubeActiveSupport S (fun i=>v₁ i+v₂ i) ε₁ ε₂)) *‖eisEmbedding h‖^2 by
+            by_contra hbad
+            have hratio := (lt_of_not_ge hbad).le
+            apply hout
+            apply (mem_childFrequencyBall _ (firstPhysicalMultiplier_ne_zero p hp S v₁ v₂ ε₁ ε₂ f hf0) _ h).mpr
+            simpa only [firstPhysicalMultiplier_row] using (first_ratio_actual_row p hp S Q N v₁ v₂ ε₁ ε₂ hv hNQ.symm (hpool.mono_left (Finset.mem_powerset.mp hQ)) (hpool.mono_left (Finset.mem_powerset.mp hN)) common divisor f h
+                    (Z^M) (Z^tau) (Z^(r+eta)) (Z^(ell+eta)) (Z^(V+eta))
+                    (Real.rpow_pos_of_pos hZ _) (Real.rpow_pos_of_pos hZ _) (Real.rpow_pos_of_pos hZ _)
+                    (Real.rpow_pos_of_pos hZ _) (Real.rpow_pos_of_pos hZ _) hb₁ hb₂ hf (hcol₂ Q hQ hq) (hcol₁ N hN hn) hratio).trans (by
+                        have hpow (x : ℝ) (n : ℕ) : (Z^x)^n=Z^(x*n) := by
+                          rw [←Real.rpow_natCast,←Real.rpow_mul hZ.le]
+                        calc
+                          _ ≤ Z^tau*(Z^(r+eta))^2*(Z^(ell+eta))^4*(Z^(V+eta))^2*Z^(delta+eta) /
+                              (Z^M*(Z^(B-eta))^2*Z^(j-eta)) := by
+                            apply div_le_div₀ (by positivity)
+                            · gcongr
+                            · positivity
+                            · exact mul_le_mul (mul_le_mul_of_nonneg_left
+                                (pow_le_pow_left₀ (Real.rpow_pos_of_pos hZ _).le hc 2) (Real.rpow_pos_of_pos hZ _).le)
+                                hj (Real.rpow_pos_of_pos hZ _).le (by positivity)
+                          _ = _ := by
+                            simp only [hpow,←Real.rpow_add hZ,←Real.rpow_sub hZ]
+                            congr 1
+                            unfold firstPhysicalHeight
+                            norm_num
+                            ring))
+  simpa only [Real.exp_log (show 0<U₁ from div_pos (Real.rpow_pos_of_pos hZ _)
+        (mul_pos (hA ε₂) (primeProductNorm_pos p hp _))),Real.exp_log hU₂,one_mul,primeSubsetGenerator_norm_eq_productNorm]
     using hb
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

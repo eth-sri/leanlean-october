@@ -7,15 +7,9 @@ public import Erdos821.S2.NormTailAssembly
 public import Erdos821.P3Rows.GhostRows
 public import Erdos821.P3Edge.Absolute
 
-@[expose] public section
+public section
 
-noncomputable section
-
-open Filter
-open Erdos821.Blueprint.Graph hiding absoluteMemoryEdgeKernel absoluteMemoryGhostKernel
-  absoluteScaledMemoryGhostKernel deleteMemoryIndices ghostBirthCount ghostChoiceValid
-  ghostChoiceWeight ghostReversalFactor memoryEntry memoryGhostKernel residueExpression
-  zeroBirthBatch zeroMemoryIndices
+open Filter Erdos821.Blueprint.Graph
 
 namespace Erdos821.S2Ltrans
 
@@ -43,8 +37,8 @@ theorem LocalTransferenceAssemblyTask_proof :
 
   let Cpath : ℝ := Cv + max Ca 0 + 1
   let Acrt : ℝ := 2 * Cpath + E + 4
-  have hCpath : 0 ≤ Cpath := by dsimp [Cpath]; positivity
-  have hAcrt : 0 < Acrt := by dsimp [Acrt]; linarith
+  have hCpath : 0 ≤ Cpath := by positivity
+  have hAcrt : 0 < Acrt := by positivity
   obtain ⟨xCRT, hCRT⟩ := inputs.crt F J Acrt γ hAcrt hγ
 
   have hLlarge : ∀ᶠ x : ℝ in atTop, 2 ≤ L x :=
@@ -63,12 +57,12 @@ theorem LocalTransferenceAssemblyTask_proof :
   intro x hx P hP A hPattern hk hkBound hIdeal X hXlo hXhi
   rcases hx₀ x hx with ⟨hxMem, hxGhost, hxEdge, hxNondiv, hxBoundary, hxCRT, hxLog⟩
   have hL2 : 2 ≤ L x := hLog x hxLog
-  have hLpos : 0 < L x := lt_of_lt_of_le (by norm_num) hL2
+  have hLpos : 0 < L x := by positivity
   have hLone : 1 ≤ L x := by linarith
   let n : ℕ := N x
   have hRpos : 0 < R x := by
     unfold R
-    exact Nat.ceil_pos.mpr (Real.rpow_pos_of_pos hLpos _)
+    positivity
   have hn : 0 < n := by
     dsimp [n, N]
     omega
@@ -92,26 +86,26 @@ theorem LocalTransferenceAssemblyTask_proof :
       inputs.ghostWeights inputs.markWeights inputs.spanSum inputs.residues A n hn
       hNotDiv hVne hBaselineNe r.rho theta r.rho_pos.ne'
   have hClosed :
-      ‖Erdos821.S2Core.closedResidueExpression A n‖ ≤ (L x) ^ (-(E + 1) * (n : ℝ)) :=
+      ‖Erdos821.S2Core.closedResidueExpression A n‖ ≤ L x ^ (-(E + 1) * (n : ℝ)) :=
     Erdos821.S2Core.closedResidueExpression_norm_le_memory_bound A n r.rho
-      ((L x) ^ (-(E + 1) * (n : ℝ))) hIdentity hBaselineNonneg (by simpa [n] using hMemAt)
+      (L x ^ (-(E + 1) * (n : ℝ))) hIdentity hBaselineNonneg (by simpa [n] using hMemAt)
 
   obtain ⟨hVbound, hBase, hTiltedBound, hCGscale⟩ :=
     hGhost x hxGhost P hP
-  let CG : ℝ := (Real.exp (4 * max 1 F.vMax * r.v / r.rho)) ^ P.bigGroups.card
-  let CE : ℝ := (L x) ^ Ca
-  have hCGnn : 0 ≤ CG := by dsimp [CG]; positivity
-  have hCEnn : 0 ≤ CE := by dsimp [CE]; positivity
-  have hCEpos : 0 < CE := by dsimp [CE]; exact Real.rpow_pos_of_pos hLpos _
-  have hCGscale : CG ≤ (L x) ^ Cv := by dsimp [CG]; exact hCGscale
-  have hCEscale : CE ≤ (L x) ^ max Ca 0 := by
+  let CG : ℝ := Real.exp (4 * max 1 F.vMax * r.v / r.rho) ^ P.bigGroups.card
+  let CE : ℝ := L x ^ Ca
+  have hCGnn : 0 ≤ CG := by positivity
+  have hCEnn : 0 ≤ CE := by positivity
+  have hCEpos : 0 < CE := by positivity
+  have hCGscale : CG ≤ L x ^ Cv := by omega
+  have hCEscale : CE ≤ L x ^ max Ca 0 := by
     dsimp [CE]
     exact Real.rpow_le_rpow_of_exponent_le hLone (le_max_left Ca 0)
   have hGRows : ∀ (i : Fin (n + 1)) (s : P.MemoryState (J + F.ell)),
       Summable (fun t => Erdos821.S2Core.absoluteScaledMemoryGhostKernel F J n r.rho 2 i s t *
         P.memoryWeight r.v t) ∧
-      (∑' t, Erdos821.S2Core.absoluteScaledMemoryGhostKernel F J n r.rho 2 i s t *
-        P.memoryWeight r.v t) ≤ CG * P.memoryWeight r.v s := by
+      ∑' t, Erdos821.S2Core.absoluteScaledMemoryGhostKernel F J n r.rho 2 i s t *
+        P.memoryWeight r.v t ≤ CG * P.memoryWeight r.v s := by
     intro i s
     have hrows := Erdos821.S2Core.GhostRowsTask_proof F P J n r hVbound hBase
       hTiltedBound 2 (Or.inr rfl) i s
@@ -123,8 +117,8 @@ theorem LocalTransferenceAssemblyTask_proof :
   have hERows : ∀ (i : Fin n) (s : P.MemoryState (J + F.ell)),
       Summable (fun t => Erdos821.S2Core.absoluteMemoryEdgeKernel A n r.rho 0 i .all s t *
         P.memoryWeight r.v t) ∧
-      (∑' t, Erdos821.S2Core.absoluteMemoryEdgeKernel A n r.rho 0 i .all s t *
-        P.memoryWeight r.v t) ≤ CE * P.memoryWeight r.v s := by
+      ∑' t, Erdos821.S2Core.absoluteMemoryEdgeKernel A n r.rho 0 i .all s t *
+        P.memoryWeight r.v t ≤ CE * P.memoryWeight r.v s := by
     intro i s
     have hrow := ((hEdgeWB i).1 s)
     simpa only [Erdos821.P3Edge.norm_cast_absolute] using hrow
@@ -140,43 +134,43 @@ theorem LocalTransferenceAssemblyTask_proof :
     unfold Erdos821.S2Core.initialMemoryBoundaryMass
     positivity
   have hCaPos : 0 ≤ max Ca 0 := le_max_right _ _
-  have hLpow : (2 : ℝ) ≤ (L x) ^ ((n + 1 : ℕ) : ℝ) := by
+  have hLpow : (2 : ℝ) ≤ L x ^ ((n + 1 : ℕ) : ℝ) := by
     have hExp : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
-      exact_mod_cast (Nat.succ_le_succ (Nat.zero_le n))
+      simp
     calc
       2 ≤ L x := hL2
-      _ = (L x) ^ (1 : ℝ) := (Real.rpow_one _).symm
-      _ ≤ (L x) ^ ((n + 1 : ℕ) : ℝ) :=
+      _ = L x ^ (1 : ℝ) := (Real.rpow_one _).symm
+      _ ≤ L x ^ ((n + 1 : ℕ) : ℝ) :=
         Real.rpow_le_rpow_of_exponent_le hLone hExp
   have hCostBound : CG ^ (n + 1) * CE ^ n * Erdos821.S2Core.initialMemoryBoundaryMass A n ≤
-      (L x) ^ (Cpath * ((n + 1 : ℕ) : ℝ)) := by
-    have hCGpow : CG ^ (n + 1) ≤ ((L x) ^ Cv) ^ (n + 1) :=
+      L x ^ (Cpath * ((n + 1 : ℕ) : ℝ)) := by
+    have hCGpow : CG ^ (n + 1) ≤ (L x ^ Cv) ^ (n + 1) :=
       pow_le_pow_left₀ hCGnn hCGscale _
-    have hCEpow : CE ^ n ≤ ((L x) ^ max Ca 0) ^ n :=
+    have hCEpow : CE ^ n ≤ (L x ^ max Ca 0) ^ n :=
       pow_le_pow_left₀ hCEnn hCEscale _
-    have hfac : 0 ≤ ((L x) ^ Cv) ^ (n + 1) * ((L x) ^ max Ca 0) ^ n := by
+    have hfac : 0 ≤ (L x ^ Cv) ^ (n + 1) * (L x ^ max Ca 0) ^ n := by
       positivity
     calc
-      _ ≤ ((L x) ^ Cv) ^ (n + 1) * CE ^ n *
+      _ ≤ (L x ^ Cv) ^ (n + 1) * CE ^ n *
           Erdos821.S2Core.initialMemoryBoundaryMass A n := by
         exact mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_right hCGpow (pow_nonneg hCEnn _)) hMassNonneg
-      _ ≤ ((L x) ^ Cv) ^ (n + 1) * ((L x) ^ max Ca 0) ^ n *
+      _ ≤ (L x ^ Cv) ^ (n + 1) * (L x ^ max Ca 0) ^ n *
           Erdos821.S2Core.initialMemoryBoundaryMass A n := by
         exact mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_left hCEpow (pow_nonneg (Real.rpow_nonneg hLpos.le _) _))
           hMassNonneg
-      _ ≤ ((L x) ^ Cv) ^ (n + 1) * ((L x) ^ max Ca 0) ^ n *
-          (L x) ^ ((n + 1 : ℕ) : ℝ) :=
+      _ ≤ (L x ^ Cv) ^ (n + 1) * (L x ^ max Ca 0) ^ n *
+          L x ^ ((n + 1 : ℕ) : ℝ) :=
         mul_le_mul_of_nonneg_left (hBoundaryMass.trans hLpow) hfac
-      _ = (L x) ^ (Cv * ((n + 1 : ℕ) : ℝ)) *
-          (L x) ^ (max Ca 0 * (n : ℝ)) * (L x) ^ ((n + 1 : ℕ) : ℝ) := by
+      _ = L x ^ (Cv * ((n + 1 : ℕ) : ℝ)) *
+          L x ^ (max Ca 0 * (n : ℝ)) * L x ^ ((n + 1 : ℕ) : ℝ) := by
         rw [rpow_nat_power (L x) Cv hLpos.le (n + 1),
           rpow_nat_power (L x) (max Ca 0) hLpos.le n]
-      _ = (L x) ^ (Cv * ((n + 1 : ℕ) : ℝ) + max Ca 0 * (n : ℝ) +
+      _ = L x ^ (Cv * ((n + 1 : ℕ) : ℝ) + max Ca 0 * (n : ℝ) +
           ((n + 1 : ℕ) : ℝ)) := by
         rw [← Real.rpow_add hLpos, ← Real.rpow_add hLpos]
-      _ ≤ (L x) ^ (Cpath * ((n + 1 : ℕ) : ℝ)) := by
+      _ ≤ L x ^ (Cpath * ((n + 1 : ℕ) : ℝ)) := by
         apply Real.rpow_le_rpow_of_exponent_le hLone
         have hnle : (n : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
           exact_mod_cast Nat.le_succ n
@@ -185,26 +179,26 @@ theorem LocalTransferenceAssemblyTask_proof :
         nlinarith [mul_nonneg hCaPos (Nat.cast_nonneg n)]
 
   have hAbsBound : Erdos821.S2Core.closedAbsoluteResidueExpression A n ≤
-      (L x) ^ (Cpath * ((n + 1 : ℕ) : ℝ)) := hAbsRoot.trans hCostBound
+      L x ^ (Cpath * ((n + 1 : ℕ) : ℝ)) := hAbsRoot.trans hCostBound
   let epsilon : ℝ := Real.exp (-Acrt * (n : ℝ) * T x)
-  have hEpsilonNonneg : 0 ≤ epsilon := by dsimp [epsilon]; positivity
-  have hEpsilonEq : epsilon = (L x) ^ (-Acrt * (n : ℝ)) := by
+  have hEpsilonNonneg : 0 ≤ epsilon := by positivity
+  have hEpsilonEq : epsilon = L x ^ (-Acrt * (n : ℝ)) := by
     rw [Real.rpow_def_of_pos hLpos]
     dsimp [epsilon, Acrt, T, L]
     congr 1
     ring
-  have hError : epsilon * (L x) ^ (Cpath * ((n + 1 : ℕ) : ℝ)) ≤
-      (L x) ^ (-(E + 1) * (n : ℝ)) := by
+  have hError : epsilon * L x ^ (Cpath * ((n + 1 : ℕ) : ℝ)) ≤
+      L x ^ (-(E + 1) * (n : ℝ)) := by
     calc
-      _ = (L x) ^ (-Acrt * (n : ℝ)) *
-          (L x) ^ (Cpath * ((n + 1 : ℕ) : ℝ)) := by rw [hEpsilonEq]
-      _ = (L x) ^ (-Acrt * (n : ℝ) + Cpath * ((n + 1 : ℕ) : ℝ)) :=
+      _ = L x ^ (-Acrt * (n : ℝ)) *
+          L x ^ (Cpath * ((n + 1 : ℕ) : ℝ)) := by rw [hEpsilonEq]
+      _ = L x ^ (-Acrt * (n : ℝ) + Cpath * ((n + 1 : ℕ) : ℝ)) :=
         (Real.rpow_add hLpos _ _).symm
-      _ ≤ (L x) ^ (-(E + 1) * (n : ℝ)) := by
+      _ ≤ L x ^ (-(E + 1) * (n : ℝ)) := by
         apply Real.rpow_le_rpow_of_exponent_le hLone
         have hnplus : ((n + 1 : ℕ) : ℝ) ≤ 2 * (n : ℝ) := by
           push_cast
-          linarith [hnReal]
+          linarith
         calc
           -Acrt * (n : ℝ) + Cpath * ((n + 1 : ℕ) : ℝ)
               ≤ -Acrt * (n : ℝ) + Cpath * (2 * (n : ℝ)) := by
@@ -215,7 +209,7 @@ theorem LocalTransferenceAssemblyTask_proof :
             have hcoef : -Acrt + 2 * Cpath ≤ -(E + 1) := by
               dsimp [Acrt]
               linarith
-            exact mul_le_mul_of_nonneg_right hcoef (Nat.cast_nonneg n)
+            gcongr
 
   have hreplacement : ∀ Q : Erdos821.S2Core.ResiduePath A (2 * R x), Q.Valid →
       |((dyad X).card : ℝ)⁻¹ * ∑ z ∈ dyad X,
@@ -227,43 +221,75 @@ theorem LocalTransferenceAssemblyTask_proof :
         (Q.active i).card ≤ (J + F.ell) * P.count :=
       fun i => ⟨Q.active_subset i, Q.active_card_le i⟩
     exact hCRT x hxCRT P hP Q.offset Q.active hActive X hXlo hXhi
-  have hMoment := Erdos821.S2Core.averagedMoment_le_of_bounds inputs.physicalPaths
-    A (R x) hRpos X epsilon
-    ((L x) ^ (-(E + 1) * (n : ℝ)))
-    ((L x) ^ (Cpath * ((n + 1 : ℕ) : ℝ))) hEpsilonNonneg hreplacement
-    (by simpa [n, N] using hClosed) (by simpa [n, N] using hAbsBound)
-  have hTwoScale : 2 * (L x) ^ (-(E + 1) * (n : ℝ)) ≤
-      (L x) ^ (-E * (n : ℝ)) := by
+  have hMoment := show A.averagedMoment (R x) X ≤ L x ^ (-(E + 1) * (n : ℝ)) + epsilon * L x ^ (Cpath * ((n + 1 : ℕ) : ℝ)) by
+      have hreal := Complex.re_le_norm (Erdos821.S2Core.closedResidueExpression A (2 * R x))
+      have habs := le_abs_self (A.averagedMoment (R x) X - (Erdos821.S2Core.closedResidueExpression A (2 * R x)).re)
+      exact (show A.averagedMoment (R x) X ≤ ‖Erdos821.S2Core.closedResidueExpression A (2 * R x)‖ + |A.averagedMoment (R x) X - (Erdos821.S2Core.closedResidueExpression A (2 * R x)).re| by linarith).trans (add_le_add (by simpa [n, N] using hClosed) ((show |A.averagedMoment (R x) X - (Erdos821.S2Core.closedResidueExpression A (2 * R x)).re| ≤ epsilon * Erdos821.S2Core.closedAbsoluteResidueExpression A (2 * R x) by
+          rw [show A.averagedMoment (R x) X = (Complex.ofReal (((dyad X).card : ℝ)⁻¹) * ∑ z ∈ dyad X, Erdos821.S2Core.closedPhysicalExpression A (2 * R x) z).re by
+              unfold Model.averagedMoment
+              simp_rw [inputs.physicalPaths F P J m (R x) A hRpos]
+              simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+              simp [dyad, div_eq_mul_inv, mul_comm]]
+          simpa  using (Complex.abs_re_le_norm
+                (Complex.ofReal ((dyad X).card ⁻¹) *
+                  ∑ z ∈ dyad X, Erdos821.S2Core.closedPhysicalExpression A (2 * R x) z -
+                  Erdos821.S2Core.closedResidueExpression A (2 * R x))).trans (by
+                      let avg (Q : Erdos821.S2Core.ResiduePath A (2 * R x)) : ℝ := ((dyad X).card : ℝ)⁻¹ *
+                        ∑ z ∈ dyad X, P.pathFactor (2 * R x) (visitQ F.q (2 * R x)) Q.offset Q.active z
+                      let res (Q : Erdos821.S2Core.ResiduePath A (2 * R x)) : ℝ :=
+                        P.residueExpectation (2 * R x) (visitQ F.q (2 * R x)) Q.offset Q.active
+                      rw [show Complex.ofReal (((dyad X).card : ℝ)⁻¹) * ∑ z ∈ dyad X, Erdos821.S2Core.closedPhysicalExpression A (2 * R x) z - Erdos821.S2Core.closedResidueExpression A (2 * R x) = ∑ Q : Erdos821.S2Core.ResiduePath A (2 * R x), Erdos821.S2Core.closedPathCoefficient A (2 * R x) Q * (avg Q - res Q : ℝ) by
+                          simp_rw [Erdos821.S2Core.closedPhysicalExpression_eq]
+                          rw [Erdos821.S2Core.finite_average_product]
+                          unfold Erdos821.S2Core.closedResidueExpression
+                          rw [← Finset.sum_sub_distrib]
+                          apply Finset.sum_congr rfl
+                          intro Q _
+                          simp only [Complex.ofReal_sub]
+                          ring]
+                      calc
+                        _ ≤ _ := norm_sum_le _ _
+                        _ ≤ _ := by
+                          apply Finset.sum_le_sum
+                          intro Q _
+                          by_cases hv : Q.Valid ∧ Q.offset (Fin.last (2 * R x)) = 0
+                          · simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+                            exact mul_le_mul_of_nonneg_left (hreplacement Q hv.1) (norm_nonneg _)
+                          · simp only [Erdos821.S2Core.closedPathCoefficient, ite_eq_right hv, norm_zero, zero_mul, le_refl]
+                        _ = _ := by
+                          unfold Erdos821.S2Core.closedAbsoluteResidueExpression
+                          rw [Finset.mul_sum]
+                          grind)).trans (mul_le_mul_of_nonneg_left (by simpa [n, N] using hAbsBound) hEpsilonNonneg)))
+  have hTwoScale : 2 * L x ^ (-(E + 1) * (n : ℝ)) ≤
+      L x ^ (-E * (n : ℝ)) := by
     calc
-      2 * (L x) ^ (-(E + 1) * (n : ℝ)) ≤
-          (L x) ^ (n : ℝ) * (L x) ^ (-(E + 1) * (n : ℝ)) :=
+      2 * L x ^ (-(E + 1) * (n : ℝ)) ≤
+          L x ^ (n : ℝ) * L x ^ (-(E + 1) * (n : ℝ)) :=
         mul_le_mul_of_nonneg_right
           (by
-            have : (2 : ℝ) ≤ (L x) ^ (n : ℝ) := by
+            have : (2 : ℝ) ≤ L x ^ (n : ℝ) := by
               calc
                 2 ≤ L x := hL2
-                _ = (L x) ^ (1 : ℝ) := (Real.rpow_one _).symm
-                _ ≤ (L x) ^ (n : ℝ) :=
+                _ = L x ^ (1 : ℝ) := (Real.rpow_one _).symm
+                _ ≤ L x ^ (n : ℝ) :=
                   Real.rpow_le_rpow_of_exponent_le hLone hnReal
             exact this)
           (Real.rpow_nonneg hLpos.le _)
-      _ = (L x) ^ (-(E + 1) * (n : ℝ) + (n : ℝ)) := by
+      _ = L x ^ (-(E + 1) * (n : ℝ) + (n : ℝ)) := by
         rw [← Real.rpow_add hLpos]
         congr 1
         ring
-      _ = (L x) ^ (-E * (n : ℝ)) := by
+      _ = L x ^ (-E * (n : ℝ)) := by
         congr 1
         ring
-  have hMomentFinal : A.averagedMoment (R x) X ≤ (L x) ^ (-E * (n : ℝ)) := by
+  have hMomentFinal : A.averagedMoment (R x) X ≤ L x ^ (-E * (n : ℝ)) := by
     calc
-      A.averagedMoment (R x) X ≤ (L x) ^ (-(E + 1) * (n : ℝ)) +
-          epsilon * (L x) ^ (Cpath * ((n + 1 : ℕ) : ℝ)) := hMoment
-      _ ≤ 2 * (L x) ^ (-(E + 1) * (n : ℝ)) := by
+      A.averagedMoment (R x) X ≤ L x ^ (-(E + 1) * (n : ℝ)) +
+          epsilon * L x ^ (Cpath * ((n + 1 : ℕ) : ℝ)) := hMoment
+      _ ≤ 2 * L x ^ (-(E + 1) * (n : ℝ)) := by
         have := hError
         linarith
-      _ ≤ (L x) ^ (-E * (n : ℝ)) := hTwoScale
+      _ ≤ L x ^ (-E * (n : ℝ)) := hTwoScale
   have hdec : (52 : ℝ) / 100 = (0.52 : ℝ) := by norm_num
   simpa [Model.averageMoment, Model.averagedMoment, R, N, dyad, hdec,
     div_eq_mul_inv, mul_comm, n] using hMomentFinal
-
-end Erdos821.S2Ltrans

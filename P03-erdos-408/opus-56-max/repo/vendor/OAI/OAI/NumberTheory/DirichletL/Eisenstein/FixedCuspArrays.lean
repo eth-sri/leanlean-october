@@ -2,101 +2,28 @@ module
 
 public import OAI.NumberTheory.DirichletL.Eisenstein.FullFrequencyExpansion
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open MulChar Filter MeasureTheory Finset Complex ActualEisensteinCubic EisensteinEmbedding ConcreteTraceCRT Ideal NumberField Set
 
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
-open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
-open scoped BigOperators
-open scoped BigOperators
-open scoped BigOperators Classical SchwartzMap
-open scoped BigOperators Classical
+open scoped Classical ContDiff
 
 namespace CubicEisenstein
 
 section
-open Filter MeasureTheory
-open scoped BigOperators Classical Topology ContDiff MatrixGroups
 
-open CompletedGauss ConcreteTraceCRT
-local notation "Eis" => ActualEisensteinCubic.O
+open CompletedGauss
 
 lemma sourceCuspCoefficients_full_support (j:Fin 3) (h:Eis) (hh:h≠0)
     (hc:(sourceCuspCoefficients j).value h≠0) :
     ∃p:ThetaFullIndex,thetaFullFrequency p=h := by
-  have hs : ∃u:Eisˣ,∃m:ℕ,∃I J:Ideal Eis,Squarefree I ∧
-      primaryGenerator I≠0 ∧ primaryGenerator J≠0 ∧
-      h=(u:Eis)*ActualEisensteinCubic.lambda^m*primaryGenerator I*(primaryGenerator J)^3 := by
-    fin_cases j
-    · exact sourceResidualFourierCoefficient_full_squarefree_cube_support h hh hc
-    · exact ramifiedBesselValue_squarefree_cube_support false h hh hc
-    · exact ramifiedBesselValue_squarefree_cube_support true h hh hc
-  obtain ⟨u,m,I,J,hI,hIg,hJg,he⟩:=hs
+  obtain ⟨u,m,I,J,hI,hIg,hJg,he⟩:=show ∃u:Eisˣ,∃m:ℕ,∃I J:Ideal Eis,Squarefree I ∧ primaryGenerator I≠0 ∧ primaryGenerator J≠0 ∧ h=(u:Eis)*ActualEisensteinCubic.lambda^m*primaryGenerator I*(primaryGenerator J)^3 by
+      fin_cases j
+      · exact sourceResidualFourierCoefficient_full_squarefree_cube_support h hh hc
+      · exact ramifiedBesselValue_squarefree_cube_support false h hh hc
+      · exact ramifiedBesselValue_squarefree_cube_support true h hh hc
   exact ⟨(u,m,(⟨I,hI,hIg⟩,⟨J,hJg⟩)),he.symm⟩
 
 lemma sourceCuspRadialCoefficient_full_support (j:Fin 3) (z:ℂ) (h:Eis)
@@ -112,16 +39,14 @@ theorem sourceCuspRadialCoefficient_tsum_full_index (j:Fin 3) (z:ℂ) (w:Eis→�
     (∑'h:Eis,w h*sourceCuspRadialCoefficient j z h)=
       ∑'p:ThetaFullIndex,w (thetaFullFrequency p)*
         sourceCuspRadialCoefficient j z (thetaFullFrequency p) := by
-  have hs:Function.support (fun h:Eis=>w h*sourceCuspRadialCoefficient j z h)⊆
-      {h:Eis|h≠0}:=by
-    intro h hh hz
-    subst h
-    exact hh (by
-      change w 0*sourceCuspRadialCoefficient j z 0=0
-      rw [sourceCuspRadialCoefficient_zero,mul_zero])
   calc
-    _=∑'h:{h:Eis//h≠0},w h.val*sourceCuspRadialCoefficient j z h.val:=
-      (tsum_subtype_eq_of_support_subset hs).symm
+    _=_:=
+      (tsum_subtype_eq_of_support_subset (by
+          intro h hh hz
+          subst h
+          exact hh (by
+            change w 0*sourceCuspRadialCoefficient j z 0=0
+            rw [sourceCuspRadialCoefficient_zero,mul_zero]))).symm
     _=_:=thetaFullFrequency_tsum (sourceCuspRadialCoefficient j z) w
       (sourceCuspRadialCoefficient_full_support j z)
 
@@ -137,7 +62,7 @@ lemma SourceCuspDatum.smoothedKernel_full_index (d:SourceCuspDatum) (W:ℝ→ℂ
   have he:=sourceCuspRadialCoefficient_tsum_full_index d.index d.dualPoint
     (fun h=>CubicReflectionKernel.paperKernel (Vstar W)
       (X*sourceCuspRadialLength h/(27*(sourceCuspScale d.index)^2*d.heightScale^2)))
-  simpa only [mul_comm] using he
+  grind
 
 lemma SourceCuspDatum.smoothedKernel_full_index_norm_summable
     (d:SourceCuspDatum) (W:ℝ→ℂ) (v0 v1:ℝ) (hv0:0<v0)
@@ -148,28 +73,17 @@ lemma SourceCuspDatum.smoothedKernel_full_index_norm_summable
         CubicReflectionKernel.paperKernel (Vstar W)
           (X*sourceCuspRadialLength (thetaFullFrequency p)/
             (27*(sourceCuspScale d.index)^2*d.heightScale^2))‖) := by
-  have hs:=paperKernel_weighted_norm_summable sourceCuspRadialLength sourceCuspRadialLength_pos
-    (sourceCuspRadialCoefficient d.index d.dualPoint)
-    (sourceCuspRadialCoefficient_weighted_summable _ _)
-    (Vstar W) v0 v1 hv0 (Vstar_support W v0 v1 hWs) (Vstar_contDiff W v0 v1 hv0 hWs hW)
-    (X/(27*(sourceCuspScale d.index)^2*d.heightScale^2))
-    (by have := sourceCuspScale_pos d.index; have := d.heightScale_pos; positivity)
-  have hp:=hs.comp_injective thetaFullFrequency_injective
-  apply hp.congr
-  intro p
-  exact congrArg (fun y:ℝ=>‖sourceCuspRadialCoefficient d.index d.dualPoint (thetaFullFrequency p)*
-    CubicReflectionKernel.paperKernel (Vstar W) y‖)
-    (by ring :
-      X/(27*(sourceCuspScale d.index)^2*d.heightScale^2)*sourceCuspRadialLength (thetaFullFrequency p)=
-        X*sourceCuspRadialLength (thetaFullFrequency p)/(27*(sourceCuspScale d.index)^2*d.heightScale^2))
+  apply ((paperKernel_weighted_norm_summable sourceCuspRadialLength sourceCuspRadialLength_pos
+        (sourceCuspRadialCoefficient d.index d.dualPoint)
+        (sourceCuspRadialCoefficient_weighted_summable _ _)
+        (Vstar W) v0 v1 hv0 (Vstar_support W v0 v1 hWs) (Vstar_contDiff W v0 v1 hv0 hWs hW)
+        (X/(27*(sourceCuspScale d.index)^2*d.heightScale^2))
+        (by have := sourceCuspScale_pos d.index; have := d.heightScale_pos; positivity)).comp_injective thetaFullFrequency_injective).congr
+  grind
 
 end
 
-open Filter MeasureTheory
-open scoped BigOperators Classical Topology MatrixGroups
-
-open ActualEisensteinCubic ConcreteTraceCRT CubicJacobiGlobal CompletedGauss
-local notation "Eis" => ActualEisensteinCubic.O
+open CompletedGauss
 
 def fixedCuspCoefficientBound : ℝ :=
   Classical.choose three_cusp_coefficients_squarefree_cube_bound
@@ -226,8 +140,7 @@ lemma fixedCuspArray_reconstruct (j:Fin 3) (u:Eisˣ) (m:ℕ) (I J:Ideal Eis)
     (h:fixedCuspArrayEligible I J) :
     (sourceCuspCoefficients j).value (fixedCuspArrayIndex u m I J)=
       ((fixedCuspCoefficientBound*fixedCuspArrayWeight m J:ℝ):ℂ)*fixedCuspArray j u m I J := by
-  have hpos:=mul_pos fixedCuspCoefficientBound_pos (fixedCuspArrayWeight_pos m J h.2.2)
-  rw [fixedCuspArray,ite_eq_left h,mul_div_cancel₀ _ (Complex.ofReal_ne_zero.mpr hpos.ne')]
+  rw [fixedCuspArray,ite_eq_left h,mul_div_cancel₀ _ (Complex.ofReal_ne_zero.mpr (mul_pos fixedCuspCoefficientBound_pos (fixedCuspArrayWeight_pos m J h.2.2)).ne')]
 
 def fixedConjugateCuspArray (j:Fin 3) (u:Eisˣ) (m:ℕ) (I J:Ideal Eis) : ℂ :=
   star (fixedCuspArray j u m I J)
@@ -246,19 +159,12 @@ lemma fixedConjugateCuspArray_reconstruct (j:Fin 3) (u:Eisˣ) (m:ℕ) (I J:Ideal
 
 end CubicEisenstein
 
-section
-open scoped BigOperators Classical
-open Finset AddChar MulChar EisensteinEmbedding
-
-namespace IdealGaussCRT
-open CubicEisenstein
-
-end IdealGaussCRT
-
 namespace LocalReflectionBrackets
 
 section
+
 open CubicEisenstein
+
 variable {F : Type*} [Field F] [Fintype F]
 
 def frequencyMultiplier (χ : MulChar F ℂ) (ψ : AddChar F ℂ)
@@ -278,9 +184,11 @@ lemma frequencyRow_units (χ : MulChar F ℂ) (ψ : AddChar F ℂ)
   intro h hh
   ring_nf
 
-open ActualEisensteinCubic CompletedGauss
+open CompletedGauss
+
 noncomputable local instance quotientFieldFrequency (P : Ideal ActualEisensteinCubic.O) [P.IsMaximal] :
     Field (ActualEisensteinCubic.O⧸P) := Ideal.Quotient.field P
+
 noncomputable local instance quotientFintypeFrequency (P : Ideal ActualEisensteinCubic.O) [P.IsMaximal] :
     Fintype (ActualEisensteinCubic.O⧸P) := Fintype.ofFinite _
 
@@ -291,23 +199,17 @@ theorem canonical_frequencyRow_units (P : Ideal ActualEisensteinCubic.O) [P.IsMa
       (((actualSextic P hgood)⁻¹)^2) σ *
         phase (actualSextic P hgood) ψ j ε*bracket (actualSextic P hgood) j x := by
   rw [frequencyRow_units]
-  simpa only [actualSextic] using canonical_A5_normalized P hgood hchar ψ hψ j hj σ ε x
+  simpa  using canonical_A5_normalized P hgood hchar ψ hψ j hj σ ε x
 
 end
-
-open ActualEisensteinCubic CubicEisenstein IdealGaussCRT CompletedGauss
-local notation "Eis" => ActualEisensteinCubic.O
-noncomputable local instance quotientFintypeCrt (P : Ideal Eis) [P.IsMaximal] :
-    Fintype (Eis⧸P) := Fintype.ofFinite _
 
 end LocalReflectionBrackets
-end
 
 namespace CubicEisenstein
-open scoped Classical MatrixGroups Matrix
 
-open CubicKubota EisensteinCuspModThree ConcreteTraceCRT
-local notation "Eis" => ActualEisensteinCubic.O
+open CubicKubota EisensteinCuspModThree
+
+open scoped MatrixGroups
 
 lemma upper_right_removed_bottom (M T:SL(2,Eis)) (hT:T 1 0=0) :
     (M*T⁻¹) 1 0=M 1 0*T 1 1 := by
@@ -342,13 +244,14 @@ lemma exists_fixedCuspShape (H:SL(2,Eis)) : Nonempty (FixedCuspShape H) := by
   exact ⟨⟨G,j,T,hT,hT0,hT1,he⟩⟩
 
 namespace FixedCuspShape
+
 variable {H:SL(2,Eis)} (s:FixedCuspShape H) (g:levelTwo)
 
 lemma removed_eq : (g:SL(2,Eis))*H*s.upper⁻¹=
     ((g*s.gamma:levelTwo):SL(2,Eis))*cuspRepresentative s.index := by
   calc
-    _ = (g:SL(2,Eis))*((s.gamma:SL(2,Eis))*cuspRepresentative s.index*s.upper)*s.upper⁻¹ :=
-      congrArg (fun K:SL(2,Eis)=>(g:SL(2,Eis))*K*s.upper⁻¹) s.factorization
+    _ = _ :=
+      congrArg (fun K=>g*K*s.upper⁻¹) s.factorization
     _ = _ := by simp only [Subgroup.coe_mul]; group
 
 def datum (h:((g:SL(2,Eis))*H) 1 0≠0) : SourceCuspDatum where
@@ -367,8 +270,7 @@ lemma datum_matrix (h:((g:SL(2,Eis))*H) 1 0≠0) :
 lemma datum_point (h:((g:SL(2,Eis))*H) 1 0≠0) :
     (s.datum g h).point=
       eisEmbedding (((g:SL(2,Eis))*H) 0 0)/eisEmbedding (((g:SL(2,Eis))*H) 1 0) := by
-  rw [SourceCuspDatum.point,s.datum_matrix]
-  rw [integralComplexMatrix_apply,integralComplexMatrix_apply,
+  rw [SourceCuspDatum.point,s.datum_matrix, integralComplexMatrix_apply,integralComplexMatrix_apply,
     upper_right_removed_top _ _ s.lower_zero,upper_right_removed_bottom _ _ s.lower_zero]
   simp only [map_mul]
   exact mul_div_mul_right _ _ (eisEmbedding_ne_zero s.lower_unit.ne_zero)
@@ -381,24 +283,19 @@ lemma datum_heightScale (h:((g:SL(2,Eis))*H) 1 0≠0) :
     rcases s.lower_unit with ⟨u,hu⟩
     rw [←hu]
     exact GaussGeneratorTransport.norm_eisEmbedding_unit u
-  rw [hn,mul_one]
+  grind
 
 lemma datum_dualPoint (h:((g:SL(2,Eis))*H) 1 0≠0) :
     (s.datum g h).dualPoint=
       eisEmbedding (s.upper 0 0*s.upper 0 1)-
         eisEmbedding (s.upper 0 0)^2*
           (eisEmbedding (((g:SL(2,Eis))*H) 1 1)/eisEmbedding (((g:SL(2,Eis))*H) 1 0)) := by
-  rw [SourceCuspDatum.dualPoint,s.datum_matrix]
-  rw [integralComplexMatrix_apply,integralComplexMatrix_apply,upper_right_removed_last,
+  rw [SourceCuspDatum.dualPoint,s.datum_matrix, integralComplexMatrix_apply,integralComplexMatrix_apply,upper_right_removed_last,
     upper_right_removed_bottom _ _ s.lower_zero]
-  simp only [map_add,map_neg,map_mul]
   have hd:eisEmbedding (s.upper 0 0)*eisEmbedding (s.upper 1 1)=1 := by
     rw [←map_mul,upper_diagonal_product _ s.lower_zero,map_one]
   have hc:=eisEmbedding_ne_zero h
-  have ht:=eisEmbedding_ne_zero s.lower_unit.ne_zero
-  field_simp [hc,ht]
-  linear_combination (eisEmbedding (s.upper 0 0)*eisEmbedding (((g:SL(2,Eis))*H) 1 1)-
-    eisEmbedding (((g:SL(2,Eis))*H) 1 0)*eisEmbedding (s.upper 0 1))*hd
+  grind
 
 lemma datum_multiplier (h:((g:SL(2,Eis))*H) 1 0≠0) :
     (s.datum g h).multiplier=
@@ -407,46 +304,23 @@ lemma datum_multiplier (h:((g:SL(2,Eis))*H) 1 0≠0) :
   rw [SourceCuspDatum.multiplier,s.datum_matrix,integralComplexMatrix_apply,
     upper_right_removed_bottom _ _ s.lower_zero,map_mul]
   change -star (levelTwoComplexCharacter (g*s.gamma))/
-    (eisEmbedding (((g:SL(2,Eis))*H) 1 0)*eisEmbedding (s.upper 1 1))^2=_
+    (eisEmbedding ((g*H) 1 0)*eisEmbedding (s.upper 1 1))^2=_
   rw [map_mul,star_mul]
   have hc:=eisEmbedding_ne_zero h
   have ht:=eisEmbedding_ne_zero s.lower_unit.ne_zero
   have hd:eisEmbedding (s.upper 0 0)*eisEmbedding (s.upper 1 1)=1 := by
     rw [←map_mul,upper_diagonal_product _ s.lower_zero,map_one]
-  have hp:eisEmbedding (s.upper 0 0)^2*eisEmbedding (s.upper 1 1)^2=1 := by
-    rw [←mul_pow,hd,one_pow]
-  field_simp [hc,ht]
-  linear_combination (star (levelTwoComplexCharacter g)*star (levelTwoComplexCharacter s.gamma))*hp
+  grind
 
 lemma datum_additive_phase (h:((g:SL(2,Eis))*H) 1 0≠0) (freq:ℂ) (scale:ℂ) :
     ShortDraftTrace.breveE (-freq*(s.datum g h).dualPoint/scale)=
       ShortDraftTrace.breveE (-freq*eisEmbedding (s.upper 0 0*s.upper 0 1)/scale)*
       ShortDraftTrace.breveE (freq*eisEmbedding (s.upper 0 0)^2*
         (eisEmbedding (((g:SL(2,Eis))*H) 1 1)/eisEmbedding (((g:SL(2,Eis))*H) 1 0))/scale) := by
-  rw [s.datum_dualPoint]
-  rw [show -freq*(eisEmbedding (s.upper 0 0*s.upper 0 1)-
-      eisEmbedding (s.upper 0 0)^2*(eisEmbedding (((g:SL(2,Eis))*H) 1 1)/
-        eisEmbedding (((g:SL(2,Eis))*H) 1 0)))/scale=
+  rw [s.datum_dualPoint, show -freq*(eisEmbedding (s.upper 0 0*s.upper 0 1)-
+      eisEmbedding (s.upper 0 0)^2*(eisEmbedding ((g*H) 1 1)/
+        eisEmbedding ((g*H) 1 0)))/scale=
     -freq*eisEmbedding (s.upper 0 0*s.upper 0 1)/scale+
-      freq*eisEmbedding (s.upper 0 0)^2*eisEmbedding (((g:SL(2,Eis))*H) 1 1)/
-        eisEmbedding (((g:SL(2,Eis))*H) 1 0)/scale by ring]
+      freq*eisEmbedding (s.upper 0 0)^2*eisEmbedding ((g*H) 1 1)/
+        eisEmbedding ((g*H) 1 0)/scale by ring]
   simp only [AddChar.map_add_eq_mul,mul_div_assoc]
-
-end FixedCuspShape
-end CubicEisenstein
-
-open Filter MeasureTheory
-open scoped BigOperators Classical Topology MatrixGroups ContDiff
-
-namespace CompletedGauss
-open ActualEisensteinCubic CubicEisenstein CanonicalQuadraticSieve CompletedDyadic
-local notation "Eis" => ActualEisensteinCubic.O
-
-namespace ReflectedBranchData
-
-end ReflectedBranchData
-end CompletedGauss
-
-end
-
-end OAI

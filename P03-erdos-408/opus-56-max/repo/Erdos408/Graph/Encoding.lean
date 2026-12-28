@@ -54,7 +54,7 @@ noncomputable abbrev fixedData (q₀ c₀ C₀ vlo vhi : ℝ) (hq₀ : 0 < q₀)
   ell_pos := le_rfl
 
 /-- The groups `P : Fin n → Finset ℕ` with the big ones flagged. -/
-abbrev primeGroups {n : ℕ} (P : Fin n → Finset ℕ) (big : Finset (Fin n))
+abbrev primeGroups {n } (P : Fin n → Finset ℕ) (big : Finset (Fin n))
     (hP : ∀ g p, p ∈ P g → p.Prime) (hd : ∀ g h, g ≠ h → Disjoint (P g) (P h)) :
     PrimeGroups where
   count := n
@@ -63,18 +63,23 @@ abbrev primeGroups {n : ℕ} (P : Fin n → Finset ℕ) (big : Finset (Fin n))
   prime := hP
   disjoint := hd
 
+section
+variable {a b : ℝ} {p : ℕ}
+
 /-- The members of `primesIcc a b` are primes in `[a, b]`. -/
-lemma mem_primesIcc {a b : ℝ} {p : ℕ} (hp : p ∈ primesIcc a b) :
-    p.Prime ∧ a ≤ p ∧ (p : ℝ) ≤ b := by
+lemma mem_primesIcc (hp : p ∈ primesIcc a b) :
+    p.Prime ∧ a ≤ p ∧ p ≤ b := by
   rw [primesIcc, Finset.mem_filter, Finset.mem_Icc] at hp
   exact ⟨hp.2, Nat.ceil_le.mp hp.1.1, (Nat.le_floor_iff' hp.2.ne_zero).mp hp.1.2⟩
 
 /-- `p ∈ primesIcc a b` exactly when `p` is a prime in `[a, b]`. -/
-lemma mem_primesIcc_iff {a b : ℝ} {p : ℕ} :
-    p ∈ primesIcc a b ↔ p.Prime ∧ a ≤ p ∧ (p : ℝ) ≤ b := by
+lemma mem_primesIcc_iff :
+    p ∈ primesIcc a b ↔ p.Prime ∧ a ≤ p ∧ p ≤ b := by
   refine ⟨mem_primesIcc, fun ⟨hp, ha, hb⟩ => ?_⟩
   rw [primesIcc, Finset.mem_filter, Finset.mem_Icc]
   exact ⟨⟨Nat.ceil_le.mpr ha, (Nat.le_floor_iff' hp.ne_zero).mpr hb⟩, hp⟩
+
+end
 
 section
 
@@ -85,60 +90,15 @@ variable {n : ℕ} {P : Fin n → Finset ℕ} {big : Finset (Fin n)}
 lemma smallGroups_primeGroups :
     (primeGroups P big hP hd).smallGroups = Finset.univ \ big := by
   ext g
-  change g ∈ Finset.univ.filter (fun g : Fin n => decide (g ∈ big) = false) ↔ _
+  change g ∈ Finset.univ.filter (fun g => decide (g ∈ big) = false) ↔ _
   simp
 
 /-- The big groups are those of `big`. -/
 lemma bigGroups_primeGroups : (primeGroups P big hP hd).bigGroups = big := by
   ext g
-  change g ∈ Finset.univ.filter (fun g : Fin n => decide (g ∈ big) = true) ↔ _
+  change g ∈ Finset.univ.filter (fun g => decide (g ∈ big) = true) ↔ _
   simp
 
 /-- Upstream's group mass is the harmonic mass. -/
 lemma V_primeGroups (g : Fin n) : (primeGroups P big hP hd).V g = harmonicMass (P g) := by
   simp [PrimeGroups.V, harmonicMass]
-
-/-- The big groups of `primeGroups` are intervals of primes when each `P g`,
-`g ∈ big`, is a `primesIcc`. -/
-lemma intervalBigGroups_primeGroups (h : ∀ g ∈ big, ∃ y z : ℝ, P g = primesIcc y z) :
-    intervalBigGroups (primeGroups P big hP hd) := by
-  rintro ⟨g, hg⟩
-  have hg' : g ∈ big := by simpa [primeGroups] using hg
-  obtain ⟨y, z, hyz⟩ := h g hg'
-  exact ⟨y, z, fun p => by simp only [hyz]; exact mem_primesIcc_iff⟩
-
-/-- `GraphTransference`'s premises on the groups make `primeGroups` admissible
-for `fixedData`. -/
-lemma admissible {q₀ c₀ C₀ vlo vhi : ℝ} {hq₀ : 0 < q₀} {hq₁ : q₀ < 1} {hc₀ : 0 < c₀}
-    {hvlo : 0 < vlo} {x : ℝ} (hT : 0 ≤ Real.log (Real.log x))
-    (hs₁ : c₀ * Real.log (Real.log x) ≤ (Finset.univ \ big).card)
-    (hs₂ : ((Finset.univ \ big).card : ℝ) ≤ C₀ * Real.log (Real.log x))
-    (hb₁ : c₀ * Real.log (Real.log x) ≤ big.card)
-    (hb₂ : (big.card : ℝ) ≤ C₀ * Real.log (Real.log x))
-    (hV : ∀ g, vlo ≤ harmonicMass (P g) ∧ harmonicMass (P g) ≤ vhi)
-    (hsmall : ∀ g ∉ big, P g ⊆ primesIcc (Real.exp (Real.log x ^ (0.27 : ℝ)))
-      (Real.exp (Real.log x ^ (0.36 : ℝ))))
-    (hbig : ∀ g ∈ big, P g ⊆ primesIcc (Real.exp (Real.log x ^ (0.39 : ℝ)))
-      (Real.exp (Real.log x ^ (0.46 : ℝ)))) :
-    (primeGroups P big hP hd).Admissible (fixedData q₀ c₀ C₀ vlo vhi hq₀ hq₁ hc₀ hvlo) x := by
-  have hC : C₀ * Real.log (Real.log x) ≤ max C₀ 1 * Real.log (Real.log x) :=
-    mul_le_mul_of_nonneg_right (le_max_left _ _) hT
-  refine ⟨?_, ?_, ?_, ?_, fun g => ?_, fun g p hp => ?_⟩
-  · rw [smallGroups_primeGroups]; exact hs₁
-  · rw [smallGroups_primeGroups]; exact hs₂.trans hC
-  · rw [bigGroups_primeGroups]; exact hb₁
-  · rw [bigGroups_primeGroups]; exact hb₂.trans hC
-  · change vlo ≤ (primeGroups P big hP hd).V g ∧ (primeGroups P big hP hd).V g ≤ max vhi 1
-    rw [V_primeGroups]
-    exact ⟨(hV g).1, (hV g).2.trans (le_max_left _ _)⟩
-  · change p ∈ P g at hp
-    change if decide (g ∈ big) = true then _ else _
-    by_cases hg : g ∈ big
-    · rw [ite_eq_left (decide_eq_true hg)]
-      exact (mem_primesIcc (hbig g hg hp)).2
-    · rw [ite_eq_right (by simpa using hg)]
-      exact (mem_primesIcc (hsmall g hg hp)).2
-
-end
-
-end Erdos408.Graph

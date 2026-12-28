@@ -4,51 +4,31 @@ public import OAI.NumberTheory.DirichletL.Energy.CanonicalUniformReference
 public import OAI.NumberTheory.DirichletL.Moments.FirstAmplifiedPaidAdmission
 public import OAI.NumberTheory.DirichletL.Energy.AmplifiedRayDictionary
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap ContDiff
+open scoped SchwartzMap ContDiff
 
 namespace SevenEighths.CenteredMomentEnergyCanonicalMainPaid
-open HeckeFamily ConcreteTraceCRT
-open CenteredMomentEnergyAllocatedChildren CenteredMomentAllocatedNaturalSource
-open CenteredMomentAllocatedNaturalRadial CenteredMomentOriginalRadialComparison
-open CenteredMomentDivisorAllocation CenteredMomentDivisorRaw CenteredMomentRetainedProfile
-open CenteredMomentRadialEligibleEnergy
+
+open HeckeFamily CenteredMomentAllocatedNaturalSource CenteredMomentDivisorAllocation CenteredMomentRadialEligibleEnergy
+
 local notation "O"=>HeckeFamily.O
+
 variable {α:Type*}[Fintype α][DecidableEq α]
 
-open CenteredMomentEnergyCanonicalLiveBound CenteredMomentEnergyCanonicalLiveCapacity
-open CenteredMomentEnergyCanonicalPaidSource CenteredMomentEnergyCanonicalCommonPaid
-open CenteredMomentEnergyCanonicalReferencePaid CenteredMomentEnergyBandSubtypeTransport
 open CenteredMomentFirstAmplifiedCapacityCommon (ratioPenalty)
-open CenteredMomentEnergyAllocatedClipped CenteredMomentEnergyAllocatedHomogeneous
-open CenteredMomentEnergyChildState CenteredMomentSecondNonexceptionalChosenBlock
-open HeckeFamily CenteredMomentEnergyState CenteredMomentEnergyBands
-open CenteredMomentEnergyAllocatedPaid CenteredMomentEnergyAllocatedProfiles
-open CenteredMomentEnergyAllocatedChildren CenteredMomentEnergyAllocatedZero
-open CenteredMomentInductionEnergy CenteredMomentFiniteProfileExceptional
-open CenteredMomentNaturalFixedRaySource CenteredMomentCommonRadialData
-open CenteredMomentCommonHeightEnvelope CenteredMomentCommonAllocationSum
-open CenteredMomentDivisorAllocation CenteredMomentDivisorRaw
-open CenteredMomentAllocatedNaturalSource CenteredMomentRetainedProfile
-open CenteredMomentAllocatedRayDictionary QuadraticInitialBound
 
-open CenteredMomentEnergyCanonicalChildBound CenteredMomentSectorLocalization
+open CenteredMomentEnergyChildState CenteredMomentSecondNonexceptionalChosenBlock CenteredMomentEnergyBands CenteredMomentFiniteProfileExceptional CenteredMomentNaturalFixedRaySource CenteredMomentCommonRadialData CenteredMomentCommonHeightEnvelope CenteredMomentCommonAllocationSum CenteredMomentAllocatedRayDictionary QuadraticInitialBound CenteredMomentSectorLocalization
+
 variable (M:Ideal O)[NeZero M]
+
 local instance : Finite (O⧸M) := Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
+
 variable (H:Subgroup (O⧸M)ˣ)(hH:RayOrthogonality.globalUnits M≤H)
 
-open CenteredMomentEnergyCanonicalUniformReference CenteredMomentEnergyAmplifiedRayDictionary
-open CenteredMomentFirstAmplifiedPaidAdmission CenteredMomentFirstAmplifiedCapacityCommon
-open CenteredMomentAmplificationChildInput CenteredMomentAmplificationChildSourceCaps
-open CenteredMomentCanonicalFirst CenteredMomentSecondExceptionalFamily CenteredMomentSourceLiveColumn
-open CenteredMomentSecondPhysicalBlock CenteredMomentSecondCanonical CanonicalQuadraticSieve CompletedGauss
-open CanonicalRowCompletion ConcretePrimeRowBridge ActualEisensteinCubic
-open CenteredMomentSecondHeightFamily
-open CenteredMomentFirstCanonicalFamily CenteredMomentFirstScale CenteredMomentAmplifiedRetainedRadius
+open CenteredMomentEnergyCanonicalUniformReference CenteredMomentEnergyAmplifiedRayDictionary CenteredMomentFirstAmplifiedPaidAdmission CenteredMomentFirstAmplifiedCapacityCommon CenteredMomentAmplificationChildInput CenteredMomentAmplificationChildSourceCaps CenteredMomentCanonicalFirst CenteredMomentSecondExceptionalFamily CenteredMomentSourceLiveColumn CenteredMomentSecondPhysicalBlock CanonicalQuadraticSieve CompletedGauss ConcretePrimeRowBridge ActualEisensteinCubic CenteredMomentSecondHeightFamily CenteredMomentFirstScale CenteredMomentAmplifiedRetainedRadius
 
 omit [DecidableEq α] in
 lemma common_raw_caps (src:Input α)(C R:Ideal O)(B:actualAllocations src.pools C)
@@ -62,11 +42,10 @@ lemma common_raw_caps (src:Input α)(C R:Ideal O)(B:actualAllocations src.pools 
     (div_le_self src.Y₁_pos.le (hN _)).trans h₃,
     (div_le_self src.Y₂_pos.le (hN _)).trans h₄⟩
 
-theorem actual_main_child_from_bands (W:ℝ→ℂ)(aslot bslot Mcap Lslot εremove lo hi κ:ℝ)
-    (a b Mslot εmask:ℝ)(hMslot:0≤Mslot)(hεmask:0<εmask)(haPlain:0<a)(L:ℝ)(hL:0≤L)
-    (degree:ℕ)(S:Finset (ℕ×ℕ))(ha:0<aslot)(hWs:Function.support W⊆Set.Icc aslot bslot)
+theorem actual_main_child_from_bands (W)(aslot bslot Mcap Lslot εremove lo hi κ a b Mslot εmask:ℝ)(hMslot:0≤Mslot)(hεmask:0<εmask)(haPlain:0<a)(L)(hL:0≤L)
+    (degree)(S)(ha:0<aslot)(hWs:Function.support W⊆Set.Icc aslot bslot)
     (hW:ContDiff ℝ ∞ W)(hMcap:0≤Mcap)(hLs:0≤Lslot)(hε:0<εremove)
-    (hκsmall:(1/6:ℝ)≤κ)(hbeta:(51/100:ℝ)≤HeckeZeroSupremum.beta)
+    (hκsmall: 1/6 ≤κ)(hbeta: 51/100 ≤HeckeZeroSupremum.beta)
     (hκ:2*HeckeZeroSupremum.beta-1≤κ):
     ∃n:ℕ,∃T:Finset (ℕ×ℕ),∃dc:ℕ,∃Cc:ℝ,0<Cc ∧ ∀η₀:Character,∃Z₀:ℝ,1<Z₀ ∧
     ∀θ:α→RayQuotient.Characters M H,∀Z:ℝ,Z₀≤Z →
@@ -81,22 +60,22 @@ theorem actual_main_child_from_bands (W:ℝ→ℂ)(aslot bslot Mcap Lslot εremo
     ∀(C D R0:Ideal O),∀_hC:Supported C,∀_hD:Supported D,primeSupport C=primeSupport D →
     ∀(E:Finset (CommonIndex C D))(B:actualAllocations src.pools C)(τ:Character)(t:ℝ),
     frozenCoefficient B.val C R0 src.ν src.W src.P≠0 →
-    τ.modulus=src.η.modulus*Ideal.span {fixedBadMask}*Ideal.span {(72:O)}*
+    τ.modulus=src.η.modulus*Ideal.span {fixedBadMask}*Ideal.span { 72 }*
       Ideal.span {primeSubsetGenerator (fun P:CommonIndex C D=>P.val) E*activeConductor C D} →
     ∀K sigma delta reserve cost asource:ℝ,0<K → 0≤sigma → 1≤cost → 0<asource →
     let input:=child src C R0 B τ t
-    let Kmain:=mainCommonRadius Z (Real.logb Z (D.absNorm:ℝ))
+    let Kmain:=mainCommonRadius Z (Real.logb Z D.absNorm)
       (Real.logb Z (firstNominalScale C D
         (Ideal.span {primeSubsetGenerator (fun P:CommonIndex C D=>P.val) E}) K (volume src)))
-      (Real.logb Z (C.absNorm:ℝ)) sigma delta reserve
+      (Real.logb Z C.absNorm) sigma delta reserve
     ∀(Scols:Finset (Ideal O))(βsource:Ideal O→ℂ)(C₂ D₂:Ideal O),
     ∀hC₂:Supported C₂,∀hD₂:Supported D₂,primeSupport C₂=primeSupport D₂ →
     ∀(U:Finset (CommonIndex C₂ D₂))(Rwindow:ℝ)(rows:Finset O)(Wkernel:𝓢(ℝ,ℂ))(dyad:Fin 4→ℤ),
-    (∀I:Ideal O,βsource I≠0 → asource*volume input≤(I.absNorm:ℝ)) →
+    (∀I:Ideal O,βsource I≠0 → asource*volume input≤ I.absNorm) →
     physicalBlock τ t Scols βsource C₂ D₂ hC₂ hD₂ U Rwindow rows Wkernel Kmain dyad≠0 →
     ∀family:RayFourExpansion.RayCharacter→Character,Family τ C₂ D₂ hC₂ hD₂ U family →
     ∀χ:RayFourExpansion.RayCharacter,
-    Real.logb Z (dyadicScale (dyad 1))+Real.logb Z ((family χ).modulus.absNorm:ℝ)≤Mcap →
+    Real.logb Z (dyadicScale (dyad 1))+Real.logb Z ((family χ).modulus.absNorm)≤Mcap →
     ∀Cpick Rpick:Ideal O,Cpick=C₂ ∨ Cpick=D₂ → Rpick≠0 →
     ∀B₂:actualAllocations input.pools Cpick,
     frozenCoefficient B₂.val Cpick Rpick input.ν input.W input.P≠0 →
@@ -105,18 +84,18 @@ theorem actual_main_child_from_bands (W:ℝ→ℂ)(aslot bslot Mcap Lslot εremo
     ∀p:Profiles a b,p.profile 0=src.W₁ → p.profile 1=src.W₂ →
     src.X₁≤Z^L → src.X₂≤Z^L → src.Y₁≤Z^L → src.Y₂≤Z^L →
     ∀Mdecl θclip:ℝ,0≤θclip →
-    length Z src.X₁+length Z src.X₂+6*κ*(∑i,w i)≤Mdecl →
-    Real.logb Z K+Real.logb Z (src.η.modulus.absNorm:ℝ)≤Mdecl →
+    length Z src.X₁+length Z src.X₂+6*κ* ∑i,w i ≤Mdecl →
+    Real.logb Z K+Real.logb Z src.η.modulus.absNorm ≤Mdecl →
     Real.logb Z (max 1 b*max 1 b)≤2*θclip →
-    let δpaid:=Mdecl-(Real.logb Z K+Real.logb Z (src.η.modulus.absNorm:ℝ))+
+    let δpaid:=Mdecl-(Real.logb Z K+Real.logb Z src.η.modulus.absNorm)+
       sourceReserve src input C D Z delta reserve cost asource
     childEnergy (commonData (withHeight input (family χ) v) Cpick Rpick B₂)
       (canonicalRadial (family χ) (internalQ Q η₀) dyad) Dalloc alloc≤
-      Cc*(Ideal.absNorm (Rpick*Cpick).radical:ℝ)^εmask*(C₀+C₁)*
+      Cc* Ideal.absNorm (Rpick*Cpick).radical ^εmask*(C₀+C₁)*
         diagonalControl (canonicalRadial (family χ) (internalQ Q η₀) dyad).profile*
-        (p.control T)^2*(1+(|v|+height))^(dc+degree+4*n)*
-        envelopeRef (cost*(τ.modulus.absNorm:ℝ)) C₂ D₂ U dyad*(ratioPenalty dyad)^((1:ℝ)/6)*
-        Z^(εchild+εremove+(sigma/3+δpaid/6+θclip/3)+κ*mesh):=by
+        p.control T ^2*(1+(|v|+height))^(dc+degree+4*n)*
+        envelopeRef (cost* τ.modulus.absNorm) C₂ D₂ U dyad* ratioPenalty dyad ^((1:ℝ)/6)*
+        Z^(εchild+εremove+(sigma/3+δpaid/6+θclip/3)+κ*mesh) :=by
   obtain ⟨n,T,dc,Cc,hCc,hbound⟩:=original_subsets_reference_paid (α:=α) M H hH W aslot bslot
     Mcap Lslot εremove lo hi κ a b Mslot εmask hMslot hεmask haPlain L hL degree S
     ha hWs hW hMcap hLs hε hbeta hκ
@@ -141,7 +120,7 @@ theorem actual_main_child_from_bands (W:ℝ→ℂ)(aslot bslot Mcap Lslot εremo
   have hKmain:0<Kmain:=by dsimp [Kmain];unfold mainCommonRadius;positivity
   have hP:∀i,1≤src.P i:=by
     intro i;rw [hmatch.scale];exact Real.one_le_rpow hz.le (hw i)
-  have hcap':length Z src.X₁+length Z src.X₂+6*κ*(∑i,Real.logb Z (src.P i))≤Mdecl:=by
+  have hcap':length Z src.X₁+length Z src.X₂+6*κ* ∑i,Real.logb Z (src.P i) ≤Mdecl:=by
     simpa only [hmatch.scale,Real.logb_rpow (zero_lt_one.trans hz) hz.ne'] using hcap
   obtain ⟨hδ,hpar,hshift⟩:=actual_main_admission src τ τ C D R0 hC hD hCD E B t hB
     K Z sigma delta reserve cost asource hK hz hcost0 hasource hmod Scols βsource C₂ D₂
@@ -173,9 +152,3 @@ theorem actual_main_child_from_bands (W:ℝ→ℂ)(aslot bslot Mcap Lslot εremo
       zero_add] using hshift)
     (by linarith) hclip
   simpa only [zero_add] using hh
-
-end SevenEighths.CenteredMomentEnergyCanonicalMainPaid
-
-end
-
-end OAI

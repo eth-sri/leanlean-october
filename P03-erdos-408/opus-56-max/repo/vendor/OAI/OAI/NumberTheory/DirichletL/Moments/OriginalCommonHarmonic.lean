@@ -5,30 +5,36 @@ public import OAI.NumberTheory.DirichletL.Moments.SourceZeroEnergy
 public import OAI.NumberTheory.DirichletL.Moments.CommonHarmonicMass
 public import OAI.NumberTheory.DirichletL.Moments.SecondActiveCount
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
 
 namespace SevenEighths.CenteredMomentOriginalCommonHarmonic
-open HeckeFamily CanonicalQuadraticSieve
-open CenteredMomentCommonRadialData CenteredMomentSourceProfileMass CenteredMomentSourceMass
-open CenteredMomentSupportedZeroEnergy CenteredMomentSourceZeroEnergy CenteredMomentAddedZeroUniform
-open CenteredMomentSecondActiveCount CenteredMomentActiveSource CenteredMomentCommonHarmonicMass
+
+open CenteredMomentCommonRadialData CenteredMomentSourceProfileMass CenteredMomentSourceMass CenteredMomentSupportedZeroEnergy CenteredMomentSourceZeroEnergy CenteredMomentSecondActiveCount CenteredMomentActiveSource
+
 local notation "O" => ActualEisensteinCubic.O
+
 variable {ι:Type*} [Fintype ι] [DecidableEq ι]
+
 local instance : DecidableEq (ι⊕Fin 2) := Classical.decEq _
 
-def coefficient (s:Input ι) (R seed:Ideal O) : Ideal O→ℂ:=
+def coefficient (s:Input ι) (R seed) :=
   finiteColumnCoefficient (Fintype.piFinset s.pools)
     (profileCoefficient R s.ν s.W s.P s.W₁ s.W₂ s.X₁ s.X₂ s.Y₁ s.Y₂ 1 1 seed)
 
-def sourceRadius (s:Input ι):ℝ:=(∏i,s.hi i)*s.b₁*s.b₂*(s.X₁*s.X₂)*(∏i,s.P i)
+section
+variable (s : Input ι)
+
+def sourceRadius :=(∏i,s.hi i)*s.b₁*s.b₂*(s.X₁*s.X₂)* ∏i,s.P i
+
+section
+variable (R seed I : Ideal O)
 
 omit [DecidableEq ι] in
- theorem original_column_mask (s:Input ι) (R seed I:Ideal O) (h:coefficient s R seed I≠0):
+ theorem original_column_mask (h:coefficient s R seed I≠0):
     seed∣I:=by
   obtain ⟨v,hv,hv0,he⟩:=finiteColumnCoefficient_witness (Fintype.piFinset s.pools)
     (profileCoefficient R s.ν s.W s.P s.W₁ s.W₂ s.X₁ s.X₂ s.Y₁ s.Y₂ 1 1 seed) I h
@@ -38,9 +44,9 @@ omit [DecidableEq ι] in
   simp only [profileCoefficient,hn,ite_false,mul_zero]
 
 omit [DecidableEq ι] in
- theorem original_column_norm (s:Input ι) (R seed I:Ideal O)
+ theorem original_column_norm
     (hz₁:s.W₁ 0=0) (hz₂:s.W₂ 0=0) (h:coefficient s R seed I≠0):
-    I≠0 ∧ (Ideal.absNorm I:ℝ)≤sourceRadius s:=by
+    I≠0 ∧ Ideal.absNorm I ≤sourceRadius s :=by
   obtain ⟨v,hv,hv0,he⟩:=finiteColumnCoefficient_witness (Fintype.piFinset s.pools)
     (profileCoefficient R s.ν s.W s.P s.W₁ s.W₂ s.X₁ s.X₂ s.Y₁ s.Y₂ 1 1 seed) I h
   have hz (i:ι):s.W i 0=0:=by
@@ -54,6 +60,10 @@ omit [DecidableEq ι] in
   rw [he] at hh
   simpa only [sourceRadius,map_one,Nat.cast_one,mul_one,div_one] using hh
 
+end
+
+end
+
 omit [DecidableEq ι] in
  theorem actual_common_gates (s:Input ι) (R seed:Ideal O) (hs:Squarefree seed)
     (hz₁:s.W₁ 0=0) (hz₂:s.W₂ 0=0) (C D:Ideal O)
@@ -65,15 +75,7 @@ omit [DecidableEq ι] in
   let S:=finiteColumns (Fintype.piFinset s.pools)
   let β:=coefficient s R seed
   have hm (I:Ideal O) (_:I∈S) (hI:β I≠0):seed∣I:=original_column_mask s R seed I hI
-  have hp:(C,D)∈commonShell S β (Ideal.absNorm (CenteredMomentRankinRadical.commonRadical C D):ℝ):=
-    Finset.mem_filter.mpr ⟨hlabel,le_rfl⟩
-  have hh:=active_common_data S β seed hs hm _ (C,D) hp
+  have hh:=active_common_data S β seed hs hm _ (C,D) (Finset.mem_filter.mpr ⟨hlabel,le_rfl⟩)
   have hn:=commonLabel_norm_bounds S β (sourceRadius s)
     (fun I _ hI=>(original_column_norm s R seed I hz₁ hz₂ hI).2) C D hlabel
-  exact ⟨hh.1,hh.2.1,hh.2.2.1,hh.2.2.2.1,hh.2.2.2.2,hn⟩
-
-end SevenEighths.CenteredMomentOriginalCommonHarmonic
-
-end
-
-end OAI
+  grind

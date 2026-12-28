@@ -3,42 +3,28 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.SecondParentLists
 public import OAI.NumberTheory.DirichletL.Descent.SecondModeCanonical
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-noncomputable section
-open scoped BigOperators Classical
+open SecondPassArithmetic CompletedGauss InverseSecondFibers JointLogSeparation
 
-namespace SevenEighths.InverseMoment
-open ActualEisensteinCubic SecondPassArithmetic FirstPassCubeLabels FirstCauchyArithmetic
-open InverseInitialArithmetic CompletedGauss InverseSecondFibers JointLogSeparation
 local notation "O" => ActualEisensteinCubic.O
+
 variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
   (p : ι→O) (hp : ∀ i,p i≠0) [∀ i,(Ideal.span {p i}).IsMaximal]
   (hcop : Pairwise (Function.onFun IsCoprime (fun i=>Ideal.span {p i})))
   (hg : ∀ i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
 
-include hp in
-theorem actual_second_canonical_label_span
-    (hpr : ∀ i,ConcretePrimeRowBridge.goodLambda^2∣p i-1)
-    {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn) (u v : Oˣ) :
-    Ideal.span {actualSecondRawLabel p x}=
-      Ideal.span {primaryGenerator (actualSecondChild p u v x).2.1} := by
-  obtain ⟨u₀,v₀,hl,hv⟩ := actual_second_generator_sectors p hp hpr x
-  rw [hl,←Ideal.span_singleton_mul_span_singleton]
-  simp only [Ideal.span_singleton_eq_top.mpr (Units.isUnit u₀),Ideal.top_mul]
-  rfl
+variable (hpr : ∀ i,ConcretePrimeRowBridge.goodLambda^2∣p i-1) {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn) (hb : x.cube.Admissible) (hE : x.second.divisor⊆x.second.sourceCommon) (u v : Oˣ)
+include hpr hb hE
 
 theorem secondCanonicalPolynomial_parent_lists_restore
-    (hpr : ∀ i,ConcretePrimeRowBridge.goodLambda^2∣p i-1)
-    {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn) (hb : x.cube.Admissible)
-    (hE : x.second.divisor⊆x.second.sourceCommon) (u v : Oˣ)
-    (deleted : Finset ι)
-    (hdeleted : ∀ i∈deleted,i∈x.cube.support∪x.firstCommon ∨ (Ideal.span {p i}:Ideal O)∣x.quotient)
+    (deleted)
+    (hdeleted : ∀ i∈deleted,i∈x.cube.support∪x.firstCommon ∨ Ideal.span {p i} ∣x.quotient)
     (pool : Finset ι) (Ψ : OuterTriple→O→*ℂ) (m : O)
-    (slots : Finset σ) (lists : σ→Finset ι) (a : σ→ι→ℂ)
-    (W : OuterTriple→ℝ→ℂ) (X : ℝ) (k : O) :
+    (slots : Finset σ) (lists) (a)
+    (W) (X) (k : O) :
     secondCanonicalPolynomial p hp hcop hg pool Ψ (actualSecondInheritedPuncture m)
       slots (fun j=>lists j\deleted) a W X ((actualSecondChild p u v x).1,
         (actualSecondChild p u v x).2.1,k) =
@@ -46,30 +32,26 @@ theorem secondCanonicalPolynomial_parent_lists_restore
       slots lists a W X ((actualSecondChild p u v x).1,(actualSecondChild p u v x).2.1,k) := by
   apply finiteCanonicalMarkedRow_restore_lists p hp hcop hg
   intro i hi
-  have hk := actual_parent_deleted_prime_killed p x hb hE m i (hdeleted i hi)
-  have he : Ideal.span {actualSecondRawInheritedPuncture p m x*actualSecondRawLabel p x}=
-      Ideal.span {(actualSecondInheritedPuncture m (actualSecondChild p u v x).1*
-        primaryGenerator (actualSecondChild p u v x).2.1)} := by
-    rw [←Ideal.span_singleton_mul_span_singleton,←Ideal.span_singleton_mul_span_singleton,
-      actual_second_canonical_label_span p hp hpr x u v]
-    congr 1
-    exact actual_second_puncture_span p hp hpr x hE u v
-      (m*ConcretePrimeRowBridge.idealGenerator x.quotient)
-  have hk' : Ideal.span {actualSecondRawInheritedPuncture p m x*actualSecondRawLabel p x}≤Ideal.span {p i} :=
-    Ideal.span_le.mpr (by intro z hz; rcases Set.mem_singleton_iff.mp hz with rfl; exact hk)
-  rw [he] at hk'
+  have hk' := Ideal.span_le.mpr (by intro z hz; rcases Set.mem_singleton_iff.mp hz with rfl; exact actual_parent_deleted_prime_killed p x hb hE m i (hdeleted i hi))
+  rw [show Ideal.span {actualSecondRawInheritedPuncture p m x*actualSecondRawLabel p x}= Ideal.span { actualSecondInheritedPuncture m (actualSecondChild p u v x).1* primaryGenerator (actualSecondChild p u v x).2.1 } by
+      rw [←Ideal.span_singleton_mul_span_singleton,←Ideal.span_singleton_mul_span_singleton,
+        show Ideal.span {actualSecondRawLabel p x}= Ideal.span {primaryGenerator (actualSecondChild p u v x).2.1} by
+            obtain ⟨u₀,v₀,hl,hv⟩ := actual_second_generator_sectors p hp hpr x
+            rw [hl,←Ideal.span_singleton_mul_span_singleton]
+            simp only [Ideal.span_singleton_eq_top.mpr (Units.isUnit u₀),Ideal.top_mul]
+            rfl]
+      congr 1
+      exact actual_second_puncture_span p hp hpr x hE u v
+        (m*ConcretePrimeRowBridge.idealGenerator x.quotient)] at hk'
   exact hk' (Ideal.subset_span (by simp))
 
 theorem secondModeBranch_parent_lists_restore
-    (hpr : ∀ i,ConcretePrimeRowBridge.goodLambda^2∣p i-1)
-    {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn) (hb : x.cube.Admissible)
-    (hE : x.second.divisor⊆x.second.sourceCommon) (u v : Oˣ)
-    (deleted₁ deleted₂ : Finset ι)
-    (hd₁ : ∀ i∈deleted₁,i∈x.cube.support∪x.firstCommon ∨ (Ideal.span {p i}:Ideal O)∣x.quotient)
-    (hd₂ : ∀ i∈deleted₂,i∈x.cube.support∪x.firstCommon ∨ (Ideal.span {p i}:Ideal O)∣x.quotient)
-    (pool : Finset ι) (Ψ : O→*ℂ) (m : O) (z : SecondRayIndex)
-    (slots₁ slots₂ J₁ J₂ : Finset σ) (lists₁ lists₂ : σ→Finset ι) (a₁ a₂ : σ→ι→ℂ)
-    (ω₁ ω₂ : ℝ→ℂ) (G E V B X : ℝ) (t : Frequency×(Fin 6→ℝ)) :
+    (deleted₁ deleted₂)
+    (hd₁ : ∀ i∈deleted₁,i∈x.cube.support∪x.firstCommon ∨ Ideal.span {p i} ∣x.quotient)
+    (hd₂ : ∀ i∈deleted₂,i∈x.cube.support∪x.firstCommon ∨ Ideal.span {p i} ∣x.quotient)
+    (pool) (Ψ) (m) (z)
+    (slots₁ slots₂ J₁ J₂ : Finset σ) (lists₁ lists₂) (a₁ a₂)
+    (ω₁ ω₂) (G E V B X) (t) :
     secondModeBranch p hp hcop hg x u v pool Ψ m z slots₁ slots₂ J₁ J₂
       (fun i=>lists₁ i\deleted₁) (fun i=>lists₂ i\deleted₂) a₁ a₂ ω₁ ω₂ G E V B X t =
     secondModeOuter p x Ψ m z G E V B X t *
@@ -80,9 +62,3 @@ theorem secondModeBranch_parent_lists_restore
   unfold secondModeBranch secondModeLeft secondModeRight
   rw [secondCanonicalPolynomial_parent_lists_restore p hp hcop hg hpr x hb hE u v deleted₁ hd₁,
     secondCanonicalPolynomial_parent_lists_restore p hp hcop hg hpr x hb hE u v deleted₂ hd₂]
-
-end SevenEighths.InverseMoment
-
-end
-
-end OAI

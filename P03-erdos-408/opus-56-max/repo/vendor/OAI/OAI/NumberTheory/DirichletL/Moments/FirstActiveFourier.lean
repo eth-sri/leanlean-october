@@ -2,29 +2,22 @@ module
 
 public import OAI.NumberTheory.DirichletL.Moments.FirstReduced
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentFirstActiveFourier
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap
+open ActualEisensteinCubic ConcreteTraceCRT CubicEisenstein CenteredMomentCommonSupport CenteredMomentFourier CenteredMomentFirstMixed CenteredMomentFirstReduced
 
-namespace SevenEighths.CenteredMomentFirstActiveFourier
-open ActualEisensteinCubic ConcreteTraceCRT CubicEisenstein EisensteinSchwartzPoisson
-open CenteredMomentCorrelation CenteredMomentCommonSupport CenteredMomentFourier
-open CenteredMomentFirstMixed CenteredMomentFirstReduced
 local notation "O" => ActualEisensteinCubic.O
 
-theorem shifted_active_fourier {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i,(P i).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime P))
-    (hg : ∀ i,ConcretePrimeRowBridge.goodLambda ∉ P i)
-    (hchar : ∀ i,ringChar (O ⧸ P i)≠2)
-    (j : ι → ℕ) (hj0 : ∀ i,j i≠0) (hj6 : ∀ i,j i<6) (v h : O) :
+variable {ι : Type*} [Fintype ι] (P : ι → Ideal O) [∀ i,(P i).IsMaximal] (hcop : Pairwise (Function.onFun IsCoprime P)) (hg : ∀ i,ConcretePrimeRowBridge.goodLambda ∉ P i) (hchar : ∀ i,ringChar (O ⧸ P i)≠2) (j : ι → ℕ) (hj0 : ∀ i,j i≠0) (hj6 : ∀ i,j i<6)
+include hchar hj0 hj6
+
+theorem shifted_active_fourier (v h) :
     let r := finitePrimeModulus P
     let G := principalSexticRow P hcop hg j r (span_finitePrimeModulus P)
-    (∑' x : Residue r,G (Ideal.Quotient.mk _ v*x)*
-      quotientTrace r (finitePrimeModulus_ne_zero P) (Ideal.Quotient.mk _ h*x)) =
+    ∑' x : Residue r,G (Ideal.Quotient.mk _ v*x)*
+      quotientTrace r (finitePrimeModulus_ne_zero P) (Ideal.Quotient.mk _ h*x) =
       finiteSexticRow P hg j v*star (finiteSexticRow P hg j h)*canonicalGaussSum P hcop hg j := by
   dsimp only
   let := finite_quotient_span (finitePrimeModulus_ne_zero P)
@@ -41,15 +34,10 @@ theorem shifted_active_fourier {ι : Type*} [Fintype ι]
   change finiteSexticRow P hg j v*(star (finiteSexticRow P hg j h)*canonicalGaussSum P hcop hg j)=_
   ring
 
-theorem tripleFourier_active {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i,(P i).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime P))
-    (hg : ∀ i,ConcretePrimeRowBridge.goodLambda ∉ P i)
-    (hchar : ∀ i,ringChar (O ⧸ P i)≠2)
-    (j : ι → ℕ) (hj0 : ∀ i,j i≠0) (hj6 : ∀ i,j i<6)
-    (a b : O) (ha : a≠0) (hb : b≠0)
+theorem tripleFourier_active
+    (a b) (ha : a≠0) (hb : b≠0)
     (har : IsCoprime a (b*finitePrimeModulus P)) (hbr : IsCoprime b (finitePrimeModulus P))
-    (χa : MulChar (Residue a) ℂ) (χb : MulChar (Residue b) ℂ) (h : O) :
+    (χa) (χb) (h : O) :
     let r := finitePrimeModulus P
     let G := principalSexticRow P hcop hg j r (span_finitePrimeModulus P)
     tripleFourier a b r ha hb (finitePrimeModulus_ne_zero P) χa χb G h =
@@ -74,10 +62,4 @@ theorem tripleFourier_active {ι : Type*} [Fintype ι]
   have hs := shifted_active_fourier P hcop hg hchar j hj0 hj6 (a*b) h
   dsimp only at hs
   rw [tsum_fintype] at hs
-  rw [hs]
-
-end SevenEighths.CenteredMomentFirstActiveFourier
-
-end
-
-end OAI
+  grind

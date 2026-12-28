@@ -6,37 +6,31 @@ public import OAI.NumberTheory.DirichletL.Moments.NaturalFixedRaySourceFiber
 public import OAI.NumberTheory.DirichletL.Moments.DetectorDictionaryUniformTests
 public import OAI.NumberTheory.DirichletL.Moments.RayMaskedFloorSlots
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped Classical
+
 namespace SevenEighths.CenteredMomentEnergyAllocatedChildren
-open HeckeFamily HeckeDyadic ConcreteTraceCRT
-open CenteredMomentNaturalRowSource CenteredMomentNaturalFixedRaySource
-open CenteredMomentCommonMaskExpansion CenteredMomentCommonMaskEnergy
-open CenteredMomentAllocatedNaturalSource CenteredMomentAllocatedNaturalRadial
-open CenteredMomentDetectorDictionary CenteredMomentHeckeSlots CenteredMomentWholeSlotDeletion
-open CenteredMomentSecondHeightFamily CenteredMomentHeckeHeight
-open CenteredMomentOriginalRadialComparison CenteredMomentInductionEnergy
-open CenteredMomentCommonRadialData CenteredMomentCommonHeightEnvelope
+
+open HeckeFamily HeckeDyadic CenteredMomentNaturalRowSource CenteredMomentNaturalFixedRaySource CenteredMomentCommonMaskExpansion CenteredMomentCommonMaskEnergy CenteredMomentAllocatedNaturalSource CenteredMomentAllocatedNaturalRadial CenteredMomentDetectorDictionary CenteredMomentSecondHeightFamily CenteredMomentOriginalRadialComparison CenteredMomentCommonRadialData CenteredMomentCommonHeightEnvelope
+
 open CenteredMomentRadialEligibleEnergy (Radial)
-local notation "O"=>HeckeFamily.O
 
 variable {α:Type*}[Fintype α][DecidableEq α]
 
-lemma natural_product_eq_positive {η:Character}{z:O}(F:NaturalRow η z)
-    (W₁ W₂:ℝ→ℂ)(pool:α→Finset (Ideal O))(β:α→Ideal O→ℂ)(P:α→ℝ)
-    (X₁ X₂:ℝ)(hX₁:0<X₁)(hX₂:0<X₂)(hP:∀i,0<P i):
+lemma natural_product_eq_positive {η }{z }(F:NaturalRow η z)
+    (W₁ W₂)(pool:α→Finset (Ideal O))(β:α→Ideal O→ℂ)(P)
+    (X₁ X₂)(hX₁:0<X₁)(hX₂:0<X₂)(hP:∀i,0<P i):
     polynomial F.character false W₁ X₁ 0 0*polynomial F.character false W₂ X₂ 0 0*
       ∏i,naturalSlot F.character (pool i) (β i) (P i)=
       CenteredMomentRetainedEnergy.positiveSlotRow η
         (fixedBadMask*ConcretePrimeRowBridge.idealGenerator 1) 1 z
-        W₁ W₂ pool β P 0 X₁ X₂:=by
+        W₁ W₂ pool β P 0 X₁ X₂ :=by
   rw [natural_unit_mask_positive F]
   have hh:=positiveSlotRow_eq_product η F.character fixedBadMask 1 z
-    (by simpa only [one_mul] using F.element) W₁ W₂ pool β P X₁ X₂ 0 0 hX₁ hX₂ hP
+    (by simpa  using F.element) W₁ W₂ pool β P X₁ X₂ 0 0 hX₁ hX₂ hP
   rw [twistProfile_zero,twistProfile_zero] at hh
   rw [hh]
   congr 1
@@ -46,113 +40,107 @@ lemma natural_product_eq_positive {η:Character}{z:O}(F:NaturalRow η z)
   have he:heightCoefficient (β i) 0=β i:=by
     funext I
     simp only [heightCoefficient,Complex.ofReal_zero,mul_zero,Complex.cpow_zero,mul_one]
-  rw [he] at hs
-  exact hs
+  grind
 
-lemma natural_radial_eq_energy (η:Character)(r:Radial)(hz:∀z,r.keep z→z≠0)
-    (W₁ W₂:ℝ→ℂ)(pool:α→Finset (Ideal O))(β:α→Ideal O→ℂ)(P:α→ℝ)
-    (X₁ X₂:ℝ)(hX₁:0<X₁)(hX₂:0<X₂)(hP:∀i,0<P i):
+section
+variable (η : Character) (r : Radial) (hz : ∀z,r.keep z→z≠0)
+include hz
+
+lemma natural_radial_eq_energy
+    (W₁ W₂)(pool:α→Finset (Ideal O))(β)(P)
+    (X₁ X₂)(hX₁:0<X₁)(hX₂:0<X₂)(hP:∀i,0<P i):
     radialEnergy (fun z=>polynomial (naturalCharacter η z) false W₁ X₁ 0 0*
       polynomial (naturalCharacter η z) false W₂ X₂ 0 0*
       ∏i,naturalSlot (naturalCharacter η z) (pool i) (β i) (P i))
       r.keep r.profile r.scale=
     CenteredMomentInductionEnergy.energy η
       (fixedBadMask*ConcretePrimeRowBridge.idealGenerator 1) 1 0 W₁ W₂ pool β P
-      X₁ X₂ r.keep r.profile r.scale:=by
+      X₁ X₂ r.keep r.profile r.scale :=by
   unfold radialEnergy CenteredMomentInductionEnergy.energy
   apply tsum_congr
   intro z
   by_cases hk:r.keep z
   · simp only [ite_eq_left hk,naturalCharacter_eq η z (hz z hk)]
-    rw [natural_product_eq_positive (naturalRow η z (hz z hk)) W₁ W₂ pool β P X₁ X₂ hX₁ hX₂ hP]
-  · simp only [ite_eq_right hk]
+    rw [natural_product_eq_positive _ W₁ W₂ pool β P X₁ X₂ hX₁ hX₂ hP]
+  grind
 
 omit [Fintype α] in
-lemma natural_subset_radial_eq_energy (η:Character)(r:Radial)(hz:∀z,r.keep z→z≠0)
-    (F:Finset α)(W₁ W₂:ℝ→ℂ)(pool:α→Finset (Ideal O))(β:α→Ideal O→ℂ)(P:α→ℝ)
-    (X₁ X₂:ℝ)(hX₁:0<X₁)(hX₂:0<X₂)(hP:∀i∈F,0<P i):
+lemma natural_subset_radial_eq_energy
+    (F)(W₁ W₂)(pool:α→Finset (Ideal O))(β:α→Ideal O→ℂ)(P:α→ℝ)
+    (X₁ X₂)(hX₁:0<X₁)(hX₂:0<X₂)(hP:∀i∈F,0<P i):
     radialEnergy (fun z=>polynomial (naturalCharacter η z) false W₁ X₁ 0 0*
       polynomial (naturalCharacter η z) false W₂ X₂ 0 0*
       ∏i∈F,naturalSlot (naturalCharacter η z) (pool i) (β i) (P i))
       r.keep r.profile r.scale=
     CenteredMomentInductionEnergy.energy η
       (fixedBadMask*ConcretePrimeRowBridge.idealGenerator 1) 1 0 W₁ W₂
-      (fun i:F=>pool i) (fun i:F=>β i) (fun i:F=>P i) X₁ X₂ r.keep r.profile r.scale:=by
+      (fun i:F=>pool i) (fun i:F=>β i) (fun i:F=>P i) X₁ X₂ r.keep r.profile r.scale :=by
   have hh:=natural_radial_eq_energy (α:=F) η r hz W₁ W₂
-    (fun i:F=>pool i) (fun i:F=>β i) (fun i:F=>P i) X₁ X₂ hX₁ hX₂
+    (fun i=>pool i) (fun i=>β i) _ X₁ X₂ hX₁ hX₂
     (fun i=>hP i i.property)
-  have hp (z:O):(∏i:F,naturalSlot (naturalCharacter η z) (pool i) (β i) (P i))=
+  have hp (z:O): ∏i:F,naturalSlot (naturalCharacter η z) (pool i) (β i) (P i) =
       ∏i∈F,naturalSlot (naturalCharacter η z) (pool i) (β i) (P i):=
-    Finset.prod_coe_sort F (fun i:α=>naturalSlot (naturalCharacter η z) (pool i) (β i) (P i))
+    Finset.prod_coe_sort F (fun i=>naturalSlot (naturalCharacter η z) (pool i) (β i) (P i))
   simp_rw [hp] at hh
   exact hh
 
-open CenteredMomentDivisorAllocation CenteredMomentDivisorRaw CenteredMomentDivisorRetained
-open CenteredMomentRetainedProfile CenteredMomentCommonAllocationSum
+end
 
-def allocatedEnergy (η:Character)(r:Radial)(D:Ideal O)
-    (a:Allocation D (Finset.univ:Finset (α⊕Fin 2))) (V₁ V₂:Plain)
+open CenteredMomentDivisorAllocation CenteredMomentDivisorRaw CenteredMomentRetainedProfile CenteredMomentCommonAllocationSum
+
+section
+variable (η : Character) (r : Radial)
+
+def allocatedEnergy(D:Ideal O)
+    (a) (V₁ V₂:Plain)
     (pool:α→Finset (Ideal O))(β:α→Ideal O→ℂ)(P:α→ℝ)
-    (t X₁ X₂:ℝ)(hX₁:0<X₁)(hX₂:0<X₂)(D₁ D₂:Finset (Ideal O))(J:Finset α):ℝ:=
+    (t X₁ X₂:ℝ)(hX₁:0<X₁)(hX₂:0<X₂)(D₁ D₂:Finset (Ideal O))(J:Finset α) :=
   CenteredMomentInductionEnergy.energy (ι := ↥(liveIndices D a\J)) η
     (fixedBadMask*ConcretePrimeRowBridge.idealGenerator (1:Ideal O)) 1 0
     (V₁.profile (rawScale D a X₁ 0) (rawScale_pos D a X₁ hX₁ 0) t)
     (V₂.profile (rawScale D a X₂ 1) (rawScale_pos D a X₂ hX₂ 1) t)
-    (fun i:↥(liveIndices D a\J)=>pool i) (fun i:↥(liveIndices D a\J)=>heightCoefficient (β i) t)
-    (fun i:↥(liveIndices D a\J)=>P i)
-    (clippedScale (rawScale D a X₁ 0)/(Ideal.absNorm (∏I∈D₁,I):ℝ))
-    (clippedScale (rawScale D a X₂ 1)/(Ideal.absNorm (∏I∈D₂,I):ℝ))
+    (fun i =>pool i) (fun i =>heightCoefficient (β i) t)
+    (fun i =>P i)
+    (clippedScale (rawScale D a X₁ 0)/ Ideal.absNorm (∏I∈D₁,I))
+    (clippedScale (rawScale D a X₂ 1)/ Ideal.absNorm (∏I∈D₂,I))
     r.keep r.profile r.scale
 
-lemma child_radial_eq_energy (η:Character)(r:Radial)(hz:∀z,r.keep z→z≠0)
-    (D:Ideal O)(a:Allocation D (Finset.univ:Finset (α⊕Fin 2))) (V₁ V₂:Plain)
-    (pool:α→Finset (Ideal O))(β:α→Ideal O→ℂ)(P:α→ℝ)(hP:∀i,0<P i)
-    (t X₁ X₂:ℝ)(hX₁:0<X₁)(hX₂:0<X₂)(D₁ D₂:Finset (Ideal O))(J:Finset α)
+lemma child_radial_eq_energy(hz:∀z,r.keep z→z≠0)
+    (D)(a) (V₁ V₂)
+    (pool)(β)(P)(hP:∀i,0<P i)
+    (t X₁ X₂)(hX₁:0<X₁)(hX₂:0<X₂)(D₁ D₂)(J)
     (hD₁:∀I∈D₁,I≠0)(hD₂:∀I∈D₂,I≠0):
     radialEnergy (fun z=>child (α:=α) (naturalCharacter η z) D a V₁ V₂ pool β P
       t X₁ X₂ hX₁ hX₂ D₁ D₂ J) r.keep r.profile r.scale=
-      allocatedEnergy η r D a V₁ V₂ pool β P t X₁ X₂ hX₁ hX₂ D₁ D₂ J:=by
-  have hd₁:0<(Ideal.absNorm (∏I∈D₁,I):ℝ):=by
-    exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr (Finset.prod_ne_zero_iff.mpr hD₁))
-  have hd₂:0<(Ideal.absNorm (∏I∈D₂,I):ℝ):=by
-    exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr (Finset.prod_ne_zero_iff.mpr hD₂))
-  exact natural_subset_radial_eq_energy η r hz (liveIndices D a\J)
-    (V₁.profile (rawScale D a X₁ 0) (rawScale_pos D a X₁ hX₁ 0) t)
-    (V₂.profile (rawScale D a X₂ 1) (rawScale_pos D a X₂ hX₂ 1) t)
-    pool (fun i=>heightCoefficient (β i) t) P
-    (clippedScale (rawScale D a X₁ 0)/(Ideal.absNorm (∏I∈D₁,I):ℝ))
-    (clippedScale (rawScale D a X₂ 1)/(Ideal.absNorm (∏I∈D₂,I):ℝ))
-    (div_pos (by unfold clippedScale;positivity) hd₁)
-    (div_pos (by unfold clippedScale;positivity) hd₂) (fun i _=>hP i)
+      allocatedEnergy η r D a V₁ V₂ pool β P t X₁ X₂ hX₁ hX₂ D₁ D₂ J :=natural_subset_radial_eq_energy η r hz _
+    _
+    _
+    pool _ P
+    _
+    _
+    (div_pos (by unfold clippedScale;positivity) (by exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr (Finset.prod_ne_zero_iff.mpr hD₁))))
+    (div_pos (by unfold clippedScale;positivity) (by exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr (Finset.prod_ne_zero_iff.mpr hD₂)))) (fun i _=>hP i)
 
-def commonAllocatedEnergy (s:Input α)(τ:Character)(v:ℝ)(C R:Ideal O)
-    (B:actualAllocations s.pools C)(D:Ideal O)
-    (a:Allocation D (Finset.univ:Finset (CenteredMomentCommonProfile.liveIndices B.val⊕Fin 2)))
-    (V₁ V₂:Plain)(r:Radial)(left:Bool)(D₁ D₂:Finset (Ideal O))
-    (J:Finset (CenteredMomentCommonProfile.liveIndices B.val)):ℝ:=
+end
+
+variable (s : Input α) (τ : Character) (v : ℝ) (C R : Ideal O) (B : actualAllocations s.pools C) (D : Ideal O) (a : Allocation D (Finset.univ:Finset (CenteredMomentCommonProfile.liveIndices B.val⊕Fin 2))) (V₁ V₂ : Plain) (r : Radial)
+
+def commonAllocatedEnergy(left:Bool)(D₁ D₂)
+    (J) :=
   let d:=commonData (withHeight s τ v) C R B
   if left then allocatedEnergy τ r D a V₁ V₂ d.slots d.coefficient d.P
     v d.X₁ d.X₂ d.X₁_pos d.X₂_pos D₁ D₂ J
   else allocatedEnergy τ r D a V₁ V₂ d.slots d.coefficient d.P
     v d.Y₁ d.Y₂ d.Y₁_pos d.Y₂_pos D₁ D₂ J
 
-lemma commonChild_energy (s:Input α)(τ:Character)(v:ℝ)(C R:Ideal O)
-    (B:actualAllocations s.pools C)(D:Ideal O)
-    (a:Allocation D (Finset.univ:Finset (CenteredMomentCommonProfile.liveIndices B.val⊕Fin 2)))
-    (V₁ V₂:Plain)(r:Radial)(hz:∀z,r.keep z→z≠0)(left:Bool)(D₁ D₂:Finset (Ideal O))
-    (J:Finset (CenteredMomentCommonProfile.liveIndices B.val))
+lemma commonChild_energy(hz:∀z,r.keep z→z≠0)(left)(D₁ D₂)
+    (J)
     (hD₁:∀I∈D₁,I≠0)(hD₂:∀I∈D₂,I≠0):
     radialEnergy (fun z=>commonChild s τ v C R B D a V₁ V₂ left z D₁ D₂ J)
-      r.keep r.profile r.scale=commonAllocatedEnergy s τ v C R B D a V₁ V₂ r left D₁ D₂ J:=by
+      r.keep r.profile r.scale=commonAllocatedEnergy s τ v C R B D a V₁ V₂ r left D₁ D₂ J :=by
   let d:=commonData (withHeight s τ v) C R B
   cases left
   · exact child_radial_eq_energy τ r hz D a V₁ V₂ d.slots d.coefficient d.P d.P_pos
       v d.Y₁ d.Y₂ d.Y₁_pos d.Y₂_pos D₁ D₂ J hD₁ hD₂
   · exact child_radial_eq_energy τ r hz D a V₁ V₂ d.slots d.coefficient d.P d.P_pos
       v d.X₁ d.X₂ d.X₁_pos d.X₂_pos D₁ D₂ J hD₁ hD₂
-
-end SevenEighths.CenteredMomentEnergyAllocatedChildren
-
-end
-
-end OAI

@@ -3,18 +3,16 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.CanonicalCompleteRank
 public import OAI.NumberTheory.DirichletL.Descent.CanonicalCompleteNormalized
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open scoped SchwartzMap ContDiff
 
-open scoped BigOperators Classical SchwartzMap ContDiff
 namespace SevenEighths.InverseMoment
-open MeasureTheory ActualEisensteinCubic CompletedGauss CanonicalRowCompletion ConcretePrimeRowBridge
-open CanonicalQuadraticSieve CanonicalCubeSeparation FirstPassCubeLabels SecondPassArithmetic
-open InverseMomentFirstLabelCell InverseMomentFirstSecondHeightCost CompletedHeight
-open InverseInitialClippedColumns FourierBridge JointLogSeparation InverseReflectedPhase InverseTerminalWidths InverseSecondFibers
+
+open MeasureTheory ActualEisensteinCubic CanonicalRowCompletion ConcretePrimeRowBridge CanonicalQuadraticSieve CanonicalCubeSeparation SecondPassArithmetic InverseMomentFirstSecondHeightCost CompletedHeight InverseInitialClippedColumns InverseTerminalWidths
+
 local notation "O"=>ActualEisensteinCubic.O
 
 theorem actual_complete_normalized_rank_step
@@ -42,7 +40,7 @@ theorem actual_complete_normalized_rank_step
       0<cutoff → cutoff≤L → cutoff≤cstar/200 → eta≤cutoff/32 →
       (Ideal.absNorm (Ideal.span {m}):ℝ)≤Z^L →
       CanonicalMargins (N+V) M (normWidth Z (Ideal.span {m})) z₀ margin → cstar/2≤margin →
-      (Ideal.absNorm (Ideal.span {m}:Ideal O).radical:ℝ)≤Z^(normWidth Z (Ideal.span {m})) →
+      (Ideal.absNorm (Ideal.span {m}:Ideal O).radical:ℝ)≤Z^ normWidth Z (Ideal.span {m}) →
       0≤pi → 6*eta≤pi → em*(20*(3*L+16)+30)≤pi/4 → ed*(20*(3*L+16)+30)≤pi/4 →
       0≤epschild → -saving≤48*eta+tau+pi+epschild+epsSecond →
       48*eta+tau+pi+epschild+epsSecond≤loss →
@@ -53,7 +51,7 @@ theorem actual_complete_normalized_rank_step
     ∀D:ℕ,hi*Z^N≤D → ∀slots:Finset σ,slots.card≤K →
     ∀(lists:σ→Finset (primePool (InitialMeanSquare.outsideSquarefreeIdeals (reflectionExcludedPrimes q) D)))(H:σ→ℝ),
       (slots:Set σ).PairwiseDisjoint lists →
-      (∀i∈slots,1≤H i) → (∀i∈slots,∀P∈lists i,(Ideal.absNorm P.val:ℝ)≤H i) → (∏i∈slots,H i)≤Z^z₀ →
+      (∀i∈slots,1≤H i) → (∀i∈slots,∀P∈lists i,(Ideal.absNorm P.val:ℝ)≤H i) → ∏i∈slots,H i ≤Z^z₀ →
     ∀(base Ψ:O→*ℂ),CanonicalCoefficientClass.IsBaseRayTwist base Ψ → (∀u,‖Ψ u‖≤1) →
       CanonicalCoefficientClass.FactorsModulo (CanonicalCoefficientClass.fixedBaseConductor q) Ψ →
     ∀a:σ→primePool (InitialMeanSquare.outsideSquarefreeIdeals (reflectionExcludedPrimes q) D)→ℂ,
@@ -101,13 +99,6 @@ theorem actual_complete_normalized_rank_step
     hN hV hM hFcap hMF hzcap hbZ hAZ hwin hcut hcutL hcutc hsmall hmN hmargin hreserve hpuncture
     hpi hpieta hemc hedc hechild hsave hloss hprincipal hretained htail hA
     labels hlabels D hD slots hcard lists H hdis hH1 hH hprod base Ψ hbase hΨ hperiod a ha h11 h12 h21 h22
-  rw [outside_complete_normalized_energy (reflectionExcludedPrimes q) D (reflectionExcludedPrimes_bad q)
+  rwa [outside_complete_normalized_energy (reflectionExcludedPrimes q) D (reflectionExcludedPrimes_bad q)
     Ψ m slots lists a labels (fun I hI=>(hlabels I hI).1) (secondLabelWeight K)
     (normTwistedSource W theta) (Z^N) Z (N+V) (Z^M) (by linarith)] at hh
-  exact hh
-
-end SevenEighths.InverseMoment
-
-end
-
-end OAI

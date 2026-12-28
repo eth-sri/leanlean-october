@@ -2,14 +2,16 @@ module
 
 public import OAI.NumberTheory.DirichletL.Detector.GramCommonParam
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
 open scoped Classical
+
 namespace SevenEighths.ProbeGramCommon
+
 open CenteredMomentCorrelation
+
 variable {A : Type*} [CommRing A] [IsDomain A]
 
 omit [IsDomain A] in
@@ -21,10 +23,8 @@ lemma fullModulusCorrelation_solutions (C n₁ n₂ k : A)
   unfold fullModulusCorrelation fullCorrelation
   change (∑x : ResidueQ (C*n₁),∑y : ResidueQ (C*n₂),
     if condition C n₁ n₂ k (x,y) then χ x*star (ψ y) else 0)=_
-  rw [←Fintype.sum_prod_type (fun p : ResidueQ (C*n₁)×ResidueQ (C*n₂)=>
+  rw [←Fintype.sum_prod_type (fun p=>
     if condition C n₁ n₂ k p then χ p.1*star (ψ p.2) else 0)]
-  change (∑p : ResidueQ (C*n₁)×ResidueQ (C*n₂),
-    if condition C n₁ n₂ k p then χ p.1*star (ψ p.2) else 0)=_
   rw [←Finset.sum_filter]
   exact Finset.sum_subtype _ (by simp) _
 
@@ -37,8 +37,3 @@ theorem fullModulusCorrelation_parameter (C n₁ n₂ a b k : A) (hC : C≠0) (h
   rw [fullModulusCorrelation_solutions]
   symm
   exact Fintype.sum_equiv (solutionEquiv C n₁ n₂ a b k hC hn₁ hab) _ _ (fun _=>rfl)
-
-end SevenEighths.ProbeGramCommon
-end
-
-end OAI

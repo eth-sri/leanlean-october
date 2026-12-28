@@ -6,9 +6,8 @@ public import Erdos821.S2.PhysicalPathTask
 
 /-! Exact final §2 theorem from explicit memory, physical and CRT proof inputs. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-noncomputable section
 namespace Erdos821.S2Core
 
 open Erdos821.Blueprint.Graph
@@ -28,9 +27,7 @@ structure MemoryTransferenceProofs : Prop where
   absoluteRoot : AbsoluteClosedRootTask
   crt : Erdos821.Blueprint.Graph.uniform_residue_replacement_statement
 
-def LocalTransferenceAssemblyTask : Prop :=
+def LocalTransferenceAssemblyTask  :=
   MemoryTransferenceProofs → Erdos821.Blueprint.Graph.local_transference_statement
 
-def AbsolutePhysicalPacketTask : Prop := AbsolutePhysicalBounds
-
-end Erdos821.S2Core
+def AbsolutePhysicalPacketTask  := AbsolutePhysicalBounds

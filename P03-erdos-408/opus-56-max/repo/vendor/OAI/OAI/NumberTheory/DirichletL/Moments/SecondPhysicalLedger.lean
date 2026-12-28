@@ -2,50 +2,25 @@ module
 
 public import OAI.NumberTheory.DirichletL.Moments.SourceBlockWindows
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped Classical SchwartzMap
 
 namespace SevenEighths.CenteredMomentSecondPhysicalLedger
-open HeckeFamily CanonicalQuadraticSieve CompletedGauss
-open CenteredMomentSecondPhysicalBlock CenteredMomentSecondCanonicalScalar
-open CenteredMomentSecondCanonical CenteredMomentCanonicalFirst
-open CenteredMomentSecondCanonicalFrequency CenteredMomentSecondCanonicalNonunit
-open CenteredMomentSecondWholeKernel CenteredMomentSectorLocalization
-open CenteredMomentSourceBlockWindows CenteredMomentSecondPhysicalCost
-open CenteredMomentSupport CenteredMomentHeckeColumnWindow
-open CenteredMomentSecondCanonicalLedger CenteredMomentForcing
-open CenteredMomentSecondSectorFrequency CenteredMomentFirstWholeKernel
-open CenteredMomentSmooth
+
+open HeckeFamily CanonicalQuadraticSieve CompletedGauss CenteredMomentSecondPhysicalBlock CenteredMomentSecondCanonicalScalar CenteredMomentSecondCanonical CenteredMomentCanonicalFirst CenteredMomentSecondCanonicalFrequency CenteredMomentSecondCanonicalNonunit CenteredMomentSecondWholeKernel CenteredMomentSectorLocalization CenteredMomentSourceBlockWindows CenteredMomentSecondPhysicalCost CenteredMomentSupport CenteredMomentSecondCanonicalLedger CenteredMomentForcing CenteredMomentSecondSectorFrequency CenteredMomentSmooth
+
 local notation "O" => ActualEisensteinCubic.O
 
-theorem physicalBlock_effective_window (η:Character) (t:ℝ)
-    (S:Finset (Ideal O)) (β:Ideal O→ℂ) (C D:Ideal O) (hC:Supported C) (hD:Supported D)
-    (U:Finset (CommonIndex C D)) (R:ℝ) (rows:Finset O) (W:𝓢(ℝ,ℂ)) (K:ℝ) (n:Fin 4→ℤ)
-    (hne:physicalBlock η t S β C D hC hD U R rows W K n≠0) :
-    secondEffectiveScale C D (commonFrequencyGenerator C D*nonunitFrequencyGenerator C D U) K
-      <dyadicScale (n 0) := by
-  unfold physicalBlock at hne
-  obtain ⟨z,hzr,hz⟩:=Finset.exists_ne_zero_of_sum_ne_zero hne
-  split_ifs at hz with hpart
-  · obtain ⟨I,hI,hIs⟩:=Finset.exists_ne_zero_of_sum_ne_zero hz
-    obtain ⟨J,hJ,hterm⟩:=Finset.exists_ne_zero_of_sum_ne_zero hIs
-    have hk: ((_:ℂ)*((_:ℝ):ℂ))≠0:=(mul_ne_zero_iff.mp hterm).2
-    have hw: (_:ℝ)≠0:=Complex.ofReal_ne_zero.mp (mul_ne_zero_iff.mp hk).2
-    exact (dyadicWeight_support (n 0)
-      (mul_ne_zero_iff.mp (mul_ne_zero_iff.mp (mul_ne_zero_iff.mp hw).1).1).1).2
-  · exact False.elim (hz rfl)
-
-lemma logb_one_add_sixth (Z x:ℝ) (hZ:1<Z) (hx:0<x) :
+lemma logb_one_add_sixth (Z x) (hZ:1<Z) (hx:0<x) :
     Real.logb Z x/6≤Real.logb Z (1+x) := by
   have hp:0≤Real.logb Z (1+x):=Real.logb_nonneg hZ (by linarith)
   have hm:=Real.logb_le_logb_of_le hZ hx (show x≤1+x by linarith)
   linarith
 
-theorem scalar_log_ledger (Z c d g u v f p K H a k₀ h₀ A B:ℝ)
+theorem scalar_log_ledger (Z c d g u v f p K H a k₀ h₀ A B)
     (hZ:1<Z) (hc:0<c) (hd:0<d) (hg:0<g) (hu:0<u) (hv:0<v)
     (hf:0<f) (hp:0<p) (hK:0<K) (hH:0<H) (ha:0<a)
     (hk₀:0<k₀) (hh₀:0<h₀) (hA:0<A) (hB:0<B)
@@ -73,27 +48,35 @@ theorem scalar_log_ledger (Z c d g u v f p K H a k₀ h₀ A B:ℝ)
     logb_sqrt Z c hc,logb_sqrt Z d hd,logb_sqrt Z A hA,logb_sqrt Z B hB]
   linarith
 
-def forcingNorm (C D:Ideal O) (U:Finset (CommonIndex C D)) : ℝ :=
-  Ideal.absNorm (forcingIdeal (fun P:CommonIndex C D=>P.val)
+section
+variable (C D : Ideal O)
+
+section
+variable (U : Finset (CommonIndex C D))
+
+def forcingNorm : ℝ :=
+  Ideal.absNorm (forcingIdeal (fun P =>P.val)
     (leftExponent C D) (rightExponent C D) (nonunitPartitionSet C D U))
 
-def saving (C D:Ideal O) (U:Finset (CommonIndex C D)) (Z:ℝ) : ℝ :=
-  Real.logb Z (C.absNorm:ℝ)+Real.logb Z (D.absNorm:ℝ)-
-    5*Real.logb Z (Ideal.absNorm (Ideal.span {commonFrequencyGenerator C D}):ℝ)/6-
-    Real.logb Z (Ideal.absNorm (∏ P:CommonIndex C D,P.val):ℝ)+
-    Real.logb Z (Ideal.absNorm (∏ P∈U,P.val):ℝ)+
-    Real.logb Z (Ideal.absNorm (Ideal.span {nonunitFrequencyGenerator C D U}):ℝ)/6+
+def saving (Z)  :=
+  Real.logb Z C.absNorm +Real.logb Z D.absNorm -
+    5*Real.logb Z (Ideal.absNorm (Ideal.span {commonFrequencyGenerator C D}))/6-
+    Real.logb Z (Ideal.absNorm (∏ P:CommonIndex C D,P.val))+
+    Real.logb Z (Ideal.absNorm (∏ P∈U,P.val))+
+    Real.logb Z (Ideal.absNorm (Ideal.span {nonunitFrequencyGenerator C D U}))/6+
     Real.logb Z (forcingNorm C D U)/3
 
-def centralPhysicalCost (C D:Ideal O) (U:Finset (CommonIndex C D))
-    (K H:ℝ) (n:Fin 4→ℤ) : ℝ :=
-  (1/H)*outerScalar C D K n*normalizer C D U*
-    (dyadicScale (n 1))^(1/6:ℝ)/
+def centralPhysicalCost
+    (K H) (n)  :=
+  1/H *outerScalar C D K n*normalizer C D U*
+    dyadicScale (n 1) ^(1/6:ℝ)/
       (1+dyadicScale (n 0)*dyadicScale (n 1)/(dyadicScale (n 2)*dyadicScale (n 3)))*
-    (H^2/((C.absNorm:ℝ)*D.absNorm))*(Ideal.absNorm (∏ P:CommonIndex C D,P.val):ℝ)/
-    (forcingNorm C D U)^(1/3:ℝ)
+    (H^2/(C.absNorm *D.absNorm))* Ideal.absNorm (∏ P:CommonIndex C D,P.val) /
+    forcingNorm C D U ^(1/3:ℝ)
 
-lemma common_product_pos (C D:Ideal O) (hC:Supported C) (V:Finset (CommonIndex C D)) :
+end
+
+lemma common_product_pos (hC:Supported C) (V:Finset (CommonIndex C D)) :
     (0:ℝ)<Ideal.absNorm (∏P∈V,P.val) := by
   rw [map_prod,Nat.cast_prod]
   apply Finset.prod_pos
@@ -102,154 +85,148 @@ lemma common_product_pos (C D:Ideal O) (hC:Supported C) (V:Finset (CommonIndex C
   exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr
     (commonPrime_supported C D hC P).1)
 
-theorem actual_physical_log_ledger (η:Character) (t:ℝ)
-    (S:Finset (Ideal O)) (β:Ideal O→ℂ) (C D:Ideal O) (hC:Supported C) (hD:Supported D)
-    (U:Finset (CommonIndex C D)) (R:ℝ) (rows:Finset O) (W:𝓢(ℝ,ℂ)) (K:ℝ) (n:Fin 4→ℤ)
-    (hK:0<K) (H a Z:ℝ) (hH:0<H) (ha:0<a) (hZ:1<Z)
-    (hlower:∀I:Ideal O,β I≠0→a*H≤(Ideal.absNorm I:ℝ))
-    (hne:physicalBlock η t S β C D hC hD U R rows W K n≠0) :
-    Real.logb Z (centralPhysicalCost C D U K H n)≤
-      Real.logb Z H/3+5*Real.logb Z K/6-2*Real.logb Z a/3-saving C D U Z := by
-  have hc:(0:ℝ)<C.absNorm:=by
-    exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr hC.1)
-  have hd:(0:ℝ)<D.absNorm:=by
-    exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr hD.1)
-  have hg:(0:ℝ)<Ideal.absNorm (Ideal.span {commonFrequencyGenerator C D}):=by
-    exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr
-      (by simpa only [Ideal.span_singleton_eq_bot] using commonFrequencyGenerator_ne_zero C D hC))
-  have hv:(0:ℝ)<Ideal.absNorm (Ideal.span {nonunitFrequencyGenerator C D U}):=by
-    exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr
-      (by simpa only [Ideal.span_singleton_eq_bot] using nonunitFrequencyGenerator_ne_zero C D hC U))
-  have hu:=common_product_pos C D hC U
-  have hp:=common_product_pos C D hC Finset.univ
-  have hf:0<forcingNorm C D U:=common_product_pos C D hC _
-  have hw:=physicalBlock_scale_lower η t S β C D hC hD U R rows W K n a H ha hlower hne
-  have hl:a*H/(C.absNorm:ℝ)≤dyadicScale (n 2):=by
-    have hh: H/(C.absNorm:ℝ)*a≤dyadicScale (n 2):=(le_div_iff₀ ha).mp hw.1
-    convert hh using 1; ring
-  have hr:a*H/(D.absNorm:ℝ)≤dyadicScale (n 3):=by
-    have hh: H/(D.absNorm:ℝ)*a≤dyadicScale (n 3):=(le_div_iff₀ ha).mp hw.2
-    convert hh using 1; ring
-  have hk:=physicalBlock_effective_window η t S β C D hC hD U R rows W K n hne
-  have he:secondEffectiveScale C D (commonFrequencyGenerator C D*nonunitFrequencyGenerator C D U) K=
-      K*(Ideal.absNorm (Ideal.span {commonFrequencyGenerator C D}):ℝ)*
-        Ideal.absNorm (Ideal.span {nonunitFrequencyGenerator C D U})/((C.absNorm:ℝ)*D.absNorm):=by
-    simp only [secondEffectiveScale,map_mul,norm_mul,mul_pow,
-      ActualEisensteinCubic.eisEmbedding_norm_sq_eq_absNorm_span]
-    ring
-  rw [he] at hk
-  have hb:=scalar_log_ledger Z (C.absNorm:ℝ) (D.absNorm:ℝ)
-    (Ideal.absNorm (Ideal.span {commonFrequencyGenerator C D}):ℝ)
-    (Ideal.absNorm (∏P∈U,P.val):ℝ)
-    (Ideal.absNorm (Ideal.span {nonunitFrequencyGenerator C D U}):ℝ)
-    (forcingNorm C D U) (Ideal.absNorm (∏P:CommonIndex C D,P.val):ℝ)
-    K H a (dyadicScale (n 0)) (dyadicScale (n 1)) (dyadicScale (n 2)) (dyadicScale (n 3))
-    hZ hc hd hg hu hv hf hp hK hH ha (dyadicScale_pos _) (dyadicScale_pos _)
-    (dyadicScale_pos _) (dyadicScale_pos _) hk.le hl hr
-  change _≤Real.logb Z H/3+5*Real.logb Z K/6-2*Real.logb Z a/3-saving C D U Z at hb
-  convert hb using 1
-  congr 1
-  rw [centralPhysicalCost,normalizer,actual_partitionNormalizer C D hC,outerScalar]
-  field_simp
-
-lemma centralPhysicalCost_pos (C D:Ideal O) (hC:Supported C) (hD:Supported D)
-    (U:Finset (CommonIndex C D)) (K H:ℝ) (hK:0<K) (hH:0<H) (n:Fin 4→ℤ) :
-    0<centralPhysicalCost C D U K H n := by
-  have hc:(0:ℝ)<C.absNorm:=by
-    exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr hC.1)
-  have hd:(0:ℝ)<D.absNorm:=by
-    exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr hD.1)
-  have hf:0<forcingNorm C D U:=common_product_pos C D hC _
-  have hp:=common_product_pos C D hC Finset.univ
-  have hu:=normalizer_pos C D hC U
-  have hn0:=dyadicScale_pos (n 0)
-  have hn1:=dyadicScale_pos (n 1)
-  have hn2:=dyadicScale_pos (n 2)
-  have hn3:=dyadicScale_pos (n 3)
-  unfold centralPhysicalCost outerScalar
-  positivity
-
-theorem actual_physical_cost_bound (η:Character) (t:ℝ)
-    (S:Finset (Ideal O)) (β:Ideal O→ℂ) (C D:Ideal O) (hC:Supported C) (hD:Supported D)
-    (U:Finset (CommonIndex C D)) (R:ℝ) (rows:Finset O) (W:𝓢(ℝ,ℂ)) (K:ℝ) (n:Fin 4→ℤ)
-    (hK:0<K) (H a Z:ℝ) (hH:0<H) (ha:0<a) (hZ:1<Z)
-    (hlower:∀I:Ideal O,β I≠0→a*H≤(Ideal.absNorm I:ℝ))
-    (hne:physicalBlock η t S β C D hC hD U R rows W K n≠0) :
-    centralPhysicalCost C D U K H n≤
-      H^(1/3:ℝ)*K^(5/6:ℝ)*a^(-2/3:ℝ)*Z^(-saving C D U Z) := by
-  have hh:=actual_physical_log_ledger η t S β C D hC hD U R rows W K n hK H a Z hH ha hZ hlower hne
-  apply (Real.logb_le_logb hZ (centralPhysicalCost_pos C D hC hD U K H hK hH n)
-    (show 0<H^(1/3:ℝ)*K^(5/6:ℝ)*a^(-2/3:ℝ)*Z^(-saving C D U Z) by positivity)).mp
-  simp (disch := positivity) only [Real.logb_mul,
-    Real.logb_rpow_eq_mul_logb_of_pos hH,Real.logb_rpow_eq_mul_logb_of_pos hK,
-    Real.logb_rpow_eq_mul_logb_of_pos ha,Real.logb_rpow (by linarith : 0<Z) hZ.ne']
-  linarith
-
-theorem actual_canonical_physical_cost (η:Character) (t:ℝ)
-    (S:Finset (Ideal O)) (β:Ideal O→ℂ) (C D:Ideal O) (hC:Supported C) (hD:Supported D)
-    (hCD:primeSupport C=primeSupport D) (U:Finset (CommonIndex C D))
-    (w:O) (hpart:canonicalPartition C D U w)
-    (hcorr:idealCorrelation C D hC hD (commonFrequencyGenerator C D*w)≠0)
-    (R:ℝ) (rows:Finset O) (W:𝓢(ℝ,ℂ)) (K:ℝ) (n:Fin 4→ℤ)
-    (hK:0<K) (H a Z:ℝ) (hH:0<H) (ha:0<a) (hZ:1<Z)
-    (hlower:∀I:Ideal O,β I≠0→a*H≤(Ideal.absNorm I:ℝ))
-    (hne:physicalBlock η t S β C D hC hD U R rows W K n≠0) :
-    centralPhysicalCost C D U K H n≤
-      H^(1/3:ℝ)*K^(5/6:ℝ)*a^(-2/3:ℝ)*
-        Z^(-(Real.logb Z (C.absNorm:ℝ)+Real.logb Z (D.absNorm:ℝ))/3) := by
-  have hs:=actual_second_ledger_lower C D hC hD hCD U w hpart Z hZ hcorr
-  change (Real.logb Z (C.absNorm:ℝ)+Real.logb Z (D.absNorm:ℝ))/3≤saving C D U Z at hs
-  exact (actual_physical_cost_bound η t S β C D hC hD U R rows W K n hK H a Z hH ha hZ hlower hne).trans
-    (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hZ.le (by linarith)) (by positivity))
-
-theorem physicalBlock_canonical_witness (η:Character) (t:ℝ)
-    (S:Finset (Ideal O)) (β:Ideal O→ℂ) (C D:Ideal O) (hC:Supported C) (hD:Supported D)
-    (hCD:primeSupport C=primeSupport D) (U:Finset (CommonIndex C D))
-    (R:ℝ) (rows:Finset O) (hrows:∀z∈rows,z≠0) (W:𝓢(ℝ,ℂ))
-    (K:ℝ) (hK:0<K) (n:Fin 4→ℤ)
-    (hne:physicalBlock η t S β C D hC hD U R rows W K n≠0) :
-    ∃z∈rows,canonicalPartition C D U (nonunitFrequencyGenerator C D U*z) ∧
-      idealCorrelation C D hC hD
-        (commonFrequencyGenerator C D*(nonunitFrequencyGenerator C D U*z))≠0 := by
-  rw [physicalBlock_eq η t S β C D hC hD U R rows hrows W K hK n] at hne
-  have hn:=right_ne_zero_of_mul hne
-  unfold normalizedBlock at hn
-  obtain ⟨z,hzr,hz⟩:=Finset.exists_ne_zero_of_sum_ne_zero hn
-  have hr:=left_ne_zero_of_mul hz
-  have hpart:canonicalPartition C D U (nonunitFrequencyGenerator C D U*z):=by
-    by_contra hp
-    simp only [retainedScalar,canonicalPartitionScalar,hp,ite_false,zero_mul] at hr
-    exact hr rfl
-  refine ⟨z,hzr,hpart,?_⟩
-  intro hc
-  let F:O→Ideal O→Ideal O→ℂ:=fun _ I J=>
-    wholeKernel W (fun _=>CenteredMomentLogDyadic.logAnnulus)
-      (dyadicScale (n 0)*dyadicScale (n 1)/(dyadicScale (n 2)*dyadicScale (n 3)))
-      (Real.log (secondEffectiveScale C D (commonFrequencyGenerator C D*nonunitFrequencyGenerator C D U) K/
-        dyadicScale (n 0))) (Real.log (normValue z/dyadicScale (n 1)))
-      (Real.log ((Ideal.absNorm I:ℝ)/dyadicScale (n 2)))
-      (Real.log ((Ideal.absNorm J:ℝ)/dyadicScale (n 3)))
-  have he:=sectorFrequency_zero_of_common η t S β C D hC hD hCD F
-    ((commonFrequencyGenerator C D*nonunitFrequencyGenerator C D U)*z)
-    (by simpa only [mul_assoc] using hc)
-  exact (right_ne_zero_of_mul hz) (by simpa only [sectorFrequency,F] using he)
-
-theorem original_block_physical_cost (η:Character) (t:ℝ)
-    (S:Finset (Ideal O)) (β:Ideal O→ℂ) (C D:Ideal O) (hC:Supported C) (hD:Supported D)
-    (hCD:primeSupport C=primeSupport D) (U:Finset (CommonIndex C D))
-    (R:ℝ) (rows:Finset O) (hrows:∀z∈rows,z≠0) (W:𝓢(ℝ,ℂ)) (K:ℝ) (n:Fin 4→ℤ)
-    (hK:0<K) (H a Z:ℝ) (hH:0<H) (ha:0<a) (hZ:1<Z)
-    (hlower:∀I:Ideal O,β I≠0→a*H≤(Ideal.absNorm I:ℝ))
-    (hne:physicalBlock η t S β C D hC hD U R rows W K n≠0) :
-    centralPhysicalCost C D U K H n≤
-      H^(1/3:ℝ)*K^(5/6:ℝ)*a^(-2/3:ℝ)*
-        Z^(-(Real.logb Z (C.absNorm:ℝ)+Real.logb Z (D.absNorm:ℝ))/3) := by
-  obtain ⟨z,hz,hpart,hcorr⟩:=physicalBlock_canonical_witness η t S β C D hC hD hCD U R rows hrows W K hK n hne
-  exact actual_canonical_physical_cost η t S β C D hC hD hCD U _ hpart hcorr R rows W K n
-    hK H a Z hH ha hZ hlower hne
-
-end SevenEighths.CenteredMomentSecondPhysicalLedger
-
 end
 
-end OAI
+variable (η : Character) (t : ℝ) (S : Finset (Ideal O)) (β : Ideal O→ℂ) (C D : Ideal O) (hC : Supported C) (hD : Supported D) (hCD : primeSupport C=primeSupport D) (U : Finset (CommonIndex C D))
+include hCD
+
+theorem actual_canonical_physical_cost
+    (w) (hpart:canonicalPartition C D U w)
+    (hcorr:idealCorrelation C D hC hD (commonFrequencyGenerator C D*w)≠0)
+    (R) (rows) (W) (K) (n)
+    (hK:0<K) (H a Z:ℝ) (hH:0<H) (ha:0<a) (hZ:1<Z)
+    (hlower:∀I,β I≠0→a*H≤(Ideal.absNorm I:ℝ))
+    (hne:physicalBlock η t S β C D hC hD U R rows W K n≠0) :
+    centralPhysicalCost C D U K H n≤
+      H^(1/3:ℝ)*K^(5/6:ℝ)*a^(-2/3:ℝ)*
+        Z^(-(Real.logb Z C.absNorm +Real.logb Z D.absNorm)/3) := by
+  have hs:=by
+      have hh := by
+          let (P : CommonIndex C D) : (Ideal.span {commonPrime C D P}).IsMaximal := by
+            rw [commonPrime_span C D hC P]
+            infer_instance
+          have hg (P : CommonIndex C D) : OAI.ConcretePrimeRowBridge.goodLambda∉Ideal.span {commonPrime C D P} := by
+            rw [commonPrime_span C D hC P]
+            exact common_good C D hC P
+          have hc (P : CommonIndex C D) : ringChar (O⧸Ideal.span {commonPrime C D P})≠2 := by
+            rw [commonPrime_span C D hC P]
+            exact common_odd C D hC P
+          have hh := show (Real.logb Z (Ideal.absNorm (∏ i, Ideal.span {(commonPrime C D) i}^(leftExponent C D) i) : ℝ) + Real.logb Z (Ideal.absNorm (∏ i, Ideal.span {(commonPrime C D) i}^(rightExponent C D) i) : ℝ))/3 ≤ OAI.SevenEighths.CenteredMomentSecondLedger.secondSaving (commonPrime C D) (leftExponent C D) (rightExponent C D) w Z by
+              have hp := (commonPrime_supported C D hC)
+              calc
+                _ = ∑ i, Real.logb Z (Ideal.absNorm (Ideal.span {(commonPrime C D) i}))*(((leftExponent C D) i +(rightExponent C D) i)/3) := by
+                  rw [OAI.SevenEighths.CenteredMomentSecondLedger.log_norm_power_product (commonPrime C D) hp (leftExponent C D),OAI.SevenEighths.CenteredMomentSecondLedger.log_norm_power_product (commonPrime C D) hp (rightExponent C D),
+                    ← Finset.sum_add_distrib,Finset.sum_div]
+                  grind
+                _ ≤ _ := by
+                  apply Finset.sum_le_sum
+                  intro i hi
+                  apply mul_le_mul_of_nonneg_left
+                    (OAI.SevenEighths.CenteredMomentSecondLedger.actual_localSaving_lower ((commonPrime C D) i) (hp i) (hg i) (hc i) ((leftExponent C D) i) ((rightExponent C D) i) ((leftExponent_pos C D) i) ((rightExponent_pos C D) i)
+                      (OAI.SevenEighths.CenteredMomentPartition.dividedFrequency (commonPrime C D) (leftExponent C D) (rightExponent C D) w i) (OAI.SevenEighths.CenteredMomentSecondLedger.local_nonzero_of_global (commonPrime C D) hp (commonPrime_coprime C D hC) (leftExponent C D) (rightExponent C D) w (show OAI.SevenEighths.CenteredMomentSupportedCorrelation.actualCorrelation (∏ P : CommonIndex C D,commonPrime C D P^leftExponent C D P) (∏ P : CommonIndex C D,commonPrime C D P^rightExponent C D P) (OAI.SevenEighths.CenteredMomentPartition.supported_product _ (fun P=>OAI.SevenEighths.CenteredMomentUnequal.supported_power _ (commonPrime_supported C D hC P) _)) (OAI.SevenEighths.CenteredMomentPartition.supported_product _ (fun P=>OAI.SevenEighths.CenteredMomentUnequal.supported_power _ (commonPrime_supported C D hC P) _)) (commonFrequencyGenerator C D*w)≠0 by
+                            simpa only [left_generator_product C D hC hCD,right_generator_product C D hC hD hCD,
+                              idealCorrelation] using hcorr) i))
+                  apply Real.logb_nonneg hZ
+                  exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr (hp i).1)
+          rwa [left_ideal_product C D hC hCD,right_ideal_product C D hC hD hCD] at hh
+      rw [OAI.SevenEighths.CenteredMomentSecondLedger.secondSaving_eq_norm_ledger _ (commonPrime_supported C D hC)] at hh
+      rw [left_ideal_product C D hC hCD,right_ideal_product C D hC hD hCD,
+        ←commonFrequencyGenerator_span C D hC] at hh
+      rw [hpart,←nonunitPartitionSet_eq_actual C D U w hpart,
+        ←nonunitFrequencyGenerator_span C D U] at hh
+      simpa only [OAI.SevenEighths.CenteredMomentPartitionNorm.unitIdeal,commonPrime_span C D hC,forcingIdeal] using hh
+  change (Real.logb Z C.absNorm+Real.logb Z D.absNorm)/3≤saving C D U Z at hs
+  exact (show centralPhysicalCost C D U K H n≤ H^(1/3:ℝ)*K^(5/6:ℝ)*a^(-2/3:ℝ)*Z^(-saving C D U Z) by
+      apply (Real.logb_le_logb hZ (by
+          have hc:0<C.absNorm:=by
+            exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr hC.1)
+          have hd:0<D.absNorm:=by
+            exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr hD.1)
+          have hf:0<forcingNorm C D U:=common_product_pos C D hC _
+          have hp:=common_product_pos C D hC Finset.univ
+          have hu:=normalizer_pos C D hC U
+          have hn0:=dyadicScale_pos (n 0)
+          have hn1:=dyadicScale_pos (n 1)
+          have hn2:=dyadicScale_pos (n 2)
+          have hn3:=dyadicScale_pos (n 3)
+          unfold centralPhysicalCost outerScalar
+          positivity)
+        (by positivity)).mp
+      simp (disch := positivity) only [Real.logb_mul,
+        Real.logb_rpow_eq_mul_logb_of_pos hH,Real.logb_rpow_eq_mul_logb_of_pos hK,
+        Real.logb_rpow_eq_mul_logb_of_pos ha,Real.logb_rpow (by linarith) hZ.ne']
+      linarith [show Real.logb Z (centralPhysicalCost C D U K H n)≤ Real.logb Z H/3+5*Real.logb Z K/6-2*Real.logb Z a/3-saving C D U Z by
+          have hc:(0:ℝ)<C.absNorm:=by
+            exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr hC.1)
+          have hd:(0:ℝ)<D.absNorm:=by
+            exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr hD.1)
+          have hg:(0:ℝ)<Ideal.absNorm (Ideal.span {commonFrequencyGenerator C D}):=by
+            exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr
+              (by simpa only [Ideal.span_singleton_eq_bot] using commonFrequencyGenerator_ne_zero C D hC))
+          have hw:=physicalBlock_scale_lower η t S β C D hC hD U R rows W K n a H ha hlower hne
+          have hk:=show secondEffectiveScale C D (commonFrequencyGenerator C D*nonunitFrequencyGenerator C D U) K <dyadicScale (n 0) by
+              obtain ⟨z,hzr,hz⟩:=Finset.exists_ne_zero_of_sum_ne_zero hne
+              split_ifs at hz with hpart
+              · obtain ⟨I,hI,hIs⟩:=Finset.exists_ne_zero_of_sum_ne_zero hz
+                obtain ⟨J,hJ,hterm⟩:=Finset.exists_ne_zero_of_sum_ne_zero hIs
+                exact (dyadicWeight_support (n 0)
+                  (mul_ne_zero_iff.mp (mul_ne_zero_iff.mp (mul_ne_zero_iff.mp (Complex.ofReal_ne_zero.mp (mul_ne_zero_iff.mp ((mul_ne_zero_iff.mp hterm).2)).2)).1).1).1).2
+              grind
+          have he:secondEffectiveScale C D (commonFrequencyGenerator C D*nonunitFrequencyGenerator C D U) K=
+              K*(Ideal.absNorm (Ideal.span {commonFrequencyGenerator C D}):ℝ)*
+                Ideal.absNorm (Ideal.span {nonunitFrequencyGenerator C D U})/(C.absNorm*D.absNorm):=by
+            simp only [secondEffectiveScale,map_mul,norm_mul,mul_pow,
+              ActualEisensteinCubic.eisEmbedding_norm_sq_eq_absNorm_span]
+            ring
+          rw [he] at hk
+          have hb:=scalar_log_ledger Z _ _
+            _
+            _
+            _
+            (forcingNorm C D U) _
+            K H a _ (dyadicScale (n 1)) _ _
+            hZ hc hd hg (common_product_pos C D hC U) (by
+                exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr
+                  (by simpa only [Ideal.span_singleton_eq_bot] using nonunitFrequencyGenerator_ne_zero C D hC U))) (common_product_pos C D hC _) (common_product_pos C D hC Finset.univ) hK hH ha (dyadicScale_pos _) (dyadicScale_pos _)
+            (dyadicScale_pos _) (dyadicScale_pos _) hk.le (show a*H/C.absNorm≤dyadicScale (n 2) by
+                have hh: H/C.absNorm*a≤dyadicScale (n 2):=(le_div_iff₀ ha).mp hw.1
+                grind) (show a*H/D.absNorm≤dyadicScale (n 3) by
+                have hh: H/D.absNorm*a≤dyadicScale (n 3):=(le_div_iff₀ ha).mp hw.2
+                grind)
+          change _≤Real.logb Z H/3+5*Real.logb Z K/6-2*Real.logb Z a/3-saving C D U Z at hb
+          convert hb using 1
+          congr 1
+          rw [centralPhysicalCost,normalizer,actual_partitionNormalizer C D hC,outerScalar]
+          field_simp]).trans
+    (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hZ.le (by linarith)) (by positivity))
+
+theorem original_block_physical_cost
+    (R) (rows) (hrows:∀z∈rows,z≠0) (W) (K) (n)
+    (hK:0<K) (H a Z:ℝ) (hH:0<H) (ha:0<a) (hZ:1<Z)
+    (hlower:∀I,β I≠0→a*H≤(Ideal.absNorm I:ℝ))
+    (hne:physicalBlock η t S β C D hC hD U R rows W K n≠0) :
+    centralPhysicalCost C D U K H n≤
+      H^(1/3:ℝ)*K^(5/6:ℝ)*a^(-2/3:ℝ)*
+        Z^(-(Real.logb Z C.absNorm +Real.logb Z D.absNorm)/3) := by
+  obtain ⟨z,hz,hpart,hcorr⟩:=show ∃z∈rows,canonicalPartition C D U (nonunitFrequencyGenerator C D U*z) ∧ idealCorrelation C D hC hD (commonFrequencyGenerator C D*(nonunitFrequencyGenerator C D U*z))≠0 by
+      rw [physicalBlock_eq η t S β C D hC hD U R rows hrows W K hK n] at hne
+      have hn:=right_ne_zero_of_mul hne
+      obtain ⟨z,hzr,hz⟩:=Finset.exists_ne_zero_of_sum_ne_zero hn
+      have hr:=left_ne_zero_of_mul hz
+      have hpart:canonicalPartition C D U (nonunitFrequencyGenerator C D U*z):=by
+        by_contra hp
+        simp only [retainedScalar,canonicalPartitionScalar,hp,ite_false,zero_mul] at hr
+        exact hr rfl
+      refine ⟨z,hzr,hpart,?_⟩
+      intro hc
+      let F:O→Ideal O→Ideal O→ℂ:=fun _ I J=>
+        wholeKernel W (fun _=>CenteredMomentLogDyadic.logAnnulus)
+          (dyadicScale (n 0)*dyadicScale (n 1)/(dyadicScale (n 2)*dyadicScale (n 3)))
+          (Real.log (secondEffectiveScale C D (commonFrequencyGenerator C D*nonunitFrequencyGenerator C D U) K/
+            dyadicScale (n 0))) (Real.log (normValue z/dyadicScale (n 1)))
+          (Real.log ((Ideal.absNorm I:ℝ)/dyadicScale (n 2)))
+          (Real.log ((Ideal.absNorm J:ℝ)/dyadicScale (n 3)))
+      exact (right_ne_zero_of_mul hz) (by simpa only [sectorFrequency,F] using (sectorFrequency_zero_of_common η t S β C D hC hD hCD F
+            (commonFrequencyGenerator C D*nonunitFrequencyGenerator C D U *z)
+            (by simpa only [mul_assoc] using hc)))
+  grind [actual_canonical_physical_cost]

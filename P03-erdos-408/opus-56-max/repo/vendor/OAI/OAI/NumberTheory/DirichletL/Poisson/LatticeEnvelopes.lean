@@ -3,84 +3,17 @@ module
 public import OAI.NumberTheory.DirichletL.QuadraticSieve.SpatialDerivatives
 public import OAI.NumberTheory.DirichletL.CubicSieve.FirstCoreCutoff
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open MulChar Filter Finset Complex ActualEisensteinCubic EisensteinEmbedding ConcreteTraceCRT Ideal NumberField Set
 
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
-open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
-open scoped BigOperators
-
-open scoped BigOperators Classical SchwartzMap
+open scoped SchwartzMap Classical
 
 namespace EisensteinSchwartzPoisson
-open ActualEisensteinCubic ConcreteTraceCRT
 
-def nonzeroLatticeEnvelopeConstant : ℝ :=
+def nonzeroLatticeEnvelopeConstant  :=
   4 * (1 + Real.pi) ^ 2 + 4 * eisensteinCauchyMass
 
 theorem nonzeroLatticeEnvelopeConstant_nonneg :
@@ -89,44 +22,35 @@ theorem nonzeroLatticeEnvelopeConstant_nonneg :
   unfold nonzeroLatticeEnvelopeConstant
   positivity
 
-theorem scaled_cauchy_nonzero_mass (t : ℝ) (ht : 0 < t) :
-    t * (∑' h : {h : O // h ≠ 0},
-      ((1 + t * ‖eisEmbedding h.val‖ ^ 2) ^ 2)⁻¹) ≤
-        nonzeroLatticeEnvelopeConstant := by
-  let F : ℝ → ℂ := fun x => (((1 + x) ^ 2)⁻¹ : ℝ)
-  have hF (x : ℝ) (hx : 0 ≤ x) : (1 + x) ^ 2 * ‖F x‖ ≤ 1 := by
-    dsimp only [F]
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    rw [mul_inv_cancel₀ (by positivity : (1 + x) ^ 2 ≠ 0)]
-  have hh := lattice_profile_nonzero_scaled_bound F 1 (by norm_num) hF t ht
-  change t * (∑' h : {h : O // h ≠ 0}, ‖F (t * ‖eisEmbedding h.val‖ ^ 2)‖) ≤
-    nonzeroLatticeEnvelopeConstant * 1 at hh
-  simpa only [F, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg (show 0 ≤ ((1 + t * ‖eisEmbedding _‖ ^ 2) ^ 2)⁻¹ by positivity),
-    mul_one] using hh
-
 theorem nonzero_lattice_envelope_sum
-    (t C : ℝ) (ht : 0 < t) (hC : 0 ≤ C)
+    (t C) (ht : 0 < t) (hC : 0 ≤ C)
     (f : {h : O // h ≠ 0} → ℝ) (hf : ∀ h, 0 ≤ f h)
     (hbound : ∀ h, (1 + t * ‖eisEmbedding h.val‖ ^ 2) ^ 2 * f h ≤ C) :
-    Summable f ∧ t * (∑' h, f h) ≤ nonzeroLatticeEnvelopeConstant * C := by
+    Summable f ∧ t * ∑' h, f h ≤ nonzeroLatticeEnvelopeConstant * C := by
   have hp (h : {h : O // h ≠ 0}) :
       f h ≤ C * ((1 + t * ‖eisEmbedding h.val‖ ^ 2) ^ 2)⁻¹ := by
     rw [← div_eq_mul_inv]
     apply (le_div_iff₀ (by positivity)).mpr
-    simpa only [mul_comm] using hbound h
-  have hs := (scaled_eisenstein_cauchy_summable t ht).subtype (fun h : O => h ≠ 0)
-  have hfs : Summable f := Summable.of_nonneg_of_le hf hp (hs.mul_left C)
+    grind
+  have hs := (scaled_eisenstein_cauchy_summable t ht).subtype (fun h => h ≠ 0)
+  have hfs := Summable.of_nonneg_of_le hf hp (hs.mul_left C)
   refine ⟨hfs, ?_⟩
   have hh := hfs.tsum_le_tsum hp (hs.mul_left C)
   rw [tsum_mul_left] at hh
   calc
-    _ ≤ t * (C * ∑' h : {h : O // h ≠ 0},
-        ((1 + t * ‖eisEmbedding h.val‖ ^ 2) ^ 2)⁻¹) := mul_le_mul_of_nonneg_left hh ht.le
-    _ = C * (t * ∑' h : {h : O // h ≠ 0},
-        ((1 + t * ‖eisEmbedding h.val‖ ^ 2) ^ 2)⁻¹) := by ring
-    _ ≤ C * nonzeroLatticeEnvelopeConstant :=
-      mul_le_mul_of_nonneg_left (scaled_cauchy_nonzero_mass t ht) hC
+    _ ≤ _ := mul_le_mul_of_nonneg_left hh ht.le
+    _ = _ := by ring
+    _ ≤ _ :=
+      mul_le_mul_of_nonneg_left (show t * ∑' h : {h : O // h ≠ 0}, ((1 + t * ‖eisEmbedding h.val‖ ^ 2) ^ 2)⁻¹ ≤ nonzeroLatticeEnvelopeConstant by
+          let F : ℝ → ℂ := fun x => (((1 + x) ^ 2)⁻¹ : ℝ)
+          have hF (x : ℝ) (hx : 0 ≤ x) : (1 + x) ^ 2 * ‖F x‖ ≤ 1 := by
+            rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity), mul_inv_cancel₀ (by positivity : (1 + x) ^ 2 ≠ 0)]
+          have hh := lattice_profile_nonzero_scaled_bound F 1 (by norm_num) hF t ht
+          change t * ∑' h : {h : O // h ≠ 0}, ‖F (t * ‖eisEmbedding h.val‖ ^ 2)‖ ≤
+            nonzeroLatticeEnvelopeConstant * 1 at hh
+          simpa only [F, Complex.norm_real, Real.norm_eq_abs,
+            abs_of_nonneg (show 0 ≤ ((1 + t * ‖eisEmbedding _‖ ^ 2) ^ 2)⁻¹ by positivity),
+            mul_one] using hh) hC
     _ = _ := mul_comm _ _
 
 end EisensteinSchwartzPoisson
@@ -134,24 +58,30 @@ end EisensteinSchwartzPoisson
 namespace CanonicalQuadraticSieve
 
 section
-open ActualEisensteinCubic ConcreteTraceCRT EisensteinSchwartzPoisson
 
-def originalMiddleDecayConstant (W : 𝓢(ℝ, ℂ)) : ℝ :=
+open EisensteinSchwartzPoisson
+
+section
+variable (W : 𝓢(ℝ, ℂ))
+
+def originalMiddleDecayConstant  :=
   (actual_middle_radial_block_bound.{0, 0, 0} W 2).choose
 
-def dualMiddleDecayConstant (W : 𝓢(ℝ, ℂ)) : ℝ :=
+def dualMiddleDecayConstant  :=
   (actual_dual_middle_radial_block_bound.{0, 0, 0} W 2).choose
 
-theorem originalMiddleDecayConstant_nonneg (W : 𝓢(ℝ, ℂ)) :
+theorem originalMiddleDecayConstant_nonneg :
     0 ≤ originalMiddleDecayConstant W :=
   (actual_middle_radial_block_bound.{0, 0, 0} W 2).choose_spec.1
 
-theorem dualMiddleDecayConstant_nonneg (W : 𝓢(ℝ, ℂ)) :
+theorem dualMiddleDecayConstant_nonneg :
     0 ≤ dualMiddleDecayConstant W :=
   (actual_dual_middle_radial_block_bound.{0, 0, 0} W 2).choose_spec.1
 
+end
+
 theorem divisorBlockCost_mono_coefficients
-    {n p : Type*} [Fintype n] [Fintype p]
+    {n p } [Fintype n] [Fintype p]
     (ε : ℝ) (hε : 0 < ε) (D₁ D₂ B N : ℝ) (hD₁ : 0 ≤ D₁) (hD₂ : 0 ≤ D₂)
     (a a₀ : n → ℂ) (b b₀ : p → ℂ)
     (ha : ∀ j, ‖a j‖ ≤ ‖a₀ j‖) (hb : ∀ k, ‖b k‖ ≤ ‖b₀ k‖) :
@@ -161,48 +91,34 @@ theorem divisorBlockCost_mono_coefficients
   unfold divisorBlockCost
   gcongr
   · exact ha _
-  · exact hb _
+  grind
 
 section
+
 variable {m n p : Type} [Fintype m] [Fintype n] [Fintype p]
   [DecidableEq m] [DecidableEq n] [DecidableEq p]
 
-def originalMiddleAt (W : 𝓢(ℝ, ℂ)) (S T : Finset (Ideal O))
-    (rows : m → Ideal O) (left : n → Ideal O) (right : p → Ideal O)
-    (a : n → ℂ) (b : p → ℂ) (M : ℝ) (h : O) : ℝ :=
+section
+variable (W : 𝓢(ℝ, ℂ)) (S T : Finset (Ideal O)) (rows : m → Ideal O) (left : n → Ideal O) (right : p → Ideal O) (a : n → ℂ) (b : p → ℂ) (M : ℝ)
+
+def originalMiddleAt (h : O)  :=
   ∑ D : S, ∑ E : T, ∑ i,
-    (Real.sqrt (M / (Ideal.absNorm (rows i) : ℝ)) /
-      ((Ideal.absNorm D.val : ℝ) * (Ideal.absNorm E.val : ℝ))) *
+    Real.sqrt (M / Ideal.absNorm (rows i)) /
+      (Ideal.absNorm D.val * Ideal.absNorm E.val) *
     ‖∑ j, ∑ k, originalTerm rows left right a b D.val E.val i j k * paperRadialFourier W
-      (Real.sqrt (M / (Ideal.absNorm (rows i) : ℝ)) * ‖eisEmbedding h‖ ^ 2 /
-        ((Ideal.absNorm D.val : ℝ) * (Ideal.absNorm E.val : ℝ)))‖
+      (Real.sqrt (M / Ideal.absNorm (rows i)) * ‖eisEmbedding h‖ ^ 2 /
+        (Ideal.absNorm D.val * Ideal.absNorm E.val))‖
 
-def dualMiddleAt (W : 𝓢(ℝ, ℂ)) (S T : Finset (Ideal O))
-    (rows : m → Ideal O) (left : n → Ideal O) (right : p → Ideal O)
-    (a : n → ℂ) (b : p → ℂ) (M F : ℝ) (h : O) : ℝ :=
+def dualMiddleAt (F) (h : O)  :=
   ∑ D : S, ∑ E : T, ∑ i,
-    (Real.sqrt ((M / F) / (Ideal.absNorm (rows i) : ℝ)) /
-      ((Ideal.absNorm D.val : ℝ) * (Ideal.absNorm E.val : ℝ))) *
+    Real.sqrt (M / F / Ideal.absNorm (rows i)) /
+      (Ideal.absNorm D.val * Ideal.absNorm E.val) *
     ‖∑ j, ∑ k, originalTerm rows left right a b D.val E.val i j k * paperRadialFourier W
-      (Real.sqrt (F * (Ideal.absNorm (left j) : ℝ) * (Ideal.absNorm (right k) : ℝ) /
-        (M * (Ideal.absNorm (rows i) : ℝ))) * ‖eisEmbedding h‖ ^ 2 /
-          ((Ideal.absNorm D.val : ℝ) * (Ideal.absNorm E.val : ℝ)))‖
+      (Real.sqrt (F * Ideal.absNorm (left j) * Ideal.absNorm (right k) /
+        (M * Ideal.absNorm (rows i))) * ‖eisEmbedding h‖ ^ 2 /
+          (Ideal.absNorm D.val * Ideal.absNorm E.val))‖
 
-omit [DecidableEq m] [DecidableEq n] [DecidableEq p] in
-theorem originalMiddleAt_nonneg (W : 𝓢(ℝ, ℂ)) (S T : Finset (Ideal O))
-    (rows : m → Ideal O) (left : n → Ideal O) (right : p → Ideal O)
-    (a : n → ℂ) (b : p → ℂ) (M : ℝ) (h : O) :
-    0 ≤ originalMiddleAt W S T rows left right a b M h := by
-  unfold originalMiddleAt
-  positivity
-
-omit [DecidableEq m] [DecidableEq n] [DecidableEq p] in
-theorem dualMiddleAt_nonneg (W : 𝓢(ℝ, ℂ)) (S T : Finset (Ideal O))
-    (rows : m → Ideal O) (left : n → Ideal O) (right : p → Ideal O)
-    (a : n → ℂ) (b : p → ℂ) (M F : ℝ) (h : O) :
-    0 ≤ dualMiddleAt W S T rows left right a b M F h := by
-  unfold dualMiddleAt
-  positivity
+end
 
 variable (ε : ℝ) (hε : 0 < ε) (S T : Finset (Ideal O))
   (D₁ D₂ B N M : ℝ) (hD₁ : 1 ≤ D₁) (hD₂ : 1 ≤ D₂) (hB : 1 ≤ B) (hN : 1 ≤ N) (hM : 0 < M)
@@ -217,17 +133,17 @@ variable (ε : ℝ) (hε : 0 < ε) (S T : Finset (Ideal O))
 include hD₁ hD₂ hB hN hM hS hT hr hl hri hrows ha hb
 
 theorem actual_original_middle_all_frequencies
-    (W : 𝓢(ℝ, ℂ))
-    (hleft : ∀ j, Admissible (left j) ∧ (Ideal.absNorm (left j) : ℝ) ≤ N)
-    (hright : ∀ k, Admissible (right k) ∧ (Ideal.absNorm (right k) : ℝ) ≤ N) :
+    (W)
+    (hleft : ∀ j, Admissible (left j) ∧ Ideal.absNorm (left j) ≤ N)
+    (hright : ∀ k, Admissible (right k) ∧ Ideal.absNorm (right k) ≤ N) :
     Summable (fun h : {h : O // h ≠ 0} =>
       originalMiddleAt W S T rows left right (a h.val) (b h.val) M h.val) ∧
-    (∑' h : {h : O // h ≠ 0},
-      originalMiddleAt W S T rows left right (a h.val) (b h.val) M h.val) ≤
+    ∑' h : {h : O // h ≠ 0},
+      originalMiddleAt W S T rows left right (a h.val) (b h.val) M h.val ≤
         2 * nonzeroLatticeEnvelopeConstant * originalMiddleDecayConstant W *
           Real.sqrt (divisorBlockCost ε hε D₁ D₂ B N a₀ b₀) := by
   let t := Real.sqrt (M / B) / (D₁ * D₂)
-  have ht : 0 < t := by dsimp only [t]; positivity
+  have ht : 0 < t := by positivity
   let C := originalMiddleDecayConstant W * Real.sqrt (divisorBlockCost ε hε D₁ D₂ B N a₀ b₀)
   have hC : 0 ≤ C := mul_nonneg (originalMiddleDecayConstant_nonneg W) (Real.sqrt_nonneg _)
   have hpoint (h : {h : O // h ≠ 0}) :
@@ -235,43 +151,36 @@ theorem actual_original_middle_all_frequencies
         originalMiddleAt W S T rows left right (a h.val) (b h.val) M h.val ≤ 2 * t * C := by
     have hk := (actual_middle_radial_block_bound.{0, 0, 0} W 2).choose_spec.2 ε hε S T D₁ D₂ B N M
       hD₁ hD₂ hB hN hM hS hT rows left right hr hl hri hrows hleft hright (a h.val) (b h.val) h.val h.property
-    change _ ≤ originalMiddleDecayConstant W *
-      Real.sqrt (divisorBlockCost ε hε D₁ D₂ B N (a h.val) (b h.val)) at hk
-    have hcost := divisorBlockCost_mono_coefficients ε hε D₁ D₂ B N
-      (by linarith) (by linarith) (a h.val) a₀ (b h.val) b₀ (ha h.val) (hb h.val)
-    have hk' := hk.trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hcost)
+    have hk' := hk.trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (divisorBlockCost_mono_coefficients ε hε D₁ D₂ B N
+          (by linarith) (by linarith) (a h.val) a₀ (b h.val) b₀ (ha h.val) (hb h.val)))
       (originalMiddleDecayConstant_nonneg W))
     have hp := principal_middle_prefactor_sum S T rows
       (fun D E i => ‖∑ j, ∑ k, originalTerm rows left right (a h.val) (b h.val) D.val E.val i j k *
         paperRadialFourier W (Real.sqrt (M / (Ideal.absNorm (rows i) : ℝ)) * ‖eisEmbedding h.val‖ ^ 2 /
-          ((Ideal.absNorm D.val : ℝ) * (Ideal.absNorm E.val : ℝ)))‖)
+          (Ideal.absNorm D.val * Ideal.absNorm E.val))‖)
       (fun _ _ _ => norm_nonneg _) M B D₁ D₂ hM (by linarith) (by linarith) (by linarith)
       (fun i => (hrows i).2.1) (fun D hD => (hS D hD).1) (fun E hE => (hT E hE).1)
-    have harg : Real.sqrt (M / B) * ‖eisEmbedding h.val‖ ^ 2 / (D₁ * D₂) =
-        t * ‖eisEmbedding h.val‖ ^ 2 := by dsimp only [t]; ring
-    rw [harg] at hk'
-    have hpre : 2 * Real.sqrt (M / B) / (D₁ * D₂) = 2 * t := by dsimp only [t]; ring
-    rw [hpre] at hp
-    change originalMiddleAt W S T rows left right (a h.val) (b h.val) M h.val ≤ _ at hp
+    rw [show Real.sqrt (M / B) * ‖eisEmbedding h.val‖ ^ 2 / (D₁ * D₂) = t * ‖eisEmbedding h.val‖ ^ 2 by ring] at hk'
+    rw [show 2 * Real.sqrt (M / B) / (D₁ * D₂) = 2 * t by ring] at hp
     calc
-      _ ≤ (1 + t * ‖eisEmbedding h.val‖ ^ 2) ^ 2 * (2 * t * _) :=
+      _ ≤ _ :=
         mul_le_mul_of_nonneg_left hp (sq_nonneg _)
-      _ = 2 * t * ((1 + t * ‖eisEmbedding h.val‖ ^ 2) ^ 2 * _) := by ring
-      _ ≤ 2 * t * C := mul_le_mul_of_nonneg_left hk' (by positivity)
-  obtain ⟨hs, hv⟩ := nonzero_lattice_envelope_sum t (2 * t * C) ht (by positivity)
-    _ (fun h => originalMiddleAt_nonneg W S T rows left right (a h.val) (b h.val) M h.val) hpoint
+      _ = _ := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left hk' (by positivity)
+  obtain ⟨hs, hv⟩ := nonzero_lattice_envelope_sum t _ ht (by positivity)
+    _ (fun h => by
+        unfold originalMiddleAt
+        positivity) hpoint
   refine ⟨hs, (mul_le_mul_iff_right₀ ht).mp ?_⟩
-  calc
-    _ ≤ nonzeroLatticeEnvelopeConstant * (2 * t * C) := hv
-    _ = _ := by dsimp only [C]; ring
+  linarith
 
 end
 
-theorem dual_middle_scale_identity (M F B N : ℝ)
+theorem dual_middle_scale_identity (M F B N)
     (hM : 0 < M) (hF : 0 < F) (hB : 0 < B) (hN : 0 < N) :
-    Real.sqrt ((M / F) / B) = (M / (F * N)) * (N * Real.sqrt (F / (M * B))) := by
+    Real.sqrt (M / F / B) = M / (F * N) * (N * Real.sqrt (F / (M * B))) := by
   apply (sq_eq_sq₀ (Real.sqrt_nonneg _) (by positivity)).mp
-  simp only [mul_pow, div_pow, Real.sq_sqrt (show 0 ≤ (M / F) / B by positivity),
+  simp only [mul_pow, div_pow, Real.sq_sqrt (show 0 ≤ M / F / B by positivity),
     Real.sq_sqrt (show 0 ≤ F / (M * B) by positivity)]
   field_simp
 
@@ -279,115 +188,115 @@ variable {m n p : Type} [Fintype m] [Fintype n] [Fintype p]
   [DecidableEq m] [DecidableEq n] [DecidableEq p]
 
 theorem actual_dual_middle_all_frequencies
-    (ε : ℝ) (hε : 0 < ε) (S T : Finset (Ideal O))
+    (ε) (hε : 0 < ε) (S T : Finset (Ideal O))
     (D₁ D₂ B N M F : ℝ) (hD₁ : 1 ≤ D₁) (hD₂ : 1 ≤ D₂) (hB : 1 ≤ B) (hN : 1 ≤ N)
     (hM : 0 < M) (hF : 0 < F)
-    (hS : ∀ D ∈ S, D₁ ≤ (Ideal.absNorm D : ℝ) ∧ (Ideal.absNorm D : ℝ) ≤ 2 * D₁)
-    (hT : ∀ E ∈ T, D₂ ≤ (Ideal.absNorm E : ℝ) ∧ (Ideal.absNorm E : ℝ) ≤ 2 * D₂)
-    (rows : m → Ideal O) (left : n → Ideal O) (right : p → Ideal O)
+    (hS : ∀ D ∈ S, D₁ ≤ Ideal.absNorm D ∧ Ideal.absNorm D ≤ 2 * D₁)
+    (hT : ∀ E ∈ T, D₂ ≤ Ideal.absNorm E ∧ Ideal.absNorm E ≤ 2 * D₂)
+    (rows : m → Ideal O) (left) (right)
     (hr : Function.Injective rows) (hl : Function.Injective left) (hri : Function.Injective right)
-    (hrows : ∀ i, Admissible (rows i) ∧ B / 2 ≤ (Ideal.absNorm (rows i) : ℝ) ∧ (Ideal.absNorm (rows i) : ℝ) ≤ B)
-    (a₀ : n → ℂ) (b₀ : p → ℂ) (a : O → n → ℂ) (b : O → p → ℂ)
+    (hrows : ∀ i, Admissible (rows i) ∧ B / 2 ≤ Ideal.absNorm (rows i) ∧ Ideal.absNorm (rows i) ≤ B)
+    (a₀) (b₀) (a : O → n → ℂ) (b : O → p → ℂ)
     (ha : ∀ h j, ‖a h j‖ ≤ ‖a₀ j‖) (hb : ∀ h k, ‖b h k‖ ≤ ‖b₀ k‖)
     (W : 𝓢(ℝ, ℂ))
-    (hleft : ∀ j, Admissible (left j) ∧ N / 2 ≤ (Ideal.absNorm (left j) : ℝ) ∧ (Ideal.absNorm (left j) : ℝ) ≤ N)
-    (hright : ∀ k, Admissible (right k) ∧ N / 2 ≤ (Ideal.absNorm (right k) : ℝ) ∧ (Ideal.absNorm (right k) : ℝ) ≤ N) :
+    (hleft : ∀ j, Admissible (left j) ∧ N / 2 ≤ Ideal.absNorm (left j) ∧ Ideal.absNorm (left j) ≤ N)
+    (hright : ∀ k, Admissible (right k) ∧ N / 2 ≤ Ideal.absNorm (right k) ∧ Ideal.absNorm (right k) ≤ N) :
     Summable (fun h : {h : O // h ≠ 0} =>
       dualMiddleAt W S T rows left right (a h.val) (b h.val) M F h.val) ∧
-    (∑' h : {h : O // h ≠ 0},
-      dualMiddleAt W S T rows left right (a h.val) (b h.val) M F h.val) ≤
-        (2 * nonzeroLatticeEnvelopeConstant * dualMiddleDecayConstant W) * (M / (F * N)) *
+    ∑' h : {h : O // h ≠ 0},
+      dualMiddleAt W S T rows left right (a h.val) (b h.val) M F h.val ≤
+        2 * nonzeroLatticeEnvelopeConstant * dualMiddleDecayConstant W * (M / (F * N)) *
           Real.sqrt (divisorBlockCost ε hε D₁ D₂ B N a₀ b₀) := by
-  let t := (N * Real.sqrt (F / (M * B))) / (D₁ * D₂)
+  let t := N * Real.sqrt (F / (M * B)) / (D₁ * D₂)
   let r := M / (F * N)
-  have ht : 0 < t := by dsimp only [t]; positivity
-  have hr0 : 0 < r := by dsimp only [r]; positivity
+  have ht : 0 < t := by positivity
+  have hr0 : 0 < r := by positivity
   let C := dualMiddleDecayConstant W * Real.sqrt (divisorBlockCost ε hε D₁ D₂ B N a₀ b₀)
   have hC : 0 ≤ C := mul_nonneg (dualMiddleDecayConstant_nonneg W) (Real.sqrt_nonneg _)
   have hpoint (h : {h : O // h ≠ 0}) :
       (1 + t * ‖eisEmbedding h.val‖ ^ 2) ^ 2 *
-        dualMiddleAt W S T rows left right (a h.val) (b h.val) M F h.val ≤ (2 * t * r) * C := by
+        dualMiddleAt W S T rows left right (a h.val) (b h.val) M F h.val ≤ 2 * t * r * C := by
     have hk := (actual_dual_middle_radial_block_bound.{0, 0, 0} W 2).choose_spec.2 ε hε S T D₁ D₂ B N M F
       hD₁ hD₂ hB hN hM hF hS hT rows left right hr hl hri hrows hleft hright (a h.val) (b h.val) h.val h.property
-    change _ ≤ dualMiddleDecayConstant W *
-      Real.sqrt (divisorBlockCost ε hε D₁ D₂ B N (a h.val) (b h.val)) at hk
-    have hcost := divisorBlockCost_mono_coefficients ε hε D₁ D₂ B N
-      (by linarith) (by linarith) (a h.val) a₀ (b h.val) b₀ (ha h.val) (hb h.val)
-    have hk' := hk.trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hcost)
+    have hk' := hk.trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (divisorBlockCost_mono_coefficients ε hε D₁ D₂ B N
+          (by linarith) (by linarith) (a h.val) a₀ (b h.val) b₀ (ha h.val) (hb h.val)))
       (dualMiddleDecayConstant_nonneg W))
     have hp := principal_middle_prefactor_sum S T rows
       (fun D E i => ‖∑ j, ∑ k, originalTerm rows left right (a h.val) (b h.val) D.val E.val i j k *
-        paperRadialFourier W (Real.sqrt (F * (Ideal.absNorm (left j) : ℝ) * (Ideal.absNorm (right k) : ℝ) /
-          (M * (Ideal.absNorm (rows i) : ℝ))) * ‖eisEmbedding h.val‖ ^ 2 /
-            ((Ideal.absNorm D.val : ℝ) * (Ideal.absNorm E.val : ℝ)))‖)
+        paperRadialFourier W (Real.sqrt (F * (Ideal.absNorm (left j) : ℝ) * Ideal.absNorm (right k) /
+          (M * Ideal.absNorm (rows i))) * ‖eisEmbedding h.val‖ ^ 2 /
+            (Ideal.absNorm D.val * Ideal.absNorm E.val))‖)
       (fun _ _ _ => norm_nonneg _) (M / F) B D₁ D₂ (div_pos hM hF) (by linarith) (by linarith) (by linarith)
       (fun i => (hrows i).2.1) (fun D hD => (hS D hD).1) (fun E hE => (hT E hE).1)
-    have harg : N * Real.sqrt (F / (M * B)) * ‖eisEmbedding h.val‖ ^ 2 / (D₁ * D₂) =
-        t * ‖eisEmbedding h.val‖ ^ 2 := by dsimp only [t]; ring
-    rw [harg] at hk'
-    have hpre : 2 * Real.sqrt ((M / F) / B) / (D₁ * D₂) = 2 * t * r := by
-      rw [dual_middle_scale_identity M F B N hM hF (by linarith) (by linarith)]
-      dsimp only [t, r]
-      ring
-    rw [hpre] at hp
-    change dualMiddleAt W S T rows left right (a h.val) (b h.val) M F h.val ≤ _ at hp
+    rw [show N * Real.sqrt (F / (M * B)) * ‖eisEmbedding h.val‖ ^ 2 / (D₁ * D₂) = t * ‖eisEmbedding h.val‖ ^ 2 by ring] at hk'
+    rw [show 2 * Real.sqrt (M / F / B) / (D₁ * D₂) = 2 * t * r by
+        rw [dual_middle_scale_identity M F B N hM hF (by linarith) (by linarith)]
+        ring] at hp
     calc
-      _ ≤ (1 + t * ‖eisEmbedding h.val‖ ^ 2) ^ 2 * ((2 * t * r) * _) :=
+      _ ≤ _ :=
         mul_le_mul_of_nonneg_left hp (sq_nonneg _)
-      _ = (2 * t * r) * ((1 + t * ‖eisEmbedding h.val‖ ^ 2) ^ 2 * _) := by ring
-      _ ≤ (2 * t * r) * C := mul_le_mul_of_nonneg_left hk' (by positivity)
-  obtain ⟨hs, hv⟩ := nonzero_lattice_envelope_sum t ((2 * t * r) * C) ht (by positivity)
-    _ (fun h => dualMiddleAt_nonneg W S T rows left right (a h.val) (b h.val) M F h.val) hpoint
+      _ = _ := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left hk' (by positivity)
+  obtain ⟨hs, hv⟩ := nonzero_lattice_envelope_sum t _ ht (by positivity)
+    _ (fun h => by
+        unfold dualMiddleAt
+        positivity) hpoint
   refine ⟨hs, (mul_le_mul_iff_right₀ ht).mp ?_⟩
-  calc
-    _ ≤ nonzeroLatticeEnvelopeConstant * ((2 * t * r) * C) := hv
-    _ = _ := by dsimp only [C, r]; ring
+  linarith
 
 end
 
-open ActualEisensteinCubic ConcreteTraceCRT EisensteinSchwartzPoisson
+open EisensteinSchwartzPoisson
 
-def divisorExponentConstant {α : ℝ} (h : HasSieveExponent α) (deltaLoss : ℝ) (hδ : 0 < deltaLoss) : ℝ :=
+section
+variable {α : ℝ} (h : HasSieveExponent α) (deltaLoss : ℝ) (hδ : 0 < deltaLoss)
+
+def divisorExponentConstant  :=
   (h.divisor_pair deltaLoss hδ).choose
 
-theorem divisorExponentConstant_pos {α : ℝ} (h : HasSieveExponent α) (deltaLoss : ℝ) (hδ : 0 < deltaLoss) :
+theorem divisorExponentConstant_pos :
     0 < divisorExponentConstant h deltaLoss hδ := (h.divisor_pair deltaLoss hδ).choose_spec.1
 
-theorem divisor_cost_with_constant {α : ℝ} (h : HasSieveExponent α) (deltaLoss : ℝ) (hδ : 0 < deltaLoss)
-    {n p : Type*} [Fintype n] [Fintype p]
+theorem divisor_cost_with_constant
+    {n p } [Fintype n] [Fintype p]
     (ε : ℝ) (hε : 0 < ε) (B N D₁ D₂ : ℝ)
     (hB : 1 ≤ B) (hN : 1 ≤ N) (hD₁ : 1 ≤ D₁) (hD₂ : 1 ≤ D₂)
     (hD₁N : D₁ ≤ N) (hD₂N : D₂ ≤ N) (a : n → ℂ) (b : p → ℂ) :
     Real.sqrt (divisorBlockCost ε hε D₁ D₂ B N a b) ≤
       divisorEnergyFactor ε hε N a b *
         (divisorExponentConstant h deltaLoss hδ * (B * N) ^ deltaLoss * (N + B ^ α * (D₁ * D₂))) := by
-  rw [divisorBlockCost_sqrt ε hε D₁ D₂ B N (by linarith) (by linarith) a b]
+  rw [show Real.sqrt (divisorBlockCost ε hε D₁ D₂ B N a b) = divisorEnergyFactor ε hε N a b * Real.sqrt (D₁ * D₂ * sieveNorm B (N / D₁) * sieveNorm B (N / D₂)) by
+      have hA := sieveNorm_nonneg B (N / D₁)
+      have hB := sieveNorm_nonneg B (N / D₂)
+      have hp : 0 ≤ D₁ * D₂ * sieveNorm B (N / D₁) * sieveNorm B (N / D₂) := by positivity
+      have ha : 0 ≤ ∑ j, ‖a j‖ ^ 2 := by positivity
+      apply (sq_eq_sq₀ (Real.sqrt_nonneg _) (mul_nonneg (divisorEnergyFactor_nonneg ε hε N a b) (Real.sqrt_nonneg _))).mp
+      rw [Real.sq_sqrt (by
+          unfold divisorBlockCost
+          positivity)]
+      simp only [divisorEnergyFactor, mul_pow, Real.sq_sqrt ha, Real.sq_sqrt (show 0 ≤ ∑ k, ‖b k‖ ^ 2 by positivity), Real.sq_sqrt hp]
+      unfold divisorBlockCost
+      ring]
   exact mul_le_mul_of_nonneg_left
     ((h.divisor_pair deltaLoss hδ).choose_spec.2 B N D₁ D₂ hB hN hD₁ hD₂ hD₁N hD₂N)
     (divisorEnergyFactor_nonneg ε hε N a b)
+
+end
 
 theorem sqrt_div_mul_rpow (M B α : ℝ) (hM : 0 ≤ M) (hB : 0 < B) :
     Real.sqrt (M / B) * B ^ α = Real.sqrt M * B ^ (α - 1 / 2) := by
   rw [Real.rpow_sub hB, ← Real.sqrt_eq_rpow, Real.sqrt_div hM]
   ring
 
-theorem original_middle_scale_shape (M B N D T α : ℝ)
-    (hM : 0 ≤ M) (hB : 0 < B) (hD : D ≤ T * Real.sqrt (M / B)) :
-    N + B ^ α * D ≤ N + T * Real.sqrt M * B ^ (α - 1 / 2) := by
-  calc
-    _ ≤ N + B ^ α * (T * Real.sqrt (M / B)) :=
-      add_le_add le_rfl (mul_le_mul_of_nonneg_left hD (Real.rpow_nonneg hB.le α))
-    _ = _ := by rw [mul_left_comm (B ^ α) T, mul_comm (B ^ α), sqrt_div_mul_rpow M B α hM hB]; ring
-
 theorem dual_middle_scale_shape (M F B N D T α : ℝ)
     (hM : 0 < M) (hF : 0 < F) (hB : 0 < B) (hN : 0 < N)
     (hD : D ≤ T * (N * Real.sqrt (F / (M * B)))) :
-    (M / (F * N)) * (N + B ^ α * D) ≤
+    M / (F * N) * (N + B ^ α * D) ≤
       M / F + T * Real.sqrt (M / F) * B ^ (α - 1 / 2) := by
   have hratio : 0 ≤ M / (F * N) := by positivity
   calc
-    _ ≤ (M / (F * N)) * (N + B ^ α * (T * (N * Real.sqrt (F / (M * B))))) := by gcongr
-    _ = M / F + T * (Real.sqrt ((M / F) / B) * B ^ α) := by
+    _ ≤ M / (F * N) * (N + B ^ α * (T * (N * Real.sqrt (F / (M * B))))) := by gcongr
+    _ = M / F + T * (Real.sqrt (M / F / B) * B ^ α) := by
       rw [dual_middle_scale_identity M F B N hM hF hB hN]
       field_simp
 
@@ -395,6 +304,7 @@ theorem dual_middle_scale_shape (M F B N D T α : ℝ)
 
 variable {m n p : Type} [Fintype m] [Fintype n] [Fintype p]
   [DecidableEq m] [DecidableEq n] [DecidableEq p]
+
 variable {α : ℝ} (hexp : HasSieveExponent α) (deltaLoss : ℝ) (hδ : 0 < deltaLoss)
   (ε : ℝ) (hε : 0 < ε) (S T : Finset (Ideal O))
   (D₁ D₂ B N M U : ℝ) (hD₁ : 1 ≤ D₁) (hD₂ : 1 ≤ D₂) (hB : 1 ≤ B) (hN : 1 ≤ N)
@@ -409,69 +319,66 @@ variable {α : ℝ} (hexp : HasSieveExponent α) (deltaLoss : ℝ) (hδ : 0 < de
 
 include hD₁ hD₂ hB hN hD₁N hD₂N hM hS hT hr hl hri hrows ha hb
 
+variable (W : 𝓢(ℝ, ℂ))
+
 theorem HasSieveExponent.original_middle_block
-    (W : 𝓢(ℝ, ℂ))
-    (hleft : ∀ j, Admissible (left j) ∧ (Ideal.absNorm (left j) : ℝ) ≤ N)
-    (hright : ∀ k, Admissible (right k) ∧ (Ideal.absNorm (right k) : ℝ) ≤ N)
+    (hleft : ∀ j, Admissible (left j) ∧ Ideal.absNorm (left j) ≤ N)
+    (hright : ∀ k, Admissible (right k) ∧ Ideal.absNorm (right k) ≤ N)
     (hcut : D₁ * D₂ ≤ U * Real.sqrt (M / B)) :
-    (∑' h : {h : O // h ≠ 0},
-      originalMiddleAt W S T rows left right (a h.val) (b h.val) M h.val) ≤
-      (2 * nonzeroLatticeEnvelopeConstant * originalMiddleDecayConstant W) *
+    ∑' h : {h : O // h ≠ 0},
+      originalMiddleAt W S T rows left right (a h.val) (b h.val) M h.val ≤
+      2 * nonzeroLatticeEnvelopeConstant * originalMiddleDecayConstant W *
         divisorEnergyFactor ε hε N a₀ b₀ * (divisorExponentConstant hexp deltaLoss hδ * (B * N) ^ deltaLoss) *
           (N + U * Real.sqrt M * B ^ (α - 1 / 2)) := by
   have hc := divisor_cost_with_constant hexp deltaLoss hδ ε hε B N D₁ D₂ hB hN hD₁ hD₂ hD₁N hD₂N a₀ b₀
-  have hs := (actual_original_middle_all_frequencies ε hε S T D₁ D₂ B N M hD₁ hD₂ hB hN hM hS hT
-    rows left right hr hl hri hrows a₀ b₀ a b ha hb W hleft hright).2
   have hk : 0 ≤ 2 * nonzeroLatticeEnvelopeConstant * originalMiddleDecayConstant W :=
     mul_nonneg (mul_nonneg (by norm_num) nonzeroLatticeEnvelopeConstant_nonneg) (originalMiddleDecayConstant_nonneg W)
   have hf := divisorEnergyFactor_nonneg ε hε N a₀ b₀
   have hconst := (divisorExponentConstant_pos hexp deltaLoss hδ).le
   calc
-    _ ≤ (2 * nonzeroLatticeEnvelopeConstant * originalMiddleDecayConstant W) *
-        (divisorEnergyFactor ε hε N a₀ b₀ *
-          (divisorExponentConstant hexp deltaLoss hδ * (B * N) ^ deltaLoss * (N + B ^ α * (D₁ * D₂)))) :=
-      hs.trans (mul_le_mul_of_nonneg_left hc hk)
-    _ = ((2 * nonzeroLatticeEnvelopeConstant * originalMiddleDecayConstant W) *
-        divisorEnergyFactor ε hε N a₀ b₀ * (divisorExponentConstant hexp deltaLoss hδ * (B * N) ^ deltaLoss)) *
+    _ ≤ _ :=
+      ((actual_original_middle_all_frequencies ε hε S T D₁ D₂ B N M hD₁ hD₂ hB hN hM hS hT
+            rows left right hr hl hri hrows a₀ b₀ a b ha hb W hleft hright).2).trans (mul_le_mul_of_nonneg_left hc hk)
+    _ = 2 * nonzeroLatticeEnvelopeConstant * originalMiddleDecayConstant W *
+        divisorEnergyFactor ε hε N a₀ b₀ * (divisorExponentConstant hexp deltaLoss hδ * (B * N) ^ deltaLoss) *
           (N + B ^ α * (D₁ * D₂)) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left
-      (original_middle_scale_shape M B N (D₁ * D₂) U α hM.le (by linarith) hcut) (by positivity)
+      (by
+          have hM := hM.le
+          have hB : 0 < B := (by linarith)
+          calc
+            _ ≤ _ :=
+              add_le_add le_rfl (mul_le_mul_of_nonneg_left hcut (Real.rpow_nonneg hB.le α))
+            _ = _ := by grind [sqrt_div_mul_rpow]) (by positivity)
 
-theorem HasSieveExponent.dual_middle_block
-    (W : 𝓢(ℝ, ℂ)) (F : ℝ) (hF : 0 < F)
-    (hleft : ∀ j, Admissible (left j) ∧ N / 2 ≤ (Ideal.absNorm (left j) : ℝ) ∧ (Ideal.absNorm (left j) : ℝ) ≤ N)
-    (hright : ∀ k, Admissible (right k) ∧ N / 2 ≤ (Ideal.absNorm (right k) : ℝ) ∧ (Ideal.absNorm (right k) : ℝ) ≤ N)
+theorem HasSieveExponent.dual_middle_block (F) (hF : 0 < F)
+    (hleft : ∀ j, Admissible (left j) ∧ N / 2 ≤ Ideal.absNorm (left j) ∧ Ideal.absNorm (left j) ≤ N)
+    (hright : ∀ k, Admissible (right k) ∧ N / 2 ≤ Ideal.absNorm (right k) ∧ Ideal.absNorm (right k) ≤ N)
     (hcut : D₁ * D₂ ≤ U * (N * Real.sqrt (F / (M * B)))) :
-    (∑' h : {h : O // h ≠ 0},
-      dualMiddleAt W S T rows left right (a h.val) (b h.val) M F h.val) ≤
-      (2 * nonzeroLatticeEnvelopeConstant * dualMiddleDecayConstant W) *
+    ∑' h : {h : O // h ≠ 0},
+      dualMiddleAt W S T rows left right (a h.val) (b h.val) M F h.val ≤
+      2 * nonzeroLatticeEnvelopeConstant * dualMiddleDecayConstant W *
         divisorEnergyFactor ε hε N a₀ b₀ * (divisorExponentConstant hexp deltaLoss hδ * (B * N) ^ deltaLoss) *
           (M / F + U * Real.sqrt (M / F) * B ^ (α - 1 / 2)) := by
-  have hc := divisor_cost_with_constant hexp deltaLoss hδ ε hε B N D₁ D₂ hB hN hD₁ hD₂ hD₁N hD₂N a₀ b₀
-  have hs := (actual_dual_middle_all_frequencies ε hε S T D₁ D₂ B N M F hD₁ hD₂ hB hN hM hF hS hT
-    rows left right hr hl hri hrows a₀ b₀ a b ha hb W hleft hright).2
   have hk : 0 ≤ 2 * nonzeroLatticeEnvelopeConstant * dualMiddleDecayConstant W :=
     mul_nonneg (mul_nonneg (by norm_num) nonzeroLatticeEnvelopeConstant_nonneg) (dualMiddleDecayConstant_nonneg W)
   have hf := divisorEnergyFactor_nonneg ε hε N a₀ b₀
   have hconst := (divisorExponentConstant_pos hexp deltaLoss hδ).le
   calc
-    _ ≤ ((2 * nonzeroLatticeEnvelopeConstant * dualMiddleDecayConstant W) * (M / (F * N))) *
-        (divisorEnergyFactor ε hε N a₀ b₀ *
-          (divisorExponentConstant hexp deltaLoss hδ * (B * N) ^ deltaLoss * (N + B ^ α * (D₁ * D₂)))) :=
-      hs.trans (mul_le_mul_of_nonneg_left hc (by positivity))
-    _ = ((2 * nonzeroLatticeEnvelopeConstant * dualMiddleDecayConstant W) *
-        divisorEnergyFactor ε hε N a₀ b₀ * (divisorExponentConstant hexp deltaLoss hδ * (B * N) ^ deltaLoss)) *
-          ((M / (F * N)) * (N + B ^ α * (D₁ * D₂))) := by ring
+    _ ≤ _ :=
+      ((actual_dual_middle_all_frequencies ε hε S T D₁ D₂ B N M F hD₁ hD₂ hB hN hM hF hS hT
+            rows left right hr hl hri hrows a₀ b₀ a b ha hb W hleft hright).2).trans (mul_le_mul_of_nonneg_left (divisor_cost_with_constant hexp deltaLoss hδ ε hε B N D₁ D₂ hB hN hD₁ hD₂ hD₁N hD₂N a₀ b₀) (by positivity))
+    _ = _ := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left
-      (dual_middle_scale_shape M F B N (D₁ * D₂) U α hM hF (by linarith) (by linarith) hcut) (by positivity)
+      (dual_middle_scale_shape M F B N _ U α hM hF (by linarith) (by linarith) hcut) (by positivity)
 
 end CanonicalQuadraticSieve
 
 namespace CubicEisenstein
-open Filter
-open scoped BigOperators Classical Topology Matrix MatrixGroups
 
-open ActualEisensteinCubic CubicKubota ConcreteTraceCRT
+open CubicKubota
+
+open scoped MatrixGroups
 
 def integralComplexMatrix : SL(2,O) →* SL(2,ℂ) := Matrix.SpecialLinearGroup.map eisEmbedding
 
@@ -481,159 +388,115 @@ def integralComplexMatrix : SL(2,O) →* SL(2,ℂ) := Matrix.SpecialLinearGroup.
 lemma integralComplexMatrix_levelThree (M : levelThree) :
     integralComplexMatrix (M : SL(2,O)) = complexMatrix M := rfl
 
-lemma row_wedge_gram (u v : Fin 2 → ℂ) :
-    Complex.normSq (u 0*v 1-u 1*v 0) +
-      Complex.normSq (u 0*star (v 0)+u 1*star (v 1)) = rowEnergy u * rowEnergy v := by
-  simp only [rowEnergy,← Complex.normSq_eq_norm_sq,Complex.normSq_apply,
-    Complex.add_re,Complex.add_im,Complex.sub_re,Complex.sub_im,Complex.mul_re,Complex.mul_im,
-    Complex.star_def,Complex.conj_re,Complex.conj_im]
-  ring
-
-lemma row_wedge_le_energy (u v : Fin 2 → ℂ) :
+lemma row_wedge_le_energy (u v) :
     Complex.normSq (u 0*v 1-u 1*v 0) ≤ rowEnergy u * rowEnergy v := by
-  rw [← row_wedge_gram u v]
+  rw [← show Complex.normSq (u 0*v 1-u 1*v 0) + Complex.normSq (u 0*star (v 0)+u 1*star (v 1)) = rowEnergy u * rowEnergy v by
+      simp only [rowEnergy,← Complex.normSq_eq_norm_sq,Complex.normSq_apply,
+        Complex.add_re,Complex.add_im,Complex.sub_re,Complex.sub_im,Complex.mul_re,Complex.mul_im,
+        Complex.star_def,Complex.conj_re,Complex.conj_im]
+      ring]
   exact le_add_of_nonneg_right (Complex.normSq_nonneg _)
 
-lemma bottom_row_wedge_mul (g h : SL(2,ℂ)) :
+lemma bottom_row_wedge_mul (g h) :
     complexBottomRow (g*h) 0 * complexBottomRow h 1 -
       complexBottomRow (g*h) 1 * complexBottomRow h 0 = g 1 0 := by
   have hd : h 0 0*h 1 1-h 0 1*h 1 0=1 := by
     simpa only [Matrix.det_fin_two] using h.property
   simp only [complexBottomRow,Matrix.SpecialLinearGroup.coe_mul,Matrix.mul_apply,Fin.sum_univ_two]
-  linear_combination g 1 0 * hd
+  grind
 
-theorem hyperbolicHeight_mul_bound (g : SL(2,ℂ)) (w : HyperbolicSpace) :
+theorem hyperbolicHeight_mul_bound (g : SL(2,ℂ)) (w) :
     hyperbolicHeight (g • w) * hyperbolicHeight w * Complex.normSq (g 1 0) ≤ 1 := by
   induction w using Quotient.inductionOn with
   | _ h =>
     change liftedHeight (g*h) * liftedHeight h * Complex.normSq (g 1 0) ≤ 1
     have hw := row_wedge_le_energy (complexBottomRow (g*h)) (complexBottomRow h)
     rw [bottom_row_wedge_mul] at hw
-    have hp : 0 < rowEnergy (complexBottomRow (g*h)) * rowEnergy (complexBottomRow h) :=
-      mul_pos (rowEnergy_pos _ (complexBottomRow_ne_zero _))
-        (rowEnergy_pos _ (complexBottomRow_ne_zero _))
-    have he : liftedHeight (g*h) * liftedHeight h * Complex.normSq (g 1 0) =
-        Complex.normSq (g 1 0) /
-          (rowEnergy (complexBottomRow (g*h))*rowEnergy (complexBottomRow h)) := by
-      simp only [liftedHeight,div_eq_mul_inv,mul_inv]
-      ring
-    rw [he]
-    exact (div_le_one hp).mpr hw
+    rw [show liftedHeight (g*h) * liftedHeight h * Complex.normSq (g 1 0) = Complex.normSq (g 1 0) / (rowEnergy (complexBottomRow (g*h))*rowEnergy (complexBottomRow h)) by
+        simp only [liftedHeight,div_eq_mul_inv,mul_inv]
+        ring]
+    exact (div_le_one (mul_pos (rowEnergy_pos _ (complexBottomRow_ne_zero _))
+          (rowEnergy_pos _ (complexBottomRow_ne_zero _)))).mpr hw
 
 lemma one_le_normSq_embedding (c : O) (hc : c≠0) : 1 ≤ Complex.normSq (eisEmbedding c) := by
   rw [Complex.normSq_eq_norm_sq,eisEmbedding_norm_sq_eq_absNorm_span]
   exact_mod_cast Nat.one_le_iff_ne_zero.mpr
     (Ideal.absNorm_eq_zero_iff.not.mpr (Ideal.span_singleton_eq_bot.not.mpr hc))
 
-theorem integral_hyperbolicHeight_mul_le_one (M : SL(2,O)) (hc : M 1 0≠0) (w : HyperbolicSpace) :
+theorem integral_hyperbolicHeight_mul_le_one (M) (hc : M 1 0≠0) (w) :
     hyperbolicHeight (integralComplexMatrix M • w) * hyperbolicHeight w ≤ 1 := by
   have hb := hyperbolicHeight_mul_bound (integralComplexMatrix M) w
-  have hc1 := one_le_normSq_embedding (M 1 0) hc
-  have hp := mul_pos (hyperbolicHeight_pos (integralComplexMatrix M • w)) (hyperbolicHeight_pos w)
   change _ * _ * Complex.normSq (eisEmbedding (M 1 0)) ≤ 1 at hb
-  nlinarith
+  nlinarith [one_le_normSq_embedding _ hc, mul_pos (hyperbolicHeight_pos (integralComplexMatrix M • w)) (hyperbolicHeight_pos w)]
 
 end CubicEisenstein
 
-open Filter MeasureTheory
-open scoped BigOperators Classical Topology MatrixGroups
+open scoped MatrixGroups
 
 namespace CubicEisenstein
-open ActualEisensteinCubic CubicKubota ConcreteTraceCRT
 
-lemma cosetHeight_pos (x : CuspCosets) (w : HyperbolicSpace) : 0<cosetHeight x w := by
-  induction x using Quotient.inductionOn with
-  | _ M => exact (cosetHeight_cosetOf M w).symm ▸ hyperbolicHeight_pos _
+open CubicKubota
 
-lemma cosetHeight_rightEquiv (M : levelThree) (x : CuspCosets) (w : HyperbolicSpace) :
+lemma cosetHeight_rightEquiv (M) (x) (w) :
     cosetHeight (rightEquiv M x) w = cosetHeight x (complexMatrix M • w) := by
   induction x using Quotient.inductionOn with
   | _ N =>
     change cosetHeight (cosetOf (N*M)) w = cosetHeight (cosetOf N) (complexMatrix M • w)
     rw [cosetHeight_cosetOf,cosetHeight_cosetOf,map_mul,mul_smul]
 
-lemma high_coset_unique (Y : ℝ) (hY : 1≤Y) (w : HyperbolicSpace)
-    (x y : CuspCosets) (hx : Y<cosetHeight x w) (hy : Y<cosetHeight y w) : x=y := by
+section
+variable (Y : ℝ)
+
+lemma high_coset_unique (hY : 1≤Y) (w)
+    (x y) (hx : Y<cosetHeight x w) (hy : Y<cosetHeight y w) : x=y := by
   induction x using Quotient.inductionOn with | _ M =>
     induction y using Quotient.inductionOn with | _ N =>
       by_contra hne
-      have hc : ((M*N⁻¹ : levelThree) : SL(2,O)) 1 0≠0 := by
-        intro hc
-        have hT : M*N⁻¹ ∈ cuspStabilizer := (mem_cuspStabilizer_iff _).mpr hc
-        exact hne ((cosetOf_eq_iff M N).mpr ⟨M*N⁻¹,hT,by group⟩)
       have hp := integral_hyperbolicHeight_mul_le_one
-        ((M*N⁻¹ : levelThree) : SL(2,O)) hc (complexMatrix N • w)
+        _ (show ((M*N⁻¹ : levelThree) : SL(2,O)) 1 0≠0 by
+            intro hc
+            have hT : M*N⁻¹ ∈ cuspStabilizer := (mem_cuspStabilizer_iff _).mpr hc
+            exact hne ((show cosetOf M = cosetOf N ↔ ∃ T : levelThree, T ∈ cuspStabilizer ∧ M = T*N by
+                rw [← row_eq_iff_left_cusp]
+                exact Quotient.eq).mpr ⟨M*N⁻¹,hT,by group⟩)) (complexMatrix N • w)
       rw [integralComplexMatrix_levelThree,map_mul,map_inv,mul_smul,inv_smul_smul] at hp
       change Y<cosetHeight (cosetOf M) w at hx
       change Y<cosetHeight (cosetOf N) w at hy
       rw [cosetHeight_cosetOf] at hx hy
-      have hm := lt_of_le_of_lt hY hx
-      have hn := lt_of_le_of_lt hY hy
-      nlinarith [mul_pos (sub_pos.mpr hm) (sub_pos.mpr hn)]
+      nlinarith
 
-lemma high_cosets_finite (Y : ℝ) (hY : 1≤Y) (w : HyperbolicSpace) :
-    Set.Finite {x : CuspCosets | Y<cosetHeight x w} := by
-  have h : Set.Subsingleton {x : CuspCosets | Y<cosetHeight x w} :=
-    fun x hx y hy => high_coset_unique Y hY w x y hx hy
-  exact h.finite
-
-def cuspCutoffTerm (Y : ℝ) (F : ℝ → ℂ) (x : CuspCosets) (w : HyperbolicSpace) : ℂ :=
+def cuspCutoffTerm (F : ℝ → ℂ) (x) (w)  :=
   if Y<cosetHeight x w then (cosetCharacter x)⁻¹ * F (cosetHeight x w) else 0
 
-lemma cuspCutoffTerm_finiteSupport (Y : ℝ) (hY : 1≤Y) (F : ℝ → ℂ) (w : HyperbolicSpace) :
-    Function.HasFiniteSupport (fun x => cuspCutoffTerm Y F x w) := by
-  apply (high_cosets_finite Y hY w).subset
-  intro x hx
-  by_contra hn
-  simp only [Function.mem_support] at hx
-  change ¬Y<cosetHeight x w at hn
-  exact hx (by simp [cuspCutoffTerm,hn])
-
-lemma cuspCutoffTerm_summable (Y : ℝ) (hY : 1≤Y) (F : ℝ → ℂ) (w : HyperbolicSpace) :
+lemma cuspCutoffTerm_summable (hY : 1≤Y) (F) (w) :
     Summable (fun x => cuspCutoffTerm Y F x w) :=
-  summable_of_hasFiniteSupport (cuspCutoffTerm_finiteSupport Y hY F w)
+  summable_of_hasFiniteSupport (by
+      apply (show Set.Finite {x : CuspCosets | Y<cosetHeight x w} by
+          have h : Set.Subsingleton {x : CuspCosets | Y<cosetHeight x w} :=
+            fun x hx y hy => high_coset_unique Y hY w x y hx hy
+          exact h.finite).subset
+      intro x hx
+      by_contra hn
+      change ¬Y<cosetHeight x w at hn
+      exact hx (by simp [cuspCutoffTerm,hn]))
 
-def cuspCutoffCorrection (Y : ℝ) (F : ℝ → ℂ) (w : HyperbolicSpace) : ℂ :=
+def cuspCutoffCorrection (F) (w)  :=
   ∑'x,cuspCutoffTerm Y F x w
 
-lemma cuspCutoffTerm_automorphy (Y : ℝ) (F : ℝ → ℂ) (M : levelThree)
-    (x : CuspCosets) (w : HyperbolicSpace) :
-    cuspCutoffTerm Y F x (complexMatrix M • w) =
-      complexCharacter M * cuspCutoffTerm Y F (rightEquiv M x) w := by
-  have hM : complexCharacter M≠0 := by
-    intro h
-    have hn := norm_complexCharacter M
-    rw [h,norm_zero] at hn
-    exact zero_ne_one hn
-  simp only [cuspCutoffTerm,cosetHeight_rightEquiv,cosetCharacter_rightEquiv]
-  split_ifs <;> simp [mul_inv_rev,hM,mul_assoc,mul_left_comm,mul_comm]
-
-theorem cuspCutoffCorrection_automorphy (Y : ℝ) (hY : 1≤Y) (F : ℝ → ℂ)
-    (M : levelThree) (w : HyperbolicSpace) :
-    cuspCutoffCorrection Y F (complexMatrix M • w) = complexCharacter M*cuspCutoffCorrection Y F w := by
-  have hsum := cuspCutoffTerm_summable Y hY F w
-  have hreindex := (rightEquiv M).hasSum_iff.mpr hsum.hasSum
-  have hscale := hreindex.mul_left (complexCharacter M)
-  exact (cuspCutoffTerm_summable Y hY F (complexMatrix M • w)).hasSum.unique
-    (hscale.congr_fun (fun x => cuspCutoffTerm_automorphy Y F M x w))
-
-lemma cuspCutoffCorrection_eq (Y : ℝ) (hY : 1≤Y) (F : ℝ → ℂ)
-    (w : HyperbolicSpace) (x : CuspCosets) (hx : Y<cosetHeight x w) :
-    cuspCutoffCorrection Y F w = (cosetCharacter x)⁻¹*F (cosetHeight x w) := by
-  unfold cuspCutoffCorrection
-  rw [tsum_eq_single x]
-  · simp [cuspCutoffTerm,hx]
-  · intro y hy
-    have hn : ¬Y<cosetHeight y w := fun hh => hy (high_coset_unique Y hY w y x hh hx)
-    simp [cuspCutoffTerm,hn]
-
-lemma hyperbolicHeight_upperPoint (z : ℂ) (v : ℝ) (hv : 0<v) :
-    hyperbolicHeight (upperPoint z v hv)=v := by
-  have h := hyperbolicHeight_action_upperPoint 1 z v hv
-  simpa [Matrix.one_apply] using h
-
-end CubicEisenstein
+theorem cuspCutoffCorrection_automorphy (hY : 1≤Y) (F)
+    (M) (w) :
+    cuspCutoffCorrection Y F (complexMatrix M • w) = complexCharacter M*cuspCutoffCorrection Y F w := (cuspCutoffTerm_summable Y hY F _).hasSum.unique
+    ((((rightEquiv M).hasSum_iff.mpr (cuspCutoffTerm_summable Y hY F w).hasSum).mul_left (complexCharacter M)).congr_fun (fun x => show cuspCutoffTerm Y F x (complexMatrix M • w) = complexCharacter M * cuspCutoffTerm Y F (rightEquiv M x) w by
+        have hM : complexCharacter M≠0 := by
+          intro h
+          have hn := norm_complexCharacter M
+          rw [h,norm_zero] at hn
+          exact zero_ne_one hn
+        simp only [cuspCutoffTerm,cosetHeight_rightEquiv,cosetCharacter_rightEquiv]
+        grind))
 
 end
 
-end OAI
+lemma hyperbolicHeight_upperPoint (z) (v) (hv : 0<v) :
+    hyperbolicHeight (upperPoint z v hv)=v := by
+  simpa [Matrix.one_apply] using hyperbolicHeight_action_upperPoint 1 z v hv

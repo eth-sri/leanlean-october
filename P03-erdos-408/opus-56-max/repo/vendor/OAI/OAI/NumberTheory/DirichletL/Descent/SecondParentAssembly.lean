@@ -4,29 +4,27 @@ public import OAI.NumberTheory.DirichletL.Descent.SecondSourceAttachment
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic InverseSecondFibers
+open SecondPassArithmetic
+
+open scoped Classical
+
 open InverseInitialArithmetic (sourceIdeal)
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
-variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
 
-omit [DecidableEq ι] in
-@[simp] theorem secondParentOf_attach {Jo : ℕ} (parent : SecondParentSource ι Jo)
-    (x : SecondExpansionData ι) : secondParentOf (attachSecondExpansion parent x) = parent := rfl
+variable {ι : Type*} [DecidableEq ι]
 
-def attachedSecondFamily {Jo : ℕ} (parents : Finset (SecondParentSource ι Jo))
-    (source : SecondParentSource ι Jo → Finset (SecondExpansionData ι)) :
-    Finset (MarkedSecondSource ι Jo 0) :=
+section
+variable {Jo : ℕ} (parents : Finset (SecondParentSource ι Jo)) (source : SecondParentSource ι Jo → Finset (SecondExpansionData ι))
+
+def attachedSecondFamily  :=
   parents.biUnion (fun parent => (source parent).image (attachSecondExpansion parent))
 
 omit [DecidableEq ι] in
-theorem mem_attachedSecondFamily {Jo : ℕ} (parents : Finset (SecondParentSource ι Jo))
-    (source : SecondParentSource ι Jo → Finset (SecondExpansionData ι))
-    (x : MarkedSecondSource ι Jo 0) :
+theorem mem_attachedSecondFamily
+    (x) :
     x∈attachedSecondFamily parents source ↔
       secondParentOf x∈parents ∧ x.second∈source (secondParentOf x) := by
   simp only [attachedSecondFamily,Finset.mem_biUnion,Finset.mem_image]
@@ -34,12 +32,14 @@ theorem mem_attachedSecondFamily {Jo : ℕ} (parents : Finset (SecondParentSourc
   · rintro ⟨parent,hp,y,hy,rfl⟩
     exact ⟨hp,hy⟩
   · rintro ⟨hp,hx⟩
-    exact ⟨secondParentOf x,hp,x.second,hx,attachSecondExpansion_recover x⟩
+    exact ⟨secondParentOf x,hp,x.second,hx,by
+        apply MarkedSecondSource.ext <;> try rfl
+        funext i
+        exact Fin.elim0 i⟩
 
 omit [DecidableEq ι] in
-theorem sum_attachedSecondFamily {Jo : ℕ} (parents : Finset (SecondParentSource ι Jo))
-    (source : SecondParentSource ι Jo → Finset (SecondExpansionData ι))
-    {A : Type*} [AddCommMonoid A] (H : MarkedSecondSource ι Jo 0 → A) :
+theorem sum_attachedSecondFamily
+    {A } [AddCommMonoid A] (H : MarkedSecondSource ι Jo 0 → A) :
     ∑ x∈attachedSecondFamily parents source,H x =
       ∑ parent∈parents,∑ x∈source parent,H (attachSecondExpansion parent x) := by
   unfold attachedSecondFamily
@@ -54,9 +54,9 @@ theorem sum_attachedSecondFamily {Jo : ℕ} (parents : Finset (SecondParentSourc
     obtain ⟨z,hz,he⟩ := Finset.mem_image.mp hy
     exact hab (congrArg secondParentOf he).symm
 
-variable (p : ι → Eis) (hp : ∀ i,p i ≠ 0) [∀ i,(Ideal.span {p i}).IsMaximal]
-  (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
-  (hg : ∀ i,ConcretePrimeRowBridge.goodLambda ∉ Ideal.span {p i})
+end
+
+variable (p : ι → Eis) [∀ i,(Ideal.span {p i}).IsMaximal]
 
 omit [∀ (i : ι), (Ideal.span {p i}).IsMaximal] in
 theorem attached_family_conditions {Jo : ℕ} (parents : Finset (SecondParentSource ι Jo))
@@ -75,12 +75,7 @@ theorem attached_family_conditions {Jo : ℕ} (parents : Finset (SecondParentSou
   · intro x hx; exact ha (secondParentOf x) (h x hx).1
   · intro x hx; exact hC (secondParentOf x) (h x hx).1
   · intro x hx; exact hD (secondParentOf x) (h x hx).1
-  · intro x hx; exact hE (secondParentOf x) (h x hx).1 x.second (h x hx).2
+  · grind
   · intro x hx i; exact hold (secondParentOf x) (h x hx).1 i
-  · intro x hx i; exact Fin.elim0 i
+  · simp
   · intro x hx; exact hq (secondParentOf x) (h x hx).1
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

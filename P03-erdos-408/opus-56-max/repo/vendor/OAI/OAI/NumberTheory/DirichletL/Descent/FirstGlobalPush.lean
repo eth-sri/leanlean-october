@@ -2,25 +2,14 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.FirstActualSecondEnergy
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap
+open SecondPassArithmetic
 
-namespace SevenEighths.InverseMoment
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic FirstCauchyArithmetic RayFourExpansion
-local notation "Eis"=>ActualEisensteinCubic.O
 variable {ι κ:Type*} [DecidableEq ι] [DecidableEq κ]
 
-def firstGlobalRetainedSource (p:ι→Eis) (outer:Finset κ)
-    (labels:κ→Finset (Ideal Eis)) (cube:κ→CubeCoordinates ι) (Y:ℝ):
-    Finset (Σ _ : κ,Ideal Eis×Eis):=
+def firstGlobalRetainedSource (p) (outer:Finset κ)
+    (labels:κ→Finset (Ideal Eis)) (cube:κ→CubeCoordinates ι) (Y) :=
   outer.sigma (fun k=>firstRetainedSource p (labels k) (cube k) Y)
-
-end SevenEighths.InverseMoment
-
-end
-
-end OAI

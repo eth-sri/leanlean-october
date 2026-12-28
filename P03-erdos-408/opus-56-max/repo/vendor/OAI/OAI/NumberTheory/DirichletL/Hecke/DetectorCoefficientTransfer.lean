@@ -2,19 +2,21 @@ module
 
 public import OAI.NumberTheory.DirichletL.Hecke.InverseAmplificationConjugation
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical ComplexConjugate
 open Complex
+
+open scoped ComplexConjugate
+
 namespace SevenEighths.HeckeDetectorCoefficientTransfer
+
 open HeckeFamily HeckeDyadic HeckeInverseAmplification
 
-theorem polynomial_eq_of_idealCoeff (χ ψ : Character)
-    (hc : ∀ J : Ideal O,idealCoeff χ J=idealCoeff ψ J)
-    (inv : Bool) (W : ℝ→ℂ) (D σ freq : ℝ) :
+theorem polynomial_eq_of_idealCoeff (χ ψ)
+    (hc : ∀ J,idealCoeff χ J=idealCoeff ψ J)
+    (inv) (W) (D σ freq) :
     polynomial χ inv W D σ freq=polynomial ψ inv W D σ freq := by
   unfold polynomial
   congr 1
@@ -22,10 +24,15 @@ theorem polynomial_eq_of_idealCoeff (χ ψ : Character)
   intro J
   simp only [summand,coefficient,hc]
 
-def orientedProfile (reverse : Bool) (W : ℝ→ℂ) : ℝ→ℂ :=
+section
+variable (reverse : Bool)
+
+def orientedProfile (W : ℝ→ℂ)  :=
   if reverse then fun x => conj (W x) else W
 
-def orientedFrequency (reverse : Bool) (freq : ℝ) : ℝ := if reverse then -freq else freq
+def orientedFrequency (freq : ℝ)  := if reverse then -freq else freq
+
+end
 
 theorem norm_of_oriented_coefficients (χ ψ : Character) (reverse : Bool)
     (hc : ∀ J : Ideal O,idealCoeff χ J=
@@ -39,14 +46,16 @@ theorem norm_of_oriented_coefficients (χ ψ : Character) (reverse : Bool)
       intro J
       simpa only [Bool.true_eq,ite_true,idealCoeff_inverse_conj] using hc J
     rw [polynomial_eq_of_idealCoeff χ ψ.inverse hc' inv W D σ freq]
-    have hh := polynomial_inverse_norm ψ inv (fun x => conj (W x)) D σ (-freq) hD
+    have hh := show ‖polynomial ψ.inverse inv (fun x => conj ((fun x => conj (W x)) x)) D σ (- -freq)‖= ‖polynomial ψ inv (fun x => conj (W x)) D σ (-freq)‖ by
+        rw [← show conj (polynomial ψ inv (fun x => conj (W x)) D σ (-freq))= polynomial ψ.inverse inv (fun x => conj ((fun x => conj (W x)) x)) D σ (- -freq) by
+            unfold polynomial
+            rw [map_mul,conj_tsum,conj_positive_cpow D hD, show conj (-(1/2))= -(1/2 : ℂ) by simp only [map_neg,map_div₀,map_one,map_ofNat]]
+            congr 1
+            apply tsum_congr
+            intro J
+            simp only [summand,map_mul,←coefficient_inverse_conj]
+            rw [conj_positive_cpow _ (div_pos (norm_pos J) hD),map_neg,conj_shift],norm_conj]
     simpa only [orientedProfile,orientedFrequency,Bool.true_eq,ite_true,conj_conj,neg_neg] using hh
 
-theorem orientedFrequency_abs (reverse : Bool) (freq : ℝ) :
+theorem orientedFrequency_abs (reverse) (freq) :
     |orientedFrequency reverse freq|=|freq| := by cases reverse <;> simp [orientedFrequency]
-
-end SevenEighths.HeckeDetectorCoefficientTransfer
-
-end
-
-end OAI

@@ -27,37 +27,19 @@ in the lists and the varying data.
   `L^{a₋} ≥ 8(K + 2K L^{0.01} + 600)`, using `M ≤ exp(L^{0.01})`.
 -/
 
-@[expose] public section
+public section
 
 namespace Erdos408.OneSided
 
-open Filter Finset Real MeasureTheory
+open Filter Finset
 
 variable {K : ℕ}
 
-/-! ### Small circle distances -/
+/-! ### Test (ii) -/
 
 /-! ### Test (i) -/
 
-/-! ### Test (ii) -/
-
-/-- The fresh draws have total probability one when every band has positive mass. -/
-theorem sum_freshWeight {x : ℝ} {d : Data K} (I : Finset (Fin K))
-    (hV : ∀ i, 0 < harmonicMass (band x (d.a i))) :
-    ∑ T ∈ freshDraws x d I, freshWeight x d I T = 1 := by
-  unfold freshDraws freshWeight
-  simp_rw [prod_filter]
-  have h := prod_univ_sum (fun i => if i ∈ I then {1} else band x (d.a i))
-    fun i (q : ℕ) => if i ∉ I then 1 / ((q : ℝ) * harmonicMass (band x (d.a i))) else 1
-  beta_reduce at h
-  rw [← h]
-  refine prod_eq_one fun i _ => ?_
-  by_cases hi : i ∈ I
-  · simp [hi]
-  · simp only [hi, ite_false, not_false_eq_true, ite_true]
-    -- `∑_{q ∈ 𝒫_i} 1 / (q V_i) = V_i / V_i`
-    rw [sum_congr rfl fun (q : ℕ) _ => (div_div (1 : ℝ) (q : ℝ) _).symm, ← sum_div]
-    exact div_self (hV i).ne'
+/-! ### Small circle distances -/
 
 /-- A fresh draw has nonnegative probability. -/
 theorem freshWeight_nonneg {x : ℝ} {d : Data K} (I : Finset (Fin K))
@@ -79,16 +61,10 @@ theorem card_selections_le {C CX alo ahi g x : ℝ} {d : Data K}
         refine prod_le_prod₀ (fun _ _ => Nat.cast_nonneg _) fun j _ => ?_
         split_ifs with hj
         · -- `j < i_*`, so `a_j ≤ a_{i_*} - g`
-          have hlt : j < I.max' hI :=
-            lt_of_le_of_ne (le_max' _ _ (mem_of_mem_erase hj)) (ne_of_mem_erase hj)
-          have hgap := hd.gap _ _ hlt
+          have hgap := hd.gap _ _ (lt_of_le_of_ne (le_max' _ _ (mem_of_mem_erase hj)) (ne_of_mem_erase hj))
           exact (card_band_le _ _).trans (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left
             (Real.rpow_le_rpow_of_exponent_le hL (by linarith)) zero_le_two))
         · rw [card_singleton, Nat.cast_one]
           exact Real.one_le_exp (by positivity)
     _ = Real.exp (2 * Real.log x ^ (d.a (I.max' hI) - g)) ^ K := by
-        rw [prod_const, card_univ, Fintype.card_fin]
-
-/-! ### Both tests -/
-
-end Erdos408.OneSided
+        simp

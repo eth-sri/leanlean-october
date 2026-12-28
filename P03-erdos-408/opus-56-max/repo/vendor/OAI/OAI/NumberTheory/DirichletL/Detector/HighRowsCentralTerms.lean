@@ -2,34 +2,33 @@ module
 
 public import OAI.NumberTheory.DirichletL.Detector.HighRowsSelectedTerms
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbeEuler
 
-noncomputable section
-open scoped Classical
-namespace SevenEighths.ProbeEuler
-open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge ProbePrimePower
+open CompletedGauss ConcretePrimeRowBridge ProbePrimePower
+
 local notation "O" => ActualEisensteinCubic.O
+
 variable (p : O) (hp : Prime p) [(Ideal.span {p}:Ideal O).IsMaximal]
   (hg : goodLambda∉Ideal.span {p}) (hc : ringChar (O ⧸ Ideal.span {p})≠2)
 
 include hc in
-theorem sourceRowTerm_central_nonstrict (eta a rho x w z : ℂ) (alpha eps : ℝ)
+theorem sourceRowTerm_central_nonstrict (eta a rho x w z) (alpha eps)
     (heta : ‖eta‖≤1) (ha : ‖a‖≤1) (hρ : rho^6=1)
-    (halpha : (51/100:ℝ)≤alpha) (halpha1 : alpha≤1) (heps : 0<eps) (heps1 : eps≤1/1000)
+    (halpha : 51/100 ≤alpha) (halpha1 : alpha≤1) (heps : 0<eps) (heps1 : eps≤1/1000)
     (hx : x.re=alpha+16*eps) (hw : w.re=1-alpha-6*eps) (hz : z.re=17/50)
-    (j e l k m : ℕ) (hj : j<6) (hk : k≤1)
-    (hf : (e=0 ∧ l=2) ∨ (e=1 ∧ l=0) ∨ (e=0 ∧ l=1) ∨ (e=1 ∧ l=1))
+    (j e l k m) (hj : j<6) (hk : k≤1)
+    (hf : e=0 ∧ l=2 ∨ e=1 ∧ l=0 ∨ e=0 ∧ l=1 ∨ e=1 ∧ l=1)
     (hstrict : ¬(e=1 ∧ l=0 ∧ k=1 ∧ m=0)) :
-    ‖sourceRowTerm p hp hg eta a rho x w z j e l k m‖≤2*(Ideal.absNorm (Ideal.span {p}):ℝ)^(1/2-x.re) := by
+    ‖sourceRowTerm p hp hg eta a rho x w z j e l k m‖≤2* Ideal.absNorm (Ideal.span {p}) ^(1/2-x.re) := by
   let Q : ℝ := Ideal.absNorm (Ideal.span {p})
   have hQ : 0<Q := by
     dsimp only [Q]
     exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr
       (Ideal.span_singleton_eq_bot.not.mpr hp.ne_zero))
   have hm0 : (0:ℝ)≤m := Nat.cast_nonneg m
-  have hzpos : 0<z.re := by rw [hz];norm_num
+  have hzpos : 0<z.re := by positivity
   have hzm : 0≤6*z.re*(m:ℝ) := by positivity
   have hzm1 (hm : m≠0) : 6*z.re≤6*z.re*(m:ℝ) := by
     have hm1 : (1:ℝ)≤m := by exact_mod_cast (by omega : 1≤m)
@@ -46,15 +45,13 @@ theorem sourceRowTerm_central_nonstrict (eta a rho x w z : ℂ) (alpha eps : ℝ
           rw [ite_eq_left hm] at hs
           simpa only [Nat.reduceMul,Nat.reduceAdd,hz0 6 0 (by decide),Nat.reduceSub,Real.rpow_natCast,Real.rpow_ofNat] using
             hs.trans (show Q^5≤2*Q^5 by nlinarith [pow_nonneg hQ.le 5])
-        · norm_num only [Nat.cast_zero,Nat.cast_ofNat,mul_zero,mul_one,sub_zero]
-          linarith
+        grind
       · apply sourceRowTerm_norm_from_scalar_power p hp hg hc eta a rho x w z heta ha hρ j 0 2 0 m 6 (1/2-x.re)
         · have hs := even_base_kzero_norm p hp hg hc m j hj
           rw [ite_eq_right hm] at hs
           simpa only [Nat.reduceMul,Nat.reduceAdd,hz0 6 0 (by decide),Nat.reduceSub,Real.rpow_natCast,Real.rpow_ofNat] using
             hs.trans (show Q^6≤2*Q^6 by nlinarith [pow_nonneg hQ.le 6])
-        · norm_num only [Nat.cast_zero,Nat.cast_ofNat,mul_zero,mul_one,sub_zero]
-          nlinarith [hzm1 hm]
+        grind
     · by_cases hm : m=0
       · subst m
         simp only [sourceRowTerm,sourceScalar,Nat.reduceMul,Nat.reduceAdd,Nat.reduceSub,
@@ -65,59 +62,41 @@ theorem sourceRowTerm_central_nonstrict (eta a rho x w z : ℂ) (alpha eps : ℝ
         · have hs := nonprincipal_kone_norm p hp hg hc 5 (j+6*m) (by decide) (by decide)
           simpa only [Nat.reduceMul,Nat.reduceAdd,hz0 6 1 (by decide),Nat.reduceSub,Real.rpow_natCast,Real.rpow_ofNat] using
             hs.trans (show Q^6≤2*Q^6 by nlinarith [pow_nonneg hQ.le 6])
-        · norm_num only [Nat.cast_zero,Nat.cast_ofNat,mul_zero,mul_one,sub_zero]
-          nlinarith [hzm1 hm]
+        grind
   · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hk with rfl|rfl
     · apply sourceRowTerm_norm_from_scalar_power p hp hg hc eta a rho x w z heta ha hρ j 1 0 0 m (1/2) (1/2-x.re)
       · have hs := nonprincipal_kzero_norm p hp hg hc 0 (j+6*m) (by decide)
         simp only [pow_zero,one_mul,Real.sqrt_eq_rpow] at hs
-        simpa only [Nat.reduceMul,Nat.reduceAdd,hz0 1 0 (by decide),Nat.reduceSub] using hs.trans (hrelax (1/2))
-      · norm_num only [Nat.cast_zero,Nat.cast_one,mul_zero,mul_one,sub_zero]
-        linarith
-    · have hm : m≠0 := by intro hm;exact hstrict ⟨rfl,rfl,rfl,hm⟩
+        grind
+      grind
+    · have hm : m≠0 := by omega
       apply sourceRowTerm_norm_from_scalar_power p hp hg hc eta a rho x w z heta ha hρ j 1 0 1 m (3/2) (1/2-x.re)
       · have hs := positiveScalar_norm_le p hp hg hc 0 1 (j+6*m) (by decide)
         simp only [Nat.zero_add,pow_one] at hs
         have he : 2*Q*Real.sqrt Q=2*Q^(3/2:ℝ) := by
           have ht := pow_mul_sqrt Q hQ 1
-          norm_num at ht
-          rw [mul_assoc,ht]
-        rw [he] at hs
-        simpa only [Nat.reduceMul,Nat.reduceAdd,hz0 1 1 (by decide),Nat.reduceSub] using hs
-      · norm_num only [Nat.cast_zero,Nat.cast_one,mul_zero,mul_one,sub_zero]
-        nlinarith [hzm1 hm]
+          grind
+        grind
+      grind
   · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hk with rfl|rfl
     · apply sourceRowTerm_norm_from_scalar_power p hp hg hc eta a rho x w z heta ha hρ j 0 1 0 m (5/2) (1/2-x.re)
       · have hs := nonprincipal_kzero_norm p hp hg hc 2 (j+6*m) (by decide)
         rw [pow_mul_sqrt _ hQ] at hs
-        norm_num only [Nat.cast_ofNat] at hs
-        convert hs.trans (hrelax (5/2)) using 1 ;
-          simp only [sourceScalar,Nat.reduceMul,Nat.reduceAdd,Nat.reduceEqDiff,ite_false,Nat.reduceSub]
-      · norm_num only [Nat.cast_zero,Nat.cast_one,mul_zero,mul_one,sub_zero]
-        linarith
+        grind
+      grind
     · apply sourceRowTerm_norm_from_scalar_power p hp hg hc eta a rho x w z heta ha hρ j 0 1 1 m 3 (1/2-x.re)
       · have hs := nonprincipal_kone_norm p hp hg hc 2 (j+6*m) (by decide) (by decide)
         simpa only [Nat.reduceMul,Nat.reduceAdd,hz0 3 1 (by decide),Nat.reduceSub,Real.rpow_natCast,Real.rpow_ofNat] using
           hs.trans (show Q^3≤2*Q^3 by nlinarith [pow_nonneg hQ.le 3])
-      · norm_num only [Nat.cast_zero,Nat.cast_one,mul_zero,mul_one,sub_zero]
-        linarith
+      grind
   · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hk with rfl|rfl
     · apply sourceRowTerm_norm_from_scalar_power p hp hg hc eta a rho x w z heta ha hρ j 1 1 0 m (7/2) (1/2-x.re)
       · have hs := nonprincipal_kzero_norm p hp hg hc 3 (j+6*m) (by decide)
         rw [pow_mul_sqrt _ hQ] at hs
-        norm_num only [Nat.cast_ofNat] at hs
-        convert hs.trans (hrelax (7/2)) using 1 ;
-          simp only [sourceScalar,Nat.reduceMul,Nat.reduceAdd,Nat.reduceEqDiff,ite_false,Nat.reduceSub]
-      · norm_num only [Nat.cast_zero,Nat.cast_one,mul_zero,mul_one,sub_zero]
-        linarith
+        grind
+      grind
     · apply sourceRowTerm_norm_from_scalar_power p hp hg hc eta a rho x w z heta ha hρ j 1 1 1 m 4 (1/2-x.re)
       · have hs := nonprincipal_kone_norm p hp hg hc 3 (j+6*m) (by decide) (by decide)
         simpa only [Nat.reduceMul,Nat.reduceAdd,hz0 4 1 (by decide),Nat.reduceSub,Real.rpow_natCast,Real.rpow_ofNat] using
           hs.trans (show Q^4≤2*Q^4 by nlinarith [pow_nonneg hQ.le 4])
-      · norm_num only [Nat.cast_zero,Nat.cast_one,mul_zero,mul_one,sub_zero]
-        linarith
-
-end SevenEighths.ProbeEuler
-end
-
-end OAI
+      grind

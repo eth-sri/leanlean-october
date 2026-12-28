@@ -2,100 +2,35 @@ module
 
 public import OAI.NumberTheory.DirichletL.RowCompletion.FixedCuspBranches
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
+open MulChar Filter Finset Complex ActualEisensteinCubic ShortDraftLatticeCount ConcreteTraceCRT Ideal NumberField UniqueFactorizationMonoid Set
 
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
 open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
-open scoped BigOperators
-open scoped BigOperators
-open scoped BigOperators Classical SchwartzMap
-open scoped BigOperators Classical
 
 section
-open scoped BigOperators Classical MatrixGroups
+
+open scoped MatrixGroups
 
 namespace ShortDraftCusp
-open ActualEisensteinCubic CubicEisenstein ConcreteTraceCRT
-local notation "Eis" => ActualEisensteinCubic.O
 
-lemma A4PhaseFromResidue_norm (c0:Eis) (hc0:c0≠0)
-    (v:Eis⧸Ideal.span {ramifiedTraceLambda^3*c0}) (x:Eis) :
+open CubicEisenstein
+
+lemma A4PhaseFromResidue_norm (c0) (hc0:c0≠0)
+    (v) (x) :
     ‖A4PhaseFromResidue c0 hc0 v x‖=1 := by
   let:Finite (Eis⧸Ideal.span {ramifiedTraceLambda^3*c0}):=
     finite_quotient_span (A4_bad_modulus_ne_zero c0 hc0)
   unfold A4PhaseFromResidue
-  exact AddChar.norm_apply _ _
+  simp
+
 end ShortDraftCusp
 
 namespace CubicEisenstein
-open ActualEisensteinCubic CompletedGauss ShortDraftCusp ConcreteTraceCRT
-local notation "Eis" => ActualEisensteinCubic.O
+
+open CompletedGauss ShortDraftCusp
 
 lemma sourceFrequencyAngle_norm_le_one (h:Eis) : ‖sourceFrequencyAngle h‖≤1 := by
   by_cases hh:h=0
@@ -104,55 +39,51 @@ lemma sourceFrequencyAngle_norm_le_one (h:Eis) : ‖sourceFrequencyAngle h‖≤
   · exact (sourceFrequencyAngle_norm h hh).le
 
 namespace FixedCuspShape
+
 variable {H:SL(2,Eis)} (s:FixedCuspShape H)
 
-def reflectionStaticPhase (c0:Eis) (hc0:c0≠0)
-    (v:Eis⧸Ideal.span {ramifiedTraceLambda^3*c0})
-    (dualNumerator:ℕ→Ideal Eis→Ideal Eis→Eis) (u:Eisˣ)
-    (m:ℕ) (I J:Ideal Eis) : ℂ :=
+variable (c0 : Eis) (hc0 : c0≠0) (v : Eis⧸Ideal.span {ramifiedTraceLambda^3*c0}) (dualNumerator : ℕ→Ideal Eis→Ideal Eis→Eis) (u : Eisˣ) (m : ℕ) (I J : Ideal Eis)
+
+def reflectionStaticPhase  :=
   sourceFrequencyAngle (fixedCuspArrayIndex u m I J)*
     ShortDraftTrace.breveE (-cuspFrequency (fixedCuspArrayIndex u m I J)*
-      eisEmbedding (s.upper 0 0*s.upper 0 1)/(sourceCuspScale s.index:ℂ))*
+      eisEmbedding (s.upper 0 0*s.upper 0 1)/ sourceCuspScale s.index)*
     A4PhaseFromResidue c0 hc0 v (dualNumerator m I J)
 
-lemma reflectionStaticPhase_norm_le_one (c0:Eis) (hc0:c0≠0)
-    (v:Eis⧸Ideal.span {ramifiedTraceLambda^3*c0})
-    (dualNumerator:ℕ→Ideal Eis→Ideal Eis→Eis) (u:Eisˣ)
-    (m:ℕ) (I J:Ideal Eis) : ‖s.reflectionStaticPhase c0 hc0 v dualNumerator u m I J‖≤1 := by
+lemma reflectionStaticPhase_norm_le_one : ‖s.reflectionStaticPhase c0 hc0 v dualNumerator u m I J‖≤1 := by
   simp only [reflectionStaticPhase,norm_mul,breveE_norm,A4PhaseFromResidue_norm,mul_one]
   exact sourceFrequencyAngle_norm_le_one _
 
-lemma fixedCuspArrayWithPhase_reflectionStaticPhase (c0:Eis) (hc0:c0≠0)
-    (v:Eis⧸Ideal.span {ramifiedTraceLambda^3*c0})
-    (dualNumerator:ℕ→Ideal Eis→Ideal Eis→Eis) (u:Eisˣ)
-    (m:ℕ) (I J:Ideal Eis) :
+lemma fixedCuspArrayWithPhase_reflectionStaticPhase :
     fixedCuspArrayWithPhase s.index u (s.reflectionStaticPhase c0 hc0 v dualNumerator u) m I J=
       s.amplitude u m I J*A4PhaseFromResidue c0 hc0 v (dualNumerator m I J) := by
   unfold fixedCuspArrayWithPhase reflectionStaticPhase amplitude
   ring
 
 end FixedCuspShape
+
 end CubicEisenstein
+
 end
 
-open scoped Classical BigOperators
-
 namespace CanonicalRowCompletion
-open ActualEisensteinCubic CanonicalQuadraticSieve CanonicalCoefficientClass
-local notation "Eis" => ActualEisensteinCubic.O
 
-def reflectionConductor (q:ℕ) : Eis := (2592*q:ℕ)
+open CanonicalQuadraticSieve CanonicalCoefficientClass
 
-def reflectionExcludedPrimes (q:ℕ) : Finset (Ideal Eis) :=
+variable (q : ℕ)
+
+def reflectionConductor : Eis := (2592*q:ℕ)
+
+def reflectionExcludedPrimes : Finset (Ideal Eis) :=
   gcdMaskPrimes (Ideal.span {reflectionConductor q})
 
-lemma reflectionConductor_ne_zero (q:ℕ) (hq:q≠0) : reflectionConductor q≠0 := by
+lemma reflectionConductor_ne_zero (hq:q≠0) : reflectionConductor q≠0 := by
   unfold reflectionConductor
-  exact_mod_cast Nat.mul_ne_zero (by decide : 2592≠0) hq
+  exact_mod_cast Nat.mul_ne_zero (by decide) hq
 
-lemma reflectionConductor_ideal (q:ℕ) :
+lemma reflectionConductor_ideal :
     Ideal.span {reflectionConductor q}=
-      Ideal.span {(9:Eis)}*(fixedBaseConductor q*Ideal.span {(72:Eis)}) := by
+      Ideal.span { 9 }*(fixedBaseConductor q*Ideal.span { 72 }) := by
   rw [fixedBaseConductor_principal,Ideal.span_singleton_mul_span_singleton,
     Ideal.span_singleton_mul_span_singleton]
   congr 1
@@ -160,55 +91,39 @@ lemma reflectionConductor_ideal (q:ℕ) :
   push_cast
   ring_nf
 
-lemma reflectionExcludedPrimes_bad (q:ℕ) :
+lemma reflectionExcludedPrimes_bad :
     fixedBadPrimes⊆reflectionExcludedPrimes q := Finset.subset_union_left
 
-lemma reflectionExcludedPrimes_prime (q:ℕ) (P:Ideal Eis)
+lemma reflectionExcludedPrimes_prime (P)
     (hP:P∈reflectionExcludedPrimes q) : Prime P := by
   let:P.IsMaximal:=gcdMaskPrimes_maximal _ ⟨P,hP⟩
   exact Ideal.prime_of_isPrime (NeZero.ne P) inferInstance
 
-lemma reflectionConductor_prime_mem (q:ℕ) (hq:q≠0) (P:Ideal Eis)
+lemma reflectionConductor_prime_mem (hq:q≠0) (P)
     (hP:Prime P) (hd:P∣Ideal.span {reflectionConductor q}) :
     P∈reflectionExcludedPrimes q := by
   apply Finset.mem_union_right
   apply Multiset.mem_toFinset.mpr
-  apply (Ideal.mem_normalizedFactors_iff (Ideal.span_singleton_eq_bot.not.mpr
-    (reflectionConductor_ne_zero q hq))).mpr
-  exact ⟨Ideal.isPrime_of_prime hP,Ideal.dvd_iff_le.mp hd⟩
+  exact (Ideal.mem_normalizedFactors_iff (Ideal.span_singleton_eq_bot.not.mpr
+    (reflectionConductor_ne_zero q hq))).mpr ⟨Ideal.isPrime_of_prime hP,Ideal.dvd_iff_le.mp hd⟩
 
-lemma reflectionExcludedGenerator_ne_zero (q:ℕ) :
+lemma reflectionExcludedGenerator_ne_zero :
     excludedGenerator (reflectionExcludedPrimes q)≠0 := by
   apply ConcretePrimeRowBridge.idealGenerator_ne_zero
   exact Finset.prod_ne_zero_iff.mpr (fun P hP=>(reflectionExcludedPrimes_prime q P hP).ne_zero)
 
-lemma reflectionExcludedGenerator_bad (q:ℕ) :
+lemma reflectionExcludedGenerator_bad :
     lambda∣excludedGenerator (reflectionExcludedPrimes q) ∧
-      (2:Eis)∣excludedGenerator (reflectionExcludedPrimes q) := by
+      2 ∣excludedGenerator (reflectionExcludedPrimes q) := by
   constructor
   · apply Ideal.mem_span_singleton.mp
     exact excludedGenerator_mem _ (reflectionExcludedPrimes_bad q (by simp [fixedBadPrimes]))
   · apply Ideal.mem_span_singleton.mp
     exact excludedGenerator_mem _ (reflectionExcludedPrimes_bad q (by simp [fixedBadPrimes]))
 
-lemma reflectionConductor_coprime_of_not_excluded (q:ℕ) (hq:q≠0)
-    (P:Ideal Eis) [P.IsMaximal] (hP:P∉reflectionExcludedPrimes q) :
-    IsCoprime (Ideal.span {reflectionConductor q}) P := by
-  apply Ideal.isCoprime_iff_sup_eq.mpr
-  by_contra ht
-  have he:P=Ideal.span {reflectionConductor q}⊔P:=
-    (show P.IsMaximal from inferInstance).eq_of_le ht le_sup_right
-  exact hP (reflectionConductor_prime_mem q hq P
-    (Ideal.prime_of_isPrime (NeZero.ne P) inferInstance)
-    (Ideal.dvd_iff_le.mpr (le_sup_left.trans he.symm.le)))
-
 end CanonicalRowCompletion
 
-open scoped BigOperators Classical
-
 namespace CompletedGauss
-open ActualEisensteinCubic UniqueFactorizationMonoid
-local notation "Eis" => ActualEisensteinCubic.O
 
 lemma prime_dvd_rowResidualPart_iff (I Q P:Ideal Eis) (hP:Prime P) :
     P∣rowResidualPart I Q ↔ P∈normalizedFactors (rowSimplePart I) ∧ ¬P∣Q := by
@@ -221,95 +136,54 @@ lemma prime_dvd_rowResidualPart_iff (I Q P:Ideal Eis) (hP:Prime P) :
 
 end CompletedGauss
 
-namespace CanonicalRowCompletion
-open ActualEisensteinCubic CompletedGauss CanonicalQuadraticSieve
-local notation "Eis" => ActualEisensteinCubic.O
-
-end CanonicalRowCompletion
-
-open scoped BigOperators Classical MatrixGroups Matrix
+open scoped MatrixGroups
 
 namespace ShortDraftCusp
 
-section
-open ActualEisensteinCubic CubicEisenstein CubicKubota CubicJacobiGlobal ConcreteTraceCRT
-local notation "Eis" => ActualEisensteinCubic.O
+open CubicEisenstein CubicKubota CubicJacobiGlobal
 
-theorem A3_ramified_character_of_relative_level (M:SL(2,Eis)) (u q r:Eis)
-    (hG:M*(lowerCuspMatrix u)⁻¹∈levelThree)
-    (ha:lambda^2∣M 0 0-1) (hr:lambda^2∣r-1) (hC:M 1 0=(u*q)*r) :
-    complexCharacter ⟨M*(lowerCuspMatrix u)⁻¹,hG⟩=
-      eisEmbedding (symbol (-u) (M 0 0-u*M 0 1)*symbol q (M 0 0))*
-        eisEmbedding (symbol (M 0 0) r) := by
-  have hA:=levelThree_primary ⟨M*(lowerCuspMatrix u)⁻¹,hG⟩
-  change lambda^2∣(((M*(lowerCuspMatrix u)⁻¹:SL(2,Eis)):Matrix (Fin 2) (Fin 2) Eis) 0 0)-1 at hA
-  rw [A3_ramified_relative_matrix] at hA
-  have hdet:M 0 0*M 1 1-M 0 1*(u*(q*r))=1 := by
-    have hd:=M.property
-    simp only [Matrix.det_fin_two,hC] at hd
-    linear_combination hd
-  rw [A3_ramified_literal_character,hC,show (u*q)*r=u*(q*r) by ring,
-    A3_ramified_global_factor _ _ _ _ _ _ hdet ha hA hr,map_mul]
+variable (M : SL(2,Eis))
 
-theorem A3_unramified_character_of_relative_level (M:SL(2,Eis)) (u c0 r:Eis)
-    (hG:M*(A3WeylCusp u)⁻¹∈levelThree)
-    (hc:lambda^2∣M 1 0-1) (h9:(9:Eis)∣M 0 0*M 1 1) (hC:M 1 0=c0*r) :
-    complexCharacter ⟨M*(A3WeylCusp u)⁻¹,hG⟩=
-      eisEmbedding (symbol (M 0 0) c0)*eisEmbedding (symbol (M 0 0) r) := by
-  have hb:=levelThree_primary ⟨M*(A3WeylCusp u)⁻¹,hG⟩
-  change lambda^2∣(((M*(A3WeylCusp u)⁻¹:SL(2,Eis)):Matrix (Fin 2) (Fin 2) Eis) 0 0)-1 at hb
-  rw [A3_unramified_relative_matrix] at hb
-  have hdet:M 0 0*M 1 1-M 0 1*(c0*r)=1 := by
-    simpa only [Matrix.det_fin_two,hC] using M.property
-  rw [hC] at hc
-  rw [A3_unramified_literal_character,A3_unramified_global_factor _ _ _ _ _ hdet hb hc h9,map_mul]
-
-end
-
-section
-open ActualEisensteinCubic CubicEisenstein ConcreteTraceCRT FiniteGaussPhase
-open CompletedGauss CubicKubota CubicJacobiGlobal LocalReflectionBrackets
-local notation "Eis" => ActualEisensteinCubic.O
-noncomputable local instance stratumMultiplierField (P:Ideal Eis) [P.IsMaximal] :
-    Field (Eis⧸P) := Ideal.Quotient.field P
-noncomputable local instance stratumMultiplierFintype (P:Ideal Eis) [P.IsMaximal] :
-    Fintype (Eis⧸P) := Fintype.ofFinite _
-
-end
-
-open ActualEisensteinCubic CubicEisenstein CubicKubota CubicJacobiGlobal ConcreteTraceCRT
-local notation "Eis" => ActualEisensteinCubic.O
-
-lemma A3_ramified_relative_primary (M:SL(2,Eis)) (u:Eis)
+lemma A3_ramified_relative_primary (u)
     (hG:M*(lowerCuspMatrix u)⁻¹∈levelThree) :
-    lambda^2∣(M 0 0-u*M 0 1)-1 := by
+    lambda^2∣ M 0 0-u*M 0 1 -1 := by
   have hA:=levelThree_primary ⟨M*(lowerCuspMatrix u)⁻¹,hG⟩
-  change lambda^2∣(((M*(lowerCuspMatrix u)⁻¹:SL(2,Eis)):Matrix (Fin 2) (Fin 2) Eis) 0 0)-1 at hA
-  rw [A3_ramified_relative_matrix] at hA
-  exact hA
+  rwa [A3_ramified_relative_matrix] at hA
 
-theorem A3_ramified_fixed_sector_character (M M0:SL(2,Eis)) (N u q r:Eis)
+variable (M0 : SL(2,Eis))
+
+theorem A3_ramified_fixed_sector_character (N u q r)
     (hG:M*(lowerCuspMatrix u)⁻¹∈levelThree)
     (hG0:M0*(lowerCuspMatrix u)⁻¹∈levelThree)
     (ha:lambda^2∣M 0 0-1) (ha0:lambda^2∣M0 0 0-1)
-    (hr:lambda^2∣r-1) (hC:M 1 0=(u*q)*r)
-    (h9N:(9:Eis)∣N) (hqN:q∣N) (huN:u∣N)
+    (hr:lambda^2∣r-1) (hC:M 1 0= u*q *r)
+    (h9N: 9 ∣N) (hqN:q∣N) (huN:u∣N)
     (hA:N∣M 0 0-M0 0 0) (hB:N∣M 0 1-M0 0 1) :
     complexCharacter ⟨M*(lowerCuspMatrix u)⁻¹,hG⟩=
       eisEmbedding (symbol (-u) (M0 0 0-u*M0 0 1)*symbol q (M0 0 0))*
         eisEmbedding (symbol (M 0 0) r) := by
-  rw [A3_ramified_character_of_relative_level M u q r hG ha hr hC]
-  rw [A3_ramified_fixed_factor_congr N q u (M 0 0) (M0 0 0) (M 0 1) (M0 0 1)
+  rw [show complexCharacter ⟨M*(lowerCuspMatrix u)⁻¹,hG⟩= eisEmbedding (symbol (-u) (M 0 0-u*M 0 1)*symbol q (M 0 0))* eisEmbedding (symbol (M 0 0) r) by
+      have hA:=levelThree_primary ⟨M*(lowerCuspMatrix u)⁻¹,hG⟩
+      rw [A3_ramified_relative_matrix] at hA
+      rw [A3_ramified_literal_character,hC,show u*q *r=u*(q*r) by ring,
+        A3_ramified_global_factor _ _ _ _ _ _ (by
+            have hd:=M.property
+            simp only [Matrix.det_fin_two,hC] at hd
+            linear_combination hd) ha hA hr,map_mul], A3_ramified_fixed_factor_congr N q u (M 0 0) (M0 0 0) (M 0 1) (M0 0 1)
     h9N hqN huN ha ha0 (A3_ramified_relative_primary M u hG)
     (A3_ramified_relative_primary M0 u hG0) hA hB]
 
-theorem A3_unramified_fixed_sector_character (M M0:SL(2,Eis)) (u c0 r:Eis)
+theorem A3_unramified_fixed_sector_character (u c0 r)
     (hG:M*(A3WeylCusp u)⁻¹∈levelThree)
-    (hc:lambda^2∣M 1 0-1) (h9:(9:Eis)∣M 0 0*M 1 1) (hC:M 1 0=c0*r)
+    (hc:lambda^2∣M 1 0-1) (h9: 9 ∣M 0 0*M 1 1) (hC:M 1 0=c0*r)
     (hA:c0∣M 0 0-M0 0 0) :
     complexCharacter ⟨M*(A3WeylCusp u)⁻¹,hG⟩=
       eisEmbedding (symbol (M0 0 0) c0)*eisEmbedding (symbol (M 0 0) r) := by
-  rw [A3_unramified_character_of_relative_level M u c0 r hG hc h9 hC,
+  rw [show complexCharacter ⟨M*(A3WeylCusp u)⁻¹,hG⟩= eisEmbedding (symbol (M 0 0) c0)*eisEmbedding (symbol (M 0 0) r) by
+      have hb:=levelThree_primary ⟨M*(A3WeylCusp u)⁻¹,hG⟩
+      rw [A3_unramified_relative_matrix] at hb
+      rw [hC] at hc
+      rw [A3_unramified_literal_character,A3_unramified_global_factor _ _ _ _ _ (by simpa only [Matrix.det_fin_two,hC] using M.property) hb hc h9,map_mul],
     symbol_congr hA]
 
 end ShortDraftCusp
@@ -317,9 +191,8 @@ end ShortDraftCusp
 namespace CubicEisenstein
 
 section
-open ActualEisensteinCubic ConcreteTraceCRT CompletedGauss CubicKubota
+
 open CubicJacobiGlobal ShortDraftCusp ShortDraftCRT FiniteGaussPhase
-local notation "Eis" => ActualEisensteinCubic.O
 
 structure ControlledStratumArithmetic {ι:Type*} [Fintype ι]
     (p:ι→Eis) (N a0 c0:Eis) (numeratorMode:Bool) where
@@ -328,7 +201,7 @@ structure ControlledStratumArithmetic {ι:Type*} [Fintype ι]
   lift_residue : ∀v i,Ideal.Quotient.mk (Ideal.span {p i}) (lift v i)=(v i:Eis⧸Ideal.span {p i})
   U : Eis
   w : Eis
-  bezout : U*(∏i,p i)+(ramifiedTraceLambda^3*w)*c0=1
+  bezout : U* ∏i,p i + ramifiedTraceLambda^3*w *c0=1
   sigma : ∀i,(Eis⧸Ideal.span {p i})ˣ
   epsilon : ∀i,(Eis⧸Ideal.span {p i})ˣ
   sigma_value : ∀i,(sigma i:Eis⧸Ideal.span {p i})=
@@ -351,71 +224,83 @@ theorem exists_controlledStratumArithmetic {ι:Type*} [Fintype ι]
     (mode:Bool) (hbase:if mode then lambda^2∣a0-1 else lambda^2∣c0-1)
     (hac:IsCoprime a0 c0) (hNp:∀i,IsCoprime N (p i)) :
     Nonempty (ControlledStratumArithmetic p N a0 c0 mode) := by
-  have h9N:(9:Eis)∣N:=(dvd_mul_right 9 c0).trans hN
-  have hcN:c0∣N:=(dvd_mul_left c0 9).trans hN
-  have hD9:ramifiedTraceLambda^3*c0∣(9:Eis)*c0 := by
-    refine ⟨ramifiedTraceLambda,?_⟩
-    rw [←A4_traceLambda_pow_four]
-    ring
-  have hDN:ramifiedTraceLambda^3*c0∣N:=hD9.trans hN
-  have hl9:ramifiedTraceLambda∣(9:Eis) := by
-    rw [←A4_traceLambda_pow_four]
-    exact dvd_pow_self _ (by decide)
-  have hlN:ramifiedTraceLambda∣N:=hl9.trans h9N
-  have hstdN:lambda^2∣N:=lambda_sq_dvd_three.trans
-    ((show (3:Eis)∣9 from ⟨3,by norm_num⟩).trans h9N)
+  have h9N := (dvd_mul_right 9 c0).trans hN
+  have hcN := (dvd_mul_left c0 9).trans hN
   let r:Eis:=∏i,p i
-  have hr:lambda^2∣r-1:=primary_finset_product Finset.univ p (fun i _=>hprimary i)
+  have hr := primary_finset_product Finset.univ p (fun i _=>hprimary i)
   have hNr:IsCoprime N r:=IsCoprime.prod_right (fun i _=>hNp i)
-  have hrNc:IsCoprime r (N*c0):=hNr.symm.mul_right
+  have hrNc := hNr.symm.mul_right
     (hNr.symm.of_isCoprime_of_dvd_right hcN)
-  obtain ⟨U,w,huw⟩:=hNr.symm.of_isCoprime_of_dvd_right hDN
-  have hbez:U*r+(ramifiedTraceLambda^3*w)*c0=1 := by linear_combination huw
+  obtain ⟨U,w,huw⟩:=hNr.symm.of_isCoprime_of_dvd_right ((show ramifiedTraceLambda^3*c0∣9*c0 by
+          refine ⟨ramifiedTraceLambda,?_⟩
+          rw [←A4_traceLambda_pow_four]
+          ring).trans hN)
+  have hbez:U*r+ ramifiedTraceLambda^3*w *c0=1 := by linear_combination huw
   obtain ⟨σ,ε,hσ,hε⟩:=exists_A4_local_units p hp hcop c0 U w hbez
-  have hlf (v:∀i,(Eis⧸Ideal.span {p i})ˣ):=exists_strong_unit_frequency_lifts N p hNp v
+  have hlf (v:∀i,(Eis⧸Ideal.span {p i})ˣ):=show ∃h:ι→Eis,(∀i,N^2∣h i) ∧ (∀i,Ideal.Quotient.mk (Ideal.span {p i}) (h i)=(v i:Eis⧸Ideal.span {p i})) ∧ ∀i,IsCoprime (h i) (p i) by
+      have hx (i:ι) := exists_frequency_lift (N^2) (p i)
+        (Quotient.out (v i:Eis⧸Ideal.span {p i})) (hNp i).pow_left
+      choose h hh hd using hx
+      have he (i:ι):Ideal.Quotient.mk (Ideal.span {p i}) (h i)= v i := by
+        calc
+          _=_ :=
+            Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (hd i))
+          _=_:=Ideal.Quotient.mk_out _
+      refine ⟨h,hh,he,?_⟩
+      intro i
+      apply IsCoprime.symm
+      apply (isUnit_quotient_span_iff (p i) (h i)).mp
+      rw [he]
+      simp
   choose lift hlift hres hlcop using hlf
   let a:=fun v=>finiteCrossNumerator a0 c0 ramifiedTraceLambda p (lift v)
   have hap (ha0:lambda^2∣a0-1):∀v,lambda^2∣a v-1 := by
     intro v
-    have hfixed:N∣a v-a0*r:=finiteCrossNumerator_fixed N a0 c0 ramifiedTraceLambda p (lift v)
-      (fun i=>(dvd_pow_self N (by decide : (2:ℕ)≠0)).trans (hlift v i))
-    have hbas:=primary_mul a0 r ha0 hr
-    convert dvd_add (hstdN.trans hfixed) hbas using 1 ; ring
-  have hpairs:Pairwise (Function.onFun IsCoprime p):=by
-    intro i k hik
-    exact (Ideal.isCoprime_span_singleton_iff _ _).mp (hcop hik)
+    convert dvd_add ((lambda_sq_dvd_three.trans
+          ((show (3:Eis)∣9 from ⟨3,by norm_num⟩).trans h9N)).trans (finiteCrossNumerator_fixed N a0 c0 ramifiedTraceLambda p (lift v)
+          (fun i=>(dvd_pow_self N (by decide)).trans (hlift v i)))) (primary_mul a0 r ha0 hr) using 1 ; ring
   have hacop:∀v,IsCoprime (a v) (c0*r) := by
     intro v
-    exact finiteCrossNumerator_coprime a0 c0 ramifiedTraceLambda p (lift v) hac hpairs
-      (fun i=>(hNp i).of_isCoprime_of_dvd_left hcN)
-      (fun i=>(hNp i).of_isCoprime_of_dvd_left hlN) (hlcop v)
-  have hfixed:∀v z,(fun (_:∀i,(Eis⧸Ideal.span {p i})ˣ)=>()) v=()→N*c0∣a v-a z := by
+    exact show IsCoprime (finiteCrossNumerator a0 c0 ramifiedTraceLambda p (lift v)) (c0*∏i,p i) by
+        have hpair : Pairwise (Function.onFun IsCoprime p) := (by
+              intro i k hik
+              exact (Ideal.isCoprime_span_singleton_iff _ _).mp (hcop hik))
+        have hc := (fun i=>(hNp i).of_isCoprime_of_dvd_left hcN)
+        have hl : ∀i,IsCoprime ramifiedTraceLambda (p i) := (fun i=>(hNp i).of_isCoprime_of_dvd_left ((show ramifiedTraceLambda∣9 by
+                  rw [←A4_traceLambda_pow_four]
+                  simp).trans h9N))
+        have hh := (hlcop v)
+        apply ((CanonicalRowCompletion.isCoprime_congr_mod c0 _ _ (by
+                refine ⟨ramifiedTraceLambda^2* ∑i,(lift v) i*cofactor p i,?_⟩
+                unfold finiteCrossNumerator
+                ring)).mpr (hac.symm.mul_right (IsCoprime.prod_right (fun i _=>hc i)))).symm.mul_right
+        apply IsCoprime.prod_right
+        intro i hi
+        have he:=finiteCrossNumerator_local a0 c0 ramifiedTraceLambda p (lift v) i
+        rw [←map_mul] at he
+        exact ((CanonicalRowCompletion.isCoprime_congr_mod (p i) _ _ (Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp he))).mpr ((((hl i).symm.pow_right).mul_right (hc i).symm).mul_right (IsCoprime.prod_right (fun k hk=>hpair (Ne.symm (Finset.mem_erase.mp hk).1))) |>.mul_right (hh i).symm)).symm
+  have hfixed:∀v z,(fun _=>()) v=()→N*c0∣a v-a z := by
     intro v z _
     exact finiteCrossNumerator_fixed_sector N a0 c0 ramifiedTraceLambda p (lift v)
       p (lift z) hcN (hlift v) (hlift z) (by simp)
-  have hcompletes:∃(b d:(∀i,(Eis⧸Ideal.span {p i})ˣ)→Eis)
-      (C:Matrix (Fin 2) (Fin 2) (Eis⧸Ideal.span {N})),
-      (∀v,a v*d v-b v*(c0*r)=1) ∧
-      (∀v,if mode then (9:Eis)∣b v ∧ (3:Eis)∣d v-1 else (3:Eis)∣b v+1 ∧ (9:Eis)∣d v) ∧
-      ∀v,(!![a v,b v;c0*r,d v]:Matrix (Fin 2) (Fin 2) Eis).map (Ideal.Quotient.mk (Ideal.span {N}))=C := by
-    cases mode
-    · obtain ⟨b,d,C,hd,hb,hz,hm⟩:=exists_primary_denominator_sector_completions N c0 h9N hbase
-        (fun (_:∀i,(Eis⧸Ideal.span {p i})ˣ)=>()) a (fun _=>r)
-        (fun _=>hr) hacop (fun _=>hrNc) (fun v z _=>hfixed v z rfl) (fun _ _ _=>by simp)
-      exact ⟨b,d,C (),hd,fun v=>⟨hb v,hz v⟩,hm⟩
-    · obtain ⟨b,d,C,hd,hb,hz,hm⟩:=exists_primary_numerator_sector_completions N c0 hc0 h9N
-        (fun (_:∀i,(Eis⧸Ideal.span {p i})ˣ)=>()) a (fun _=>r)
-        (hap hbase) (fun _=>hr) hacop (fun _=>hrNc)
-        (fun v z _=>hfixed v z rfl) (fun _ _ _=>by simp)
-      exact ⟨b,d,C (),hd,fun v=>⟨hb v,hz v⟩,hm⟩
-  obtain ⟨b,d,C,hdet,hconditions,hmat⟩:=hcompletes
+  obtain ⟨b,d,C,hdet,hconditions,hmat⟩:=show ∃(b d:(∀i,(Eis⧸Ideal.span {p i})ˣ)→Eis) (C:Matrix (Fin 2) (Fin 2) (Eis⧸Ideal.span {N})), (∀v,a v*d v-b v*(c0*r)=1) ∧ (∀v,if mode then 9∣b v ∧ 3∣d v-1 else 3∣b v+1 ∧ 9∣d v) ∧ ∀v,(!![a v,b v;c0*r,d v]).map (Ideal.Quotient.mk (Ideal.span {N}))=C by
+      cases mode
+      · obtain ⟨b,d,C,hd,hb,hz,hm⟩:=exists_primary_denominator_sector_completions N c0 h9N hbase
+          (fun _=>()) a (fun _=>r)
+          (fun _=>hr) hacop (fun _=>hrNc) (fun v z _=>hfixed v z rfl) (fun _ _ _=>by simp)
+        exact ⟨b,d,C _,hd,fun v=>⟨hb v,hz v⟩,hm⟩
+      · obtain ⟨b,d,C,hd,hb,hz,hm⟩:=exists_primary_numerator_sector_completions N c0 hc0 h9N
+          (fun _=>()) a (fun _=>r)
+          (hap hbase) (fun _=>hr) hacop (fun _=>hrNc)
+          (fun v z _=>hfixed v z rfl) (fun _ _ _=>by simp)
+        exact ⟨b,d,C _,hd,fun v=>⟨hb v,hz v⟩,hm⟩
   let mat:=fun v=>controlledCompletionMatrix (a v) (b v) (c0*r) (d v) (hdet v)
   have hentry (v:∀i,(Eis⧸Ideal.span {p i})ˣ) (i j:Fin 2):
       N∣(mat v) i j-(mat (fun _=>1)) i j := by
-    have he:=congrArg (fun T:Matrix (Fin 2) (Fin 2) (Eis⧸Ideal.span {N})=>T i j)
+    have he:=congrArg (fun T=>T i j)
       ((hmat v).trans (hmat (fun _=>1)).symm)
     change Ideal.Quotient.mk (Ideal.span {N}) ((mat v) i j)=
-      Ideal.Quotient.mk (Ideal.span {N}) ((mat (fun _=>1)) i j) at he
+      Ideal.Quotient.mk (Ideal.span {N}) ((mat _) i j) at he
     exact Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp he)
   exact ⟨{
     lift := lift
@@ -437,88 +322,99 @@ theorem exists_controlledStratumArithmetic {ι:Type*} [Fintype ι]
 
 end
 
-open ActualEisensteinCubic ConcreteTraceCRT CompletedGauss CubicKubota
-open CubicJacobiGlobal ShortDraftCusp ShortDraftCRT FiniteGaussPhase
-local notation "Eis" => ActualEisensteinCubic.O
+open CubicKubota CubicJacobiGlobal ShortDraftCusp ShortDraftCRT
+
 namespace ControlledStratumArithmetic
+
 variable {ι:Type*} [Fintype ι] {p:ι→Eis} {N a0 c0:Eis} {mode:Bool}
 
-lemma frequency_congruence (D:ControlledStratumArithmetic p N a0 c0 mode)
-    (v:∀i,(Eis⧸Ideal.span {p i})ˣ) (i:ι) :
+section
+variable (D : ControlledStratumArithmetic p N a0 c0 mode)
+
+section
+variable (v : ∀i,(Eis⧸Ideal.span {p i})ˣ)
+
+lemma frequency_congruence (i) :
     Ideal.Quotient.mk (Ideal.span {p i}) (D.matrix v 0 0)=
-      (D.sigma i:Eis⧸Ideal.span {p i})*(v i:Eis⧸Ideal.span {p i}) := by
+      D.sigma i * v i := by
   rw [D.numerator,finiteCrossNumerator_local,D.sigma_value,D.lift_residue]
 
-lemma numerator_congruence (D:ControlledStratumArithmetic p N a0 c0 mode)
-    (v:∀i,(Eis⧸Ideal.span {p i})ˣ) :
+lemma numerator_congruence :
     N∣D.matrix v 0 0-a0*∏i,p i := by
   rw [D.numerator]
   exact finiteCrossNumerator_fixed N a0 c0 ramifiedTraceLambda p (D.lift v)
-    (fun i=>(dvd_pow_self N (by decide : (2:ℕ)≠0)).trans (D.lift_period v i))
+    (fun i=>(dvd_pow_self N (by decide)).trans (D.lift_period v i))
 
-lemma numerator_mod_three (D:ControlledStratumArithmetic p N a0 c0 mode)
-    (h3N:(3:Eis)∣N) (hr:lambda^2∣(∏i,p i)-1)
-    (v:∀i,(Eis⧸Ideal.span {p i})ˣ) : (3:Eis)∣D.matrix v 0 0-a0 := by
-  have hprod:=three_dvd_primary_sub_one (∏i,p i) hr
+end
+
+section
+variable (h3N : (3:Eis)∣N) (hr : lambda^2∣(∏i,p i)-1)
+include h3N hr
+
+lemma numerator_mod_three
+    (v:∀i,(Eis⧸Ideal.span {p i})ˣ) : 3 ∣D.matrix v 0 0-a0 := by
   convert dvd_add (h3N.trans (D.numerator_congruence v))
-    (dvd_mul_of_dvd_right hprod a0) using 1 ; ring
+    (dvd_mul_of_dvd_right (three_dvd_primary_sub_one (∏i,p i) hr) a0) using 1 ; ring
 
-lemma numerator_primary (D:ControlledStratumArithmetic p N a0 c0 mode)
-    (h3N:(3:Eis)∣N) (hr:lambda^2∣(∏i,p i)-1) (ha:lambda^2∣a0-1)
+lemma numerator_primary (ha:lambda^2∣a0-1)
     (v:∀i,(Eis⧸Ideal.span {p i})ˣ) : lambda^2∣D.matrix v 0 0-1 := by
   convert dvd_add (lambda_sq_dvd_three.trans (D.numerator_mod_three h3N hr v)) ha using 1 ; ring
 
-lemma denominator_primary (D:ControlledStratumArithmetic p N a0 c0 mode)
-    (hr:lambda^2∣(∏i,p i)-1) (hc:lambda^2∣c0-1)
+end
+
+lemma denominator_primary
+    (hr:lambda^2∣ ∏i,p i -1) (hc:lambda^2∣c0-1)
     (v:∀i,(Eis⧸Ideal.span {p i})ˣ) : lambda^2∣D.matrix v 1 0-1 := by
   rw [D.denominator]
   exact primary_mul c0 (∏i,p i) hc hr
 
+end
+
 lemma ramified_relative (D:ControlledStratumArithmetic p N a0 c0 true)
-    (h3N:(3:Eis)∣N) (hr:lambda^2∣(∏i,p i)-1) (ha:lambda^2∣a0-1)
-    (u:Eis) (hcu:(3:Eis)∣c0-u) (v:∀i,(Eis⧸Ideal.span {p i})ˣ) :
+    (h3N: 3 ∣N) (hr:lambda^2∣ ∏i,p i -1) (ha:lambda^2∣a0-1)
+    (u) (hcu: 3 ∣c0-u) (v:∀i,(Eis⧸Ideal.span {p i})ˣ) :
     D.matrix v*(lowerCuspMatrix u)⁻¹∈levelThree := by
   have hcond := D.conditions v
-  simp only [ ↓reduceIte] at hcond
   apply A3_ramified_mem_levelThree
   · exact three_dvd_primary_sub_one _ (D.numerator_primary h3N hr ha v)
   · exact (show (3:Eis)∣9 from ⟨3,by norm_num⟩).trans hcond.1
   · rw [D.denominator]
-    have hprod:=three_dvd_primary_sub_one (∏i,p i) hr
-    convert dvd_add (dvd_mul_of_dvd_right hprod c0) hcu using 1 ; ring
+    convert dvd_add (dvd_mul_of_dvd_right (three_dvd_primary_sub_one (∏i,p i) hr) c0) hcu using 1 ; ring
   · exact hcond.2
 
 lemma unramified_relative (D:ControlledStratumArithmetic p N a0 c0 false)
-    (h3N:(3:Eis)∣N) (hr:lambda^2∣(∏i,p i)-1) (hc:lambda^2∣c0-1)
-    (u:Eis) (hau:(3:Eis)∣a0-u) (v:∀i,(Eis⧸Ideal.span {p i})ˣ) :
+    (h3N: 3 ∣N) (hr:lambda^2∣ ∏i,p i -1) (hc:lambda^2∣c0-1)
+    (u) (hau: 3 ∣a0-u) (v:∀i,(Eis⧸Ideal.span {p i})ˣ) :
     D.matrix v*(A3WeylCusp u)⁻¹∈levelThree := by
   have hcond := D.conditions v
-  simp only [Bool.false_eq_true, ↓reduceIte] at hcond
   apply A3_unramified_mem_levelThree
   · convert dvd_add (D.numerator_mod_three h3N hr v) hau using 1 ; ring
   · exact hcond.1
   · exact three_dvd_primary_sub_one _ (D.denominator_primary hr hc v)
   · exact (show (3:Eis)∣9 from ⟨3,by norm_num⟩).trans hcond.2
 
-lemma inverse_fixed (D:ControlledStratumArithmetic p N a0 c0 mode)
-    (hN:(9:Eis)*c0∣N) (v:∀i,(Eis⧸Ideal.span {p i})ˣ) :
-    ramifiedTraceLambda^3*c0∣D.matrix v 1 1-D.matrix (fun _=>1) 1 1 := by
-  have hD9:ramifiedTraceLambda^3*c0∣(9:Eis)*c0 := by
-    refine ⟨ramifiedTraceLambda,?_⟩
-    rw [←A4_traceLambda_pow_four]
-    ring
-  exact (hD9.trans hN).trans (D.matrix_fixed v 1 1)
+section
+variable (D : ControlledStratumArithmetic p N a0 c0 mode)
 
-lemma determinant (D:ControlledStratumArithmetic p N a0 c0 mode)
+lemma inverse_fixed
+    (hN: 9 *c0∣N) (v:∀i,(Eis⧸Ideal.span {p i})ˣ) :
+    ramifiedTraceLambda^3*c0∣D.matrix v 1 1-D.matrix (fun _=>1) 1 1 := ((show ramifiedTraceLambda^3*c0∣9*c0 by
+      refine ⟨ramifiedTraceLambda,?_⟩
+      rw [←A4_traceLambda_pow_four]
+      ring).trans hN).trans (D.matrix_fixed v 1 1)
+
+lemma determinant
     (v:∀i,(Eis⧸Ideal.span {p i})ˣ) :
     D.matrix v 0 0*D.matrix v 1 1-D.matrix v 0 1*(c0*∏i,p i)=1 := by
   simpa only [Matrix.det_fin_two,D.denominator] using (D.matrix v).property
 
-def ramifiedFixedFactor (D:ControlledStratumArithmetic p N a0 c0 true) (u q:Eis) : ℂ :=
+end
+
+def ramifiedFixedFactor (D:ControlledStratumArithmetic p N a0 c0 true) (u q:Eis)  :=
   eisEmbedding (symbol (-u) (D.matrix (fun _=>1) 0 0-u*D.matrix (fun _=>1) 0 1)*
     symbol q (D.matrix (fun _=>1) 0 0))
 
-def unramifiedFixedFactor (D:ControlledStratumArithmetic p N a0 c0 false) : ℂ :=
+def unramifiedFixedFactor (D:ControlledStratumArithmetic p N a0 c0 false)  :=
   eisEmbedding (symbol (D.matrix (fun _=>1) 0 0) c0)
 
 theorem ramified_character (D:ControlledStratumArithmetic p N a0 c0 true)
@@ -529,11 +425,11 @@ theorem ramified_character (D:ControlledStratumArithmetic p N a0 c0 true)
       D.ramified_relative ((show (3:Eis)∣9 from ⟨3,by norm_num⟩).trans
         ((dvd_mul_right 9 c0).trans hN)) hr ha u hcu v⟩=
       D.ramifiedFixedFactor u q*eisEmbedding (symbol (D.matrix v 0 0) (∏i,p i)) := by
-  have h9N:(9:Eis)∣N:=(dvd_mul_right 9 c0).trans hN
-  have h3N:(3:Eis)∣N:=(show (3:Eis)∣9 from ⟨3,by norm_num⟩).trans h9N
-  have hcN:c0∣N:=(dvd_mul_left c0 9).trans hN
-  exact A3_ramified_fixed_sector_character (D.matrix v) (D.matrix (fun _=>1)) N u q (∏i,p i)
-    (D.ramified_relative h3N hr ha u hcu v) (D.ramified_relative h3N hr ha u hcu (fun _=>1))
+  have h9N := (dvd_mul_right 9 c0).trans hN
+  have h3N := (show (3:Eis)∣9 from ⟨3,by norm_num⟩).trans h9N
+  have hcN := (dvd_mul_left c0 9).trans hN
+  exact A3_ramified_fixed_sector_character _ _ N u q _
+    _ (D.ramified_relative h3N hr ha u hcu (fun _=>1))
     (D.numerator_primary h3N hr ha v) (D.numerator_primary h3N hr ha (fun _=>1)) hr
     (by rw [D.denominator,hc0]) h9N
     ((hc0 ▸ dvd_mul_left q u).trans hcN) ((hc0 ▸ dvd_mul_right u q).trans hcN)
@@ -546,18 +442,9 @@ theorem unramified_character (D:ControlledStratumArithmetic p N a0 c0 false)
       D.unramified_relative ((show (3:Eis)∣9 from ⟨3,by norm_num⟩).trans
         ((dvd_mul_right 9 c0).trans hN)) hr hc u hau v⟩=
       D.unramifiedFixedFactor*eisEmbedding (symbol (D.matrix v 0 0) (∏i,p i)) := by
-  have h9N:(9:Eis)∣N:=(dvd_mul_right 9 c0).trans hN
-  have h3N:(3:Eis)∣N:=(show (3:Eis)∣9 from ⟨3,by norm_num⟩).trans h9N
   have hcond:=D.conditions v
-  simp only [Bool.false_eq_true, ↓reduceIte] at hcond
-  exact A3_unramified_fixed_sector_character (D.matrix v) (D.matrix (fun _=>1)) u c0 (∏i,p i)
-    (D.unramified_relative h3N hr hc u hau v) (D.denominator_primary hr hc v)
+  exact A3_unramified_fixed_sector_character _ _ u c0 _
+    _ (D.denominator_primary hr hc v)
     (dvd_mul_of_dvd_right hcond.2 _) (D.denominator v)
     (((dvd_mul_left c0 9).trans hN).trans (D.matrix_fixed v 0 0))
 
-end ControlledStratumArithmetic
-end CubicEisenstein
-
-end
-
-end OAI

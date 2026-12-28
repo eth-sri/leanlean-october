@@ -4,16 +4,14 @@ public import OAI.NumberTheory.DirichletL.Reflection.Canonical
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators
 open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
-local notation "λ₀" => ConcretePrimeRowBridge.goodLambda
 
 namespace PrimeFamily
+
 variable {ι κ : Type*}
 
 def sum (G : PrimeFamily ι) (H : PrimeFamily κ) : PrimeFamily (ι ⊕ κ) where
@@ -22,7 +20,7 @@ def sum (G : PrimeFamily ι) (H : PrimeFamily κ) : PrimeFamily (ι ⊕ κ) wher
   good i := by cases i with | inl i => exact G.good i | inr i => exact H.good i
 
 lemma sum_product [Fintype ι] [Fintype κ] (G : PrimeFamily ι) (H : PrimeFamily κ) :
-    (∏ i, (G.sum H).ideal i) = (∏ i, G.ideal i)*(∏ i, H.ideal i) := by
+    ∏ i, (G.sum H).ideal i = (∏ i, G.ideal i)* ∏ i, H.ideal i := by
   simp only [sum,Fintype.prod_sum_type,Sum.elim_inl,Sum.elim_inr]
 
 lemma sum_pairwise (G : PrimeFamily ι) (H : PrimeFamily κ)
@@ -44,29 +42,37 @@ def residual (K : Ideal Eis) (hK : Admissible K) : PrimeFamily (PrimeIndex K) wh
   maximal _P := inferInstance
   good := admissiblePrimeGood K hK
 
-lemma residual_product (K : Ideal Eis) (hK : Admissible K) :
-    (∏ P, (residual K hK).ideal P) = K := admissible_primeIndex_product K hK
+section
+variable (K : Ideal Eis) (hK : Admissible K)
+include hK
 
-lemma residual_dvd (K : Ideal Eis) (hK : Admissible K) (P : PrimeIndex K) : P.val ∣ K :=
+lemma residual_product :
+    ∏ P, (residual K hK).ideal P = K := admissible_primeIndex_product K hK
+
+lemma residual_dvd (P : PrimeIndex K) : P.val ∣ K :=
   Ideal.dvd_iff_le.mpr (primeIndex_le K hK.1 P)
 
-lemma residual_pairwise (K : Ideal Eis) (hK : Admissible K) :
+lemma residual_pairwise :
     Pairwise (Function.onFun IsCoprime (residual K hK).ideal) := by
   intro P Q hPQ
   apply Ideal.isCoprime_of_isMaximal
   intro h
   exact hPQ (Subtype.ext h)
 
-def reflected {φ σ : Type*} (F : PrimeFamily φ) (K : Ideal Eis) (hK : Admissible K)
-    (S : PrimeFamily σ) : PrimeFamily (φ ⊕ (PrimeIndex K ⊕ σ)) := F.sum ((residual K hK).sum S)
+end
 
-lemma reflected_product {φ σ : Type*} [Fintype φ] [Fintype σ]
+variable {φ σ : Type*}
+
+def reflected (F : PrimeFamily φ) (K : Ideal Eis) (hK : Admissible K)
+    (S : PrimeFamily σ)  := F.sum ((residual K hK).sum S)
+
+lemma reflected_product [Fintype φ] [Fintype σ]
     (F : PrimeFamily φ) (K : Ideal Eis) (hK : Admissible K) (S : PrimeFamily σ) :
-    (∏ i, (F.reflected K hK S).ideal i) = (∏ i, F.ideal i)*K*(∏ i, S.ideal i) := by
+    ∏ i, (F.reflected K hK S).ideal i = (∏ i, F.ideal i)*K* ∏ i, S.ideal i := by
   rw [reflected,sum_product,sum_product,residual_product]
   ring
 
-lemma reflected_pairwise {φ σ : Type*} [Fintype σ]
+lemma reflected_pairwise [Fintype σ]
     (F : PrimeFamily φ) (K : Ideal Eis) (hK : Admissible K) (S : PrimeFamily σ)
     (hF : Pairwise (Function.onFun IsCoprime F.ideal))
     (hS : Pairwise (Function.onFun IsCoprime S.ideal))
@@ -84,8 +90,8 @@ lemma reflected_pairwise {φ σ : Type*} [Fintype σ]
     | inl P => exact (hFK f).of_isCoprime_of_dvd_right (residual_dvd K hK P)
     | inr i => exact hFS f i
 
-lemma reflected_period {φ σ : Type*}
-    (F : PrimeFamily φ) (K : Ideal Eis) (hK : Admissible K) (S : PrimeFamily σ) (N : Eis)
+lemma reflected_period
+    (F : PrimeFamily φ) (K : Ideal Eis) (hK : Admissible K) (S : PrimeFamily σ) (N)
     (hF : ∀ f, IsCoprime (Ideal.span {N}) (F.ideal f))
     (hK' : IsCoprime (Ideal.span {N}) K)
     (hS : ∀ i, IsCoprime (Ideal.span {N}) (S.ideal i)) :
@@ -96,9 +102,3 @@ lemma reflected_period {φ σ : Type*}
   | inr i => cases i with
     | inl P => exact hK'.of_isCoprime_of_dvd_right (residual_dvd K hK P)
     | inr i => exact hS i
-
-end PrimeFamily
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

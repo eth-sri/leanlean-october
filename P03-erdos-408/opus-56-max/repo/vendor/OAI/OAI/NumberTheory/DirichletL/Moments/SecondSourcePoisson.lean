@@ -2,19 +2,16 @@ module
 
 public import OAI.NumberTheory.DirichletL.Moments.SecondSourceEnergy
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap
+open scoped Classical SchwartzMap
 
 namespace SevenEighths.CenteredMomentSecondSourcePoisson
-open HeckeFamily CanonicalQuadraticSieve CompletedGauss ConcreteTraceCRT EisensteinSchwartzPoisson
-open CenteredMomentGaussEnergy CenteredMomentSourceRow CenteredMomentLiveDomain
-open CenteredMomentOriginalChildEnergy CenteredMomentHeckeColumnWindow
-open CenteredMomentFourier CenteredMomentPoisson
-open CenteredMomentSecondSourceEnergy CenteredMomentSupportedCorrelation CenteredMomentRowNorm
+
+open HeckeFamily CanonicalQuadraticSieve CompletedGauss ConcreteTraceCRT EisensteinSchwartzPoisson CenteredMomentGaussEnergy CenteredMomentSourceRow CenteredMomentLiveDomain CenteredMomentOriginalChildEnergy CenteredMomentHeckeColumnWindow CenteredMomentPoisson CenteredMomentSecondSourceEnergy CenteredMomentSupportedCorrelation
+
 local notation "O" => ActualEisensteinCubic.O
 
 theorem secondSourceKernel_poisson (I J : Ideal O) (hI : Supported I) (hJ : Supported J)
@@ -32,13 +29,13 @@ theorem secondSourceKernel_poisson (I J : Ideal O) (hI : Supported I) (hJ : Supp
     ((supported_span_primaryGenerator_iff J).mpr hJ) W K hK]
   simp only [primary_span_supported I hI,primary_span_supported J hJ]
 
-theorem sourceGaussEnergy_poisson (τ : Character) (t : ℝ)
-    (S : Finset (Ideal O)) (β : Ideal O → ℂ)
-    (W : 𝓢(ℝ,ℂ)) (K : ℝ) (hK : 0<K) :
+theorem sourceGaussEnergy_poisson (τ) (t)
+    (S) (β)
+    (W) (K) (hK : 0<K) :
     sourceGaussEnergy S β (heightCoeff τ t) W K=
       ∑ I : supportedColumns S,∑ J : supportedColumns S,
-        ((β I*heightCoeff τ t I)*star (β J*heightCoeff τ t J))*
-          ((K:ℂ)/((Real.sqrt (Ideal.absNorm (I:Ideal O):ℝ):ℂ)*(Real.sqrt (Ideal.absNorm (J:Ideal O):ℝ):ℂ)))*
+        β I*heightCoeff τ t I *star (β J*heightCoeff τ t J) *
+          (K /(Real.sqrt (Ideal.absNorm (I:Ideal O)) * Real.sqrt (Ideal.absNorm (J:Ideal O))))*
             ∑' h : O,actualCorrelation (sourceGenerator S I) (sourceGenerator S J)
               (sourceGenerator_supported S I) (sourceGenerator_supported S J) (-h)*
               paperRadialFourier W (K*‖eisEmbedding h‖^2/
@@ -51,9 +48,3 @@ theorem sourceGaussEnergy_poisson (τ : Character) (t : ℝ)
   simp only [sourceGenerator,primary_span_supported I (Finset.mem_filter.mp I.property).2,
     primary_span_supported J (Finset.mem_filter.mp J.property).2]
   ring
-
-end SevenEighths.CenteredMomentSecondSourcePoisson
-
-end
-
-end OAI

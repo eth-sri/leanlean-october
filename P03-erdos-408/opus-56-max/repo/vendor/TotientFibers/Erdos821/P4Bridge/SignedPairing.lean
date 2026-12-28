@@ -2,30 +2,33 @@ module
 
 public import Erdos821.P4Bridge.UnsignedKernel
 
-@[expose] public section
+public section
 
-set_option autoImplicit false
-open scoped BigOperators
 attribute [local instance] Classical.propDecidable
+
 namespace Erdos821.P4Bridge
+
 open Blueprint.Graph P4Probe
+
 noncomputable section
+
 variable {P : PrimeGroups} {J ell m : ℕ}
 
-lemma unsignedFullPair_states (ν : Pattern P J ell m) (block : P.BigGroup → Bool)
-    (hV : ∀ g, 0 < P.V g) (Q : ℕ) (h ξ θ ζ : ℝ)
-    (f g : P.BigLabels (J + ell) → ℂ) :
+variable (ν : Pattern P J ell m) (block : P.BigGroup → Bool) (hV : ∀ g, 0 < P.V g) (Q : ℕ) (h ξ θ ζ : ℝ) (f g : P.BigLabels (J + ell) → ℂ)
+include hV
+
+lemma unsignedFullPair_states :
     idealFullPair (unsignedKernel ν block Q h ξ θ ζ) f g =
       ∑ s : SharedRows ν, ∑ a : SideTuple ν block false, ∑ b : SideTuple ν block true,
         ∑ t : P.BigLabels ell, ∑ a' : SideTuple ν block false,
         ∑ b' : SideTuple ν block true, ∑ t' : P.BigLabels ell,
-          ((rowWeight (sharedRows ν) s *
+          (rowWeight (sharedRows ν) s *
             Blueprint.Analytic.tupleWeight (analyticGroups P) (sideCounts ν block false) a *
             Blueprint.Analytic.tupleWeight (analyticGroups P) (sideCounts ν block true) b *
             P.idealMass t *
             Blueprint.Analytic.tupleWeight (analyticGroups P) (sideCounts ν block false) a' *
             Blueprint.Analytic.tupleWeight (analyticGroups P) (sideCounts ν block true) b' *
-            P.idealMass t' : ℝ) : ℂ) *
+            P.idealMass t' : ℝ) *
           star (f (labelJoin ν block s a b t)) * g (labelJoin ν block s a' b' t') *
           Blueprint.Analytic.mellin (rowProduct (sharedRows ν) s) ζ *
           auxCorrection ν block Q h ξ θ ζ (rowProduct (sharedRows ν) s) a' b := by
@@ -53,11 +56,9 @@ lemma unsignedFullPair_states (ν : Pattern P J ell m) (block : P.BigGroup → B
   simp only [Complex.ofReal_mul]
   ring
 
-lemma unsignedFullPair_conditional (ν : Pattern P J ell m) (block : P.BigGroup → Bool)
-    (hV : ∀ g, 0 < P.V g) (Q : ℕ) (h ξ θ ζ : ℝ)
-    (f g : P.BigLabels (J + ell) → ℂ) :
+lemma unsignedFullPair_conditional :
     idealFullPair (unsignedKernel ν block Q h ξ θ ζ) f g =
-      ∑ s : SharedRows ν, (rowWeight (sharedRows ν) s : ℂ) *
+      ∑ s : SharedRows ν, rowWeight (sharedRows ν) s *
         Blueprint.Analytic.mellin (rowProduct (sharedRows ν) s) ζ *
         correctionConditional ν block Q h ξ θ ζ (rowProduct (sharedRows ν) s)
           (conditionalF ν block f s) (conditionalG ν block g s) := by
@@ -73,13 +74,11 @@ lemma unsignedFullPair_conditional (ν : Pattern P J ell m) (block : P.BigGroup 
   intro a' _
   let wx := Blueprint.Analytic.tupleWeight (analyticGroups P) (sideCounts ν block false)
   let wy := Blueprint.Analytic.tupleWeight (analyticGroups P) (sideCounts ν block true)
-  let K : ℂ := ((rowWeight (sharedRows ν) s * wy b * wx a' : ℝ) : ℂ) *
+  let K : ℂ := (rowWeight (sharedRows ν) s * wy b * wx a' : ℝ) *
     Blueprint.Analytic.mellin (rowProduct (sharedRows ν) s) ζ *
     auxCorrection ν block Q h ξ θ ζ (rowProduct (sharedRows ν) s) a' b
   calc
-    _ = ∑ a, ∑ t : P.BigLabels ell, ∑ b', ∑ t' : P.BigLabels ell,
-        ((wx a * P.idealMass t * wy b' * P.idealMass t' : ℝ) : ℂ) *
-          star (f (labelJoin ν block s a b t)) * g (labelJoin ν block s a' b' t') * K := by
+    _ = _ := by
       apply Finset.sum_congr rfl
       intro a _
       apply Finset.sum_congr rfl
@@ -99,6 +98,3 @@ lemma unsignedFullPair_conditional (ν : Pattern P J ell m) (block : P.BigGroup 
       dsimp only [K, wx, wy]
       simp only [Complex.ofReal_mul]
       ring
-
-end
-end Erdos821.P4Bridge

@@ -4,36 +4,46 @@ public import OAI.NumberTheory.DirichletL.Descent.SecondWholeCutoff
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
-open ActualEisensteinCubic FirstCauchyArithmetic CompletedGauss FirstPassCubeLabels SecondPassArithmetic
+open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+
+open scoped SchwartzMap
+
 open ConcreteTraceCRT (eisEmbedding)
+
 noncomputable section
+
 local notation "O" => ActualEisensteinCubic.O
 
-theorem second_correlated_column_denominator {ι : Type*} [DecidableEq ι]
+theorem second_correlated_column_denominator {ι } [DecidableEq ι]
     (p : ι → O) (hp : ∀ i,p i ≠ 0) [∀ i,(Ideal.span {p i}).IsMaximal]
     (G E S T : Finset ι) (hGS : Disjoint G S) (hGT : Disjoint G T)
-    (L : ℝ) (hL : 0 ≤ L)
+    (L) (hL : 0 ≤ L)
     (hS : primeProductNorm p (G ∪ S) ≤ L)
     (hT : primeProductNorm p (G ∪ T) ≤ L) :
-    (primeProductNorm p E)^2 * (primeProductNorm p S * primeProductNorm p T) ≤
+    primeProductNorm p E ^2 * (primeProductNorm p S * primeProductNorm p T) ≤
       (primeProductNorm p E/primeProductNorm p G)^2 * L^2 := by
   have hG0 := (primeProductNorm_pos p hp G).ne'
-  have hbound := second_whole_column_denominator p hp G G S T Finset.Subset.rfl hGS hGT L hL hS hT
   calc
-    _ = (primeProductNorm p E/primeProductNorm p G)^2 *
-      ((primeProductNorm p G)^2 * (primeProductNorm p S*primeProductNorm p T)) := by
+    _ = _ := by
         field_simp
-    _ ≤ _ := mul_le_mul_of_nonneg_left hbound (sq_nonneg _)
+    _ ≤ _ := mul_le_mul_of_nonneg_left (show primeProductNorm p G ^2 * (primeProductNorm p S * primeProductNorm p T) ≤ L^2 by
+        have hT0 := (primeProductNorm_pos p hp T).le
+        rw [primeProductNorm_union p G S hGS] at hS
+        rw [primeProductNorm_union p G T hGT] at hT
+        calc
+          _ ≤ _ :=
+            mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ((primeProductNorm_pos p hp G).le) (primeProductNorm_mono p hp Finset.Subset.rfl) 2) (mul_nonneg ((primeProductNorm_pos p hp S).le) hT0)
+          _ = _ := by ring
+          _ ≤ _ := mul_le_mul hS hT (mul_nonneg (primeProductNorm_pos p hp G).le hT0) hL
+          _ = _ := by ring) (sq_nonneg _)
 
-def correlatedSecondRadius {ι : Type*} [DecidableEq ι] (p : ι → O)
-    (d : O) (G E : Finset ι) (L Y H : ℝ) : ℝ :=
+def correlatedSecondRadius {ι } [DecidableEq ι] (p : ι → O)
+    (d : O) (G E) (L Y H)  :=
   ‖eisEmbedding d‖^2 * (primeProductNorm p E/primeProductNorm p G)^2 * L^2 * H / Y
 
-theorem full_second_correlated_tail (order : ℕ) :
+theorem full_second_correlated_tail (order) :
     ∃ (s : Finset (ℕ × ℕ)) (Ct : ℝ), 0 < Ct ∧
     ∀ {ι : Type*} [DecidableEq ι]
       (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
@@ -59,13 +69,11 @@ theorem full_second_correlated_tail (order : ℕ) :
   apply htail p hp hg hinj hc F Ψ hΨ m c d Hcol W B Y H L hB hY hH hL hcol hsupp
   intro G hG E S hS T hT hST hw k hk
   obtain ⟨hGS,hGT⟩ := residualPairWeight_test_ne_zero p hg Ψ Ψ m c d _ _ S T hw
-  have hdGS : Disjoint G S := Finset.disjoint_left.mpr (by
-    intro i hiG hiS
-    exact (Finset.mem_sdiff.mp ((Finset.mem_powerset.mp hS) hiS)).2 hiG)
-  have hdGT : Disjoint G T := Finset.disjoint_left.mpr (by
-    intro i hiG hiT
-    exact (Finset.mem_sdiff.mp ((Finset.mem_powerset.mp hT) hiT)).2 hiG)
-  have hden := second_correlated_column_denominator p hp G E.val S T hdGS hdGT L (zero_le_one.trans hL)
+  have hden := second_correlated_column_denominator p hp G E.val S T (Finset.disjoint_left.mpr (by
+        intro i hiG hiS
+        exact (Finset.mem_sdiff.mp ((Finset.mem_powerset.mp hS) hiS)).2 hiG)) (Finset.disjoint_left.mpr (by
+        intro i hiG hiT
+        exact (Finset.mem_sdiff.mp ((Finset.mem_powerset.mp hT) hiT)).2 hiG)) L (zero_le_one.trans hL)
     (hsupp _ hGS) (hsupp _ hGT)
   let e := primeSubsetGenerator (fun i => Ideal.span {p i}) E.val
   have he : e ≠ 0 := primeSubsetGenerator_ne_zero _ _
@@ -74,26 +82,18 @@ theorem full_second_correlated_tail (order : ℕ) :
   have heN : 0 < ‖eisEmbedding e‖^2 := SecondPassIntegration.elementNorm_pos e he
   have henorm : ‖eisEmbedding e‖^2 = primeProductNorm p E.val :=
     primeSubsetGenerator_norm_eq_productNorm p E.val
-  have hkR := (outside_childFrequencyBall (d*e) hde (R G E.val) k hk).le
   have hR' : ‖eisEmbedding d‖^2 * (primeProductNorm p E.val/primeProductNorm p G)^2 * L^2 * H ≤
       Y * (‖eisEmbedding d‖^2 * ‖eisEmbedding e‖^2 * ‖eisEmbedding k‖^2) := by
-    have hh := (div_le_iff₀ hY).mp (hR G hG E)
-    have hh' := mul_le_mul_of_nonneg_right hkR hY.le
+    have hh' := mul_le_mul_of_nonneg_right ((show R G E.val < ‖eisEmbedding (d*e *k)‖^2 by grind [mem_childFrequencyBall]).le) hY.le
     simp only [map_mul,norm_mul,mul_pow] at hh'
-    nlinarith
+    nlinarith [(div_le_iff₀ hY).mp (hR G hG E)]
   have hbound : H * (‖eisEmbedding e‖^2 *
       (primeProductNorm p S * primeProductNorm p T)) ≤ Y*‖eisEmbedding k‖^2 := by
     apply (mul_le_mul_iff_right₀ (mul_pos hdN heN)).mp
     have hh := mul_le_mul_of_nonneg_left hden (mul_nonneg hdN.le hH)
     rw [←henorm] at hh
     rw [←henorm] at hR'
-    nlinarith [hh,hR']
+    nlinarith
   rw [active_norm_sq_disjoint p S T hST,div_mul_eq_mul_div]
-  apply (le_div_iff₀ (mul_pos heN (mul_pos (primeProductNorm_pos p hp S)
-    (primeProductNorm_pos p hp T)))).mpr
-  exact hbound
-
-end
-end SevenEighths.InverseMoment
-
-end OAI
+  exact (le_div_iff₀ (mul_pos heN (mul_pos (primeProductNorm_pos p hp S)
+    (primeProductNorm_pos p hp T)))).mpr hbound

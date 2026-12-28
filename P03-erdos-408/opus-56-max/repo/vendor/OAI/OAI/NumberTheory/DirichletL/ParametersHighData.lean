@@ -2,13 +2,9 @@ module
 
 public import OAI.NumberTheory.DirichletL.ParametersCentralBudget
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-open scoped BigOperators
-namespace SevenEighths.Parameters
+namespace OAI.SevenEighths.Parameters
 
 structure HighData (Δ : ℝ) where
   t : ℝ
@@ -26,8 +22,8 @@ structure HighData (Δ : ℝ) where
   t_small : t≤1/100000000
   slots_pos : 0<N
   slots_injective : Function.Injective ell
-  slots_sum : (∑j,ell j)=1/6
-  slots_bounds : ∀j,0<ell j ∧ (7/8)*rmin≤ell j ∧ ell j≤(1/200)*t
+  slots_sum : ∑j,ell j =1/6
+  slots_bounds : ∀j,0<ell j ∧ 7/8 *rmin≤ell j ∧ ell j≤ 1/200 *t
   rmin_pos : 0<rmin
   epsilon_pos : 0<ε
   epsilon_small : ε≤1/1000
@@ -43,18 +39,12 @@ structure HighData (Δ : ℝ) where
   detector_budget : 288*e+8*κ+2*cost≤ε/2
   phase_budget : 8*e*t+κ≤ε
   count_budget : 159*ε+t+t+7*t≤1/32
-  central_budget : (13/16)*(159*ε+t+t+7*t)+2*t+(3/2)*(2*t)+
+  central_budget : 13/16 *(159*ε+t+t+7*t)+2*t+ 3/2 *(2*t)+
     (26*e+(N+8)*eps+t+t/6)+(t+t+t)+t≤49/440640
   geometric_budget : sigma+8*e+t/8≤63/800
   principal_budget : sigma+t/8≤17/48000
-  window_budget : sigma+e≤(7/8)*((7/8)*rmin)
+  window_budget : sigma+e≤ 7/8 *(7/8 *rmin)
   floor_budget : 2*t+26*e+(N+8)*eps+t+t/6+t/8+sigma≤7/1200
   high_saving : sigma+t/8+t/8≤t
-  height_choice : ∀J : ℝ,0≤J → ∃τ : ℝ,0<τ ∧ τ<(1/200)/2 ∧
-    4*τ<(1/200)*cost ∧ τ<t ∧ 2*τ*(1+J)≤t ∧ τ*(2+4*eps)<t
-
-end SevenEighths.Parameters
-
-end
-
-end OAI
+  height_choice : ∀J : ℝ,0≤J → ∃τ : ℝ,0<τ ∧ τ< 1/200 /2 ∧
+    4*τ< 1/200 *cost ∧ τ<t ∧ 2*τ*(1+J)≤t ∧ τ*(2+4*eps)<t

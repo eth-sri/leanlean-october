@@ -23,87 +23,41 @@ and `ψ(n) ≪ n`. This closes for `A = 2 (2 + C_ψ)` once `log Y ≥ 4E`.
 
 namespace Erdos408.TypeII
 
-open Finset Real ArithmeticFunction
+open Finset ArithmeticFunction
 
 /-- The number of `Y`-rough `b ≤ n`: those whose prime factors all exceed `Y`. -/
-noncomputable def roughCount (Y : ℝ) (n : ℕ) : ℕ :=
+noncomputable def roughCount (Y : ℝ) (n)  :=
   ((Icc 1 n).filter fun b => ∀ p : ℕ, p ∈ b.primeFactors → Y < p).card
-
-/-- Below `Y` the only rough number is `1`. -/
-theorem roughCount_le_one {Y : ℝ} {n : ℕ} (h : (n : ℝ) < Y) : roughCount Y n ≤ 1 := by
-  unfold roughCount
-  refine (card_le_card fun b hb => ?_).trans (card_singleton 1).le
-  obtain ⟨hb1, hrough⟩ := mem_filter.1 hb
-  obtain ⟨h1, hbn⟩ := mem_Icc.1 hb1
-  rw [mem_singleton]
-  by_contra hne
-  have hp := Nat.minFac_prime hne
-  have hmem : b.minFac ∈ b.primeFactors :=
-    Nat.mem_primeFactors.2 ⟨hp, Nat.minFac_dvd b, by omega⟩
-  have hle : (b.minFac : ℝ) ≤ n := by exact_mod_cast (Nat.minFac_le (by omega)).trans hbn
-  linarith [hrough _ hmem]
-
-/-- `∑_{b ≤ n} log(n / b) ≤ 2n`, from Stirling's lower bound `log n! ≥ n log n - 2n`. -/
-theorem sum_log_div_le (n : ℕ) : ∑ b ∈ Icc 1 n, Real.log ((n : ℝ) / b) ≤ 2 * n := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  have hge := Mertens.sum_log_ge (x := (n : ℝ)) (by exact_mod_cast hn)
-  rw [Nat.floor_natCast] at hge
-  have hIcc : Icc 1 n = Ioc 0 n := by
-    ext b; simp only [mem_Icc, mem_Ioc]; omega
-  have hsplit : ∑ b ∈ Icc 1 n, Real.log ((n : ℝ) / b) =
-      n * Real.log n - ∑ b ∈ Ioc 0 n, Real.log b := by
-    rw [hIcc, Finset.sum_congr rfl fun b hb => Real.log_div (by positivity)
-      (by have := (mem_Ioc.1 hb).1; positivity), sum_sub_distrib]
-    simp
-  rw [hsplit]
-  linarith
-
-/-- A rough multiple `b ≤ n` of `d ≥ 1` is `d c` with `c ≤ n / d` rough, so there are at
-most `Φ(n / d)` of them. -/
-theorem card_rough_dvd_le {Y : ℝ} {n d : ℕ} (hd : 0 < d) :
-    (((Icc 1 n).filter fun b => ∀ p : ℕ, p ∈ b.primeFactors → Y < p).filter (d ∣ ·)).card ≤
-      roughCount Y (n / d) := by
-  unfold roughCount
-  refine card_le_card_of_injOn (fun b => b / d) (fun b hb => ?_) ?_
-  · rw [mem_coe, mem_filter, mem_filter, mem_Icc] at hb
-    rw [mem_coe, mem_filter, mem_Icc]
-    obtain ⟨⟨⟨h1, hbn⟩, hr⟩, hdb⟩ := hb
-    obtain ⟨c, rfl⟩ := hdb
-    dsimp only
-    rw [Nat.mul_div_cancel_left c hd]
-    have hc : 0 < c := by
-      rcases Nat.eq_zero_or_pos c with rfl | h
-      · simp at h1
-      · exact h
-    refine ⟨⟨hc, (Nat.le_div_iff_mul_le hd).2 (by linarith [Nat.mul_comm d c])⟩, fun p hp => ?_⟩
-    exact hr p (Nat.primeFactors_mono (Dvd.intro_left d rfl) (by positivity) hp)
-  · intro b hb b' hb' h
-    rw [mem_coe, mem_filter] at hb hb'
-    obtain ⟨c, rfl⟩ := hb.2
-    obtain ⟨c', rfl⟩ := hb'.2
-    simp only [Nat.mul_div_cancel_left _ hd] at h
-    rw [h]
 
 /-- Chebyshev's bound for rough numbers: `Φ_Y(n) ≤ A n / log Y + 1` once `log Y` is
 large. -/
-theorem roughCount_le : ∃ A C₁ : ℝ, 0 < A ∧ ∀ Y : ℝ, 2 ≤ Y → C₁ ≤ Real.log Y →
-    ∀ n : ℕ, (roughCount Y n : ℝ) ≤ A * n / Real.log Y + 1 := by
+theorem roughCount_le : ∃ A C₁, 0 < A ∧ ∀ Y, 2 ≤ Y → C₁ ≤ Real.log Y →
+    ∀ n, roughCount Y n ≤ A * n / Real.log Y + 1 := by
   set E : ℝ := Real.log 4 + 4 with hE
-  have hE0 : 0 < E := by have := Real.log_nonneg (show (1 : ℝ) ≤ 4 by norm_num); linarith
+  have hE0 : 0 < E := by positivity
   refine ⟨2 * (2 + E), 4 * E + 1, by positivity, fun Y hY hlY n => ?_⟩
   have hℓ : 0 < Real.log Y := by linarith
   set A : ℝ := 2 * (2 + E) with hA
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   by_cases hnY : (n : ℝ) < Y
-  · have := roughCount_le_one hnY
+  · have := show roughCount Y n ≤ 1 by
+      unfold roughCount
+      refine (card_le_card fun b hb => ?_).trans (card_singleton 1).le
+      obtain ⟨hb1, hrough⟩ := mem_filter.1 hb
+      obtain ⟨h1, hbn⟩ := mem_Icc.1 hb1
+      rw [mem_singleton]
+      by_contra hne
+      have hmem : b.minFac ∈ b.primeFactors :=
+        Nat.mem_primeFactors.2 ⟨Nat.minFac_prime hne, Nat.minFac_dvd b, by omega⟩
+      have hle : (b.minFac : ℝ) ≤ n := by exact_mod_cast (Nat.minFac_le (by omega)).trans hbn
+      grind
     have : (roughCount Y n : ℝ) ≤ 1 := by exact_mod_cast this
     have : 0 ≤ A * n / Real.log Y := by positivity
     linarith
   push Not at hnY
   have hn1 : (1 : ℝ) ≤ n := by linarith
-  have hn0 : 0 < n := by exact_mod_cast (show (0 : ℝ) < n by linarith)
+  have hn0 : 0 < n := by exact_mod_cast show (0 : ℝ) < n by linarith
   have hlogn : Real.log Y ≤ Real.log n := Real.log_le_log (by linarith) hnY
   set R := (Icc 1 n).filter fun b => ∀ p : ℕ, p ∈ b.primeFactors → Y < p with hR
   -- `log n · Φ(n) ≤ ∑_R log b + ∑_{b ≤ n} log(n/b)`
@@ -121,7 +75,20 @@ theorem roughCount_le : ∃ A C₁ : ℝ, 0 < A ∧ ∀ Y : ℝ, 2 ≤ Y → C�
       obtain ⟨h1, hbn⟩ := mem_Icc.1 hb
       have hb0 : (0 : ℝ) < b := by exact_mod_cast h1
       exact Real.log_nonneg ((one_le_div hb0).2 (by exact_mod_cast hbn))
-    linarith [sum_log_div_le n]
+    linarith [show ∑ b ∈ Icc 1 n, Real.log ((n : ℝ) / b) ≤ 2 * n by
+        rcases Nat.eq_zero_or_pos n with rfl | hn
+        · simp
+        have hge := Mertens.sum_log_ge (x := n) (by exact_mod_cast hn)
+        rw [Nat.floor_natCast] at hge
+        have hsplit : ∑ b ∈ Icc 1 n, Real.log (n / b) =
+            n * Real.log n - ∑ b ∈ Ioc 0 n, Real.log b := by
+          rw [show Icc 1 n = Ioc 0 n by
+              ext b
+              simp only [mem_Icc, mem_Ioc]
+              omega, Finset.sum_congr rfl fun b hb => Real.log_div (by positivity)
+            (by have := (mem_Ioc.1 hb).1; positivity), sum_sub_distrib]
+          simp
+        linarith]
   -- `∑_R log b = ∑_{d ≤ n} Λ(d) #{b ∈ R : d ∣ b}`
   have hswap : ∑ b ∈ R, Real.log b =
       ∑ d ∈ Icc 1 n, Λ d * ((R.filter (d ∣ ·)).card : ℝ) := by
@@ -136,15 +103,14 @@ theorem roughCount_le : ∃ A C₁ : ℝ, 0 < A ∧ ∀ Y : ℝ, 2 ≤ Y → C�
       · rintro ⟨⟨⟨h1, hbn⟩, hr⟩, hdb, hb0⟩
         exact ⟨⟨⟨⟨h1, hbn⟩, hr⟩, hdb⟩, Nat.pos_of_dvd_of_pos hdb (by omega),
           (Nat.le_of_dvd (by omega) hdb).trans hbn⟩
-      · rintro ⟨⟨⟨⟨h1, hbn⟩, hr⟩, hdb⟩, -⟩
-        exact ⟨⟨⟨h1, hbn⟩, hr⟩, hdb, by omega⟩
+      grind
   -- each `d` contributes at most `Λ(d) (A n / (d log Y) + 1)`, and only for `d > Y`
   have hterm : ∀ d ∈ Icc 1 n, Λ d * ((R.filter (d ∣ ·)).card : ℝ) ≤
       if Y < d then Λ d * (A * n / (d * Real.log Y) + 1) else 0 := by
     intro d hd
     obtain ⟨hd1, hdn⟩ := mem_Icc.1 hd
     by_cases hΛ : Λ d = 0
-    · rw [hΛ, zero_mul]; split_ifs <;> simp
+    · rw [hΛ, zero_mul]; positivity
     have hpp : IsPrimePow d := vonMangoldt_ne_zero_iff.1 hΛ
     have hd2 : d ≠ 1 := hpp.ne_one
     have hp := Nat.minFac_prime hd2
@@ -153,19 +119,34 @@ theorem roughCount_le : ∃ A C₁ : ℝ, 0 < A ∧ ∀ Y : ℝ, 2 ≤ Y → C�
       have hempty : R.filter (d ∣ ·) = ∅ := by
         refine filter_eq_empty_iff.2 fun b hb hdb => ?_
         obtain ⟨hb1, hr⟩ := mem_filter.1 hb
-        have hb0 : b ≠ 0 := by have := (mem_Icc.1 hb1).1; omega
+        have hb0 : b ≠ 0 := by grind
         have := hr _ (Nat.mem_primeFactors.2 ⟨hp, (Nat.minFac_dvd d).trans hdb, hb0⟩)
         linarith
       rw [hempty, card_empty, Nat.cast_zero, mul_zero]
-      split_ifs
-      · exact mul_nonneg vonMangoldt_nonneg (by positivity)
-      · exact le_rfl
+      positivity
     push Not at hpY
     have hYd : Y < d := lt_of_lt_of_le hpY (by exact_mod_cast Nat.minFac_le (by omega))
     simp only [hYd, ite_true]
     refine mul_le_mul_of_nonneg_left ?_ vonMangoldt_nonneg
     have hdiv : n / d < n := Nat.div_lt_self hn0 (by omega)
-    have hcard := (card_rough_dvd_le (Y := Y) (n := n) (d := d) (by omega))
+    have hcard := (show (((Icc 1 n).filter fun b => ∀ p : ℕ, p ∈ b.primeFactors → Y < p).filter (d ∣ ·)).card ≤ roughCount Y (n / d) by
+        have hd : 0 < d := (by omega)
+        unfold roughCount
+        refine card_le_card_of_injOn (fun b => b / d) (fun b hb => ?_) ?_
+        · rw [mem_coe, mem_filter, mem_filter, mem_Icc] at hb
+          rw [mem_coe, mem_filter, mem_Icc]
+          obtain ⟨⟨⟨h1, hbn⟩, hr⟩, hdb⟩ := hb
+          obtain ⟨c, rfl⟩ := hdb
+          dsimp only
+          rw [Nat.mul_div_cancel_left c hd]
+          refine ⟨⟨by grind, (Nat.le_div_iff_mul_le hd).2 (by linarith)⟩, fun p hp => ?_⟩
+          grind
+        · intro b hb b' hb' h
+          rw [mem_coe, mem_filter] at hb hb'
+          obtain ⟨c, rfl⟩ := hb.2
+          obtain ⟨c', rfl⟩ := hb'.2
+          simp only [Nat.mul_div_cancel_left _ hd] at h
+          grind)
     have hih := ih (n / d) hdiv
     have hnd : ((n / d : ℕ) : ℝ) ≤ n / d := Nat.cast_div_le
     have hd0 : (0 : ℝ) < d := by exact_mod_cast hd1
@@ -193,13 +174,12 @@ theorem roughCount_le : ∃ A C₁ : ℝ, 0 < A ∧ ∀ Y : ℝ, 2 ≤ Y → C�
       · rintro ⟨⟨h1, h2⟩, h3⟩
         exact ⟨(Nat.floor_lt' (by omega)).2 h3, h2⟩
     rw [abs_le] at hn hy
-    linarith [hn.2, hy.1]
+    grind
   have hpsi : ∑ d ∈ Icc 1 n, Λ d ≤ E * n := by
     have := Chebyshev.psi_le_const_mul_self (x := (n : ℝ)) (by positivity)
     rw [Chebyshev.psi, Nat.floor_natCast] at this
-    have hIcc : Icc 1 n = Ioc 0 n := by ext b; simp only [mem_Icc, mem_Ioc]; omega
-    rw [hIcc]
-    linarith
+    have hIcc : Icc 1 n = Ioc 0 n := by ext b; grind
+    grind
   have hsum : ∑ b ∈ R, Real.log b ≤
       A * n / Real.log Y * (Real.log n - Real.log Y + 2 * E) + E * n := by
     rw [hswap]
@@ -211,7 +191,7 @@ theorem roughCount_le : ∃ A C₁ : ℝ, 0 < A ∧ ∀ Y : ℝ, 2 ≤ Y → C�
       rw [mul_sum, ← sum_add_distrib]
       refine sum_congr rfl fun d hd => ?_
       have : (0 : ℝ) < d := by
-        have := (mem_Icc.1 (mem_filter.1 hd).1).1; exact_mod_cast this
+        grind
       field_simp
     rw [this]
     have h1 : ∑ d ∈ (Icc 1 n).filter (fun d : ℕ => Y < d), Λ d ≤ ∑ d ∈ Icc 1 n, Λ d :=
@@ -233,7 +213,4 @@ theorem roughCount_le : ∃ A C₁ : ℝ, 0 < A ∧ ∀ Y : ℝ, 2 ≤ Y → C�
     nlinarith
   show ((roughCount Y n : ℕ) : ℝ) ≤ _
   unfold roughCount
-  rw [← hR]
-  linarith
-
-end Erdos408.TypeII
+  grind

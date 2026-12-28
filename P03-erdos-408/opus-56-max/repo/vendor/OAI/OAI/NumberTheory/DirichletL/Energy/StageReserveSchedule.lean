@@ -3,66 +3,40 @@ module
 public import OAI.NumberTheory.DirichletL.Energy.StageReserve
 public import OAI.NumberTheory.DirichletL.Energy.WidthSchedule
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentEnergyStageReserveSchedule
 
-noncomputable section
-
-namespace SevenEighths.CenteredMomentEnergyStageReserveSchedule
 open CenteredMomentEnergyWidthSchedule CenteredMomentSuccessorPaidParameters
 
-def stageLoss (M B ε:ℝ)(k:ℕ):ℝ:=ε/1000+loss M B ε k
+def stageLoss (M B ε)(k) :=ε/1000+loss M B ε k
 
-lemma stageLoss_pos (M B κ ε:ℝ)(hM:0≤M)(hB:0≤B)(hκ:0≤κ)(hε:0<ε)(k:ℕ):
-    0<stageLoss M B ε k:=by
-  have hr:0<reserve M B ε:=(bounds M B κ ε hM hB hκ hε).2.2.2.1
-  unfold stageLoss loss
-  positivity
+variable (M B κ ε : ℝ) (hM : 0≤M) (hB : 0≤B) (hκ : 0≤κ) (hε : 0<ε) (k : ℕ)
+include κ hM hB hκ hε
 
-lemma stageLoss_final (M B κ ε:ℝ)(hM:0≤M)(hB:0≤B)(hκ:0≤κ)(hε:0<ε)
-    (k:ℕ)(hk:k≤count M ε):stageLoss M B ε k≤ε/500:=by
-  have hh:=loss_le_final M B κ ε hM hB hκ hε k hk
-  unfold stageLoss
-  linarith
-
-lemma successor_with_references (M B κ ε:ℝ)(hM:0≤M)(hB:0≤B)(hκ:0≤κ)(hε:0<ε)
-    (k:ℕ)(er d e d1 d2 theta other highReflection zeroReflection:ℝ)
-    (her:er≤reserve M B ε)(hd:d≤reserve M B ε)(he:e≤reserve M B ε)
-    (hd1:d1≤reserve M B ε)(hd2:d2≤reserve M B ε)(ht:theta≤reserve M B ε)
-    (ho:other≤48*reserve M B ε)
-    (hhigh:highReflection≤reserve M B ε)(hzero:zeroReflection≤reserve M B ε):
-    stageLoss M B ε k+edge 0 er d e d1 d2 theta κ (mesh M B κ ε)+
-      other+highReflection+zeroReflection≤stageLoss M B ε (k+1):=by
-  have hh:=next_paid_loss M B κ ε hM hB hκ hε k er d e d1 d2 theta
-    (other+highReflection+zeroReflection) her hd he hd1 hd2 ht (by linarith)
-  unfold stageLoss
-  linarith
-
-lemma one_time_with_new_cost (M B κ ε:ℝ)(hM:0≤M)(hB:0≤B)(hκ:0≤κ)(hε:0<ε)
-    (k:ℕ)(sourceLoss extra:ℝ)(hsource:sourceLoss≤ε/1000)
+lemma one_time_with_new_cost(sourceLoss extra)(hsource:sourceLoss≤ε/1000)
     (hextra:extra≤50*reserve M B ε):
-    sourceLoss+extra≤stageLoss M B ε (k+1):=by
-  have hr:0<reserve M B ε:=(bounds M B κ ε hM hB hκ hε).2.2.2.1
-  have hk:0≤(k:ℝ):=Nat.cast_nonneg _
+    sourceLoss+extra≤stageLoss M B ε (k+1) :=by
   simp only [stageLoss,loss,Nat.cast_add,Nat.cast_one]
-  nlinarith
+  nlinarith [(bounds M B κ ε hM hB hκ hε).2.2.2.1]
 
-lemma actual_one_time_with_new_cost (M B κ ε:ℝ)(hM:0≤M)(hB:0≤B)(hκ:0≤κ)(hε:0<ε)
-    (k:ℕ)(df es d theta other A extra:ℝ)
+lemma actual_one_time_with_new_cost(df es d theta other A extra)
     (hdf:df≤reserve M B ε)(hes:es≤reserve M B ε)(hd:d≤reserve M B ε)
     (ht:theta≤reserve M B ε)(ho:other≤reserve M B ε)(he0:0≤es)(hA:A≤M)
     (hextra:extra≤50*reserve M B ε):
     CenteredMomentSuccessorPaidParameters.exceptional (amplification ε) df es d B theta+extra≤
       stageLoss M B ε (k+1) ∧
     CenteredMomentSuccessorPaidParameters.diagonal (amplification ε) d other es A+extra≤
-      stageLoss M B ε (k+1):=by
-  have hh:=one_time_losses M B κ ε hM hB hκ hε df es d theta other A hdf hes hd ht ho he0 hA
-  exact ⟨one_time_with_new_cost M B κ ε hM hB hκ hε k _ extra hh.1 hextra,
-    one_time_with_new_cost M B κ ε hM hB hκ hε k _ extra hh.2 hextra⟩
-
-end SevenEighths.CenteredMomentEnergyStageReserveSchedule
-
-end
-
-end OAI
+      stageLoss M B ε (k+1) :=by
+  have hh:=show exceptional (amplification ε) df es d B theta≤ε/1000 ∧ diagonal (amplification ε) d other es A≤ε/1000 by
+      have hb:=bounds M B κ ε hM hB hκ hε
+      have hx:=reserve_cost M B ε (10*B+7) hM hB hε (by unfold scale;linarith)
+      have hy:=reserve_cost M B ε (M+2) hM hB hε (by unfold scale;grind)
+      have hmul:es*A≤reserve M B ε*M:=
+        (mul_le_mul_of_nonneg_left hA he0).trans (mul_le_mul_of_nonneg_right hes hM)
+      constructor
+      · unfold exceptional
+        nlinarith
+      · unfold diagonal
+        nlinarith
+  grind [one_time_with_new_cost]

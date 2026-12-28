@@ -4,8 +4,6 @@ public import Erdos821.P4Probe.ProductMarginals
 
 @[expose] public section
 
-set_option autoImplicit false
-open scoped BigOperators
 attribute [local instance] Classical.propDecidable
 
 namespace Erdos821.P4Probe
@@ -23,4 +21,3 @@ def DisjointMarginalTask : Prop :=
           ∑ a : PartialSample S α, ∑ b : PartialSample T α,
             ((partialProductWeight w S a * partialProductWeight w T b : ℝ) : ℂ) * H a b
 
-end Erdos821.P4Probe

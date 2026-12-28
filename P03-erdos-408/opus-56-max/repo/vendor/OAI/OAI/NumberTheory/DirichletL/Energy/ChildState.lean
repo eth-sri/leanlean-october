@@ -5,41 +5,38 @@ public import OAI.NumberTheory.DirichletL.Moments.SecondNonexceptionalChosenBloc
 public import OAI.NumberTheory.DirichletL.Moments.SecondChildRadialWidth
 public import OAI.NumberTheory.DirichletL.Moments.AmplifiedRetainedRadius
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped SchwartzMap
+
 namespace SevenEighths.CenteredMomentEnergyChildState
-open HeckeFamily CanonicalQuadraticSieve CompletedGauss RayFourExpansion
-open CenteredMomentEnergyState CenteredMomentSecondNonexceptionalChosenBlock
-open CenteredMomentSecondHeightFamily CenteredMomentFirstAmplificationChoice
-open CenteredMomentSecondExceptionalFamily CenteredMomentSecondChildRadialWidth
-open CenteredMomentSecondPhysicalBlock CenteredMomentSecondCanonical
-open CenteredMomentSecondDyadicRowSupport CenteredMomentSectorLocalization
-open CenteredMomentCanonicalFirst
+
+open HeckeFamily CanonicalQuadraticSieve CenteredMomentEnergyState CenteredMomentSecondNonexceptionalChosenBlock CenteredMomentSecondHeightFamily CenteredMomentFirstAmplificationChoice CenteredMomentSecondChildRadialWidth CenteredMomentSecondPhysicalBlock CenteredMomentSecondDyadicRowSupport CenteredMomentSectorLocalization CenteredMomentCanonicalFirst
+
 local notation "O" => HeckeFamily.O
 
-lemma ball_support : Function.support (ballProfile:ℝ→ℂ)⊆Set.Iic (2:ℝ):=by
+lemma ball_support : Function.support ballProfile ⊆Set.Iic 2 :=by
   intro x hx
   by_cases h:0≤x
   · exact (CenteredMomentAmplifiedRetainedRadius.ballProfile_support_upper x h hx).le
-  · exact (lt_of_not_ge h).le.trans (by norm_num)
+  grind
 
-lemma canonical_mask_nonexceptional (τ:Character)(Q R:Ideal O)(hR:R≠0)
-    (n:Fin 4→ℤ)(z:O)(hz:(canonicalRadial τ Q n).keep z):
+lemma canonical_mask_nonexceptional (τ)(Q R:Ideal O)(hR:R≠0)
+    (n)(z:O)(hz:(canonicalRadial τ Q n).keep z):
     ¬CenteredExceptionalProfile.FixedInducingRow τ Q
-      (fixedBadMask*ConcretePrimeRowBridge.idealGenerator R) 1 z:=by
+      (fixedBadMask*ConcretePrimeRowBridge.idealGenerator R) 1 z :=by
   intro hh
   exact hz.2 ((CenteredMomentFixedRowMask.fixedInducingRow_mul_mask_iff τ Q
     fixedBadMask (ConcretePrimeRowBridge.idealGenerator R) 1 z fixedBadMask_ne_zero
     (ConcretePrimeRowBridge.idealGenerator_ne_zero R hR) one_ne_zero hz.1
     (dvd_mul_right _ _) (dvd_mul_left _ _)).mp hh)
 
-def canonicalState (Z Bmask:ℝ)(hZ:1<Z)(τ:Character)(Q R:Ideal O)
-    (hR:R≠0)(hRN:(R.absNorm:ℝ)≤Z^Bmask)(n:Fin 4→ℤ)
-    (hn:1≤dyadicScale (n 1)):NaturalState Z Bmask 2 where
+section
+variable (Z Bmask : ℝ) (hZ : 1<Z) (τ : Character) (Q R : Ideal O) (hR : R≠0) (hRN : (R.absNorm:ℝ)≤Z^Bmask) (n : Fin 4→ℤ) (hn : 1≤dyadicScale (n 1))
+
+def canonicalState:NaturalState Z Bmask 2 where
   character:=τ
   fixedModulus:=Q
   puncture:=R
@@ -60,28 +57,24 @@ def canonicalState (Z Bmask:ℝ)(hZ:1<Z)(τ:Character)(Q R:Ideal O)
   row_ne_zero:=fun _ hz=>hz.1
   nonexceptional:=canonical_mask_nonexceptional τ Q R hR n
 
-lemma canonicalState_width (Z Bmask:ℝ)(hZ:1<Z)(τ:Character)(Q R:Ideal O)
-    (hR:R≠0)(hRN:(R.absNorm:ℝ)≤Z^Bmask)(n:Fin 4→ℤ)(hn:1≤dyadicScale (n 1)):
+lemma canonicalState_width:
     (canonicalState Z Bmask hZ τ Q R hR hRN n hn).width=
-      Real.logb Z (dyadicScale (n 1))+Real.logb Z (τ.modulus.absNorm:ℝ):=rfl
+      Real.logb Z (dyadicScale (n 1))+Real.logb Z τ.modulus.absNorm :=rfl
 
-lemma canonicalState_power (Z Bmask:ℝ)(hZ:1<Z)(τ:Character)(Q R:Ideal O)
-    (hR:R≠0)(hRN:(R.absNorm:ℝ)≤Z^Bmask)(n:Fin 4→ℤ)(hn:1≤dyadicScale (n 1)):
+lemma canonicalState_power:
     Z^(canonicalState Z Bmask hZ τ Q R hR hRN n hn).width=
-      (τ.modulus.absNorm:ℝ)*dyadicScale (n 1):=by
+      τ.modulus.absNorm *dyadicScale (n 1) :=by
   rw [canonicalState_width,Real.rpow_add (zero_lt_one.trans hZ),
     Real.rpow_logb (zero_lt_one.trans hZ) hZ.ne' (dyadicScale_pos _),
-    Real.rpow_logb (zero_lt_one.trans hZ) hZ.ne' (show 0<(τ.modulus.absNorm:ℝ) by
+    Real.rpow_logb (zero_lt_one.trans hZ) hZ.ne' (by
       exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr τ.modulus_ne_bot))]
   ring
 
-section Actual
-variable {η:Character}{C D:Ideal O}{hC:Supported C}{hD:Supported D}
-  {U:Finset (CommonIndex C D)}{τ:RayCharacter→Character}
-  (h:Family η C D hC hD U τ)
-  (t:ℝ)(S:Finset (Ideal O))(β:Ideal O→ℂ)(radius:ℝ)(rows:Finset O)
-  (W:𝓢(ℝ,ℂ))(K:ℝ)(hK:0<K)(n:Fin 4→ℤ)
-  (hne:physicalBlock η t S β C D hC hD U radius rows W K n≠0)
+end
+
+section
+
+variable {η:Character} {C D:Ideal O} {hC:Supported C} {hD:Supported D} {U:Finset (CommonIndex C D)} (t:ℝ) (S:Finset (Ideal O)) (β:Ideal O→ℂ) (radius:ℝ) (rows:Finset O) (W:𝓢(ℝ,ℂ)) (K:ℝ) (n:Fin 4→ℤ) (hne:physicalBlock η t S β C D hC hD U radius rows W K n≠0)
 
 include hne in
 
@@ -89,10 +82,3 @@ lemma actual_dyad_ge_one : 1≤dyadicScale (n 1):=by
   obtain ⟨z,_,hz,hz0,_⟩:=physicalBlock_live_dyadic_witness η t S β C D hC hD U
     radius rows W K n hne
   exact (normValue_ge_one z hz0).trans (dyadicRows_norm rows n z hz).2.le
-
-end Actual
-end SevenEighths.CenteredMomentEnergyChildState
-
-end
-
-end OAI

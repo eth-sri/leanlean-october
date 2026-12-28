@@ -6,10 +6,8 @@ public import Erdos821.P3Clean.NormTransport
 
 /-! Recover the full clean endpoint symmetrization after small conditioning. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-noncomputable section
-open scoped BigOperators
 attribute [local instance] Classical.propDecidable
 
 namespace Erdos821.P3Clean
@@ -18,15 +16,20 @@ open Erdos821.Blueprint.Graph Erdos821.S2Core
 
 variable {F : FixedData} {P : PrimeGroups} {J m : ℕ}
 
-def actSmall {M : ℕ} (p : SmallPermutations P M) (a : SmallLabels P M) : SmallLabels P M :=
+section
+variable {M : ℕ} (p : SmallPermutations P M)
+
+def actSmall (a : SmallLabels P M) : SmallLabels P M :=
   fun g i => a g (p g i)
 
-theorem act_joinPermutations {M : ℕ} (p : SmallPermutations P M) (q : P.BigPermutations M)
-    (a : SmallLabels P M) (b : P.BigLabels M) :
+theorem act_joinPermutations (q)
+    (a) (b) :
     P.act (joinPermutations p q) (joinLabels a b) = joinLabels (actSmall p a) (P.actBig q b) := by
   funext g i
   unfold PrimeGroups.act joinPermutations joinLabels actSmall PrimeGroups.actBig
   split_ifs <;> rfl
+
+end
 
 def smallCoordinatePermEquiv {M B : ℕ} (p : SmallPermutations P M) :
     CoordinateState P M B ≃ CoordinateState P M B where
@@ -47,49 +50,46 @@ theorem coordinateMass_actSmall (F : FixedData) (J n B : ℕ)
     (p : SmallPermutations P (J + F.ell)) (a : CoordinateState P (J + F.ell) B) :
     coordinateMass F J n B (smallCoordinatePermEquiv p a) = coordinateMass F J n B a := by
   rw [coordinateMass_eq_memoryMass, coordinateMass_eq_memoryMass]
-  change P.memoryMass F J n (a.2.2.val.1, joinLabels (actSmall p a.1) a.2.1, a.2.2.val.2) =
-    P.memoryMass F J n (a.2.2.val.1, joinLabels a.1 a.2.1, a.2.2.val.2)
   have h := memoryMass_permuteActive F J n
     (joinPermutations p (fun _ => Equiv.refl _))
     (a.2.2.val.1, joinLabels a.1 a.2.1, a.2.2.val.2)
   simp only [permuteActive, act_joinPermutations] at h
   exact h
 
-def averageSmallCoordinateKernel {M B : ℕ}
-    (K : CoordinateState P M B → CoordinateState P M B → ℂ) (a b : CoordinateState P M B) : ℂ :=
+def averageSmallCoordinateKernel {M B }
+    (K : CoordinateState P M B → CoordinateState P M B → ℂ) (a b)  :=
   smallSymmetryFactor P M * ∑ p : SmallPermutations P M, ∑ q : SmallPermutations P M,
     K (smallCoordinatePermEquiv p a) (smallCoordinatePermEquiv q b)
 
 theorem normBound_averageSmallCoordinateKernel (F : FixedData) (J n B : ℕ)
     (K : CoordinateState P (J + F.ell) B → CoordinateState P (J + F.ell) B → ℂ)
-    (C : ℝ) (hK : NormBound (coordinateMass F J n B) K C) :
+    (C) (hK : NormBound (coordinateMass F J n B) K C) :
     NormBound (coordinateMass F J n B) (averageSmallCoordinateKernel K) C := by
   let T := SmallPermutations P (J + F.ell) × SmallPermutations P (J + F.ell)
   let w : T → ℝ := fun _ => (Fintype.card T : ℝ)⁻¹
   have hn : 0 < (Fintype.card T : ℝ) := by exact_mod_cast Fintype.card_pos
   have hw : ∀ t, 0 ≤ w t := fun _ => inv_nonneg.mpr hn.le
-  have hw1 : (∑ t : T, w t) = 1 := by
+  have hw1 : ∑ t : T, w t = 1 := by
     simp only [w, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     exact mul_inv_cancel₀ hn.ne'
   have hrel (t : T) : NormBound (coordinateMass F J n B)
-      (fun a b => K (smallCoordinatePermEquiv t.1 a) (smallCoordinatePermEquiv t.2 b)) C :=
+      (fun a b => K (smallCoordinatePermEquiv t.1 a) _) C :=
     normBound_relabel _ K C hK (smallCoordinatePermEquiv t.1) (smallCoordinatePermEquiv t.2)
       (coordinateMass_actSmall F J n B t.1) (coordinateMass_actSmall F J n B t.2)
   have h := normBound_convex_sum (coordinateMass F J n B)
-    (fun t : T => fun a b => K (smallCoordinatePermEquiv t.1 a) (smallCoordinatePermEquiv t.2 b))
+    (fun t => fun a b => K _ _)
     w C hw hw1 hrel
-  have he : (fun a b => ∑ t : T, (w t : ℂ) *
+  have he : (fun a b => ∑ t : T, w t *
       K (smallCoordinatePermEquiv t.1 a) (smallCoordinatePermEquiv t.2 b)) =
       averageSmallCoordinateKernel K := by
     funext a b
     simp only [w, T, Fintype.card_prod, Nat.cast_mul, Complex.ofReal_inv,
       Complex.ofReal_mul, Complex.ofReal_natCast, Fintype.sum_prod_type,
       averageSmallCoordinateKernel, smallSymmetryFactor, pow_two, Finset.mul_sum]
-  rw [he] at h
-  exact h
+  grind
 
-theorem averageSmallCoordinateKernel_clean (A : Model F P J m) (n : ℕ) (theta : ℝ) (i : Fin n)
-    {B : ℕ} (a b : CoordinateState P (J + F.ell) B) :
+theorem averageSmallCoordinateKernel_clean (A : Model F P J m) (n) (theta) (i)
+    {B } (a b) :
     averageSmallCoordinateKernel (bigAveragedRawKernel A n theta (edgeForward i) (B := B)) a b =
       cleanEdgeKernel A n 1 theta i ((cutoffStateCoordinates P (J + F.ell) B).symm a).val
         ((cutoffStateCoordinates P (J + F.ell) B).symm b).val := by
@@ -112,11 +112,4 @@ theorem averageSmallCoordinateKernel_clean (A : Model F P J m) (n : ℕ) (theta 
   intro p _
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
-  intro q _
-  apply Finset.sum_congr rfl
-  intro r _
-  apply Finset.sum_congr rfl
-  intro s _
-  ring
-
-end Erdos821.P3Clean
+  grind

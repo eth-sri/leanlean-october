@@ -3,20 +3,16 @@ module
 public import OAI.NumberTheory.DirichletL.Inversion.InitialRetainedWindow
 public import OAI.NumberTheory.DirichletL.Inversion.InitialDyadicAssemblyRetained
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open scoped SchwartzMap ContDiff
 
-open scoped Classical BigOperators SchwartzMap ContDiff
 namespace SevenEighths.InverseInitialRetainedSum
-open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge ConcreteTraceCRT
-open CanonicalQuadraticSieve CanonicalRowCompletion CanonicalCoefficientClass
-open InverseMoment InverseInitialArithmetic InverseInitialPhysicalMeasure InverseInitialProfile
-open InverseInitialEnergyCallerSource InverseInitialEnergyCallerModes InverseInitialEnergyCallerWindows
-open InverseInitialQuotientGeometry InverseInitialClippedColumns InverseInitialEnergyCallerState
-open InverseInitialDyadicAssembly InverseSecondChildWindows Filter
+
+open ActualEisensteinCubic ConcretePrimeRowBridge CanonicalQuadraticSieve CanonicalRowCompletion CanonicalCoefficientClass InverseMoment InverseInitialArithmetic InverseInitialProfile InverseInitialEnergyCallerWindows InverseInitialQuotientGeometry InverseInitialClippedColumns InverseInitialDyadicAssembly Filter
+
 local notation "O"=>ActualEisensteinCubic.O
 
 theorem retained_sum_bound
@@ -43,13 +39,13 @@ theorem retained_sum_bound
     ∀(qelem:σ→O)(z al bl:σ→ℝ)(primeW:σ→ℝ→ℂ),
       (∀i∈all,0≤z i)→(∀i∈assigned,qelem i≠0)→
       (∀i∈assigned,Function.support (primeW i)⊆Set.Icc (al i) (bl i))→
-      (∀i∈assigned,primeW i ((Ideal.absNorm (Ideal.span {qelem i}):ℝ)/Z^(z i))≠0)→
+      (∀i∈assigned,primeW i ((Ideal.absNorm (Ideal.span {qelem i}):ℝ)/Z^ z i)≠0)→
     ∀Ψ:O→*ℂ,(∀u,‖Ψ u‖≤1)→FactorsModulo (fixedBaseConductor q) Ψ→
     ∀(S:Finset (Source (ι:=primePool F) 0)),
       (∀x∈S,x.divisor⊆x.common)→(∀x∈S,x.frequency≠0)→
     ∀(D m r T:ℝ),0≤m→0<T→
-      (∏i∈assigned,bl i)≤Z^η→
-      (∏i∈all\assigned,Hslot i)≤Z^(assignedCenter (all\assigned) z+η)→
+      ∏i∈assigned,bl i ≤Z^η→
+      ∏i∈all\assigned,Hslot i ≤Z^(assignedCenter (all\assigned) z+η)→
       D=r+assignedCenter all z-2*assignedCenter assigned z→
       r+2*assignedCenter all z≤m-2*gap→
       2*r+8*assignedCenter all z≤3*m-2*gap→
@@ -64,19 +60,16 @@ theorem retained_sum_bound
         C*Z^(m+15*η+π+eps+loss)*
           ((1+‖θ₁‖)^InverseClippingProfiles.momentOrder (4*degree)*
             (1+‖θ₂‖)^InverseClippingProfiles.momentOrder (4*degree)) := by
-  have hb:0<max 1 b₀:=zero_lt_one.trans_le (le_max_left _ _)
+  have hb:0<max 1 b₀:=by positivity
   obtain ⟨J,Btree,Tclip,hBtree,hTclip,hwindow⟩:=
     InverseInitialRetainedWindow.retained_window_bound W₁ W₂ a₀ b₀ bcap ha₀ hbcap hs₁ hs₂ hW₁ hW₂ Φ
       (fun _=>1/4) (fun _=>1) (by intros;norm_num) (by intros;norm_num)
       cap gap eps (cap+3) π hcap hgap heps (by linarith) hπ K
   obtain ⟨A,hA,hcount⟩:=retained_card_subpower (max 1 b₀) cap (4*η+τ) loss hb hcap (by positivity) hloss
-  have hpowers:∀ᶠZ:ℝ in atTop,(4:ℝ)≤Z^η:=
-    (tendsto_rpow_atTop hη).eventually (eventually_ge_atTop 4)
-  have hlogs:∀ᶠZ:ℝ in atTop,Tclip≤3*η*Real.log Z:=by
-    filter_upwards [Real.tendsto_log_atTop.eventually (eventually_ge_atTop (Tclip/(3*η)))] with Z hZ
-    exact (div_le_iff₀ (by positivity : 0<3*η)).mp hZ |>.trans_eq (mul_comm _ _)
   have hevent:=window_exponent_eventual_upper (max 1 b₀) 1 hb (by norm_num)
-  obtain ⟨Zaux,haux⟩:=eventually_atTop.mp (hcount.and (hpowers.and (hlogs.and hevent)))
+  obtain ⟨Zaux,haux⟩:=eventually_atTop.mp (hcount.and (((tendsto_rpow_atTop hη).eventually (eventually_ge_atTop 4)).and ((show ∀ᶠZ:ℝ in atTop,Tclip≤3*η*Real.log Z by
+      filter_upwards [Real.tendsto_log_atTop.eventually (eventually_ge_atTop (Tclip/(3*η)))] with Z hZ
+      exact (div_le_iff₀ (by positivity)).mp hZ |>.trans_eq (mul_comm _ _)).and hevent)))
   refine ⟨J,Btree,hBtree,?_⟩
   intro q hq
   obtain ⟨C,Zq,hC,hZq,hw⟩:=hwindow q hq
@@ -106,7 +99,7 @@ theorem retained_sum_bound
         (clippedSource W₂ c₂ θ₂) Φ Z D m (fun i=>(k i).val)‖≤
         C*Z^(m+15*η+π+eps)*((1+‖θ₁‖)^InverseClippingProfiles.momentOrder (4*J)*
           (1+‖θ₂‖)^InverseClippingProfiles.momentOrder (4*J)):=by
-    have hsize:0<max 1 b₀*Z^D:=mul_pos hb (Real.rpow_pos_of_pos (zero_lt_one.trans hZp) D)
+    have hsize:0<max 1 b₀*Z^D:=by positivity
     have h0:=hexp.2 (max 1 b₀*Z^D) D hsize le_rfl (k 0).val (k 0).property
     have h1:=hexp.2 (max 1 b₀*Z^D) D hsize le_rfl (k 1).val (k 1).property
     apply hw Z hZq' Dpool hD all assigned hassigned hK lists Hslot coeff hdis hHs hPs hac
@@ -131,14 +124,6 @@ theorem retained_sum_bound
   apply (Finset.sum_le_sum hnorm).trans
   rw [Finset.sum_const, nsmul_eq_mul]
   calc
-    _≤(A*Z^loss)*(C*Z^(m+15*η+π+eps)*
-        ((1+‖θ₁‖)^InverseClippingProfiles.momentOrder (4*J)*
-          (1+‖θ₂‖)^InverseClippingProfiles.momentOrder (4*J))):=
-      mul_le_mul_of_nonneg_right (hcZ D m (4*η+τ) T hDcap hm le_rfl hT) (by positivity)
+    _≤_:=
+      mul_le_mul_of_nonneg_right (hcZ D m _ T hDcap hm le_rfl hT) (by positivity)
     _=_:=by rw [Real.rpow_add (zero_lt_one.trans hZp) (m+15*η+π+eps) loss];ring
-
-end SevenEighths.InverseInitialRetainedSum
-
-end
-
-end OAI

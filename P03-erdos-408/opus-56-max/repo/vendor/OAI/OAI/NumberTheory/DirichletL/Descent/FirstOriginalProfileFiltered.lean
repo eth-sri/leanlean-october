@@ -3,17 +3,18 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.FirstOriginalProfileUniform
 public import OAI.NumberTheory.DirichletL.Descent.FirstGlobalPush
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
-open ActualEisensteinCubic FirstPassCubeLabels FirstCauchyArithmetic RayFourExpansion
-open JointLogSeparation FourierBridge MeasureTheory
+open ActualEisensteinCubic FirstPassCubeLabels JointLogSeparation
+
+open scoped SchwartzMap
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
-open InverseMomentFirstProfileUniform InverseAmbientProfileTower
+
+open InverseMomentFirstProfileUniform
+
 theorem actual_first_original_subset_two_energies (ε : ℝ) (hε : 0<ε)
     (U₀ : Fin 9 → 𝓢(ℝ,ℂ)) (g₁ g₂ Φ : 𝓢(ℝ,ℂ))
     (M₀ B₀ : Fin 9 → ℝ) (m₁ m₂ bcap : ℝ)
@@ -58,21 +59,21 @@ theorem actual_first_original_subset_two_energies (ε : ℝ) (hε : 0<ε)
     (_hcut : ∀ x∈source,∀ j∈firstCommonIndices F,
       selector x.1 j.2.1*firstCommonWeight p hg (C₁ x) (C₂ x) x.2.2 j ≠ 0 →
       ω₁ (primeProductNorm p j.2.2.1/s 7) ≠ 0 → ω₂ (primeProductNorm p j.2.2.2/s 8) ≠ 0 →
-      ∀ i,U₀ i ((firstRelativeLog (firstCommonNorms p (A₁ x) (A₂ x) (C x) (R x) (dd x.1) x.2.2 j) s i)+ρ i) = 1)
+      ∀ i,U₀ i (firstRelativeLog (firstCommonNorms p (A₁ x) (A₂ x) (C x) (R x) (dd x.1) x.2.2 j) s i +ρ i) = 1)
     (B₁ B₂ : ℝ) (_hB₁ : 0 ≤ B₁) (_hB₂ : 0 ≤ B₂)
     (_hleft : ∀ z : Frequency × (Fin 9 → ℝ),
-      (∑k∈outer,firstCanonicalSecondEnergy p hp hg hinj F (b k) (common k) true Ψ₁ mleft (dd k) (H₁ k) (selector k) ω₁ (s 7)
-        (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 7) Y) ≤
+      ∑k∈outer,firstCanonicalSecondEnergy p hp hg hinj F (b k) (common k) true Ψ₁ mleft (dd k) (H₁ k) (selector k) ω₁ (s 7)
+        (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 7) Y ≤
         B₁*(tripleHeight J z.1*coordinateHeight J z.2))
     (_hright : ∀ z : Frequency × (Fin 9 → ℝ),
-      (∑k∈outer,firstCanonicalSecondEnergy p hp hg hinj F (b k) (common k) false Ψ₂ mright (dd k) (H₂ k) (selector k) ω₂ (s 8)
-        (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 8) Y) ≤
+      ∑k∈outer,firstCanonicalSecondEnergy p hp hg hinj F (b k) (common k) false Ψ₂ mright (dd k) (H₂ k) (selector k) ω₂ (s 8)
+        (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 8) Y ≤
         B₂*(tripleHeight J z.1*coordinateHeight J z.2)),
     ‖firstFamilyPhysicalRows p hg source F (fun x=>selector x.1) C₁ C₂ w (positiveSource g₁ c₁ θ₁) (positiveSource g₂ c₂ θ₂) Φ A₁ A₂ C R K (fun x=>dd x.1) (fun x=>x.2.2) s‖ ≤
-      (Real.exp ((9/2:ℝ)*L)/firstRootScale s)*
-        ((Γ*Kpush*Y^ε*(Real.sqrt B₁*Real.sqrt B₂))*(Cprofile*((1+‖θ₁‖)^InverseClippingProfiles.momentOrder J *
+      Real.exp ((9/2:ℝ)*L)/firstRootScale s *
+        (Γ*Kpush*Y^ε*(Real.sqrt B₁*Real.sqrt B₂) *(Cprofile*((1+‖θ₁‖)^InverseClippingProfiles.momentOrder J *
           (1+‖θ₂‖)^InverseClippingProfiles.momentOrder J) /
-          (1+K*s 6/(s 3*s 4*(s 5)^2*s 7*s 8))^Aker)) := by
+          (1+K*s 6/(s 3*s 4* s 5 ^2*s 7*s 8))^Aker)) := by
   obtain ⟨Cprofile,hCprofile,hprofile⟩ := actual_first_moving_family_two_energies_uniform
     U₀ g₁ g₂ Φ M₀ B₀ m₁ m₂ bcap hM hB₀ hU hg₁ hg₂ Aker J
   obtain ⟨Kpush,hKpush,hpush⟩ := first_global_retained_push_uniform ε hε
@@ -84,7 +85,7 @@ theorem actual_first_original_subset_two_energies (ε : ℝ) (hε : 0<ε)
   have hroot:Real.sqrt (Γ*Kpush*Y^ε*B₁)*Real.sqrt (Γ*Kpush*Y^ε*B₂)=Γ*Kpush*Y^ε*(Real.sqrt B₁*Real.sqrt B₂):=by
     rw [Real.sqrt_mul hweight,Real.sqrt_mul hweight]
     calc
-      _=(Real.sqrt (Γ*Kpush*Y^ε))^2*(Real.sqrt B₁*Real.sqrt B₂):=by ring
+      _= Real.sqrt (Γ*Kpush*Y^ε) ^2*(Real.sqrt B₁*Real.sqrt B₂):=by ring
       _= _:=by rw [Real.sq_sqrt hweight]
   rw [←hroot]
   apply hprofile p hp hg source F (fun x=>selector x.1) C₁ C₂ w ω₁ ω₂ ρ c₁ c₂ θ₁ θ₂
@@ -94,34 +95,17 @@ theorem actual_first_original_subset_two_energies (ε : ℝ) (hε : 0<ε)
     have he := hpush p hp hinj hcop hg hc hpr F outer b common Ψ₁ Ψ₂ mleft mright dd
       labels a Γ Y hΨ₁ hΨ₂ hΓ hY hlabels hn ha true H₁ selector ω₁ (s 7)
       (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 7) (hs 7)
-    simp only [ite_true,] at he
-    have hm1 : firstFamilyEnergy p hg source F (fun x=>selector x.1) C₁ w true ω₁ (s 7)
-        (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 7) (fun x=>x.2.2) ≤
-        firstFamilyEnergy p hg (firstGlobalRetainedSource p outer labels b Y) F
-        (fun x=>selector x.1) C₁ w true ω₁ (s 7)
-        (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 7) (fun x=>x.2.2) := by
-      unfold firstFamilyEnergy
-      exact Finset.sum_le_sum_of_subset_of_nonneg hselected (fun x hx hn=>
-        mul_nonneg (norm_nonneg _) (firstBlockEnergy_nonneg p hg _ _ _ _ _ _ _ _))
-    apply (hm1.trans he).trans
+    apply ((show firstFamilyEnergy p hg source F (fun x=>selector x.1) C₁ w true ω₁ (s 7) (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 7) (fun x=>x.2.2) ≤ firstFamilyEnergy p hg (firstGlobalRetainedSource p outer labels b Y) F (fun x=>selector x.1) C₁ w true ω₁ (s 7) (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 7) (fun x=>x.2.2) by
+        unfold firstFamilyEnergy
+        exact Finset.sum_le_sum_of_subset_of_nonneg hselected (fun x hx hn=>
+          mul_nonneg (norm_nonneg _) (firstBlockEnergy_nonneg p hg _ _ _ _ _ _ _ _))).trans he).trans
     simpa only [mul_assoc,ite_true,ite_false,Bool.false_eq_true] using mul_le_mul_of_nonneg_left (hleft z) hweight
   · intro z
     have he := hpush p hp hinj hcop hg hc hpr F outer b common Ψ₁ Ψ₂ mleft mright dd
       labels a Γ Y hΨ₁ hΨ₂ hΓ hY hlabels hn ha false H₂ selector ω₂ (s 8)
       (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 8) (hs 8)
-    simp only [ite_false,Bool.false_eq_true] at he
-    have hm2 : firstFamilyEnergy p hg source F (fun x=>selector x.1) C₂ w false ω₂ (s 8)
-        (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 8) (fun x=>x.2.2) ≤
-        firstFamilyEnergy p hg (firstGlobalRetainedSource p outer labels b Y) F
-        (fun x=>selector x.1) C₂ w false ω₂ (s 8)
-        (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 8) (fun x=>x.2.2) := by
-      unfold firstFamilyEnergy
-      exact Finset.sum_le_sum_of_subset_of_nonneg hselected (fun x hx hn=>
-        mul_nonneg (norm_nonneg _) (firstBlockEnergy_nonneg p hg _ _ _ _ _ _ _ _))
-    apply (hm2.trans he).trans
+    apply ((show firstFamilyEnergy p hg source F (fun x=>selector x.1) C₂ w false ω₂ (s 8) (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 8) (fun x=>x.2.2) ≤ firstFamilyEnergy p hg (firstGlobalRetainedSource p outer labels b Y) F (fun x=>selector x.1) C₂ w false ω₂ (s 8) (profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 8) (fun x=>x.2.2) by
+        unfold firstFamilyEnergy
+        exact Finset.sum_le_sum_of_subset_of_nonneg hselected (fun x hx hn=>
+          mul_nonneg (norm_nonneg _) (firstBlockEnergy_nonneg p hg _ _ _ _ _ _ _ _))).trans he).trans
     simpa only [mul_assoc,ite_true,ite_false,Bool.false_eq_true] using mul_le_mul_of_nonneg_left (hright z) hweight
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

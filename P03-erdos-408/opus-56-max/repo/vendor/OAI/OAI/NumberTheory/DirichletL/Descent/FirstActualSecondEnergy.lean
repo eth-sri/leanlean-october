@@ -5,12 +5,12 @@ public import OAI.NumberTheory.DirichletL.Descent.FirstPriorityEnergy
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic FirstCauchyArithmetic RayFourExpansion
+open ActualEisensteinCubic SecondPassArithmetic RayFourExpansion
+
 noncomputable section
+
 local notation "O" => ActualEisensteinCubic.O
 
 variable {ι : Type*} [DecidableEq ι]
@@ -18,14 +18,14 @@ variable {ι : Type*} [DecidableEq ι]
   (hg : ∀ i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
 
 def firstCanonicalSecondEnergy (hinj : Function.Injective (fun i=>Ideal.span {p i}))
-    (F : Finset ι) (b : CubeCoordinates ι) (C : Finset ι) (negative : Bool)
-    (Ψ : O→*ℂ) (m d : O) (H selector : Finset ι→ℂ) (ω : ℝ→ℂ) (X t Y : ℝ) : ℝ :=
-  (32*512)*∑ r : RayCharacter×RayCharacter,∑ D∈F.powerset,
-    (‖crossCoeff r.1 r.2‖*‖selector D‖)*∑ core : FirstCoreIndex,
+    (F) (b : CubeCoordinates ι) (C) (negative)
+    (Ψ : O→*ℂ) (m d : O) (H selector : Finset ι→ℂ) (ω) (X t Y)  :=
+  32*512 *∑ r : RayCharacter×RayCharacter,∑ D∈F.powerset,
+    ‖crossCoeff r.1 r.2‖*‖selector D‖ *∑ core : FirstCoreIndex,
       ‖firstCoreOuter p hg b.support (fun i=>b.leftExponent i+b.rightExponent i) b.leftBit b.rightBit negative Ψ m D core‖ *
       (firstFreshSecondPoisson p hp hg hinj F D b.support (fun i=>b.leftExponent i+b.rightExponent i)
         b.leftBit b.rightBit negative (if negative then r.1 else r.2) Ψ m
-        (fun U=>H (((if negative then b.rightDivisor else b.leftDivisor)∪C)∪U)) ω X (∏i∈C,p i) d core t Y).re
+        (fun U=>H ((if negative then b.rightDivisor else b.leftDivisor)∪C ∪U)) ω X (∏i∈C,p i) d core t Y).re
 
 theorem first_retained_actual_second_energy (ε : ℝ) (hε : 0<ε) :
     ∃ K : ℝ,0<K ∧ ∀ {ι : Type*} [DecidableEq ι]
@@ -56,19 +56,6 @@ theorem first_retained_actual_second_energy (ε : ℝ) (hε : 0<ε) :
     (fun x hx=>hn x.1 ((mem_firstRetainedSource p labels b Y x).mp hx).1) ha
     (fun x hx=>((mem_firstRetainedSource p labels b Y x).mp hx).2)
     negative H selector ω X t hX
-  have hcoef : firstCanonicalCoefficient p hp hcop hg b C negative
-      (if negative then Ψ₁ else Ψ₂) (if negative then m₁ else m₂) d H =
-      fun x=>firstOldLabelCoefficient p hp hcop hg b.support
-        (fun i=>b.leftExponent i+b.rightExponent i) b.leftBit b.rightBit negative
-        (multiplicativeCoreColumn p (if negative then Ψ₁ else Ψ₂) (if negative then m₁ else m₂)
-          (fun U=>H (((if negative then b.rightDivisor else b.leftDivisor)∪C)∪U)))
-        (∏i∈C,p i) d x.1 := by
-    funext x
-    exact firstCanonicalCoefficient_old p hp hcop hg b C negative _ _ d H x
-  rw [hcoef]
-  exact he
-
-end
-end SevenEighths.InverseMoment
-
-end OAI
+  rwa [show firstCanonicalCoefficient p hp hcop hg b C negative (if negative then Ψ₁ else Ψ₂) (if negative then m₁ else m₂) d H = fun x=>firstOldLabelCoefficient p hp hcop hg b.support (fun i=>b.leftExponent i+b.rightExponent i) b.leftBit b.rightBit negative (multiplicativeCoreColumn p (if negative then Ψ₁ else Ψ₂) (if negative then m₁ else m₂) (fun U=>H _)) (∏i∈C,p i) d x.1 by
+      funext x
+      exact rfl]

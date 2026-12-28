@@ -3,22 +3,19 @@ module
 public import OAI.NumberTheory.DirichletL.Moments.FirstCommonSourceBudget
 public import OAI.NumberTheory.DirichletL.Moments.AmplificationChildSourceCaps
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped SchwartzMap
 
 namespace SevenEighths.CenteredMomentFirstCommonSourcePowerBudget
-open HeckeFamily CanonicalQuadraticSieve CenteredMomentCommonRadialData
-open CenteredMomentAmplificationChildInput CenteredMomentFirstPhysicalSource
-open CenteredMomentFirstAmplificationChoice CenteredMomentCommonAllocationSum
-open CenteredMomentSourceLiveColumn CenteredMomentFirstCommonSourceBudget
-local notation "O"=>ActualEisensteinCubic.O
-local instance {κ:Type*}:DecidableEq κ:=Classical.decEq _
 
-theorem common_energy_power_budget (N:ℕ)(a b ε:ℝ)(ha:0<a)(hb:1≤b)(hε:0<ε):
+open HeckeFamily CanonicalQuadraticSieve CenteredMomentCommonRadialData CenteredMomentAmplificationChildInput CenteredMomentCommonAllocationSum CenteredMomentSourceLiveColumn CenteredMomentFirstCommonSourceBudget
+
+local notation "O"=>ActualEisensteinCubic.O
+
+theorem common_energy_power_budget (N)(a b ε:ℝ)(ha:0<a)(hb:1≤b)(hε:0<ε):
     ∃Cbound:ℝ,0<Cbound ∧ ∀{ι:Type*}[Fintype ι],∀s:Input ι,
     Fintype.card ι≤N → a≤s.lower → s.upper≤b →
     ∀(C R seed:Ideal O)(hC:Supported C),seed∣C →
@@ -27,13 +24,13 @@ theorem common_energy_power_budget (N:ℕ)(a b ε:ℝ)(ha:0<a)(hb:1≤b)(hε:0<�
     ∀(n:ℕ)(E α:Fin n→ℝ),(∀j,0≤E j)→(∀j,0≤α j)→
     (∀B:actualAllocations s.pools C,frozenCoefficient B.val C R s.ν s.W s.P≠0 →
       childNormalizedGaussSource s C R L B τ t W K≤
-        (∑j,E j*(CenteredMomentAmplificationChildInput.volume (child s C R B τ t))^(α j))*
+        (∑j,E j* CenteredMomentAmplificationChildInput.volume (child s C R B τ t) ^ α j)*
           (∏i,(child s C R B τ t).M i)^2)→
     (CenteredMomentFirstPhysicalSource.commonEnergy (original s R seed) C hC τ t L W K).re/
       CenteredMomentAmplificationChildInput.volume s≤
-        Cbound*(C.absNorm:ℝ)^(ε-1)*
-          (∑j,E j*(b^N*CenteredMomentAmplificationChildInput.volume s/(C.absNorm:ℝ))^(α j))*
-            (∏i,s.M i)^2:=by
+        Cbound* C.absNorm ^(ε-1)*
+          (∑j,E j*(b^N*CenteredMomentAmplificationChildInput.volume s/ C.absNorm)^ α j)*
+            (∏i,s.M i)^2 :=by
   obtain ⟨Cbound,hCbound,hbound⟩:=common_energy_from_live_children N a b ε ha hε
   refine ⟨Cbound,hCbound,?_⟩
   intro ι _ s hcard haS hbS C R seed hC hseed τ t L W K hK hW n E α hE hα hchild
@@ -49,9 +46,3 @@ theorem common_energy_power_budget (N:ℕ)(a b ε:ℝ)(ha:0<a)(hb:1≤b)(hε:0<�
   apply mul_le_mul_of_nonneg_left _ (hE j)
   exact Real.rpow_le_rpow (CenteredMomentAmplificationChildInput.volume_pos _).le
     (CenteredMomentAmplificationChildSourceCaps.common_volume_le N b hb s hcard hbS C R B τ t hB) (hα j)
-
-end SevenEighths.CenteredMomentFirstCommonSourcePowerBudget
-
-end
-
-end OAI

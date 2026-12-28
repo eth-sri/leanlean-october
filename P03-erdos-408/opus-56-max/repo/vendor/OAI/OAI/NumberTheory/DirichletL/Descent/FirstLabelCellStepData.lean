@@ -2,24 +2,27 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.FirstLabelCellStepChildren
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
+
 namespace SevenEighths.InverseMomentFirstLabelCell
-open InverseMoment ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
-open InverseMomentFirstChildWindows InverseFirstPriorityParents InverseFirstGlobalParents
-open InverseMomentGlobalRetainedGates InverseInitialArithmetic InverseSecondSourceBlocks
+
+open InverseMoment FirstPassCubeLabels InverseMomentFirstChildWindows InverseSecondSourceBlocks
+
 open ConcreteTraceCRT (eisEmbedding)
+
 local notation "O" => ActualEisensteinCubic.O
+
 variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
+
 variable (p : ι→O) (hp : ∀i,p i≠0) [∀i,(Ideal.span {p i}).IsMaximal]
 
 include hp in
 theorem source_step_arithmetic (pool : Finset ι) (Q : Finset (ι→₀ℕ)) (k : SourceIndex) (l j : ℕ)
-    (negative : Bool) (J : Finset σ) (lists : σ→Finset ι) (Z M r ell V eta tau window b Lcol LY Lcap eps pi : ℝ)
+    (negative : Bool) (J : Finset σ) (lists) (Z M r ell V eta tau window b Lcol LY Lcap eps pi : ℝ)
     (hZ : 1<Z) (heta : 0≤eta) (hbin : 2≤Z^eta) (heps : 0≤eps)
     (hwindow : Real.exp window≤Z^(4*eta))
     (hQ : ∀v∈Q,‖eisEmbedding (primeProduct p v.support v)‖^2≤Z^(ell+eta))
@@ -50,11 +53,11 @@ theorem source_step_arithmetic (pool : Finset ι) (Q : Finset (ι→₀ℕ)) (k 
       primeProductNorm p x.firstDivisor≤Z^(exponent Z (k 3)+eta)) ∧
     (∀d,∀x∈cell p S d,(actualSecondChild p 1 1 x).2.1∈actualCellLabels p S d) ∧
     (∀d,∀I∈(actualCellLabels p S d).filter Squarefree,
-      Squarefree I ∧ I≠0 ∧ (Ideal.absNorm I:ℝ)≤Z^(actualCellLabelExponent Z (exponent Z (k 2)) (exponent Z j) eta d)) ∧
+      Squarefree I ∧ I≠0 ∧ (Ideal.absNorm I:ℝ)≤Z^ actualCellLabelExponent Z (exponent Z (k 2)) (exponent Z j) eta d) ∧
     (∀x∈S,∀i,outerNorms p x i≤Z^Lcap) ∧
     (∀x∈S,primeProductNorm p x.second.sourceCommon*primeProductNorm p x.second.overlap≤b*columnScale Z r k l negative) ∧
-    (∀d∈keys p S,eps*(secondCount ell (exponent Z (k 4)) (exponent Z j) (exponent Z l)
-      (secondCellExponent Z d 0) (secondCellExponent Z d 1)+11*eta/2)≤pi) := by
+    ∀d∈keys p S,eps*(secondCount ell (exponent Z (k 4)) (exponent Z j) (exponent Z l)
+      (secondCellExponent Z d 0) (secondCellExponent Z d 1)+11*eta/2)≤pi := by
   intro S
   have hr := source_row_gates p hp pool Q k l j negative J lists Z M r ell V eta tau window b hZ heta hbin hwindow
   have hl := source_labels p hp pool Q k l j negative J lists Z M r ell V eta tau window b hZ heta hbin hQ
@@ -68,8 +71,3 @@ theorem source_step_arithmetic (pool : Finset ι) (Q : Finset (ι→₀ℕ)) (k 
     source_geometry p pool Q k l j negative J lists Z M r ell V eta tau window b,
     source_mass_gate p hp pool Q k l j negative J lists Z M r ell V eta tau window b Lcol LY Lcap eps pi
       hZ heps hcol hYi hgeom hphysical hbudget⟩
-
-end SevenEighths.InverseMomentFirstLabelCell
-end
-
-end OAI

@@ -287,5 +287,4 @@ public import OAI.NumberTheory.DirichletL.RowCompletion.ReflectedFibers
 public import OAI.NumberTheory.DirichletL.RowCompletion.BranchDecoding
 public import OAI.NumberTheory.DirichletL.RowCompletion.ZeroFreeRegion
 
-@[expose] public section
 

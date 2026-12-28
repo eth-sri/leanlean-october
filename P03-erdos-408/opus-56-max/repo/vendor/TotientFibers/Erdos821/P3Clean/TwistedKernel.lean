@@ -5,10 +5,8 @@ public import Erdos821.P3Clean.RawNormAssembly
 
 /-! The regular cyclic lift of the literal conditioned kernel. -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-noncomputable section
-open scoped BigOperators
 attribute [local instance] Classical.propDecidable
 
 namespace Erdos821.P3Clean
@@ -17,25 +15,24 @@ open Erdos821.Blueprint.Graph
 
 variable {F : FixedData} {P : PrimeGroups} {J m : ℕ}
 
-theorem ite_fintype_sum_zero {α : Type*} [Fintype α] (p : Prop) [Decidable p] (f : α → ℂ) :
+theorem ite_fintype_sum_zero {α } [Fintype α] (p) [Decidable p] (f : α → ℂ) :
     (if p then ∑ a, f a else 0) = ∑ a, if p then f a else 0 := by
-  classical
-  by_cases h : p <;> simp [h]
+  simp
 
 instance pendingCycleFintype (P : PrimeGroups) (B : ℕ) [Fintype (CutPendingState P B)] :
     Fintype (PendingCycle P B) := Fintype.ofFinite _
 
-def regularCycleKernel (A : Model F P J m) (n B : ℕ) [Fintype (CutPendingState P B)]
-    (theta : ℝ) (forward : Bool) (d : SmallLabels P J)
-    (a b : P.BigLabels (J + F.ell)) (r : PendingCycle P B) : ℂ :=
+variable (A : Model F P J m) (n B : ℕ) [Fintype (CutPendingState P B)] (theta : ℝ) (forward : Bool) (d : SmallLabels P J)
+
+def regularCycleKernel
+    (a b) (r)  :=
   ∑ v : Fin A.patternCount, ∑ u : P.BigAux J,
     if (A.pattern v).matchesBig a b ∧ bigBan (A.pattern v) a b u ∧
         r = cycleDisplacement A B (A.pattern v) forward d a u then
       bigCleanCoefficient A n theta forward (A.pattern v) d a b u else 0
 
-theorem regularCycleKernel_fibre (A : Model F P J m) (n B : ℕ)
-    [Fintype (CutPendingState P B)] (theta : ℝ) (forward : Bool) (d : SmallLabels P J)
-    (psi : AddChar (PendingCycle P B) ℂ) (a b : P.BigLabels (J + F.ell)) :
+theorem regularCycleKernel_fibre
+    (psi : AddChar (PendingCycle P B) ℂ) (a b) :
     fourierFibre (regularCycleKernel A n B theta forward d) psi a b =
       ∑ v : Fin A.patternCount, ∑ u : P.BigAux J,
         if (A.pattern v).matchesBig a b ∧ bigBan (A.pattern v) a b u then
@@ -56,9 +53,8 @@ theorem regularCycleKernel_fibre (A : Model F P J m) (n B : ℕ)
           r = cycleDisplacement A B (A.pattern v) forward d a u) := by tauto
     simp only [ite_eq_right h, ite_eq_right (hf _), zero_mul, Finset.sum_const_zero]
 
-theorem cutoffConditionedKernel_cycle (A : Model F P J m) (n B : ℕ)
-    [Fintype (CutPendingState P B)] (theta : ℝ) (forward : Bool) (d : SmallLabels P J)
-    (a b : BetweenState P (J + F.ell) B) :
+theorem cutoffConditionedKernel_cycle
+    (a b) :
     cutoffConditionedKernel A n theta forward d a b =
       ∑ r : PendingCycle P B,
         if cycleAct (pendingTranslationEquiv (P := P) B 1) r a.2 = b.2 then
@@ -77,7 +73,6 @@ theorem cutoffConditionedKernel_cycle (A : Model F P J m) (n B : ℕ)
       (cycleDisplacement A B (A.pattern v) forward d a.1 u) a.2 = b.2 ↔
       b.2.val = translatePending (bigStep A (A.pattern v) forward d a.1 u) a.2.val := by
     rw [cycleDisplacement_act]
-    change pendingTranslationEquiv B (bigStep A (A.pattern v) forward d a.1 u) a.2 = b.2 ↔ _
     rw [Subtype.ext_iff]
     exact eq_comm
   by_cases h : (A.pattern v).matchesBig a.1 b.1 ∧ bigBan (A.pattern v) a.1 b.1 u
@@ -96,10 +91,6 @@ theorem cutoffConditionedKernel_cycle (A : Model F P J m) (n B : ℕ)
   · have hf (r : PendingCycle P B) :
         ¬ ((A.pattern v).matchesBig a.1 b.1 ∧ bigBan (A.pattern v) a.1 b.1 u ∧
           r = cycleDisplacement A B (A.pattern v) forward d a.1 u) := by tauto
-    have hg : ¬ bigCleanGate A (A.pattern v) forward d a.1 b.1 u a.2.val b.2.val := by
-      unfold bigCleanGate
-      tauto
-    simp only [ite_eq_right hg, ite_eq_right (hf _), ite_self, Finset.sum_const_zero]
-
-
-end Erdos821.P3Clean
+    simp only [ite_eq_right (show ¬ bigCleanGate A (A.pattern v) forward d a.1 b.1 u a.2.val b.2.val by
+        unfold bigCleanGate
+        tauto), ite_eq_right (hf _), ite_self, Finset.sum_const_zero]

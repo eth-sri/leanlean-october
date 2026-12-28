@@ -3,33 +3,27 @@ module
 public import OAI.NumberTheory.DirichletL.Reflection.RowReindex
 public import OAI.NumberTheory.DirichletL.Reflection.TupleDyads
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators
-open ActualEisensteinCubic CompletedGauss CanonicalQuadraticSieve InverseMoment
+open ActualEisensteinCubic CompletedGauss CanonicalQuadraticSieve
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
 
-lemma original_residual_norm_bounds (rows : Finset (Ideal Eis)) (J Q : Ideal Eis)
+lemma original_residual_norm_bounds (rows) (J Q : Ideal Eis)
     (hbad : ∀ P∈fixedBadPrimes,P∣Q) (U : ℝ)
     (hrows : ∀ I∈rows,I≠0 ∧ (Ideal.absNorm I:ℝ)≤U) :
     ∀ K∈originalResidualRows rows J Q,
-      1≤(Ideal.absNorm K:ℝ) ∧ (Ideal.absNorm K:ℝ)≤
-        U/((Ideal.absNorm (rowPowerfulPart J):ℝ)*(Ideal.absNorm (rowMaskPart J Q):ℝ)) := by
+      1≤(Ideal.absNorm K:ℝ) ∧ Ideal.absNorm K ≤
+        U/(Ideal.absNorm (rowPowerfulPart J) * Ideal.absNorm (rowMaskPart J Q)) := by
   intro K hK
-  have hr := originalResidualRows_range rows J Q hbad U hrows K hK
+  have hr := show Admissible K ∧ (Ideal.absNorm K:ℝ)≤ U/((Ideal.absNorm (rowPowerfulPart J):ℝ)*(Ideal.absNorm (rowMaskPart J Q):ℝ)) by
+      obtain ⟨I,hI,rfl⟩ := Finset.mem_image.mp hK
+      exact mem_idealRange.mp (by
+          obtain ⟨hIS,hIA,hIT⟩ := Finset.mem_filter.mp hI
+          apply mem_idealRange.mpr
+          refine ⟨rowResidualPart_admissible I Q hbad,?_⟩
+          rw [rowResidualPart_norm I Q (hrows I hIS).1,hIA,hIT]
+          exact div_le_div_of_nonneg_right (hrows I hIS).2 (by positivity))
   exact ⟨QuadraticMainBoundary.norm_one_le hr.1.1,hr.2⟩
-
-lemma dyadic_canonical_lower (Z QK : ℝ) (hZ : 1<Z) (hQK : 0<QK)
-    (K : Ideal Eis) (hK : QK/2≤(Ideal.absNorm K:ℝ)) :
-    Z^(Real.logb Z QK)/2≤(Ideal.absNorm K:ℝ) := by
-  rw [Real.rpow_logb (lt_trans zero_lt_one hZ) (ne_of_gt hZ) hQK]
-  exact hK
-
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

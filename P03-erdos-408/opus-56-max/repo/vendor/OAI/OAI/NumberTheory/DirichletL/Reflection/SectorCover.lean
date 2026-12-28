@@ -3,21 +3,23 @@ module
 public import OAI.NumberTheory.DirichletL.Reflection.SectorData
 public import OAI.NumberTheory.DirichletL.Reflection.SectorAggregation
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators
 open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve
+
+open scoped Classical
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 universe u v
+
 variable {φ : Type u} {σ : Type v} [Fintype φ] [Fintype σ] {N a c : Eis} {mode : Bool}
 
-lemma sector_arithmetic_prescribed (F : PrimeFamily φ) (rows Pset : Finset (Ideal Eis))
-    (S : Ideal Eis→PrimeFamily σ) (hrows : ∀ K∈rows,Admissible K)
-    (s : FixedCuspShape (ControlledStratumArithmetic.fixedCusp a c mode)) (hc : c≠0)
+variable (F : PrimeFamily φ) (rows Pset : Finset (Ideal Eis)) (S : Ideal Eis→PrimeFamily σ) (hrows : ∀ K∈rows,Admissible K) (s : FixedCuspShape (ControlledStratumArithmetic.fixedCusp a c mode)) (hc : c≠0)
+
+lemma sector_arithmetic_prescribed
     (D : ∀ K : rows,∀ P : Pset,IsCoprime K.val P.val→
       ControlledStratumArithmetic (F.reflected K.val (hrows K.val K.property) (S P.val)).generator N a c mode)
     (hcommon : ∀ (x y : SourcePair rows Pset),
@@ -29,7 +31,7 @@ lemma sector_arithmetic_prescribed (F : PrimeFamily φ) (rows Pset : Finset (Ide
   by_cases hn : Nonempty (SourcePair rows Pset)
   · let x0 : SourcePair rows Pset := Classical.choice hn
     exact ⟨{
-      referenceIndex := φ⊕(PrimeIndex x0.val.1.val⊕σ)
+      referenceIndex := φ⊕ PrimeIndex x0.val.1.val⊕σ
       referencePrimes := F.reflected x0.val.1.val (hrows x0.val.1.val x0.val.1.property) (S x0.val.2.val)
       referenceArithmetic := D x0.val.1 x0.val.2 x0.property
       completion := D
@@ -48,15 +50,13 @@ lemma sector_arithmetic_prescribed (F : PrimeFamily φ) (rows Pset : Finset (Ide
       cuspColumn_eq := fun K P hp => (hn ⟨⟨(K,P),hp⟩⟩).elim
     },rfl⟩
 
-theorem exists_global_sector_completion (F : PrimeFamily φ) (rows Pset : Finset (Ideal Eis))
-    (S : Ideal Eis→PrimeFamily σ) (hrows : ∀ K∈rows,Admissible K)
-    (s : FixedCuspShape (ControlledStratumArithmetic.fixedCusp a c mode)) (hc : c≠0)
-    (hN : (9:Eis)*c∣N)
+theorem exists_global_sector_completion
+    (hN : 9 *c∣N)
     (hbase : if mode then ConcretePrimeRowBridge.goodLambda^2∣a-1 else ConcretePrimeRowBridge.goodLambda^2∣c-1)
     (hac : IsCoprime a c) (hF : Pairwise (Function.onFun IsCoprime F.ideal))
     (hNF : ∀ f,IsCoprime (Ideal.span {N}) (F.ideal f))
     (hrowcop : ∀ K∈rows,(∀ f,IsCoprime (F.ideal f) K) ∧ IsCoprime (Ideal.span {N}) K)
-    (hprod : ∀ P∈Pset,(∏ i,(S P).ideal i)=P)
+    (hprod : ∀ P∈Pset, ∏ i,(S P).ideal i =P)
     (hScop : ∀ P∈Pset,Pairwise (Function.onFun IsCoprime (F.sum (S P)).ideal))
     (hSN : ∀ P∈Pset,∀ i,IsCoprime (Ideal.span {N}) ((S P).ideal i)) :
     ∃ D : ∀ K : rows,∀ P : Pset,IsCoprime K.val P.val→
@@ -67,8 +67,27 @@ theorem exists_global_sector_completion (F : PrimeFamily φ) (rows Pset : Finset
     ∀ (K : fullRaySector N rows r) (P : fullRaySector N Pset p) hp,
       E.completion K P hp=D ⟨K.val,(Finset.mem_filter.mp K.property).1⟩
         ⟨P.val,(Finset.mem_filter.mp P.property).1⟩ hp := by
-  obtain ⟨Dpair,κ,A,_,_,hκ,hA⟩ := exists_source_pair_templates F rows Pset S hrows hprod N a c mode s hc
-    hN hbase hac hF hNF hrowcop hScop hSN
+  obtain ⟨Dpair,κ,A,_,_,hκ,hA⟩ := by
+      let G := fun x : SourcePair rows Pset =>
+        F.reflected x.val.1.val (hrows x.val.1.val x.val.1.property) (S x.val.2.val)
+      have hpair (x : SourcePair rows Pset) : Pairwise (Function.onFun IsCoprime (G x).ideal) := by
+        apply F.reflected_pairwise x.val.1.val (hrows x.val.1.val x.val.1.property) (S x.val.2.val) hF
+        · intro i k hik
+          change IsCoprime ((F.sum (S x.val.2.val)).ideal (Sum.inr i))
+            ((F.sum (S x.val.2.val)).ideal (Sum.inr k))
+          exact hScop x.val.2.val x.val.2.property (Sum.inr_injective.ne hik)
+        · grind
+        · grind
+        · intro f i
+          change IsCoprime ((F.sum (S x.val.2.val)).ideal (Sum.inl f))
+            ((F.sum (S x.val.2.val)).ideal (Sum.inr i))
+          exact hScop x.val.2.val x.val.2.property Sum.inl_ne_inr
+      have hNp (x : SourcePair rows Pset) : ∀ i, IsCoprime (Ideal.span {N}) ((G x).ideal i) :=
+        F.reflected_period _ _ _ N hNF (hrowcop _ x.val.1.property).2 (hSN _ x.val.2.property)
+      apply canonical_bounded_cusp_templates G N a c mode s hc hN hbase hac hpair hNp
+        (∏ i, F.ideal i) (fun x => x.val.1.val) (fun x => x.val.2.val)
+      intro x
+      rw [PrimeFamily.reflected_product,hprod _ x.val.2.property]
   let D := fun (K : rows) (P : Pset) (hp : IsCoprime K.val P.val) => Dpair ⟨(K,P),hp⟩
   refine ⟨D,?_⟩
   intro r p
@@ -94,12 +113,8 @@ theorem exists_global_sector_completion (F : PrimeFamily φ) (rows Pset : Finset
         ((congrArg (fun q => A q u m n b) ((hsector x).trans (hsector y).symm)).trans
           (hA (lift y) u m n b).symm)
   obtain ⟨D0⟩ := F.exists_controlled N a c mode hc hN hbase hac hF hNF
-  obtain ⟨E,hE⟩ := sector_arithmetic_prescribed F (fullRaySector N rows r) (fullRaySector N Pset p) S
-    (fun K hK => hrows K (Finset.mem_filter.mp hK).1) s hc Ds hh D0
+  obtain ⟨E,hE⟩ := sector_arithmetic_prescribed F _ _ S
+    _ s hc Ds hh D0
   refine ⟨E,?_⟩
   intro K P hp
   rw [hE]
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

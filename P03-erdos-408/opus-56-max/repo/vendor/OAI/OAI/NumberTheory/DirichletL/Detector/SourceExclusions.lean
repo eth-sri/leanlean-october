@@ -2,15 +2,14 @@ module
 
 public import OAI.NumberTheory.DirichletL.Detector.HighLFactorization
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbePhysical
 
-noncomputable section
-open scoped Classical BigOperators
-namespace SevenEighths.ProbePhysical
-open ActualEisensteinCubic CanonicalQuadraticSieve UniqueFactorizationMonoid ProbeEuler
+open CanonicalQuadraticSieve UniqueFactorizationMonoid
+
 local notation "O" => ActualEisensteinCubic.O
+
 local notation "Id" => Ideal O
 
 lemma outside_prime_supported (S : Finset Id) (hbad : fixedBadPrimes⊆S)
@@ -29,16 +28,3 @@ structure SourceExclusions (S : Finset Id) : Prop where
   prime : ∀P∈S,Prime P
   bad : fixedBadPrimes⊆S
   tail : CorrectionTail S
-
-theorem source_principalHigh_L_factorization (S : Finset Id) (hS : SourceExclusions S)
-    (η : HeckeFamily.Character) (x w z : ℂ) (hx : 3/2<x.re) (hw : 2<w.re) (hz : 1/6<z.re) :
-    markedIdealHighSeries S 1 η 1 x w z =
-      HeckeFamily.LFunction (fixedSourcePrincipal S hS.prime) (6*z) *
-      HeckeFamily.LFunction (fixedSourcePrincipal S hS.prime) w /
-        HeckeFamily.LFunction (η.excludePrimes S hS.prime) x * globalClosedCorrection η S x w z :=
-  principalHigh_L_factorization S hS.prime (outside_prime_supported S hS.bad) hS.tail η x w z hx hw hz
-
-end SevenEighths.ProbePhysical
-end
-
-end OAI

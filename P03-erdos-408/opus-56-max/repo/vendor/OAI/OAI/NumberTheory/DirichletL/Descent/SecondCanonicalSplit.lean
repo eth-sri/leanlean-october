@@ -5,21 +5,19 @@ public import OAI.NumberTheory.DirichletL.Descent.SecondSourceProfile
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic CompletedGauss
-open InverseSecondFibers
+open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
   (p : ι → Eis) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
   (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
   (hg : ∀ i, ConcretePrimeRowBridge.goodLambda ∉ Ideal.span {p i})
 
-def actualMarkedSecondProfileData {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn)
-    (Ψ : Eis →* ℂ) (m : Eis) (z : SecondRayIndex) (A₁ A₂ : Finset ι) : SecondProfileData ι :=
+def actualMarkedSecondProfileData {Jo Jn } (x : MarkedSecondSource ι Jo Jn)
+    (Ψ) (m) (z) (A₁ A₂)  :=
   let d := primeSubsetGenerator (fun i => Ideal.span {p i}) x.firstDivisor
   let c := (∏ i ∈ x.firstCommon,p i)*jLabel p x.cube.support
     (fun i => x.cube.leftExponent i+x.cube.rightExponent i) x.cube.leftBit x.cube.rightBit
@@ -27,14 +25,12 @@ def actualMarkedSecondProfileData {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn
     (fun i => x.cube.leftExponent i+x.cube.rightExponent i) x.cube.leftBit x.cube.rightBit*d)
     c d z A₁ A₂ x.second
 
-theorem actual_second_split_child_uniform
-    (hpr : ∀ i, ConcretePrimeRowBridge.goodLambda^2 ∣ p i-1)
-    {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn)
-    (hCB : Disjoint x.firstCommon x.cube.support)
-    (hD : x.firstDivisor ⊆ x.firstCommon∪x.cube.support)
-    (hE : x.second.divisor ⊆ x.second.sourceCommon) :
+variable (hpr : ∀ i, ConcretePrimeRowBridge.goodLambda^2 ∣ p i-1) {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn) (hCB : Disjoint x.firstCommon x.cube.support) (hD : x.firstDivisor ⊆ x.firstCommon∪x.cube.support) (hE : x.second.divisor ⊆ x.second.sourceCommon)
+include hpr hCB hD hE
+
+theorem actual_second_split_child_uniform :
     ∃ u v : Eisˣ, ∀ (F : Finset ι) (Ψ : Eis →* ℂ) (m k : Eis)
-      (A : Finset ι), A ⊆ (x.cube.support∪x.firstCommon)∪x.second.sourceCommon →
+      (A : Finset ι), A ⊆ x.cube.support∪x.firstCommon ∪x.second.sourceCommon →
       ∀ (slots : Finset σ) (lists : σ → Finset ι) (a : σ → ι → ℂ) (W : ℝ → ℂ) (X : ℝ),
       let d := primeSubsetGenerator (fun i => Ideal.span {p i}) x.firstDivisor
       let e := primeSubsetGenerator (fun i => Ideal.span {p i}) x.second.divisor
@@ -49,7 +45,12 @@ theorem actual_second_split_child_uniform
         secondCanonicalPolynomial p hp hcop hg F (fun _ => Ψ) (actualSecondPuncture m)
           (slots\J) lists a (fun _ => W) X
           (actualSecondChild p u v {x with second := {x.second with frequency := k}}) := by
-  obtain ⟨u,v,hchild⟩ := actual_second_canonical_child p hp hcop hg hpr (σ:=σ) x hE
+  obtain ⟨u,v,hchild⟩ := show ∃ u v : Eisˣ, ∀ (F : Finset ι) (Ψ : Eis →* ℂ) (m k : Eis) (slots : Finset σ) (lists : σ → Finset ι) (a : σ → ι → ℂ) (W : ℝ → ℂ) (X : ℝ), finiteCanonicalMarkedRow p hp hcop hg F Ψ (m*b0Label p x.cube.support (fun i => x.cube.leftExponent i+x.cube.rightExponent i) x.cube.leftBit x.cube.rightBit *secondExpansionQuotient p x.second) (actualSecondRawLabel p x) (primeSubsetGenerator (fun i => Ideal.span {p i}) x.firstDivisor * primeSubsetGenerator (fun i => Ideal.span {p i}) x.second.divisor * k) slots lists a W X = secondCanonicalPolynomial p hp hcop hg F (fun _ => Ψ) (actualSecondPuncture m) slots lists a (fun _ => W) X (actualSecondChild p u v {x with second := {x.second with frequency := k}}) by
+      obtain ⟨u,v,hu,hv⟩ := actual_second_generator_sectors p hp hpr x
+      refine ⟨u,v,?_⟩
+      intro F Ψ m k slots lists a W X
+      rw [secondCanonical_generator_transport p hp hcop hg F Ψ _ _ _ _ _ _ _ _ u v hu hv]
+      exact show fixedChildRow p hp hcop hg F Ψ (m * OAI.FirstPassCubeLabels.b0Label p x.cube.support (fun i => x.cube.leftExponent i + x.cube.rightExponent i) x.cube.leftBit x.cube.rightBit * OAI.SecondPassArithmetic.secondExpansionQuotient p x.second) (fun U => OAI.SevenEighths.InverseMoment.primeMark slots lists a U * W (OAI.FirstPassCubeLabels.primeProductNorm p U / X)) (OAI.CompletedGauss.primaryGenerator (OAI.SevenEighths.InverseMoment.actualSecondChild p u v x).2.1) (OAI.CompletedGauss.primaryGenerator (OAI.SevenEighths.InverseInitialArithmetic.sourceIdeal p x.firstDivisor) * OAI.CompletedGauss.primaryGenerator (OAI.SevenEighths.InverseInitialArithmetic.sourceIdeal p x.second.divisor) * OAI.SevenEighths.InverseMoment.secondUnitFrequency u v k) = fixedChildRow p hp hcop hg F Ψ (OAI.SevenEighths.InverseMoment.actualSecondPuncture m (OAI.SevenEighths.InverseMoment.actualSecondChild p u v x).1) (fun U => OAI.SevenEighths.InverseMoment.primeMark slots lists a U * W (OAI.FirstPassCubeLabels.primeProductNorm p U / X)) (OAI.CompletedGauss.primaryGenerator (OAI.SevenEighths.InverseMoment.actualSecondChild p u v x).2.1) (OAI.CompletedGauss.primaryGenerator (OAI.SevenEighths.InverseInitialArithmetic.sourceIdeal p x.firstDivisor) * OAI.CompletedGauss.primaryGenerator (OAI.SevenEighths.InverseInitialArithmetic.sourceIdeal p x.second.divisor) * OAI.SevenEighths.InverseMoment.secondUnitFrequency u v k) by simp only [fixedChildRow,secondChildColumn,rowCoprimeMask_congr_span p _ (actual_second_puncture_span p hp hpr x hE u v m)]
   refine ⟨u,v,?_⟩
   intro F Ψ m k A hA slots lists a W X
   dsimp only
@@ -62,14 +63,9 @@ theorem actual_second_split_child_uniform
   intro J hJ
   congr 1
   simpa only [actualSecondRawLabel,secondExpansionQuotient_of_subset p x.second hE] using
-    hchild F Ψ m k (slots\J) lists a W X
+    hchild F Ψ m k _ lists a W X
 
-theorem actual_second_separated_pair_canonical
-    (hpr : ∀ i, ConcretePrimeRowBridge.goodLambda^2 ∣ p i-1)
-    {Jo Jn : ℕ} (x : MarkedSecondSource ι Jo Jn)
-    (hCB : Disjoint x.firstCommon x.cube.support)
-    (hD : x.firstDivisor ⊆ x.firstCommon∪x.cube.support)
-    (hE : x.second.divisor ⊆ x.second.sourceCommon) :
+theorem actual_second_separated_pair_canonical :
     ∃ u v : Eisˣ, ∀ (F : Finset ι) (Ψ : Eis →* ℂ) (m : Eis) (z : SecondRayIndex)
       (A₁ A₂ : Finset ι), A₁ ⊆ x.cube.support∪x.firstCommon → A₂ ⊆ x.cube.support∪x.firstCommon →
       ∀ (slots₁ slots₂ : Finset σ) (lists₁ lists₂ : σ → Finset ι) (a₁ a₂ : σ → ι → ℂ)
@@ -79,8 +75,8 @@ theorem actual_second_separated_pair_canonical
       secondSeparatedPair p hp hcop hg F data slots₁ slots₂ lists₁ lists₂ a₁ a₂ ω₁ ω₂ G₀ E₀ V₀ K₀ X₀ t =
       secondOuterPhase h (secondRelativeLog (secondActualNorms p data ∅ ∅) G₀ E₀ V₀ K₀ X₀) *
         ∑ J₁ ∈ slots₁.powerset, ∑ J₂ ∈ slots₂.powerset,
-          (star (primeMark J₁ lists₁ a₁ ((A₁∪x.second.sourceCommon)∪x.second.overlap)) *
-            primeMark J₂ lists₂ a₂ ((A₂∪x.second.sourceCommon)∪x.second.overlap)) *
+          star (primeMark J₁ lists₁ a₁ (A₁∪x.second.sourceCommon ∪x.second.overlap)) *
+            primeMark J₂ lists₂ a₂ (A₂∪x.second.sourceCommon ∪x.second.overlap) *
           star (secondCanonicalPolynomial p hp hcop hg F (fun _ => secondRayMinus Ψ z)
             (actualSecondPuncture m) (slots₁\J₁) lists₁ a₁ (fun _ => childLogTest ω₁ (-h 4)) X₀
             (actualSecondChild p u v x)) *
@@ -92,7 +88,7 @@ theorem actual_second_separated_pair_canonical
   intro F Ψ m z A₁ A₂ hA₁ hA₂ slots₁ slots₂ lists₁ lists₂ a₁ a₂ ω₁ ω₂ G₀ E₀ V₀ K₀ X₀ t
   dsimp only
   have hA (A : Finset ι) (ha : A ⊆ x.cube.support∪x.firstCommon) :
-      A∪x.second.sourceCommon ⊆ (x.cube.support∪x.firstCommon)∪x.second.sourceCommon :=
+      A∪x.second.sourceCommon ⊆ x.cube.support∪x.firstCommon ∪x.second.sourceCommon :=
     Finset.union_subset_union_left ha
   unfold secondSeparatedPair
   dsimp only [actualMarkedSecondProfileData,expansionProfileData]
@@ -105,8 +101,3 @@ theorem actual_second_separated_pair_canonical
   apply Finset.sum_congr rfl
   intro J₂ hJ₂
   ring
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

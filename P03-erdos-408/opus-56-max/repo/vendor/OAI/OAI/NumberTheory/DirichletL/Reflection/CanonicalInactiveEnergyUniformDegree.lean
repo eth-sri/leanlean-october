@@ -3,27 +3,28 @@ module
 public import OAI.NumberTheory.DirichletL.Reflection.CanonicalInactiveEnergy
 public import OAI.NumberTheory.DirichletL.Reflection.CanonicalChoiceEnergyUniformDegree
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators ContDiff
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CompletedDyadic CanonicalQuadraticSieve CanonicalRowCompletion InverseTerminalWidths InverseMoment
+open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve InverseTerminalWidths InverseMoment
+
+open scoped ContDiff
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 universe v
 
 theorem canonical_original_inactive_energy_uniform_degree
-    (lo hi : ℝ) (hlo : 0<lo)
-    (W : ℝ→ℂ) (hWs : Function.support W⊆Set.Icc lo hi) (hW : ContDiff ℝ ∞ W)
-    (L cstar η : ℝ)
+    (lo hi) (hlo : 0<lo)
+    (W) (hWs : Function.support W⊆Set.Icc lo hi) (hW : ContDiff ℝ ∞ W)
+    (L cstar η)
     (hL : 0≤L) (hcstar : 0<cstar) (hη : 0<η) (hη1 : η≤1) (hηc : η≤cstar/100000) :
     ∃ (degree : ℕ), ∀ {Nlevel : Eis}, ∀
     {γ : Type*} [Fintype γ] (a c₀ : γ→Eis) (mode : γ→Bool)
     [Fintype (Eis⧸Ideal.span {Nlevel^2})]
     (s : ∀ i,FixedCuspShape (ControlledStratumArithmetic.fixedCusp (a i) (c₀ i) (mode i))) (hc₀ : ∀ i,c₀ i≠0)
-    (_hNlevel : ∀ i,(9:Eis)*c₀ i∣Nlevel)
+    (_hNlevel : ∀ i, 9 *c₀ i∣Nlevel)
     (_hbase : ∀ i,if mode i then ConcretePrimeRowBridge.goodLambda^2∣a i-1 else ConcretePrimeRowBridge.goodLambda^2∣c₀ i-1)
     (_hac : ∀ i,IsCoprime (a i) (c₀ i))
     (B : Ideal Eis) (_hB : B≠0),
@@ -33,12 +34,12 @@ theorem canonical_original_inactive_energy_uniform_degree
     ∀ (A : Finset (FreeReflection.pool J (B*F*R) Q₀))
       (Z N V M z₀ margin O₀ hhat d : ℝ),
       Z₀≤Z → 0≤N → 0≤M → M≤L → V≤L → z₀≤L → hhat≤L →
-      (Ideal.absNorm F:ℝ)≤Z^V → (Ideal.absNorm R:ℝ)≤Z^L →
-      0≤O₀ → O₀≤M → Z^O₀≤(Ideal.absNorm (rowPowerfulPart J):ℝ) →
+      Ideal.absNorm F ≤Z^V → Ideal.absNorm R ≤Z^L →
+      0≤O₀ → O₀≤M → Z^O₀≤ Ideal.absNorm (rowPowerfulPart J) →
       CanonicalMargins (N+V) M (normWidth Z R) z₀ margin → cstar/2≤margin →
       V≤d → hhat≤d+η → d≤cstar/200 →
     ∀ (parents rows : Finset (Ideal Eis)),
-      (∀ I∈parents,I≠0 ∧ (Ideal.absNorm I:ℝ)≤Z^M) →
+      (∀ I∈parents,I≠0 ∧ Ideal.absNorm I ≤Z^M) →
       rows⊆originalResidualRows parents J (B*F*R) →
       (∀ P∈fixedBadPrimes,P∣B*F*R) →
       let G := (poolPrimeFamily J (B*F*R) Q₀).restrict A
@@ -49,7 +50,7 @@ theorem canonical_original_inactive_energy_uniform_degree
       (hgood : ∀ i,∀ P∈lists i,ConcretePrimeRowBridge.goodLambda∉P)
       (_hprime : ∀ i,∀ P∈lists i,Prime P)
       (hrows : ∀ K∈rows,Admissible K),
-      (∀ i,1≤H i) → (∀ i,∀ P∈lists i,(Ideal.absNorm P:ℝ)≤H i) → (∏ i,H i)≤Z^z₀ →
+      (∀ i,1≤H i) → (∀ i,∀ P∈lists i, Ideal.absNorm P ≤H i) → ∏ i,H i ≤Z^z₀ →
       (∀ f,IsCoprime (Ideal.span {Nlevel}) (G.ideal f)) →
       (∀ f,ringChar (Eis⧸G.ideal f)≠2) →
       (∀ K∈rows,(∀ f,IsCoprime (G.ideal f) K) ∧ IsCoprime (Ideal.span {Nlevel}) K) →
@@ -63,9 +64,9 @@ theorem canonical_original_inactive_energy_uniform_degree
         (slotChoiceFamily (fun i : T => lists i.val) (fun i => hmax i.val) (fun i => hgood i.val) p.val)).generator
           Nlevel (a g) (c₀ g) (mode g),
     ∀ (θ : ℝ) (w : ∀ i,lists i→ℂ), (∀ i P,‖w i P‖≤1) →
-      (∑ K : rows,‖∑ b : supportedSlotChoices (fun i : {i // i∉T} => lists i.val)
+      ∑ K : rows,‖∑ b : supportedSlotChoices (fun i : {i // i∉T} => lists i.val)
         (poolPrimeFamily J (B*F*R) Q₀).ideal K.val,
-        ((∏ i : {i // i∉T},(Ideal.absNorm (b.val i).val:ℂ)⁻¹)*(∏ i : {i // i∉T},w i.val (b.val i)))*
+        (∏ i : {i // i∉T},(Ideal.absNorm (b.val i).val:ℂ)⁻¹)*(∏ i : {i // i∉T},w i.val (b.val i)) *
         ∑ p : supportedSlotChoices (fun i : T => lists i.val) (poolPrimeFamily J (B*F*R) Q₀).ideal K.val,
           (∏ i : T,w i.val (p.val i))*mixedReflectedValue (D K b p) (s g)
           (G.reflected K.val (hrows K.val K.property)
@@ -73,7 +74,7 @@ theorem canonical_original_inactive_energy_uniform_degree
           (G.reflected K.val (hrows K.val K.property)
             (slotChoiceFamily (fun i : T => lists i.val) (fun i => hmax i.val) (fun i => hgood i.val) p.val)).generator_good
           (reflectedExponent jF) (slotIndices A (PrimeIndex K.val) T)
-          (CompletedHeight.normTwistedSource W θ) (Z^(N-3*hhat))‖^2)≤
+          (CompletedHeight.normTwistedSource W θ) (Z^(N-3*hhat))‖^2 ≤
         (∏ i : {i // i∉T},256*(columnDyadicLength (H i.val)+1:ℝ))^2*
           (C*(1+‖θ‖)^degree*Z^(N+V-cstar/8-O₀/2)) := by
   obtain ⟨degree,hu⟩ := canonical_original_choice_energy_uniform_degree lo hi hlo W hWs hW L cstar η hL hcstar hη hη1 hηc
@@ -92,26 +93,23 @@ theorem canonical_original_inactive_energy_uniform_degree
     intro K hK
     exact ((inactiveRows_mem rows lists T FF b K).mp hK).1
   have hbr (b : ∀ i : {i // i∉T},lists i.val) : ∀ K∈rowsb b,Admissible K := fun K hK => hrows K (hbsub b hK)
-  have hdisT : Pairwise (fun i j : T => Disjoint (lists i.val) (lists j.val)) := by
-    intro i j hij
-    exact hdis (fun hv => hij (Subtype.ext hv))
-  have hpT : (∏ i : T,H i.val)≤Z^z₀ := by
-    rw [Finset.prod_coe_sort]
-    apply le_trans _ hprod
-    exact Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ T)
-      (fun i _ => zero_le_one.trans (hH1 i)) (fun i _ _ => hH1 i)
-  have hall := fun b : ∀ i : {i // i∉T},lists i.val =>
-    he g J F R Q₀ hJ hF hR A Z N V M z₀ margin O₀ hhat d
-      hZ hN hM hMc hVc hzc hhc hFn hRn hO hOM hOn hinv hmargin hVd hhd hd
-      parents (rowsb b) hparents ((hbsub b).trans hsub) hbad
-      (fun i : T => lists i.val) (fun i : T => H i.val) hdisT
-      (fun i => hmax i.val) (fun i => hgood i.val) (fun i => hprime i.val) (hbr b)
-      (fun i => hH i.val) hpT hGN hGchar (fun K hK => hrowcop K (hbsub b hK))
-      (fun i => hLN i.val) (fun i => hLchar i.val)
-  choose Db hDb using hall
+  choose Db hDb using fun b : ∀ i : {i // i∉T},lists i.val =>
+        he g J F R Q₀ hJ hF hR A Z N V M z₀ margin O₀ hhat d
+          hZ hN hM hMc hVc hzc hhc hFn hRn hO hOM hOn hinv hmargin hVd hhd hd
+          parents (rowsb b) hparents ((hbsub b).trans hsub) hbad
+          (fun i : T => lists i.val) (fun i : T => H i.val) (by
+              intro i j hij
+              exact hdis (fun hv => hij (Subtype.ext hv)))
+          (fun i => hmax i.val) (fun i => hgood i.val) (fun i => hprime i.val) (hbr b)
+          (fun i => hH i.val) (by
+              rw [Finset.prod_coe_sort]
+              apply le_trans _ hprod
+              exact Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ T)
+                (fun i _ => zero_le_one.trans (hH1 i)) (fun i _ _ => hH1 i)) hGN hGchar (fun K hK => hrowcop K (hbsub b hK))
+          (fun i => hLN i.val) (fun i => hLchar i.val)
   let D := fun (K : rows)
     (b : supportedSlotChoices (fun i : {i // i∉T} => lists i.val) FF K.val)
-    (p : supportedSlotChoices (fun i : T => lists i.val) FF K.val) =>
+    p =>
       Db b.val ⟨K.val,(inactiveRows_mem rows lists T FF b.val K.val).mpr ⟨K.property,b.property⟩⟩ p
   refine ⟨D,?_⟩
   intro θ w hw
@@ -122,14 +120,10 @@ theorem canonical_original_inactive_energy_uniform_degree
         (slotChoiceFamily (fun i : T => lists i.val) (fun i => hmax i.val) (fun i => hgood i.val) p.val)).generator_ne_zero (hc₀ g)
       (G.reflected K.val (hrows K.val K.property)
         (slotChoiceFamily (fun i : T => lists i.val) (fun i => hmax i.val) (fun i => hgood i.val) p.val)).generator_good
-      (reflectedExponent (fun b : A => completedLocalExponent J F b.val.val)) (slotIndices A (PrimeIndex K.val) T)
+      (reflectedExponent (fun b => completedLocalExponent J F b.val.val)) (slotIndices A (PrimeIndex K.val) T)
       (CompletedHeight.normTwistedSource W θ) (Z^(N-3*hhat))
-  have hzpos : 0<Z := lt_trans zero_lt_one (lt_of_lt_of_le hZ₀ hZ)
+  have hzpos : 0<Z := by linarith
   apply supported_inactive_source_energy rows lists T FF H (fun i P hP => (hprime i P hP).ne_zero)
     hH w hw f (C*(1+‖θ‖)^degree*Z^(N+V-cstar/8-O₀/2)) (by positivity)
   intro b
-  exact hDb b θ (fun i : T => w i.val) (fun i P => hw i.val P)
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI
+  exact hDb b θ _ (fun i P => hw i.val P)

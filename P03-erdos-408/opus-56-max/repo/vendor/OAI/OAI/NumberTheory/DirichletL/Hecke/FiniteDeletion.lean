@@ -4,20 +4,24 @@ public import OAI.NumberTheory.DirichletL.Hecke.Reciprocal
 public import OAI.NumberTheory.DirichletL.Hecke.IdealOperations
 public import OAI.NumberTheory.DirichletL.EulerFactors
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
+
 namespace SevenEighths.HeckeFiniteDeletion
+
 open HeckeFamily HeckeReciprocal
 
-def factors (M : Ideal O) (ψ : Character) : ℂ → ℂ :=
+section
+variable (M : Ideal O) (ψ : Character)
+
+def factors  :=
   EulerFactors.deletedProduct (SmoothMobiusCorrection.primeSet M)
     (fun P => Ideal.absNorm P.val) (fun P => idealCoeff ψ P.val)
 
-theorem factors_eq (M : Ideal O) (ψ : Character) (s : ℂ) :
+theorem factors_eq (s) :
     factors M ψ s = ∏ P ∈ SmoothMobiusCorrection.primeSet M,
       (1 - IdealEuler.weighted (idealCoeff ψ) s P.val) := by
   apply Finset.prod_congr rfl
@@ -26,49 +30,55 @@ theorem factors_eq (M : Ideal O) (ψ : Character) (s : ℂ) :
     ZeroHom.coe_mk, IdealEuler.normWeight, CubicEisenstein.fullIdealWeight,
     P.property.ne_zero, ite_false, Complex.ofReal_natCast]
 
-theorem factors_differentiable (M : Ideal O) (ψ : Character) :
+theorem factors_differentiable :
     Differentiable ℂ (factors M ψ) := by
   apply EulerFactors.differentiable_deletedProduct
   intro P _
   have h := SmoothMobiusCorrection.prime_norm_two_le P
-  exact_mod_cast (by omega : 0 < Ideal.absNorm P.val)
+  positivity
 
-theorem factors_ne_zero (M : Ideal O) (ψ : Character) {s : ℂ} (hs : 0 < s.re) :
+theorem factors_ne_zero {s } (hs : 0 < s.re) :
     factors M ψ s ≠ 0 := by
   apply EulerFactors.deletedProduct_ne_zero _ _ _ _ _ hs
   · intro P _
     have h := SmoothMobiusCorrection.prime_norm_two_le P
-    exact_mod_cast (by omega : 1 < Ideal.absNorm P.val)
+    exact_mod_cast by omega
   · intro P _
     exact idealCoeff_norm_le_one ψ P.val
 
-theorem LFunction_eq_of_mask_right (χ ψ : Character)
-    (hmask : ∀ I : Ideal O, idealCoeff χ I =
+end
+
+variable (χ : Character)
+
+theorem LFunction_eq_of_mask_right (ψ)
+    (hmask : ∀ I, idealCoeff χ I =
       if IsCoprime I χ.modulus then idealCoeff ψ I else 0)
-    {s : ℂ} (hs : 1 < s.re) :
+    {s } (hs : 1 < s.re) :
     LFunction χ s = LFunction ψ s * factors χ.modulus ψ s := by
   rw [LFunction_eq_series χ hs, LFunction_eq_series ψ hs, factors_eq]
-  exact IdealEuler.series_of_coprime_mask χ.modulus χ.modulus_ne_bot
-    _ _ (idealCoeff_norm_le_one ψ) hmask s hs
+  rw [show OAI.SevenEighths.HeckeFamily.idealCoeff χ = OAI.SevenEighths.IdealEuler.deletePrimes (SmoothMobiusCorrection.primeSet χ.modulus) (OAI.SevenEighths.HeckeFamily.idealCoeff ψ) by
+      ext I
+      rw [OAI.SevenEighths.IdealEuler.deletePrimes_primeSet_apply χ.modulus χ.modulus_ne_bot, hmask]]
+  exact OAI.SevenEighths.IdealEuler.series_deletePrimes _ (OAI.SevenEighths.HeckeFamily.idealCoeff ψ) (idealCoeff_norm_le_one ψ) s hs
 
-theorem regularizedL_analytic (χ : Character) :
+theorem regularizedL_analytic :
     AnalyticOnNhd ℂ (regularizedL χ) {s : ℂ | 0 < s.re} := by
   apply (Complex.analyticOnNhd_iff_differentiableOn (Complex.isOpen_re_gt 0)).2
   intro s hs
   exact (regularizedL_differentiableAt χ (by intro h; simp [h] at hs)).differentiableWithinAt
 
-theorem regularizedL_eq_of_mask (χ ψ : Character)
-    (hmask : ∀ I : Ideal O, idealCoeff χ I =
-      if IsCoprime I χ.modulus then idealCoeff ψ I else 0)
-    {s : ℂ} (hs : 0 < s.re) :
+section
+variable (ψ : Character) (hmask : ∀ I : Ideal O, idealCoeff χ I = if IsCoprime I χ.modulus then idealCoeff ψ I else 0) {s : ℂ} (hs : 0 < s.re)
+include hmask hs
+
+theorem regularizedL_eq_of_mask :
     regularizedL χ s = regularizedL ψ s * factors χ.modulus ψ s := by
-  have hf : AnalyticOnNhd ℂ (factors χ.modulus ψ) {z : ℂ | 0 < z.re} := by
-    apply (Complex.analyticOnNhd_iff_differentiableOn (Complex.isOpen_re_gt 0)).2
-    exact (factors_differentiable _ _).differentiableOn
   apply Eq.symm
   apply Continuation.product_identity_on_halfPlane 0 1
     (regularizedL ψ) (factors χ.modulus ψ) (regularizedL χ)
-    (regularizedL_analytic ψ) hf (regularizedL_analytic χ) _ hs
+    (regularizedL_analytic ψ) (by
+        apply (Complex.analyticOnNhd_iff_differentiableOn (Complex.isOpen_re_gt 0)).2
+        exact (factors_differentiable _ _).differentiableOn) (regularizedL_analytic χ) _ hs
   intro z hz
   have hz' : 1 < z.re := by simpa using hz
   have h0 : z ≠ 0 := by intro h; norm_num [h] at hz'
@@ -77,17 +87,16 @@ theorem regularizedL_eq_of_mask (χ ψ : Character)
     LFunction_eq_of_mask_right χ ψ hmask hz']
   ring
 
-theorem LFunction_eq_of_mask (χ ψ : Character)
-    (hmask : ∀ I : Ideal O, idealCoeff χ I =
-      if IsCoprime I χ.modulus then idealCoeff ψ I else 0)
-    {s : ℂ} (hs : 0 < s.re) (h1 : s ≠ 1) :
+theorem LFunction_eq_of_mask (h1 : s ≠ 1) :
     LFunction χ s = LFunction ψ s * factors χ.modulus ψ s := by
   have h0 : s ≠ 0 := by intro h; simp [h] at hs
   have h := regularizedL_eq_of_mask χ ψ hmask hs
   rw [regularizedL_eq χ h0 h1, regularizedL_eq ψ h0 h1, mul_assoc] at h
-  exact mul_left_cancel₀ (sub_ne_zero.mpr h1) h
+  grind
 
-theorem regularizedL_one_ne_zero_iff (χ : Character) :
+end
+
+theorem regularizedL_one_ne_zero_iff :
     regularizedL χ 1 ≠ 0 ↔ χ.residue = 1 := by
   constructor
   · intro h
@@ -98,58 +107,44 @@ theorem regularizedL_one_ne_zero_iff (χ : Character) :
     exact h rfl
   · exact regularizedL_ne_zero_at_one χ
 
-theorem principal_iff_of_mask (χ ψ : Character)
-    (hmask : ∀ I : Ideal O, idealCoeff χ I =
-      if IsCoprime I χ.modulus then idealCoeff ψ I else 0) :
+section
+variable (ψ : Character) (hmask : ∀ I : Ideal O, idealCoeff χ I = if IsCoprime I χ.modulus then idealCoeff ψ I else 0)
+include hmask
+
+theorem principal_iff_of_mask :
     χ.residue = 1 ↔ ψ.residue = 1 := by
   rw [← regularizedL_one_ne_zero_iff χ, ← regularizedL_one_ne_zero_iff ψ,
-    regularizedL_eq_of_mask χ ψ hmask (by norm_num : 0 < (1 : ℂ).re),
+    regularizedL_eq_of_mask χ ψ hmask (by norm_num),
     mul_ne_zero_iff, and_iff_left (factors_ne_zero χ.modulus ψ (by norm_num))]
 
-theorem LFunction_eq_of_mask_nonprincipal (χ ψ : Character)
-    (hmask : ∀ I : Ideal O, idealCoeff χ I =
-      if IsCoprime I χ.modulus then idealCoeff ψ I else 0)
-    (hχ : χ.residue ≠ 1) {s : ℂ} (hs : 0 < s.re) :
+theorem LFunction_eq_of_mask_nonprincipal
+    (hχ : χ.residue ≠ 1) {s } (hs : 0 < s.re) :
     LFunction χ s = LFunction ψ s * factors χ.modulus ψ s := by
-  have hψ : ψ.residue ≠ 1 := fun h => hχ ((principal_iff_of_mask χ ψ hmask).mpr h)
   have ha (η : Character) (hη : η.residue ≠ 1) :
       AnalyticOnNhd ℂ (LFunction η) {z : ℂ | 0 < z.re} := by
     apply (Complex.analyticOnNhd_iff_differentiableOn (Complex.isOpen_re_gt 0)).2
     intro z hz
     exact (LFunction_differentiableAt η (by intro h; simp [h] at hz)
       (Or.inr hη)).differentiableWithinAt
-  have hf : AnalyticOnNhd ℂ (factors χ.modulus ψ) {z : ℂ | 0 < z.re} := by
-    apply (Complex.analyticOnNhd_iff_differentiableOn (Complex.isOpen_re_gt 0)).2
-    exact (factors_differentiable _ _).differentiableOn
   apply Eq.symm
   apply Continuation.product_identity_on_halfPlane 0 1
-    (LFunction ψ) (factors χ.modulus ψ) (LFunction χ) (ha ψ hψ) hf (ha χ hχ) _ hs
-  intro z hz
-  exact (LFunction_eq_of_mask_right χ ψ hmask (by simpa using hz)).symm
+    (LFunction ψ) (factors χ.modulus ψ) (LFunction χ) (ha ψ (fun h => hχ ((principal_iff_of_mask χ ψ hmask).mpr h))) (by
+        apply (Complex.analyticOnNhd_iff_differentiableOn (Complex.isOpen_re_gt 0)).2
+        exact (factors_differentiable _ _).differentiableOn) (ha χ hχ) _ hs
+  grind [LFunction_eq_of_mask_right]
 
-theorem LFunction_eq_of_mask_nonpole (χ ψ : Character)
-    (hmask : ∀ I : Ideal O, idealCoeff χ I =
-      if IsCoprime I χ.modulus then idealCoeff ψ I else 0)
-    {s : ℂ} (hs : 0 < s.re) (hpole : s ≠ 1 ∨ χ.residue ≠ 1) :
+theorem LFunction_eq_of_mask_nonpole
+    {s } (hs : 0 < s.re) (hpole : s ≠ 1 ∨ χ.residue ≠ 1) :
     LFunction χ s = LFunction ψ s * factors χ.modulus ψ s := by
-  rcases hpole with h1 | hχ
-  · exact LFunction_eq_of_mask χ ψ hmask hs h1
-  · exact LFunction_eq_of_mask_nonprincipal χ ψ hmask hχ hs
-
-theorem exists_primitive_zero (χ : Character) {s : ℂ}
-    (hs : 0 < s.re) (hpole : s ≠ 1 ∨ χ.residue ≠ 1) (hz : LFunction χ s = 0) :
-    ∃ ψ : Character, FiniteFourier.IsPrimitiveOnIdeals ψ.residue ∧
-      (s ≠ 1 ∨ ψ.residue ≠ 1) ∧ LFunction ψ s = 0 := by
-  obtain ⟨ψ, _, hp, _, hmask⟩ := exists_primitive_character χ
-  refine ⟨ψ, hp, ?_, ?_⟩
-  · rcases hpole with h1 | hχ
-    · exact Or.inl h1
-    · exact Or.inr (fun h => hχ ((principal_iff_of_mask χ ψ hmask).mpr h))
-  · rw [LFunction_eq_of_mask_nonpole χ ψ hmask hs hpole, mul_eq_zero] at hz
-    exact hz.resolve_right (factors_ne_zero χ.modulus ψ hs)
-
-end SevenEighths.HeckeFiniteDeletion
+  grind [LFunction_eq_of_mask, LFunction_eq_of_mask_nonprincipal]
 
 end
 
-end OAI
+theorem exists_primitive_zero {s }
+    (hs : 0 < s.re) (hpole : s ≠ 1 ∨ χ.residue ≠ 1) (hz : LFunction χ s = 0) :
+    ∃ ψ, FiniteFourier.IsPrimitiveOnIdeals ψ.residue ∧
+      (s ≠ 1 ∨ ψ.residue ≠ 1) ∧ LFunction ψ s = 0 := by
+  obtain ⟨ψ, _, hp, _, hmask⟩ := exists_primitive_character χ
+  refine ⟨ψ, hp, ?_, ?_⟩
+  · grind [principal_iff_of_mask]
+  grind [LFunction_eq_of_mask_nonpole, factors_ne_zero]

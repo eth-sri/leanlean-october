@@ -9,26 +9,10 @@ module
 public import RellichKondrachov.Analysis.FunctionalSpaces.Sobolev.Euclidean.TranslationEstimateL2
 public import Mathlib.Topology.Order.OrderClosed
 
-/-!
-# `RellichKondrachov.Analysis.FunctionalSpaces.Sobolev.Euclidean.TranslationEstimateH1`
-
-Extend Euclidean `L²` translation estimates from `C¹_c` to the closure-based Euclidean `H¹` space.
-
-## Main results
-
-- `norm_translateL2_sub_h1ToL2_le`: for `u ∈ H¹`, `‖τ_a u - u‖₂ ≤ ‖a‖ · ‖∇u‖₂`, where `∇u` is the
-  `L²(E)` component in our `H¹ ⊆ L² × L²(E)` model.
--/
-
 @[expose] public section
 
-namespace RellichKondrachov
-namespace Analysis
-namespace FunctionalSpaces
-namespace Sobolev
-namespace Euclidean
+namespace RellichKondrachov.Analysis.FunctionalSpaces.Sobolev.Euclidean
 
-open scoped ENNReal MeasureTheory Topology
 open MeasureTheory Set
 
 noncomputable section
@@ -40,13 +24,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-- Borel σ-algebra on the model space `E`. -/
 local instance instMeasurableSpaceTranslationEstimateH1 :
     MeasurableSpace E := borel E
-local instance instBorelSpaceTranslationEstimateH1 :
-    BorelSpace E := ⟨rfl⟩
-local instance instOpensMeasurableSpaceTranslationEstimateH1 :
-    OpensMeasurableSpace E := by
-  infer_instance
-local instance instMeasurableAddTranslationEstimateH1 : MeasurableAdd E := by
-  infer_instance
 
 variable (μ : Measure E) [μ.IsAddRightInvariant] [IsFiniteMeasureOnCompacts μ] [SFinite μ]
 
@@ -62,65 +39,15 @@ theorem norm_translateL2_sub_h1ToL2_le (a : E) (u : ↥(h1 (μ := μ) (E := E)))
     {v |
       ‖translateL2 (μ := μ) (F := ℝ) a v.1 - v.1‖ ≤
         ‖a‖ * ‖v.2‖}
-  have hS_closed : IsClosed S := by
-    -- Closedness follows from continuity of both sides.
-    have hf :
-        Continuous fun v : V =>
-          ‖translateL2 (μ := μ) (F := ℝ) a v.1 - v.1‖ := by
-      -- `v ↦ v.1` is continuous, translation is continuous,
-      -- subtraction is continuous, and norm is continuous.
-      have hfst : Continuous fun v : V => v.1 := continuous_fst
-      have htr :
-          Continuous fun v : V =>
-            translateL2 (μ := μ) (F := ℝ) a v.1 := by
-        -- `translateL2` is a continuous linear isometry.
-        exact (translateL2 (μ := μ) (F := ℝ) a).toContinuousLinearMap.continuous.comp hfst
-      have hsub :
-          Continuous fun v : V =>
-            translateL2 (μ := μ) (F := ℝ) a v.1 - v.1 := by
-        exact htr.sub hfst
-      exact (continuous_norm.comp hsub)
-    have hg :
-        Continuous fun v : V =>
-          ‖a‖ * ‖v.2‖ := by
-      have hsnd : Continuous fun v : V => v.2 := continuous_snd
-      have hnorm : Continuous fun v : V => ‖v.2‖ := continuous_norm.comp hsnd
-      exact (continuous_const.mul hnorm)
-    exact isClosed_le hf hg
-  have hRange : (LinearMap.range (graph (μ := μ) (E := E)) : Set V) ⊆ S := by
-    rintro v ⟨f, rfl⟩
-    -- Reduce to the `C¹_c` estimate.
-    simpa [S, graph, toL2Linear, toL2GradLinear] using
-      norm_translateL2_sub_toL2_le (μ := μ) (E := E) a f
-  have hClosure :
-      closure (LinearMap.range (graph (μ := μ) (E := E)) : Set V) ⊆ S :=
-    closure_minimal hRange hS_closed
-  have hu :
-      (u : V) ∈ closure (LinearMap.range (graph (μ := μ) (E := E)) : Set V) := by
-    -- `u ∈ H¹` means `u` is in the topological closure of the range of `graph`.
-    have hu0 :
-        (u : V) ∈
-          ((LinearMap.range (graph (μ := μ) (E := E))).topologicalClosure :
-            Set V) := by
-      have hu0 : (u : V) ∈ h1 (μ := μ) (E := E) := u.2
-      dsimp [h1] at hu0
-      exact hu0
-    have hu1 :
-        (u : V) ∈
-          ((LinearMap.range (graph (μ := μ) (E := E))).topologicalClosure :
-            Set V) := hu0
-    rw [Submodule.topologicalClosure_coe] at hu1
-    exact hu1
-  have huS : (u : V) ∈ S := hClosure hu
-  -- Unpack membership in `S` and rewrite in terms of the bundled maps `h1ToL2` and `h1ToL2Grad`.
-  simpa [S, V, h1ToL2, h1ToL2Grad] using huS
-
-end
-
-end
-
-end Euclidean
-end Sobolev
-end FunctionalSpaces
-end Analysis
-end RellichKondrachov
+  simpa [S, V, h1ToL2, h1ToL2Grad] using (closure_minimal (by
+          rintro v ⟨f, rfl⟩
+          simpa [S, graph, toL2Linear, toL2GradLinear] using
+            norm_translateL2_sub_toL2_le (μ := μ) (E := E) a f) (show IsClosed S from isClosed_le (by
+                      have hfst : Continuous fun v : V => v.1 := continuous_fst
+                      exact continuous_norm.comp (by exact ((translateL2 (μ := μ) (F := ℝ) a).toContinuousLinearMap.continuous.comp hfst).sub hfst)) (by fun_prop))) (show (u : V) ∈ closure (LinearMap.range (graph (μ := μ) (E := E)) : Set V) by
+                have hu1 := show (u : V) ∈ ((LinearMap.range (graph (μ := μ) (E := E))).topologicalClosure : Set V) by
+                            have hu0 : (u : V) ∈ h1 (μ := μ) (E := E) := u.2
+                            dsimp [h1] at hu0
+                            exact hu0
+                rw [Submodule.topologicalClosure_coe] at hu1
+                exact hu1)

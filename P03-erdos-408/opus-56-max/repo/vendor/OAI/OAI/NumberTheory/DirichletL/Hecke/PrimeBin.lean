@@ -3,18 +3,19 @@ module
 public import OAI.NumberTheory.DirichletL.Hecke.PrimeAnnular
 public import OAI.NumberTheory.DirichletL.Hecke.PrimeDyadicSource
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open Set
 
-open scoped Classical Topology ContDiff
-open Set Complex
+open scoped ContDiff
+
 namespace SevenEighths.HeckePrimeAnnular
-open HeckeFamily HeckeDyadic
 
-theorem prime_bin_bound (W : ℝ→ℂ) (A B : ℝ) (hA : 0<A)
+open HeckeFamily
+
+theorem prime_bin_bound (W) (A B) (hA : 0<A)
     (hWs : Function.support W⊆Icc A B) (hW : ContDiff ℝ ∞ W)
     (R dmax τ ε e κ η σmin σmax : ℝ)
     (hR : 0≤R) (hdmax : 0≤dmax) (hτ : 0<τ) (hε : 0<ε) (he : 0<e)
@@ -34,55 +35,33 @@ theorem prime_bin_bound (W : ℝ→ℂ) (A B : ℝ) (hA : 0<A)
   obtain ⟨Cp,hCp,hprime⟩ := HeckePrimeDyadic.source_log_profile_bound W A B hA hWs hW
     R dmax τ ε e κ η σmin σmax hR hdmax hτ he he' hκ hη hbudget
   let ξ := ε/(R+1)
-  have hξ : 0<ξ := div_pos hε (by positivity)
+  have hξ : 0<ξ := by positivity
   obtain ⟨Ce,hCe,herror⟩ := extraction_bound ξ hξ
   obtain ⟨Bf,hBf,hprofile⟩ := fixed_profile_norm_bound W hW.continuous A B σmin σmax hA
-  let E := Ce*(max 1 B)^(1/2+ξ)*Bf
-  have hE : 0<E := by dsimp [E]; positivity
+  let E := Ce* max 1 B ^(1/2+ξ)*Bf
   refine ⟨Cp+E,by positivity,?_⟩
   intro Z d hZ hd hd' hU2 hT ι _ χ hχ a i ha ha' hmax r σ freq hr hrR
     hσmin hσmax hlarge k hQ hfreq hheight
   let U := Z^d
   let D := U^r
   have hU : 1≤U := Real.one_le_rpow hZ hd
-  have hUp : 0<U := lt_of_lt_of_le zero_lt_one hU
-  have hD : 1≤D := Real.one_le_rpow hU hr
   have hlog : 1≤Real.log D := by
     linarith [abs_nonneg (Real.log A),abs_nonneg (Real.log B)]
-  have hL : 1/Real.log D∈Icc (0 : ℝ) 1 :=
-    ⟨by positivity,(div_le_one (by linarith)).mpr hlog⟩
-  have hp := hprime Z d hZ hd hd' hU2 hT χ hχ a i ha ha' hmax
-    r σ freq (1/Real.log D) hr hrR hσmin hσmax hL k hQ hfreq hheight
-  have he := herror (χ k) W A B D σ freq Bf hA hD hWs hlarge hBf.le
-    (hprofile σ ⟨hσmin,hσmax⟩)
-  have hpow : D^ξ≤U^((a-1/2)*r+ε) := by
-    dsimp [D]
-    rw [←Real.rpow_mul hUp.le]
-    apply Real.rpow_le_rpow_of_exponent_le hU
-    have hxi : ξ*(R+1)=ε := by dsimp [ξ]; field_simp
-    nlinarith [mul_nonneg (show 0≤a-1/2 by linarith) hr,
-      mul_le_mul_of_nonneg_right hrR hξ.le]
-  have he' : ‖HeckePrimeDyadic.polynomial (χ k) (PrimeLogProfile.profile W (1/Real.log D)) D σ freq-
-      primePolynomial (χ k) W B D σ freq‖≤E*U^((a-1/2)*r+ε) := by
-    apply he.trans
-    calc
-      _ = E*D^ξ := by dsimp [E]; ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left hpow hE.le
   calc
-    _ ≤ ‖HeckePrimeDyadic.polynomial (χ k) (PrimeLogProfile.profile W (1/Real.log D)) D σ freq‖+
-        ‖HeckePrimeDyadic.polynomial (χ k) (PrimeLogProfile.profile W (1/Real.log D)) D σ freq-
-          primePolynomial (χ k) W B D σ freq‖ := by
-      have hid : primePolynomial (χ k) W B D σ freq =
-          HeckePrimeDyadic.polynomial (χ k) (PrimeLogProfile.profile W (1/Real.log D)) D σ freq-
-          (HeckePrimeDyadic.polynomial (χ k) (PrimeLogProfile.profile W (1/Real.log D)) D σ freq-
-            primePolynomial (χ k) W B D σ freq) := by ring
-      conv_lhs => rw [hid]
+    _ ≤ _ := by
+      conv_lhs => rw [show primePolynomial (χ k) W B D σ freq = HeckePrimeDyadic.polynomial (χ k) (PrimeLogProfile.profile W (1/Real.log D)) D σ freq- (HeckePrimeDyadic.polynomial (χ k) (PrimeLogProfile.profile W (1/Real.log D)) D σ freq- primePolynomial (χ k) W B D σ freq) by ring]
       exact norm_sub_le _ _
-    _ ≤ Cp*U^((a-1/2)*r+ε)+E*U^((a-1/2)*r+ε) := add_le_add hp he'
+    _ ≤ _ := add_le_add (hprime Z d hZ hd hd' hU2 hT χ hχ a i ha ha' hmax
+          r σ freq _ hr hrR hσmin hσmax (⟨by positivity,(div_le_one (by linarith)).mpr hlog⟩) k hQ hfreq hheight) (by
+        apply (herror (χ k) W A B D σ freq Bf hA (Real.one_le_rpow hU hr) hWs hlarge hBf.le
+              (hprofile σ ⟨hσmin,hσmax⟩)).trans
+        calc
+          _ = E*D^ξ := by ring
+          _ ≤ _ := mul_le_mul_of_nonneg_left (show D^ξ≤U^((a-1/2)*r+ε) by
+              dsimp [D]
+              rw [←Real.rpow_mul (lt_of_lt_of_le zero_lt_one hU).le]
+              apply Real.rpow_le_rpow_of_exponent_le hU
+              have hxi : ξ*(R+1)=ε := by dsimp [ξ]; field_simp
+              nlinarith [mul_nonneg (show 0≤a-1/2 by linarith) hr,
+                mul_le_mul_of_nonneg_right hrR hξ.le]) (show 0<E by positivity).le)
     _ = _ := by ring
-
-end SevenEighths.HeckePrimeAnnular
-
-end
-
-end OAI

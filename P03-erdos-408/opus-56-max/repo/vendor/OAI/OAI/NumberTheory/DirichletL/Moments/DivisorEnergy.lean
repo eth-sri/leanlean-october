@@ -2,37 +2,34 @@ module
 
 public import OAI.NumberTheory.DirichletL.Moments.DivisorExtraction
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentDivisorEnergy
 
-noncomputable section
-open scoped BigOperators Classical
-namespace SevenEighths.CenteredMomentDivisorEnergy
 open IdealMobiusDivisorSum CenteredMomentDivisorAllocation
-local notation "O" => ActualEisensteinCubic.O
-variable {ι α ρ : Type*} [DecidableEq ι]
 
-theorem allocation_card_small_power (N : ℕ) (hN : 0 < N) (ε : ℝ) (hε : 0 < ε) :
+local notation "O" => ActualEisensteinCubic.O
+
+variable {ι : Type*} [DecidableEq ι]
+
+theorem allocation_card_small_power (N) (hN : 0 < N) (ε : ℝ) (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ (D : Ideal O), D ≠ 0 → ∀ s : Finset ι, s.card ≤ N →
-      (Fintype.card (Allocation D s):ℝ) ≤ C*(Ideal.absNorm D:ℝ)^ε := by
-  have hNr : (0:ℝ) < N := by exact_mod_cast hN
+      Fintype.card (Allocation D s) ≤ C* Ideal.absNorm D ^ε := by
   obtain ⟨C,hC,hb⟩ := SquarefreeDivisorBound.prime_support_subsets_bound
-    (ε/N) (div_pos hε hNr)
+    (ε/N) (div_pos hε (by exact_mod_cast hN))
   refine ⟨C^N,pow_pos hC _,?_⟩
   intro D hD s hs
-  have hn : 0 ≤ (Ideal.absNorm D:ℝ) := Nat.cast_nonneg _
   calc
-    _ ≤ ((2:ℝ)^(primeSupport D).card)^s.card := by exact_mod_cast allocation_card_bound D s
-    _ ≤ ((2:ℝ)^(primeSupport D).card)^N := pow_le_pow_right₀ (one_le_pow₀ (by norm_num)) hs
-    _ ≤ (C*(Ideal.absNorm D:ℝ)^(ε/N))^N := pow_le_pow_left₀ (by positivity) (hb D hD) N
-    _ = C^N*(Ideal.absNorm D:ℝ)^ε := by
-      rw [mul_pow,← Real.rpow_mul_natCast hn]
+    _ ≤ ((2:ℝ)^(primeSupport D).card)^s.card := by exact_mod_cast (by
+        simp only [Fintype.card_fun,Fintype.card_coe]
+        calc
+          _ ≤ _ := Nat.pow_le_pow_left (by
+              simpa only [nonemptySelections,Finset.card_powerset] using
+                Finset.card_erase_le (s := s.powerset) (a := (∅:Finset ι))) _
+          _ = _ := by ring)
+    _ ≤ _ := pow_le_pow_right₀ (one_le_pow₀ (by norm_num)) hs
+    _ ≤ _ := pow_le_pow_left₀ (by positivity) (hb D hD) N
+    _ = _ := by
+      rw [mul_pow,← Real.rpow_mul_natCast (Nat.cast_nonneg _)]
       congr 2
       field_simp
-
-end SevenEighths.CenteredMomentDivisorEnergy
-
-end
-
-end OAI

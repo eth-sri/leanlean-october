@@ -3,25 +3,23 @@ module
 public import OAI.NumberTheory.DirichletL.PrimeRows.CubeFloorGlobalIntegral
 public import OAI.NumberTheory.DirichletL.PrimeRows.CubeNormalizer
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators Topology ContDiff
 open Filter Set
-namespace SevenEighths.ProbeHighRowFamily
-open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeMellinBoundary
-open ProbeRaySlots HeckeDetectorPhysicalSelection
-local notation "O" => HeckeFamily.O
-variable (M : Ideal O) [NeZero M]
-local instance : Finite (O ⧸ M) := Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
-variable (H : Subgroup (O ⧸ M)ˣ) (hH : RayOrthogonality.globalUnits M≤H)
 
-omit [NeZero M] in
-theorem normalizedFloorPoolOutside (S : Finset (Ideal O)) (N : ℕ) (c b : ℝ) (Y : Fin N→ℝ) :
-    ∀j P,P∈pool (RayQuotient.identityClass M H) S c b (Y j) → P.val∉S :=
-  fun j P hP=>(mem_pool _ S c b (Y j) P).mp hP |>.2.2.2
+open scoped ContDiff
+
+namespace SevenEighths.ProbeHighRowFamily
+
+open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeRaySlots
+
+variable (M : Ideal O) [NeZero M]
+
+local instance : Finite (O ⧸ M) := Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
+
+variable (H : Subgroup (O ⧸ M)ˣ) (hH : RayOrthogonality.globalUnits M≤H)
 
 theorem actual_normalized_floor_cube (N n : ℕ) (e eps c b A R dmin dmax rmin τ ε κ cost mesh δ margin loss : ℝ)
     (he : 0<e) (he1 : e<1/1000) (heps : 0<eps) (hc : 0<c) (hcb : c≤b) (hA : 0≤A)
@@ -51,12 +49,12 @@ theorem actual_normalized_floor_cube (N n : ℕ) (e eps c b A R dmin dmax rmin �
       ∀i : ℕ,i≤n →
       (∀u∈rows,detectorMaximum (sourceDetectorFamily S hS.prime η u (rayCubeFamily M H hH u))
         (3*(i+1:ℕ)*Z^τ)<51/100+2*e) →
-      let Yp : Fin N→ℝ := fun j=>Z^(ell j)
+      let Yp : Fin N→ℝ := fun j=>Z^ ell j
       let T : Fin N→Finset PrimeIdeal := fun j=>pool (RayQuotient.identityClass M H) S c b (Yp j)
       let normer := PrincipalMellinResidues.sourceResidueConstant W0 W1 (∏P∈S,P)*
         (Probe.principalScalar Finset.univ Z (1/6)
           (PrincipalSignalComparison.slotMass T (ProbePrincipalResidueActual.residueWeights W Yp)) : ℂ)
-      normer≠0 ∧ ‖finiteCentralCubeRows S hS hmax η rows T (normalizedFloorPoolOutside M H S N c b Yp) (fun j y=>(W j y:ℂ)) Yp
+      normer≠0 ∧ ‖finiteCentralCubeRows S hS hmax η rows T (OAI.SevenEighths.ProbeHighRowFamily.poolOutside M H S N c b Yp) (fun j y=>(W j y:ℂ)) Yp
         W0 W1 (Z^(17/48:ℝ)) (Z^(23/48:ℝ)) Z e (fun _=>51/100) (fun _=>(3*i+1:ℕ)*Z^τ)/normer‖≤
         C*(η.modulus.absNorm:ℝ)^(2*eps)*
           Z^(ProbeCentralExponent.sourceExponent (51/100) v 1 (1/100)+
@@ -82,20 +80,11 @@ theorem actual_normalized_floor_cube (N n : ℕ) (e eps c b A R dmin dmax rmin �
     hr0 hr1 hp0 hp1 hn0 hn1 nu hnu
   refine ⟨Cg*Cn,mul_pos hCg hCn,?_⟩
   intro η
-  filter_upwards [hbound η,hnormer,eventually_gt_atTop (0:ℝ)] with Z hb hn hZ
+  filter_upwards [hbound η,hnormer,eventually_gt_atTop 0] with Z hb hn hZ
   intro d hd hd' v hv rows hrows hnorm i hi hbin
-  dsimp only at hn ⊢
   refine ⟨hn.1,?_⟩
-  have hh := hb d hd hd' v hv rows hrows hnorm i hi hbin
   rw [div_eq_mul_inv,norm_mul]
-  have hm := mul_le_mul hh hn.2 (norm_nonneg _) (by positivity)
-  apply hm.trans_eq
+  apply (mul_le_mul (hb d hd hd' v hv rows hrows hnorm i hi hbin) hn.2 (norm_nonneg _) (by positivity)).trans_eq
   rw [Real.rpow_add hZ (ProbeCentralExponent.sourceExponent (51/100) v 1 (1/100)+
     ProbeCentralExponent.realLoss N v e eps loss mesh) nu]
   ring
-
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI

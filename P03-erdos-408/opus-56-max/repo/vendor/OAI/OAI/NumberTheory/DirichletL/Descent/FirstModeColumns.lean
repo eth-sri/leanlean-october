@@ -5,14 +5,11 @@ public import OAI.NumberTheory.DirichletL.Descent.ProfileIntegral
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
-open ActualEisensteinCubic FirstPassCubeLabels FourierBridge JointLogSeparation
-open MeasureTheory
+open FourierBridge JointLogSeparation
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
 
 def firstCoordinates (a : Fin 7 → ℝ) (x y : ℝ) : Fin 9 → ℝ :=
   ![a 0,a 1,a 2,a 3,a 4,a 5,a 6,x,y]
@@ -20,7 +17,7 @@ def firstCoordinates (a : Fin 7 → ℝ) (x y : ℝ) : Fin 9 → ℝ :=
 def firstOuterPhase (h : Fin 9 → ℝ) (a : Fin 7 → ℝ) : ℂ :=
   ∏ i : Fin 7, logPhase (h ⟨i.val, by omega⟩) (a i)
 
-theorem first_mode_split (a : Fin 7 → ℝ) (x y : ℝ)
+theorem first_mode_split (a) (x y)
     (v : Frequency × (Fin 9 → ℝ)) :
     pureProfileMode firstLeftSlope firstRightSlope firstKernelSlope (firstCoordinates a x y) v.1 v.2 =
       firstOuterPhase (profileHeight firstLeftSlope firstRightSlope firstKernelSlope v.1 v.2) a *
@@ -29,13 +26,3 @@ theorem first_mode_split (a : Fin 7 → ℝ) (x y : ℝ)
   rw [pureProfileMode_height]
   simp [Fin.prod_univ_succ,firstCoordinates,firstOuterPhase]
   ring
-
-variable {ι : Type*} [DecidableEq ι]
-  (p : ι → Eis) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
-  (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
-  (hg : ∀ i, ConcretePrimeRowBridge.goodLambda ∉ Ideal.span {p i})
-
-end
-end SevenEighths.InverseMoment
-
-end OAI

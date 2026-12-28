@@ -18,41 +18,44 @@ every vector that does not see that order (`blueprint/one_sided_type_ii.md` §14
   either side.
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 namespace Erdos408.OneSided
 
 open Finset
+
 open scoped Matrix
 
 variable {K : ℕ}
 
+section
+variable {J : ℕ} (p : Lists K J) (σ : Fin K → Equiv.Perm (Fin (J + 1)))
+
 /-! ### Reordered lists -/
 
 /-- The lists `p` with the list of each group `i` reordered by `σ i`. -/
-def permuteLists {J : ℕ} (p : Lists K J) (σ : Fin K → Equiv.Perm (Fin (J + 1))) :
+def permuteLists :
     Lists K J :=
   fun i => p i ∘ σ i
 
 /-- Reordering by `σ` and then by `σ⁻¹` gives back the lists. -/
-theorem permuteLists_inv {J : ℕ} (p : Lists K J) (σ : Fin K → Equiv.Perm (Fin (J + 1))) :
+theorem permuteLists_inv :
     permuteLists (permuteLists p σ) σ⁻¹ = p := by
   funext i h
   simp [permuteLists]
 
 /-- The list product does not see the order. -/
-theorem listProd_permuteLists {J : ℕ} (p : Lists K J)
-    (σ : Fin K → Equiv.Perm (Fin (J + 1))) : listProd (permuteLists p σ) = listProd p :=
+theorem listProd_permuteLists : listProd (permuteLists p σ) = listProd p :=
   prod_congr rfl fun i _ => Equiv.prod_comp (σ i) (p i)
 
 /-- Omitting the slots `o` of the reordered lists omits the slots `σ ∘ o` of `p`. -/
-theorem omitProd_permuteLists {J : ℕ} (p : Lists K J) (σ : Fin K → Equiv.Perm (Fin (J + 1)))
-    (o : Fin K → Fin (J + 1)) :
+theorem omitProd_permuteLists
+    (o) :
     omitProd (permuteLists p σ) o = omitProd p fun i => σ i (o i) :=
   prod_congr rfl fun i _ =>
-    prod_equiv (σ i) (by simp [(σ i).injective.ne_iff]) fun _ _ => rfl
+    prod_equiv (σ i) (by simp) fun _ _ => rfl
+
+end
 
 /-! ### Goodness does not see the order -/
 
@@ -79,15 +82,18 @@ theorem Separated.permuteLists {x : ℝ} {d : Data K} {d₀ : ℝ} {I : Finset (
   simp only [omitProd_permuteLists] at h₁ h₂ h₁' h₂' hne ⊢
   exact h _ _ Z hZ Z' hZ' h₁ h₂ h₁' h₂' hne
 
+section
+variable {x : ℝ} {d : Data K}
+
 /-- The separation does not see the order. -/
-theorem separated_permuteLists_iff {x : ℝ} {d : Data K} {d₀ : ℝ} {I : Finset (Fin K)}
-    {i : Fin K} {J : ℕ} {r : ℝ} (p : Lists K J) (σ : Fin K → Equiv.Perm (Fin (J + 1)))
-    (T : Fin K → ℕ) :
+theorem separated_permuteLists_iff {d₀ : ℝ} {I }
+    {i } {J : ℕ} {r } (p : Lists K J) (σ)
+    (T) :
     Separated x d d₀ I i r (permuteLists p σ) T ↔ Separated x d d₀ I i r p T :=
   ⟨fun h => permuteLists_inv p σ ▸ h.permuteLists σ⁻¹, fun h => h.permuteLists σ⟩
 
 /-- Goodness does not see the order. -/
-theorem isGood_permuteLists_iff {x : ℝ} {d : Data K} {Y d₀ : ℝ} {J : ℕ} (P : ℕ × ℕ)
+theorem isGood_permuteLists_iff {Y d₀ : ℝ} {J : ℕ} (P : ℕ × ℕ)
     (p : Lists K J) (σ : Fin K → Equiv.Perm (Fin (J + 1))) :
     IsGood x d Y d₀ P (permuteLists p σ) ↔ IsGood x d Y d₀ P p := by
   classical
@@ -98,29 +104,22 @@ theorem isGood_permuteLists_iff {x : ℝ} {d : Data K} {Y d₀ : ℝ} {J : ℕ} 
     (permuteLists p σ) T) (q := fun T => ¬Separated x d d₀ I (I.max' hI) (rootRatio P) p T)
     fun T _ => not_congr (separated_permuteLists_iff p σ T)]
 
-/-! ### Reordered states -/
+end
 
 variable {x : ℝ} {d : Data K} {Y d₀ : ℝ}
 
-/-- A state's lists have distinct entries in each group. -/
-theorem injective_state_lists (s : State x d Y d₀) (i : Fin K) : Function.Injective (s.1.2 i) :=
-  (mem_filter.1 (mem_product.1 (mem_filter.1 s.2).1).2).2 i
+section
+variable (s : State x d Y d₀)
 
-/-- Reordering the lists of a state gives a state. -/
-theorem mem_states_permuteLists (s : State x d Y d₀)
-    (σ : Fin K → Equiv.Perm (Fin (padCount x + 1))) :
-    (s.1.1, permuteLists s.1.2 σ) ∈ states x d Y d₀ := by
-  obtain ⟨hs, hdiv⟩ := mem_filter.1 s.2
-  obtain ⟨hP, hl⟩ := mem_product.1 hs
-  obtain ⟨hband, hinj⟩ := mem_filter.1 hl
-  refine mem_filter.2 ⟨mem_product.2 ⟨hP, mem_filter.2 ⟨?_, fun i =>
-    (hinj i).comp (σ i).injective⟩⟩, fun i h => hdiv i (σ i h)⟩
-  simp only [Fintype.mem_piFinset] at hband ⊢
-  exact fun i h => hband i (σ i h)
+/-! ### Reordered states -/
+
+/-- A state's lists have distinct entries in each group. -/
+theorem injective_state_lists (i) : Function.Injective (s.1.2 i) :=
+  (mem_filter.1 (mem_product.1 (mem_filter.1 s.2).1).2).2 i
 
 /-- The reorderings of `s` are the `((J + 1)!)^K` states `s ∘ σ`: they are distinct, since
 the lists have distinct entries. -/
-theorem card_filter_reorders (s : State x d Y d₀)
+theorem card_filter_reorders
     [DecidablePred fun s' : State x d Y d₀ => s.1.1 = s'.1.1 ∧
       ∃ σ : Fin K → Equiv.Perm (Fin (padCount x + 1)), ∀ i, s'.1.2 i = s.1.2 i ∘ σ i] :
     (univ.filter fun s' : State x d Y d₀ => s.1.1 = s'.1.1 ∧
@@ -129,36 +128,38 @@ theorem card_filter_reorders (s : State x d Y d₀)
   classical
   -- the reorderings are the injective image of the tuples of permutations
   set φ : (Fin K → Equiv.Perm (Fin (padCount x + 1))) → State x d Y d₀ :=
-    fun σ => ⟨(s.1.1, permuteLists s.1.2 σ), mem_states_permuteLists s σ⟩ with hφ
-  have hinj : Function.Injective φ := by
-    intro σ τ h
-    funext i
-    refine Equiv.ext fun h' => ?_
-    have hh := congrArg (fun s' : State x d Y d₀ => s'.1.2 i h') h
-    exact injective_state_lists s i hh
-  have himage : (univ.filter fun s' : State x d Y d₀ => s.1.1 = s'.1.1 ∧
-      ∃ σ : Fin K → Equiv.Perm (Fin (padCount x + 1)), ∀ i, s'.1.2 i = s.1.2 i ∘ σ i) =
-      univ.image φ := by
-    ext s'
-    simp only [mem_filter, mem_univ, true_and, mem_image]
-    constructor
-    · rintro ⟨h₁, σ, hσ⟩
-      exact ⟨σ, Subtype.ext (Prod.ext h₁ (funext fun i => (hσ i).symm))⟩
-    · rintro ⟨σ, rfl⟩
-      exact ⟨rfl, σ, fun _ => rfl⟩
-  rw [himage, card_image_of_injective _ hinj, card_univ]
+    fun σ => ⟨(s.1.1, permuteLists s.1.2 σ), by
+        obtain ⟨hs, hdiv⟩ := mem_filter.1 s.2
+        obtain ⟨hP, hl⟩ := mem_product.1 hs
+        obtain ⟨hband, hinj⟩ := mem_filter.1 hl
+        refine mem_filter.2 ⟨mem_product.2 ⟨hP, mem_filter.2 ⟨?_, fun i =>
+          (hinj i).comp (σ i).injective⟩⟩, fun i h => hdiv i _⟩
+        simp only [Fintype.mem_piFinset] at hband ⊢
+        exact fun i h => hband i _⟩ with hφ
+  rw [show (univ.filter fun s' => s.1.1 = s'.1.1 ∧ ∃ σ : Fin K → Equiv.Perm (Fin (padCount x + 1)), ∀ i, s'.1.2 i = s.1.2 i ∘ σ i) = univ.image φ by
+      ext s'
+      simp only [mem_filter, mem_univ, true_and, mem_image]
+      constructor
+      · rintro ⟨h₁, σ, hσ⟩
+        exact ⟨σ, Subtype.ext (Prod.ext h₁ (funext fun i => (hσ i).symm))⟩
+      · rintro ⟨σ, rfl⟩
+        exact ⟨rfl, σ, fun _ => rfl⟩, card_image_of_injective _ (by
+            intro σ τ h
+            funext i
+            refine Equiv.ext fun h' => ?_
+            exact injective_state_lists s i (congrArg (fun s' => s'.1.2 i h') h)), card_univ]
   simp [Fintype.card_perm]
 
 /-! ### The symmetrization -/
 
 /-- Each row of `𝒮` sums to one. -/
-theorem sum_symOp (s : State x d Y d₀) : ∑ s', symOp x d Y d₀ s s' = 1 := by
+theorem sum_symOp : ∑ s', symOp x d Y d₀ s s' = 1 := by
   unfold symOp
   rw [sum_ite, sum_const_zero, add_zero, sum_const, card_filter_reorders, nsmul_eq_mul]
   exact mul_inv_cancel₀ (Nat.cast_ne_zero.2 (pow_ne_zero _ (Nat.factorial_ne_zero _)))
 
 /-- `𝒮` is symmetric: reordering by `σ` is undone by `σ⁻¹`. -/
-theorem symOp_comm (s s' : State x d Y d₀) : symOp x d Y d₀ s s' = symOp x d Y d₀ s' s := by
+theorem symOp_comm (s') : symOp x d Y d₀ s s' = symOp x d Y d₀ s' s := by
   -- `s'` reorders `s` exactly when `s` reorders `s'`
   have hsymm : ∀ s s' : State x d Y d₀, (s.1.1 = s'.1.1 ∧
       ∃ σ : Fin K → Equiv.Perm (Fin (padCount x + 1)), ∀ i, s'.1.2 i = s.1.2 i ∘ σ i) →
@@ -176,27 +177,28 @@ theorem symOp_comm (s s' : State x d Y d₀) : symOp x d Y d₀ s s' = symOp x d
   · exact absurd (hsymm s' s h'') h
   · rfl
 
+end
+
 /-- A vector on states is slot invariant when it does not see the order of the lists. -/
-def SlotInvariant (v : State x d Y d₀ → ℂ) : Prop :=
+def SlotInvariant (v : State x d Y d₀ → ℂ)  :=
   ∀ (s s' : State x d Y d₀) (σ : Fin K → Equiv.Perm (Fin (padCount x + 1))),
     s.1.1 = s'.1.1 → (∀ i, s'.1.2 i = s.1.2 i ∘ σ i) → v s' = v s
 
 /-- The endpoint vector is slot invariant, because the list product is. -/
 theorem slotInvariant_endVec : SlotInvariant (endVec x d Y d₀) := by
   intro s s' σ h₁ hσ
-  have hp : s'.1.2 = permuteLists s.1.2 σ := funext hσ
-  rw [endVec, endVec, hp, listProd_permuteLists, ← h₁]
+  rw [endVec, endVec, show s'.1.2 = permuteLists s.1.2 σ from funext hσ, listProd_permuteLists, ← h₁]
 
 /-- `𝒮` fixes a slot-invariant vector: `𝒮 v = v`. -/
-theorem sum_symOp_mul {v : State x d Y d₀ → ℂ} (hv : SlotInvariant v) (s : State x d Y d₀) :
+theorem sum_symOp_mul {v } (hv : SlotInvariant v) (s) :
     ∑ s', symOp x d Y d₀ s s' * v s' = v s := by
-  calc ∑ s', symOp x d Y d₀ s s' * v s' = ∑ s', symOp x d Y d₀ s s' * v s := by
+  calc _ = ∑ s', symOp x d Y d₀ s s' * v s := by
         refine sum_congr rfl fun s' _ => ?_
         unfold symOp
         split_ifs with h
         · obtain ⟨h₁, σ, hσ⟩ := h
           rw [hv s s' σ h₁ hσ]
-        · rw [zero_mul, zero_mul]
+        simp
     _ = v s := by rw [← sum_mul, sum_symOp, one_mul]
 
 /-- `𝒮` fixes a slot-invariant vector acting from the left: `⟨u, 𝒮 w⟩ = ⟨u, w⟩` without the
@@ -210,9 +212,6 @@ theorem sum_mul_symOp_mulVec {u : State x d Y d₀ → ℂ} (hu : SlotInvariant 
   calc ∑ s, u s * (symOp x d Y d₀ s s' * w s')
       = (∑ s, symOp x d Y d₀ s' s * u s) * w s' := by
         rw [sum_mul]
-        refine sum_congr rfl fun s _ => ?_
-        rw [symOp_comm]
-        ring
+        grind [symOp_comm]
     _ = u s' * w s' := by rw [sum_symOp_mul hu]
 
-end Erdos408.OneSided

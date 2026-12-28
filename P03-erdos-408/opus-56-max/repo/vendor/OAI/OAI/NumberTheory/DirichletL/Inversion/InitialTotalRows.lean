@@ -2,23 +2,20 @@ module
 
 public import OAI.NumberTheory.DirichletL.Inversion.InitialInputRadial
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
+open scoped SchwartzMap ContDiff
 
-open scoped Classical BigOperators SchwartzMap ContDiff
 namespace SevenEighths.InverseInitialTotalRows
-open ActualEisensteinCubic CompletedGauss ConcretePrimeRowBridge ConcreteTraceCRT
-open CanonicalQuadraticSieve CanonicalRowCompletion CanonicalCoefficientClass
-open InverseMoment InverseInitialArithmetic InverseInitialPhysicalMeasure InverseInitialProfile
-open InverseInitialEnergyCallerSource InverseInitialEnergyCallerModes InverseInitialEnergyCallerWindows
-open InverseInitialQuotientGeometry InverseInitialClippedColumns InverseInitialEnergyCallerState
-open InverseInitialDyadicAssembly InverseInitialProfileBounds Filter
+
+open ActualEisensteinCubic ConcretePrimeRowBridge ConcreteTraceCRT CanonicalQuadraticSieve CanonicalRowCompletion CanonicalCoefficientClass InverseMoment InverseInitialQuotientGeometry
+
 local notation "O"=>ActualEisensteinCubic.O
 
-open InverseInitialPhysicalLimit InverseInitialPhysicalReassembly SecondPassArithmetic InverseInitialRayAttachment
+open SecondPassArithmetic InverseInitialRayAttachment
+
 theorem original_input_rows_fourier_bound
     (W:ℝ→ℂ)(a₀ b₀ bcap:ℝ)(ha₀:0<a₀)(hbcap:1≤bcap)
     (hs:Function.support W⊆Set.Icc a₀ b₀)
@@ -45,22 +42,22 @@ theorem original_input_rows_fourier_bound
     ∀(qelem:σ→O)(z al bl:σ→ℝ)(primeW:σ→ℝ→ℂ),
       (∀i∈all,0≤z i)→(∀i∈assigned,qelem i≠0)→
       (∀i∈assigned,Function.support (primeW i)⊆Set.Icc (al i) (bl i))→
-      (∀i∈assigned,primeW i ((Ideal.absNorm (Ideal.span {qelem i}):ℝ)/Z^(z i))≠0)→
+      (∀i∈assigned,primeW i ((Ideal.absNorm (Ideal.span {qelem i}):ℝ)/Z^ z i)≠0)→
     ∀Ψ:O→*ℂ,(∀u,‖Ψ u‖≤1)→FactorsModulo (fixedBaseConductor q) Ψ→
     ∀(D m r:ℝ),0≤m→m≤cap→-cap≤D→
-      (∏i∈assigned,bl i)≤Z^η→
-      (∏i∈all\assigned,Hslot i)≤Z^(assignedCenter (all\assigned) z+η)→
+      ∏i∈assigned,bl i ≤Z^η→
+      ∏i∈all\assigned,Hslot i ≤Z^(assignedCenter (all\assigned) z+η)→
       D=r+assignedCenter all z-2*assignedCenter assigned z→
       r+2*assignedCenter all z≤m-2*gap→
       2*r+8*assignedCenter all z≤3*m-2*gap→
       r+assignedCenter all z+7*η≤cap→
     ∀(rows:Finset O),(∀u∈rows,‖eisEmbedding u‖^2≤Z^m)→
     ∀(y:σ→primePool F→ℝ)(θ:ℝ),
-      (∑u∈rows,‖((Z^(-D/2):ℝ):ℂ)*inputConjugateRow p hg Finset.univ Ψ
+      ∑u∈rows,‖((Z^(-D/2):ℝ):ℂ)*inputConjugateRow p hg Finset.univ Ψ
           (assignedElement assigned qelem) 1 1
           (initialTest p (primeMark (all\assigned) lists
             (fun i P=>coeff i P*FourierBridge.logPhase (-θ) (y i P)))
-            (childLogTest W θ) Z D) u‖^2)≤
+            (childLogTest W θ) Z D) u‖^2 ≤
         C*Z^(m+15*η+π+eps+loss)*((1+‖θ‖)^degree)^2 := by
   obtain ⟨J,Btree,hBtree,henergy⟩:=InverseInitialTotalEnergy.original_input_bound
     W a₀ b₀ bcap ha₀ hbcap hs hW Φ B₀ hB₀ hb
@@ -75,21 +72,13 @@ theorem original_input_rows_fourier_bound
     qelem z al bl primeW hz hqe hprimeW hprimeLive Ψ hΨ hperiod
     D m r hm hmcap hDlo hprodj hprod hDeq hmargin₁ hmargin₂ hparent rows hrows y θ
   have hZp:1<Z:=hZ₀.trans_le hZ
-  have he:=henergy Z hZ Dpool hD all assigned hassigned hK lists Hslot
-    (fun i P=>coeff i P*FourierBridge.logPhase (-θ) (y i P)) hdis hHs hPs
-    (by intro i hi P hP;simpa only [norm_mul,FourierBridge.logPhase_norm,mul_one] using hac i hi P hP)
-    qelem z al bl primeW hz hqe hprimeW hprimeLive Ψ hΨ hperiod
-    D m r hm hmcap hDlo hprodj hprod hDeq hmargin₁ hmargin₂ hparent 1 θ le_rfl hbcap
-  have hr:=InverseInitialInputRadial.finite_rows_le_input_norm p hg Finset.univ Ψ
-    (assignedElement assigned qelem)
-    (initialTest p (primeMark (all\assigned) lists
-      (fun i P=>coeff i P*FourierBridge.logPhase (-θ) (y i P))) (childLogTest W θ) Z D)
-    ((Z^(-D/2):ℝ):ℂ) Φ hΦ hone (Z^m) (Real.rpow_pos_of_pos (by linarith) _) rows hrows
-  apply hr.trans
-  simpa only [InverseInitialProfileBounds.childLogTest_eq_clipped,pow_mul,pow_two,mul_pow] using he
-
-end SevenEighths.InverseInitialTotalRows
-
-end
-
-end OAI
+  apply (InverseInitialInputRadial.finite_rows_le_input_norm p hg Finset.univ Ψ
+        (assignedElement assigned qelem)
+        (initialTest p (primeMark (all\assigned) lists
+          (fun i P=>coeff i P*FourierBridge.logPhase (-θ) (y i P))) (childLogTest W θ) Z D)
+        ((Z^(-D/2):ℝ):ℂ) Φ hΦ hone (Z^m) (Real.rpow_pos_of_pos (by linarith) _) rows hrows).trans
+  simpa only [InverseInitialProfileBounds.childLogTest_eq_clipped,pow_mul,pow_two,mul_pow] using henergy Z hZ Dpool hD all assigned hassigned hK lists Hslot
+        (fun i P=>coeff i P*FourierBridge.logPhase (-θ) (y i P)) hdis hHs hPs
+        (by intro i hi P hP;simpa only [norm_mul,FourierBridge.logPhase_norm,mul_one] using hac i hi P hP)
+        qelem z al bl primeW hz hqe hprimeW hprimeLive Ψ hΨ hperiod
+        D m r hm hmcap hDlo hprodj hprod hDeq hmargin₁ hmargin₂ hparent 1 θ le_rfl hbcap

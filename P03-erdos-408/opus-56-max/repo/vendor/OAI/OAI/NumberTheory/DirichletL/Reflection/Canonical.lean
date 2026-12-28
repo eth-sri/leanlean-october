@@ -4,14 +4,11 @@ public import OAI.NumberTheory.DirichletL.Reflection.Common
 
 @[expose] public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve
+open CubicEisenstein CompletedGauss CanonicalQuadraticSieve
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
-local notation "λ₀" => ConcretePrimeRowBridge.goodLambda
 
 structure PrimeFamily (ι : Type*) where
   ideal : ι → Ideal Eis
@@ -19,41 +16,57 @@ structure PrimeFamily (ι : Type*) where
   good : ∀ i, λ₀ ∉ ideal i
 
 namespace PrimeFamily
+
 variable {ι : Type*} (G : PrimeFamily ι)
+
 instance idealMaximal (i : ι) : (G.ideal i).IsMaximal := G.maximal i
 
-def generator (i : ι) : Eis := primaryPrime (G.ideal i)
+section
+variable (i : ι)
 
-lemma generator_ne_zero (i : ι) : G.generator i ≠ 0 := primaryPrime_ne_zero _ (G.good i)
-lemma generator_span (i : ι) : Ideal.span {G.generator i} = G.ideal i :=
+def generator : Eis := primaryPrime (G.ideal i)
+
+lemma generator_ne_zero : G.generator i ≠ 0 := primaryPrime_ne_zero _ (G.good i)
+
+lemma generator_span : Ideal.span {G.generator i} = G.ideal i :=
   (primaryPrime_spec _ (G.generator_ne_zero i)).2.2.1
-lemma generator_primary (i : ι) : λ₀^2 ∣ G.generator i-1 :=
+
+lemma generator_primary : λ₀^2 ∣ G.generator i-1 :=
   (primaryPrime_spec _ (G.generator_ne_zero i)).2.2.2
+
+end
+
 instance generatorMaximal (i : ι) : (Ideal.span {G.generator i}).IsMaximal :=
   G.generator_span i ▸ G.maximal i
-lemma generator_good (i : ι) : λ₀ ∉ Ideal.span {G.generator i} := by
+
+lemma generator_good (i) : λ₀ ∉ Ideal.span {G.generator i} := by
   rw [G.generator_span]
   exact G.good i
 
-lemma generator_product [Fintype ι] :
-    (∏ i, G.generator i) = primaryGenerator (∏ i, G.ideal i) := by
+section
+variable [Fintype ι]
+
+lemma generator_product :
+    ∏ i, G.generator i = primaryGenerator (∏ i, G.ideal i) := by
   change _ = primaryGeneratorHom (∏ i, G.ideal i)
   rw [map_prod]
   apply Finset.prod_congr rfl
   intro i hi
   exact primaryPrime_eq_primaryGenerator (G.ideal i)
 
-lemma generator_product_primary [Fintype ι] : λ₀^2 ∣ (∏ i, G.generator i)-1 :=
+lemma generator_product_primary : λ₀^2 ∣ ∏ i, G.generator i -1 :=
   primary_finset_product Finset.univ G.generator (fun i _ => G.generator_primary i)
 
-lemma generator_coprime_period (N : Eis)
-    (hN : ∀ i, IsCoprime (Ideal.span {N}) (G.ideal i)) (i : ι) :
+end
+
+lemma generator_coprime_period (N)
+    (hN : ∀ i, IsCoprime (Ideal.span {N}) (G.ideal i)) (i) :
     IsCoprime N (G.generator i) := by
   apply (Ideal.isCoprime_span_singleton_iff _ _).mp
   rw [G.generator_span]
   exact hN i
 
-lemma generator_product_coprime_period [Fintype ι] (N c : Eis) (hc : c ∣ N)
+lemma generator_product_coprime_period [Fintype ι] (N c) (hc : c ∣ N)
     (hN : ∀ i, IsCoprime (Ideal.span {N}) (G.ideal i)) :
     IsCoprime (∏ i, G.generator i) (N*c) := by
   have hh : IsCoprime N (∏ i, G.generator i) :=
@@ -75,10 +88,3 @@ theorem exists_controlled [Fintype ι] (N a c : Eis) (mode : Bool)
   · exact hbase
   · exact hac
   · exact G.generator_coprime_period N hNp
-
-end PrimeFamily
-
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

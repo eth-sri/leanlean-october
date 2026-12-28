@@ -4,15 +4,12 @@ public import OAI.NumberTheory.DirichletL.PrimeRows.Continuation
 public import OAI.NumberTheory.DirichletL.PrimeRows.FirstAnalytic
 public import OAI.NumberTheory.DirichletL.Detector.HighRowsFirstRamified
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbeHighRowFamily
 
-noncomputable section
-open scoped Classical BigOperators
-namespace SevenEighths.ProbeHighRowFamily
-open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeEuler ProbeRow
-open CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss ConcretePrimeRowBridge
+open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeEuler ProbeRow CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss
+
 local notation "O" => HeckeFamily.O
 
 theorem ramifiedCorrection_first_analytic_x (η : Character) (u : FreeRow) (P : PrimeIdeal)
@@ -55,65 +52,48 @@ theorem ramifiedCorrection_first_bound (η : Character) (u : FreeRow) (P : Prime
     (hx : (51/100 : ℝ)≤x.re) (hw : -(1/100 : ℝ)≤w.re) (hz : (17/50 : ℝ)≤z.re) (hxw : 1≤x.re+w.re) :
     ‖ramifiedCorrection η u P hs x w z‖≤193 := by
   let p := primaryGenerator P.val
-  have hp : Prime p := supported_primeGenerator_prime P hs
-  have hspan : Ideal.span {p}=P.val := span_primaryGenerator_of_supported P.val hs
-  let : (Ideal.span {p}:Ideal O).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hp.irreducible
-  have hsp : Supported (Ideal.span {p}) := hspan.symm ▸ hs
-  have hg := supported_prime_data p hp hsp
-  have ha : ‖actualACube η p‖≤1 := by
-    have h := actualAPhase_norm_le_one η p
-    rw [←actualACube_sq,norm_pow] at h
-    nlinarith [norm_nonneg (actualACube η p)]
+  have hp := supported_primeGenerator_prime P hs
+  have hspan := span_primaryGenerator_of_supported P.val hs
+  let : (Ideal.span {p}).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hp.irreducible
+  have hg := supported_prime_data p hp (hspan.symm ▸ hs)
   exact ramifiedClosed_first_region_bound p hp hg.1 hg.2 _ _ _ x w z
-    (hspan.symm ▸ hQ) (targetMonoid_norm_le_one η p) ha
+    (hspan.symm ▸ hQ) (targetMonoid_norm_le_one η p) (by
+        have h := actualAPhase_norm_le_one η p
+        rw [←actualACube_sq,norm_pow] at h
+        nlinarith)
     (actualSextic_unit_six p (unitPart u p hp) hg.1 hg.2 (unitPart_coprime u p hp)) hx hw hz hxw _ (multiplicity_lt_six u p hp)
-
-theorem ramified_product_first_subpower (ε : ℝ) (hε : 0<ε) :
-    ∃ C : ℝ,0<C ∧ ∀ (S : Finset (Ideal O)) (hS : SourceExclusions S)
-      (η : Character) (u : FreeRow) (x w z : ℂ),
-      (51/100 : ℝ)≤x.re → -(1/100 : ℝ)≤w.re → (17/50 : ℝ)≤z.re → 1≤x.re+w.re →
-      ‖∏ P∈(ramifiedPrimes S u).attach,
-        ramifiedCorrection η u P.val
-          (outside_prime_supported S hS.bad P.val (Finset.mem_filter.mp P.property).2) x w z‖≤
-        C*((Ideal.span {u.val}:Ideal O).absNorm : ℝ)^ε := by
-  obtain ⟨C,hC,hbound⟩ := HeckeDeletionBounds.constant_pow_primeSupport_bound 193 ε (by norm_num) hε
-  refine ⟨C,hC,?_⟩
-  intro S hS η u x w z hx hw hz hxw
-  rw [norm_prod]
-  calc
-    _ ≤ ∏ P∈(ramifiedPrimes S u).attach,(193 : ℝ) := by
-      apply Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _)
-      intro P hP
-      exact ramifiedCorrection_first_bound η u P.val _
-        (by exact_mod_cast hS.tail.norm_four P.val (Finset.mem_filter.mp P.property).2) x w z hx hw hz hxw
-    _ = (193 : ℝ)^(ramifiedPrimes S u).card := by simp
-    _ ≤ (193 : ℝ)^(IdealMobiusDivisorSum.primeSupport (Ideal.span {u.val})).card := by
-      apply pow_le_pow_right₀ (by norm_num)
-      rw [←HeckeDeletionBounds.primeSet_card]
-      exact Finset.card_filter_le _ _
-    _ ≤ _ := hbound _ (Ideal.span_singleton_eq_bot.not.mpr u.property.1)
 
 theorem continuedCorrection_first_subpower (ε : ℝ) (hε : 0<ε) :
     ∃ C : ℝ,0<C ∧ ∀ (eps : ℝ) (S : Finset (Ideal O)) (hS : SourceExclusions S)
       (_hfirst : FirstTail eps S) (η : Character) (u : FreeRow) (x w z : ℂ),
-      (51/100:ℝ)≤x.re → -(1/100:ℝ)≤w.re → (17/50:ℝ)≤z.re →
+      51/100 ≤x.re → -(1/100)≤w.re → 17/50 ≤z.re →
       1+eps≤x.re+w.re →
-      ‖continuedCorrection S hS η u x w z‖≤C*((Ideal.span {u.val}:Ideal O).absNorm : ℝ)^ε := by
-  obtain ⟨C,hC,hbound⟩ := ramified_product_first_subpower ε hε
+      ‖continuedCorrection S hS η u x w z‖≤C* (Ideal.span {u.val}:Ideal O).absNorm ^ε := by
+  obtain ⟨C,hC,hbound⟩ := show ∃ C : ℝ,0<C ∧ ∀ (S : Finset (Ideal O)) (hS : SourceExclusions S) (η : Character) (u : FreeRow) (x w z : ℂ), (51/100 : ℝ)≤x.re → -(1/100 : ℝ)≤w.re → (17/50 : ℝ)≤z.re → 1≤x.re+w.re → ‖∏ P∈(ramifiedPrimes S u).attach, ramifiedCorrection η u P.val (outside_prime_supported S hS.bad P.val (Finset.mem_filter.mp P.property).2) x w z‖≤ C*((Ideal.span {u.val}:Ideal O).absNorm : ℝ)^ε by
+      obtain ⟨C,hC,hbound⟩ := HeckeDeletionBounds.constant_pow_primeSupport_bound 193 ε (by norm_num) hε
+      refine ⟨C,hC,?_⟩
+      intro S hS η u x w z hx hw hz hxw
+      rw [norm_prod]
+      calc
+        _ ≤ _ := by
+          apply Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _)
+          intro P hP
+          exact ramifiedCorrection_first_bound η u P.val _
+            (by exact_mod_cast hS.tail.norm_four P.val (Finset.mem_filter.mp P.property).2) x w z hx hw hz hxw
+        _ = (193 : ℝ)^(ramifiedPrimes S u).card := by simp
+        _ ≤ _ := by
+          apply pow_le_pow_right₀ (by norm_num)
+          rw [←HeckeDeletionBounds.primeSet_card]
+          exact Finset.card_filter_le _ _
+        _ ≤ _ := hbound _ (Ideal.span_singleton_eq_bot.not.mpr u.property.1)
   refine ⟨C*(3/2),by positivity,?_⟩
   intro eps S hS hfirst η u x w z hx hw hz hxw
-  have hR := hbound S hS η u x w z hx hw hz (by linarith [hfirst.positive])
-  have hU := unramifiedProduct_first_defect eps S hfirst η u x w z hx hz hw hxw
-  have hnorm : ‖unramifiedProduct S η u x w z‖≤3/2 := by
-    have hh := norm_add_le (unramifiedProduct S η u x w z-1) (1:ℂ)
-    simp only [sub_add_cancel,norm_one] at hh
-    linarith
+  have hU := show ‖unramifiedProduct S η u x w z-1‖≤1/2 from product_defect_le _ _ hfirst.summable
+      (fun P => unramifiedFactor_first_defect η u P.val (hfirst.norm_four P.val P.property)
+        x w z eps hfirst.positive hx hz hw hxw) hfirst.half hfirst.small
   rw [continuedCorrection,norm_mul]
-  apply (mul_le_mul hR hnorm (norm_nonneg _) (by positivity)).trans
-  exact le_of_eq (by ring)
-
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI
+  apply (mul_le_mul (hbound S hS η u x w z hx hw hz (by linarith [hfirst.positive])) (show ‖unramifiedProduct S η u x w z‖≤3/2 by
+      have hh := norm_add_le (unramifiedProduct S η u x w z-1) 1
+      simp only [sub_add_cancel,norm_one] at hh
+      linarith) (norm_nonneg _) (by positivity)).trans
+  grind

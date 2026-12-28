@@ -2,30 +2,19 @@ module
 
 public import OAI.NumberTheory.DirichletL.Moments.CommonRadialPointwise
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentCommonHeightEnvelope
 
-noncomputable section
-open scoped Classical BigOperators
+open HeckeFamily CenteredMomentCommonRadialData CenteredMomentCommonRadialPointwise
 
-namespace SevenEighths.CenteredMomentCommonHeightEnvelope
-open HeckeFamily CenteredMomentCommonRadialSource CenteredMomentCommonRadialData
-open CenteredMomentCommonRadialPointwise CenteredMomentEligibleEnergy CenteredMomentRadialEligibleEnergy
-open CenteredMomentSourceMass CenteredMomentSourceProfileMass CenteredMomentRestrictedSource
-open CenteredMomentSecondHeightFamily CenteredMomentHeckeColumnWindow CenteredMomentFirstSectors
-open CenteredMomentCommonAllocationSum CanonicalQuadraticSieve
 local notation "O" => ActualEisensteinCubic.O
+
 variable {ι:Type*} [Fintype ι] [DecidableEq ι]
-local instance : DecidableEq (ι⊕Fin 2) := Classical.decEq _
 
- def withHeight (s:Input ι) (η:Character) (t:ℝ) : Input ι := {s with η:=η,t:=t}
+variable (s : Input ι)
 
- def envelope (s:Input ι) (C L:Ideal O) (C0 Z δ E:ℝ) : ℝ :=
-  C0*Z^δ*(profileCost s*E)*(s.X₁*s.X₂*∏i,s.P i)/((Ideal.absNorm C:ℝ)*Ideal.absNorm L)
+def withHeight (η) (t)  := {s with η:=η,t:=t}
 
-end SevenEighths.CenteredMomentCommonHeightEnvelope
-
-end
-
-end OAI
+def envelope (C L:Ideal O) (C0 Z δ E:ℝ)  :=
+  C0*Z^δ*(profileCost s*E)*(s.X₁*s.X₂*∏i,s.P i)/(Ideal.absNorm C *Ideal.absNorm L)

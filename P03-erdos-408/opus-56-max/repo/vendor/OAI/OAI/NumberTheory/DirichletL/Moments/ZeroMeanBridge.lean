@@ -3,61 +3,72 @@ module
 public import OAI.NumberTheory.DirichletL.Moments.FirstLocalization
 public import OAI.NumberTheory.DirichletL.Moments.ZeroMode
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap
+open scoped Classical SchwartzMap
 
 namespace SevenEighths.CenteredMomentZeroMeanBridge
-open ActualEisensteinCubic ConcreteTraceCRT CubicEisenstein EisensteinSchwartzPoisson
-open CanonicalQuadraticSieve CanonicalRowCompletion ConcretePrimeRowBridge
-open CenteredMomentCommonSupport
-open CenteredMomentFourier CenteredMomentCorrelation CenteredMomentSupportedCorrelation
-open CenteredMomentSectorLocalization CenteredMomentFirstReduced CenteredMomentCanonicalFirst
-open CenteredMomentActive CenteredMomentFirstDiscardedEnergy CenteredMomentFirstLocalization
+
+open ActualEisensteinCubic ConcreteTraceCRT CubicEisenstein EisensteinSchwartzPoisson CanonicalQuadraticSieve ConcretePrimeRowBridge CenteredMomentCommonSupport CenteredMomentFourier CenteredMomentCorrelation CenteredMomentSupportedCorrelation CenteredMomentSectorLocalization CenteredMomentFirstReduced CenteredMomentCanonicalFirst CenteredMomentActive CenteredMomentFirstDiscardedEnergy CenteredMomentFirstLocalization
+
 local notation "O" => ActualEisensteinCubic.O
 
-def quotientMean (a : O) (F : Residue a → ℂ) : ℂ :=
+section
+variable (a : O)
+
+def quotientMean (F : Residue a → ℂ)  :=
   (normValue a : ℂ)⁻¹ * ∑' x : Residue a, F x
 
-lemma normValue_ne_zero (a : O) (ha : a ≠ 0) : normValue a ≠ 0 :=
+lemma normValue_ne_zero (ha : a ≠ 0) : normValue a ≠ 0 :=
   by
     rw [normValue_eq_embedding]
     exact pow_ne_zero _ (norm_ne_zero_iff.mpr (eisEmbedding_ne_zero ha))
 
-theorem quotientMean_pullback (a m : O) (ha : a ≠ 0) (hm : m ≠ 0)
-    (h : a ∣ m) (F : Residue a → ℂ) :
+theorem quotientMean_pullback (m) (ha : a ≠ 0) (hm : m ≠ 0)
+    (h : a ∣ m) (F) :
     quotientMean m (fun x => F (frequencyReduction a m h x)) = quotientMean a F := by
   obtain ⟨b, rfl⟩ := h
   have hb : b ≠ 0 := right_ne_zero_of_mul hm
   have hh := conductorFourier_lift a b ha hb F 0
   simp only [mul_zero, conductorFourier, map_zero, zero_mul, AddChar.map_zero_eq_one,
     mul_one] at hh
-  have he : frequencyReduction a (a*b) (dvd_mul_right a b) = conductorReduction a b := rfl
   unfold quotientMean
-  rw [he, hh, normValue_mul, Complex.ofReal_mul]
+  rw [show frequencyReduction a (a*b) (dvd_mul_right a b) = conductorReduction a b from rfl, hh, normValue_mul, Complex.ofReal_mul]
   have ha' : (normValue a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (normValue_ne_zero a ha)
   have hb' : (normValue b : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (normValue_ne_zero b hb)
-  change ((normValue a : ℂ) * (normValue b : ℂ))⁻¹ *
-    ((normValue b : ℂ) * _) = _
+  change ((normValue a : ℂ) * normValue b)⁻¹ *
+    (normValue b * _) = _
   field_simp
 
-def dilationMask (e d : O) (F : Residue d → ℂ) (x : Residue (d*e)) : ℂ :=
+end
+
+section
+variable (e d : O)
+
+section
+variable (F : Residue d → ℂ)
+
+def dilationMask (x)  :=
   if frequencyReduction e (d*e) (dvd_mul_left e d) x = 0 then
     F (frequencyReduction d (d*e) (dvd_mul_right d e) x) else 0
 
-@[simp] theorem dilationMask_mk (e d : O) (F : Residue d → ℂ) (z : O) :
+@[simp] theorem dilationMask_mk (z : O) :
     dilationMask e d F (Ideal.Quotient.mk _ z) =
       if e ∣ z then F (Ideal.Quotient.mk _ z) else 0 := by
   simp only [dilationMask, frequencyReduction_mk, Ideal.Quotient.eq_zero_iff_mem,
     Ideal.mem_span_singleton]
 
-theorem dilationMask_sum (e d : O) (he : e ≠ 0) (F : Residue d → ℂ) :
-    (∑' x : Residue (d*e), dilationMask e d F x) =
+end
+
+section
+variable (he : e ≠ 0)
+include he
+
+theorem dilationMask_sum (F) :
+    ∑' x : Residue (d*e), dilationMask e d F x =
       ∑' y : Residue d, F (Ideal.Quotient.mk _ e * y) := by
-  have hi := scaledResidue_injective d e (d*e) rfl he
   have hz (x : Residue (d*e)) (hx : x ∉ Set.range (scaledResidue d e (d*e) rfl)) :
       dilationMask e d F x = 0 := by
     obtain ⟨z,rfl⟩ := Ideal.Quotient.mk_surjective x
@@ -66,18 +77,17 @@ theorem dilationMask_sum (e d : O) (he : e ≠ 0) (F : Residue d → ℂ) :
     · obtain ⟨y,rfl⟩ := h
       exact False.elim (hx ⟨Ideal.Quotient.mk _ y, rfl⟩)
     · rfl
-  have hs : Function.support (dilationMask e d F) ⊆ Set.range (scaledResidue d e (d*e) rfl) := by
-    intro x hx
-    by_contra hn
-    exact hx (hz x hn)
-  rw [← hi.tsum_eq hs]
+  rw [← (scaledResidue_injective d e (d*e) rfl he).tsum_eq (by
+      intro x hx
+      by_contra hn
+      exact hx (hz x hn))]
   apply tsum_congr
   intro y
   obtain ⟨z,rfl⟩ := Ideal.Quotient.mk_surjective y
   rw [scaledResidue_mk, dilationMask_mk, ite_eq_left (dvd_mul_right e z), map_mul]
 
-theorem quotientMean_dilation (e d : O) (he : e ≠ 0) (_hd : d ≠ 0)
-    (F : Residue d → ℂ) (hF : ∀ x y, F (x*y) = F x * F y) :
+theorem quotientMean_dilation (_hd : d ≠ 0)
+    (F) (hF : ∀ x y, F (x*y) = F x * F y) :
     quotientMean (d*e) (dilationMask e d F) =
       (normValue e : ℂ)⁻¹ * F (Ideal.Quotient.mk _ e) * quotientMean d F := by
   rw [quotientMean, dilationMask_sum e d he]
@@ -85,8 +95,15 @@ theorem quotientMean_dilation (e d : O) (he : e ≠ 0) (_hd : d ≠ 0)
   rw [tsum_mul_left, normValue_mul, Complex.ofReal_mul, quotientMean]
   ring
 
-theorem quotientMean_finite_sum {ι : Type*} [Fintype ι]
-    (a : O) (ha : a ≠ 0) (F : Residue a → ℂ)
+end
+
+end
+
+section
+variable {ι : Type*}
+
+theorem quotientMean_finite_sum [Fintype ι]
+    (a) (ha : a ≠ 0) (F)
     (d : ι → O) (hd : ∀ i, d i ≠ 0) (G : (i : ι) → Residue (d i) → ℂ)
     (c : ι → ℂ)
     (h : ∀ z : O, F (Ideal.Quotient.mk _ z) =
@@ -102,7 +119,7 @@ theorem quotientMean_finite_sum {ι : Type*} [Fintype ι]
   have hh (x : Residue m) : F (frequencyReduction a m haM x) =
       ∑ i, c i * G i (frequencyReduction (d i) m (hdM i) x) := by
     obtain ⟨z,rfl⟩ := Ideal.Quotient.mk_surjective x
-    simpa only [frequencyReduction_mk] using h z
+    simpa  using h z
   simp_rw [quotientMean, hh, tsum_fintype]
   rw [Finset.sum_comm, Finset.mul_sum]
   apply Finset.sum_congr rfl
@@ -112,12 +129,14 @@ theorem quotientMean_finite_sum {ι : Type*} [Fintype ι]
   rw [← Finset.mul_sum, mul_left_comm, hl]
   rfl
 
-theorem row_mask_expansion {ι : Type*} [DecidableEq ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal] (hinj : Function.Injective P)
-    (S : Finset ι) (z : O) (v : ℂ) :
+section
+variable [DecidableEq ι] (P : ι → Ideal O) [∀ i, (P i).IsMaximal] (hinj : Function.Injective P) (S : Finset ι)
+include hinj
+
+theorem row_mask_expansion (z) (v : ℂ) :
     rowCoprimeMask P S z * v =
       ∑ E ∈ S.powerset, (UniqueFactorizationMonoid.moebius (∏ i∈E,P i) : ℂ) *
-        (if primeSubsetGenerator P E ∣ z then v else 0) := by
+        if primeSubsetGenerator P E ∣ z then v else 0 := by
   rw [rowCoprimeMask_subsets, Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro E hE
@@ -126,25 +145,22 @@ theorem row_mask_expansion {ι : Type*} [DecidableEq ι]
   have he : primeSubsetGenerator P E ∣ z ↔ ∀ i ∈ E, z ∈ P i := by
     rw [← Ideal.mem_span_singleton, primeSubsetGenerator, span_idealGenerator,
       mem_prime_product_iff P hinj E z]
-  rw [he]
-  split_ifs <;> ring
+  grind
 
-theorem quotientMean_mask_expansion {ι : Type*} [DecidableEq ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal] (hinj : Function.Injective P)
-    (S : Finset ι) (a d : O) (ha : a ≠ 0) (hd : d ≠ 0)
-    (F : Residue a → ℂ) (G : Residue d → ℂ)
+theorem quotientMean_mask_expansion (a d) (ha : a ≠ 0) (hd : d ≠ 0)
+    (F) (G)
     (hG : ∀ x y, G (x*y) = G x * G y)
-    (hFG : ∀ z : O, F (Ideal.Quotient.mk _ z) =
+    (hFG : ∀ z, F (Ideal.Quotient.mk _ z) =
       rowCoprimeMask P S z * G (Ideal.Quotient.mk _ z)) :
     quotientMean a F =
-      ∑ E ∈ S.powerset, (UniqueFactorizationMonoid.moebius (∏ i∈E,P i) : ℂ) *
+      ∑ E ∈ S.powerset, UniqueFactorizationMonoid.moebius (∏ i∈E,P i) *
         (normValue (primeSubsetGenerator P E) : ℂ)⁻¹ *
           G (Ideal.Quotient.mk _ (primeSubsetGenerator P E)) * quotientMean d G := by
   have h := quotientMean_finite_sum a ha F
     (fun E : S.powerset => d * primeSubsetGenerator P E.val)
     (fun E => mul_ne_zero hd (primeSubsetGenerator_ne_zero P E.val))
     (fun E => dilationMask (primeSubsetGenerator P E.val) d G)
-    (fun E => (UniqueFactorizationMonoid.moebius (∏ i∈E.val,P i) : ℂ)) (by
+    _ (by
       intro z
       rw [hFG, row_mask_expansion P hinj S z]
       simp only [dilationMask_mk]
@@ -156,44 +172,14 @@ theorem quotientMean_mask_expansion {ι : Type*} [DecidableEq ι]
       (normValue (primeSubsetGenerator P E) : ℂ)⁻¹ *
         G (Ideal.Quotient.mk _ (primeSubsetGenerator P E)) * quotientMean d G))
 
-theorem tripleResidue_mul (a b r : O) (χa : MulChar (Residue a) ℂ)
-    (χb : MulChar (Residue b) ℂ) (G : Residue r → ℂ)
-    (hG : ∀ x y, G (x*y) = G x * G y) (x y : Residue (a*(b*r))) :
-    tripleResidue a b r χa χb G (x*y) =
-      tripleResidue a b r χa χb G x * tripleResidue a b r χa χb G y := by
-  obtain ⟨u,rfl⟩ := Ideal.Quotient.mk_surjective x
-  obtain ⟨v,rfl⟩ := Ideal.Quotient.mk_surjective y
-  rw [← map_mul, tripleResidue_mk, tripleResidue_mk, tripleResidue_mk]
-  exact tripleRow_mul a b r χa χb G hG u v
+end
 
-theorem original_pair_reduced_mask (I J : Ideal O) (hI : Supported I) (hJ : Supported J)
-    (z : O) :
-    idealRowHom z I * star (idealRowHom z J) =
-      rowCoprimeMask (fun P : CommonIndex I J => P.val)
-        (principalSupport Finset.univ (leftExponent I J) (rightExponent I J)) z *
-      tripleRow (residualGenerator I J) (residualGenerator J I) (activeConductor I J)
-        (residualCharacter I J hI) (residualCharacter J I hJ)⁻¹ (activeFunction I J hI) z := by
-  rw [original_pair_factor I J hI hJ]
-  rw [common_ideal_pair_active (fun P : CommonIndex I J => P.val) (common_good I J hI)
-    (common_odd I J hI) Finset.univ (leftExponent I J) (rightExponent I J)
-    (fun P _ => (leftExponent_pos I J P).ne') (fun P _ => (rightExponent_pos I J P).ne')]
-  have hactive : activeFunction I J hI (Ideal.Quotient.mk _ z) =
-      finiteSexticRow (activePrime I J) (activeGood I J hI)
-        (CenteredMomentCanonicalFirst.activeExponent I J) z :=
-    principalSexticRow_mk (activePrime I J) (activeCoprime I J) (activeGood I J hI)
-      (CenteredMomentCanonicalFirst.activeExponent I J) (activeConductor I J)
-      (span_finitePrimeModulus _) z
-  simp only [tripleRow, hactive]
-  convert mul_left_comm
-    ((residualCharacter I J hI) (Ideal.Quotient.mk _ z) *
-      (residualCharacter J I hJ)⁻¹ (Ideal.Quotient.mk _ z))
-    (rowCoprimeMask (fun P : CommonIndex I J => P.val)
-      (principalSupport Finset.univ (leftExponent I J) (rightExponent I J)) z)
-    (finiteSexticRow (activePrime I J) (activeGood I J hI)
-      (CenteredMomentCanonicalFirst.activeExponent I J) z) using 1
-  congr 2
+end
 
-theorem original_pair_mean (I J : Ideal O) (hI : Supported I) (hJ : Supported J) :
+section
+variable (I J : Ideal O) (hI : Supported I) (hJ : Supported J)
+
+theorem original_pair_mean :
     let hi : Supported (Ideal.span {CompletedGauss.primaryGenerator I}) :=
       (CenteredMomentSourceRow.primary_span_supported I hI).symm ▸ hI
     let hj : Supported (Ideal.span {CompletedGauss.primaryGenerator J}) :=
@@ -201,43 +187,60 @@ theorem original_pair_mean (I J : Ideal O) (hI : Supported I) (hJ : Supported J)
     quotientMean (CompletedGauss.primaryGenerator I * CompletedGauss.primaryGenerator J)
       (CenteredMomentRowNorm.pairResidue _ _ hi hj) =
     ∑ E ∈ inactiveSubsets I J,
-      (UniqueFactorizationMonoid.moebius (∏ P∈E,P.val) : ℂ) *
-        (normValue (primeSubsetGenerator (fun P : CommonIndex I J => P.val) E) : ℂ)⁻¹ *
+      UniqueFactorizationMonoid.moebius (∏ P∈E,P.val) *
+        (normValue (primeSubsetGenerator (fun P => P.val) E) : ℂ)⁻¹ *
       tripleRow (residualGenerator I J) (residualGenerator J I) (activeConductor I J)
         (residualCharacter I J hI) (residualCharacter J I hJ)⁻¹ (activeFunction I J hI)
-        (primeSubsetGenerator (fun P : CommonIndex I J => P.val) E) *
+        (primeSubsetGenerator (fun P => P.val) E) *
       quotientMean (residualGenerator I J * (residualGenerator J I * activeConductor I J))
         (tripleResidue (residualGenerator I J) (residualGenerator J I) (activeConductor I J)
           (residualCharacter I J hI) (residualCharacter J I hJ)⁻¹ (activeFunction I J hI)) := by
   dsimp only
-  have h := quotientMean_mask_expansion (fun P : CommonIndex I J => P.val) Subtype.val_injective
-    (principalSupport Finset.univ (leftExponent I J) (rightExponent I J))
-    (CompletedGauss.primaryGenerator I * CompletedGauss.primaryGenerator J)
-    (residualGenerator I J * (residualGenerator J I * activeConductor I J))
-    (mul_ne_zero (supported_primaryGenerator_ne_zero I hI) (supported_primaryGenerator_ne_zero J hJ))
-    (mul_ne_zero (supported_element_ne_zero _ (residualGenerator_supported I J hI))
-      (mul_ne_zero (supported_element_ne_zero _ (residualGenerator_supported J I hJ))
-        (finitePrimeModulus_ne_zero _)))
-    (CenteredMomentRowNorm.pairResidue _ _
-      ((CenteredMomentSourceRow.primary_span_supported I hI).symm ▸ hI)
-      ((CenteredMomentSourceRow.primary_span_supported J hJ).symm ▸ hJ))
-    (tripleResidue (residualGenerator I J) (residualGenerator J I) (activeConductor I J)
-      (residualCharacter I J hI) (residualCharacter J I hJ)⁻¹ (activeFunction I J hI))
-    (tripleResidue_mul _ _ _ _ _ _ (principalSexticRow_mul _ _ _ _ _ _)) (by
-      intro z
-      rw [CenteredMomentRowNorm.pairResidue_mk, CenteredMomentSourceRow.primary_span_supported I hI,
-        CenteredMomentSourceRow.primary_span_supported J hJ, tripleResidue_mk]
-      exact original_pair_reduced_mask I J hI hJ z)
-  simpa only [inactiveSubsets, tripleResidue_mk] using h
+  simpa only [inactiveSubsets, tripleResidue_mk] using quotientMean_mask_expansion _ Subtype.val_injective
+        (principalSupport Finset.univ (leftExponent I J) (rightExponent I J))
+        (CompletedGauss.primaryGenerator I * CompletedGauss.primaryGenerator J)
+        (residualGenerator I J * (residualGenerator J I * activeConductor I J))
+        (mul_ne_zero (supported_primaryGenerator_ne_zero I hI) (supported_primaryGenerator_ne_zero J hJ))
+        (mul_ne_zero (supported_element_ne_zero _ (residualGenerator_supported I J hI))
+          (mul_ne_zero (supported_element_ne_zero _ (residualGenerator_supported J I hJ))
+            (finitePrimeModulus_ne_zero _)))
+        (CenteredMomentRowNorm.pairResidue _ _
+          ((CenteredMomentSourceRow.primary_span_supported I hI).symm ▸ hI)
+          ((CenteredMomentSourceRow.primary_span_supported J hJ).symm ▸ hJ))
+        (tripleResidue (residualGenerator I J) (residualGenerator J I) (activeConductor I J)
+          (residualCharacter I J hI) (residualCharacter J I hJ)⁻¹ (activeFunction I J hI))
+        (by
+            intro x y
+            obtain ⟨u,rfl⟩ := Ideal.Quotient.mk_surjective x
+            obtain ⟨v,rfl⟩ := Ideal.Quotient.mk_surjective y
+            rw [← map_mul, tripleResidue_mk, tripleResidue_mk, tripleResidue_mk]
+            exact tripleRow_mul (OAI.SevenEighths.CenteredMomentCanonicalFirst.residualGenerator I J) (OAI.SevenEighths.CenteredMomentCanonicalFirst.residualGenerator J I) (OAI.SevenEighths.CenteredMomentCanonicalFirst.activeConductor I J) (OAI.SevenEighths.CenteredMomentCanonicalFirst.residualCharacter I J hI) ((OAI.SevenEighths.CenteredMomentCanonicalFirst.residualCharacter J I hJ)⁻¹) (OAI.SevenEighths.CenteredMomentCanonicalFirst.activeFunction I J hI) (principalSexticRow_mul _ _ _ _ _ _) u v) (by
+          intro z
+          rw [CenteredMomentRowNorm.pairResidue_mk, CenteredMomentSourceRow.primary_span_supported I hI,
+            CenteredMomentSourceRow.primary_span_supported J hJ, tripleResidue_mk]
+          rw [original_pair_factor I J hI hJ, common_ideal_pair_active (fun P : CommonIndex I J => P.val) (common_good I J hI)
+            (common_odd I J hI) Finset.univ (leftExponent I J) (rightExponent I J)
+            (fun P _ => (leftExponent_pos I J P).ne') (fun P _ => (rightExponent_pos I J P).ne')]
+          simp only [tripleRow, show activeFunction I J hI (Ideal.Quotient.mk _ z) = finiteSexticRow (activePrime I J) (activeGood I J hI) (CenteredMomentCanonicalFirst.activeExponent I J) z from principalSexticRow_mk (activePrime I J) (activeCoprime I J) (activeGood I J hI)
+                (CenteredMomentCanonicalFirst.activeExponent I J) (activeConductor I J)
+                (span_finitePrimeModulus _) z]
+          convert mul_left_comm
+            ((residualCharacter I J hI) (Ideal.Quotient.mk _ z) *
+              (residualCharacter J I hJ)⁻¹ (Ideal.Quotient.mk _ z))
+            (rowCoprimeMask (fun P => P.val)
+              (principalSupport Finset.univ (leftExponent I J) (rightExponent I J)) z)
+            (finiteSexticRow (activePrime I J) (activeGood I J hI)
+              (CenteredMomentCanonicalFirst.activeExponent I J) z) using 1
+          congr 2)
 
-theorem canonicalZeroTerm_eq_mean (I J : Ideal O) (hI : Supported I) (hJ : Supported J)
-    (E : Finset (CommonIndex I J)) (W : 𝓢(ℝ,ℂ)) (K : ℝ) :
-    canonicalZeroTerm I J hI hJ E W K = (K : ℂ) *
-      ((UniqueFactorizationMonoid.moebius (∏ P∈E,P.val) : ℂ) *
-        (normValue (primeSubsetGenerator (fun P : CommonIndex I J => P.val) E) : ℂ)⁻¹ *
+theorem canonicalZeroTerm_eq_mean
+    (E) (W) (K) :
+    canonicalZeroTerm I J hI hJ E W K = K *
+      (UniqueFactorizationMonoid.moebius (∏ P∈E,P.val) *
+        (normValue (primeSubsetGenerator (fun P => P.val) E) : ℂ)⁻¹ *
       tripleRow (residualGenerator I J) (residualGenerator J I) (activeConductor I J)
         (residualCharacter I J hI) (residualCharacter J I hJ)⁻¹ (activeFunction I J hI)
-        (primeSubsetGenerator (fun P : CommonIndex I J => P.val) E) *
+        (primeSubsetGenerator (fun P => P.val) E) *
       quotientMean (residualGenerator I J * (residualGenerator J I * activeConductor I J))
         (tripleResidue (residualGenerator I J) (residualGenerator J I) (activeConductor I J)
           (residualCharacter I J hI) (residualCharacter J I hJ)⁻¹ (activeFunction I J hI))) *
@@ -247,45 +250,50 @@ theorem canonicalZeroTerm_eq_mean (I J : Ideal O) (hI : Supported I) (hJ : Suppo
     Complex.ofReal_mul, Complex.ofReal_inv]
   ring
 
-theorem canonicalZeroPair_eq_original (I J : Ideal O) (hI : Supported I) (hJ : Supported J)
-    (W : 𝓢(ℝ,ℂ)) (K : ℝ) :
+theorem canonicalZeroPair_eq_original
+    (W) (K) :
     let hi : Supported (Ideal.span {CompletedGauss.primaryGenerator I}) :=
       (CenteredMomentSourceRow.primary_span_supported I hI).symm ▸ hI
     let hj : Supported (Ideal.span {CompletedGauss.primaryGenerator J}) :=
       (CenteredMomentSourceRow.primary_span_supported J hJ).symm ▸ hJ
     canonicalZeroPair I J hI hJ W K =
-      (((K / ‖eisEmbedding (CompletedGauss.primaryGenerator I * CompletedGauss.primaryGenerator J)‖^2 : ℝ) : ℂ) *
+      (K / ‖eisEmbedding (CompletedGauss.primaryGenerator I * CompletedGauss.primaryGenerator J)‖^2 : ℝ) *
         CenteredMomentRowNorm.pairFourier (CompletedGauss.primaryGenerator I) (CompletedGauss.primaryGenerator J)
-          hi hj 0) * paperRadialFourier W 0 := by
+          hi hj 0 * paperRadialFourier W 0 := by
   dsimp only
   rw [canonicalZeroPair]
   simp_rw [canonicalZeroTerm_eq_mean]
-  rw [← Finset.sum_mul, ← Finset.mul_sum, ← original_pair_mean I J hI hJ]
-  rw [CenteredMomentZeroMode.pairFourier_zero, quotientMean, ← normValue_eq_embedding,
+  rw [← Finset.sum_mul, ← Finset.mul_sum, ← original_pair_mean I J hI hJ, CenteredMomentZeroMode.pairFourier_zero, quotientMean, ← normValue_eq_embedding,
     Complex.ofReal_div, div_eq_mul_inv]
   ring
 
-theorem quotientMean_congr (a b : O) (ha : a ≠ 0) (hb : b ≠ 0)
-    (F : Residue a → ℂ) (G : Residue b → ℂ)
-    (h : ∀ z : O, F (Ideal.Quotient.mk _ z) = G (Ideal.Quotient.mk _ z)) :
+end
+
+section
+variable (a b : O)
+
+theorem quotientMean_congr (ha : a ≠ 0) (hb : b ≠ 0)
+    (F) (G)
+    (h : ∀ z, F (Ideal.Quotient.mk _ z) = G (Ideal.Quotient.mk _ z)) :
     quotientMean a F = quotientMean b G := by
-  have hh := quotientMean_finite_sum a ha F (fun _ : Unit => b) (fun _ => hb)
-    (fun _ => G) (fun _ => (1 : ℂ)) (by intro z; simpa using h z)
-  simpa using hh
+  simpa using quotientMean_finite_sum a ha F (fun _ : Unit => b) (fun _ => hb)
+        (fun _ => G) (fun _ => (1 : ℂ)) (by intro z; simpa using h z)
 
-theorem scaled_pairFourier_eq_mean (a b : O)
+theorem scaled_pairFourier_eq_mean
     (ha : Supported (Ideal.span {a})) (hb : Supported (Ideal.span {b})) (K : ℝ) :
-    (((K / ‖eisEmbedding (a*b)‖^2 : ℝ) : ℂ) * CenteredMomentRowNorm.pairFourier a b ha hb 0) =
-      (K : ℂ) * quotientMean (a*b) (CenteredMomentRowNorm.pairResidue a b ha hb) := by
+    (K / ‖eisEmbedding (a*b)‖^2 : ℝ) * CenteredMomentRowNorm.pairFourier a b ha hb 0 =
+      K * quotientMean (a*b) (CenteredMomentRowNorm.pairResidue a b ha hb) := by
   rw [CenteredMomentZeroMode.pairFourier_zero, quotientMean, ← normValue_eq_embedding,
     Complex.ofReal_div, div_eq_mul_inv]
   ring
+
+end
 
 theorem canonicalZeroPair_eq_generators (I J : Ideal O) (hI : Supported I) (hJ : Supported J)
     (a b : O) (ha : Supported (Ideal.span {a})) (hb : Supported (Ideal.span {b}))
-    (haI : Ideal.span {a} = I) (hbJ : Ideal.span {b} = J) (W : 𝓢(ℝ,ℂ)) (K : ℝ) :
+    (haI : Ideal.span {a} = I) (hbJ : Ideal.span {b} = J) (W) (K) :
     canonicalZeroPair I J hI hJ W K =
-      (((K / ‖eisEmbedding (a*b)‖^2 : ℝ) : ℂ) * CenteredMomentRowNorm.pairFourier a b ha hb 0) *
+      (K / ‖eisEmbedding (a*b)‖^2 : ℝ) * CenteredMomentRowNorm.pairFourier a b ha hb 0 *
         paperRadialFourier W 0 := by
   rw [canonicalZeroPair_eq_original, scaled_pairFourier_eq_mean, scaled_pairFourier_eq_mean]
   congr 2
@@ -297,9 +305,9 @@ theorem canonicalZeroPair_eq_generators (I J : Ideal O) (hI : Supported I) (hJ :
     CenteredMomentSourceRow.primary_span_supported J hJ, haI, hbJ]
 
 theorem canonical_ideal_zero_sum (S : Finset (Ideal O)) (hS : ∀ I ∈ S, Supported I)
-    (c : Ideal O → ℂ) (W : 𝓢(ℝ,ℂ)) (K : ℝ) :
-    (∑ I : S, ∑ J : S, (c I.val * star (c J.val)) *
-      canonicalZeroPair I.val J.val (hS I.val I.property) (hS J.val J.property) W K) =
+    (c : Ideal O → ℂ) (W : 𝓢(ℝ,ℂ)) (K) :
+    ∑ I : S, ∑ J : S, c I.val * star (c J.val) *
+      canonicalZeroPair I.val J.val (hS I.val I.property) (hS J.val J.property) W K =
       CenteredMomentZeroMode.idealZeroEnergy S hS c K * paperRadialFourier W 0 := by
   rw [CenteredMomentZeroMode.idealZeroEnergy]
   simp only [Finset.sum_mul]
@@ -313,19 +321,11 @@ theorem canonical_ideal_zero_sum (S : Finset (Ideal O)) (hS : ∀ I ∈ S, Suppo
     (CenteredMomentZeroMode.idealColumn_span S I) (CenteredMomentZeroMode.idealColumn_span S J)]
   ring
 
-theorem zeroEnergy_eq_original (η : HeckeFamily.Character) (m A : O) (t : ℝ)
-    (S : Finset (Ideal O)) (c : Ideal O → ℂ) (W : 𝓢(ℝ,ℂ)) (K : ℝ) :
+theorem zeroEnergy_eq_original (η) (m A) (t)
+    (S) (c) (W) (K) :
     zeroEnergy η m A t S c W K =
       CenteredMomentZeroMode.idealZeroEnergy (CenteredMomentSourceRow.supportedColumns S)
         (fun _ h => (Finset.mem_filter.mp h).2)
         (fun I => c I * CenteredMomentHeckeExpansion.rowWeight η m A 1 t I) K * paperRadialFourier W 0 := by
   unfold zeroEnergy
-  exact canonical_ideal_zero_sum (CenteredMomentSourceRow.supportedColumns S)
-    (fun _ h => (Finset.mem_filter.mp h).2)
-    (fun I => c I * CenteredMomentHeckeExpansion.rowWeight η m A 1 t I) W K
-
-end SevenEighths.CenteredMomentZeroMeanBridge
-
-end
-
-end OAI
+  grind [canonical_ideal_zero_sum]

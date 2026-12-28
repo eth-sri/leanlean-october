@@ -2,17 +2,19 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.FirstOriginalProfileCells
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped Classical SchwartzMap
+
 namespace SevenEighths.InverseMomentFirstOriginalProfile
-open InverseMoment ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
-open InverseMomentFirstChildWindows InverseMomentFirstProfileUniform
+
+open InverseMoment FirstPassCubeLabels InverseMomentFirstChildWindows InverseMomentFirstProfileUniform
+
 local notation "O" => ActualEisensteinCubic.O
-theorem original_cell_windows (g₁ g₂ : 𝓢(ℝ,ℂ)) (m₁ m₂ bcap : ℝ)
+
+theorem original_cell_windows (g₁ g₂ : 𝓢(ℝ,ℂ)) (m₁ m₂ bcap)
     (Bρ : Fin 9→ℝ)
     (hm₁ : 0≤m₁) (hm₂ : 0≤m₂)
     (hg₁ : Function.support g₁⊆Set.Icc (-m₁) m₁)
@@ -50,13 +52,13 @@ theorem original_cell_windows (g₁ g₂ : 𝓢(ℝ,ℂ)) (m₁ m₂ bcap : ℝ)
         selector x j.2.1*firstCommonWeight p hg (C₁ x) (C₂ x) (h x) j≠0 →
         positiveSource g₂ c₂ θ₂ (A₂ x*C x*primeProductNorm p j.2.1*primeProductNorm p j.2.2.2/(s 1*s 2*s 5*s 8))≠0 →
         w₂ (primeProductNorm p j.2.2.2/s 8)=1) ∧
-      (∀x∈source,∀j∈firstCommonIndices F,
+      ∀x∈source,∀j∈firstCommonIndices F,
         selector x j.2.1*firstCommonWeight p hg (C₁ x) (C₂ x) (h x) j≠0 →
         w₁ (primeProductNorm p j.2.2.1/s 7)≠0 → w₂ (primeProductNorm p j.2.2.2/s 8)≠0 →
-        ∀i,U₀ i (firstRelativeLog (firstCommonNorms p (A₁ x) (A₂ x) (C x) (R x) (d x) (h x) j) s i+ρ i)=1) := by
+        ∀i,U₀ i (firstRelativeLog (firstCommonNorms p (A₁ x) (A₂ x) (C x) (R x) (d x) (h x) j) s i+ρ i)=1 := by
   obtain ⟨w₁,w₂,U,M,a,b,ha,hab,hwc₁,hwc₂,hws₁,hws₂,hM,hUc,hUs,he⟩ :=
     actual_first_child_windows g₁ g₂ m₁ m₂ bcap (fun _=>1) (fun _=>2) Bρ
-      hm₁ hm₂ hg₁ hg₂ (by intro i;norm_num) (by intro i;norm_num) hBρ
+      hm₁ hm₂ hg₁ hg₂ (by simp) (by simp) hBρ
   refine ⟨w₁,w₂,U,M,a,b,ha,hab,hwc₁,hwc₂,hws₁,hws₂,hM,hUc,hUs,?_⟩
   intro ι _ p hp _ hg pool Q labels Y C₁ C₂ k l T₁ T₂ ρ c₁ c₂ θ₁ θ₂
     hT₁ hT₂ hρ hc₁ hcb₁ hc₂ hcb₂ source F selector A₁ A₂ C R d h s
@@ -67,8 +69,3 @@ theorem original_cell_windows (g₁ g₂ : 𝓢(ℝ,ℂ)) (m₁ m₂ bcap : ℝ)
     (leftNorm p) (rightNorm p) (commonNorm p) (activeNorm p)
     (fun x=>divisorElement p x.1) (fun x=>x.2.2)
     (original_source_norms_ge_one p hp pool Q labels Y) k l T₁ T₂ x hx j hn
-
-end SevenEighths.InverseMomentFirstOriginalProfile
-end
-
-end OAI

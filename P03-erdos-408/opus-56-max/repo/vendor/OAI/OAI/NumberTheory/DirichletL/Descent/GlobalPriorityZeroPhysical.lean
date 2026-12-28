@@ -2,20 +2,19 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.GlobalPriorityZero
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap
+open scoped SchwartzMap
 
 namespace SevenEighths.InverseMoment
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic RayFourExpansion FirstCauchyArithmetic
-open InverseSecondPrincipalCaller InverseFirstPriorityParents InverseMomentWholePriorityParents
-open InverseMomentGlobalPrincipalMass
+
+open FirstPassCubeLabels SecondPassArithmetic InverseSecondPrincipalCaller InverseFirstPriorityParents InverseMomentWholePriorityParents InverseMomentGlobalPrincipalMass
+
 local notation "O"=>ActualEisensteinCubic.O
 
-theorem global_priority_zero_physical (ε:ℝ)(hε:0<ε)(Jmax:ℕ)(dsmall:ℝ)(hdsmall:0<dsmall):
+theorem global_priority_zero_physical (ε)(hε:0<ε)(Jmax)(dsmall)(hdsmall:0<dsmall):
     ∃(s:Finset (ℕ×ℕ))(Czero:ℝ),0<Czero ∧
     ∀{ι σ:Type*}[DecidableEq ι][DecidableEq σ]
       (p:ι→O)(_hp:∀i,p i≠0)[∀i,(Ideal.span {p i}).IsMaximal]
@@ -40,13 +39,13 @@ theorem global_priority_zero_physical (ε:ℝ)(hε:0<ε)(Jmax:ℕ)(dsmall:ℝ)(h
       (∀x∈original,primeProductNorm p x.quotientSupport≤Z^(t+eta))→
       (∀x∈original,extra x.cube⊆x.cube.support)→
       hi≤Real.exp window→1≤Z^(firstPhysicalHeight M r ell V delta B j+12*eta+tau)→(∀G E,0≤R G E)→
-      (Z^(firstKappa M r ell V delta A B Ractive)*Real.exp ((9/2:ℝ)*(eta*Real.log Z)))*
+      Z^ firstKappa M r ell V delta A B Ractive *Real.exp (9/2 *(eta*Real.log Z)) *
       globalPriorityZeroAggregate p hg extra pool original w negative Ψ m slots lists a
         (principalWindow om lo hi hlo hs negative height) (Z^(r-A-B-t))
         (Z^(firstPhysicalHeight M r ell V delta B j+12*eta+tau)) R≤
-      Czero*(4:ℝ)^slots.card*(s.sup (schwartzSeminormFamily ℝ ℝ ℂ) rowMajorant)*
-        (SchwartzMap.seminorm ℝ 0 0 om)^2*Real.exp (window*(1+ε))*
-        Z^(r+3*ell+V+17*eta+tau+pi):=by
+      Czero* 4 ^slots.card* s.sup (schwartzSeminormFamily ℝ ℝ ℂ) rowMajorant *
+        SchwartzMap.seminorm ℝ 0 0 om ^2*Real.exp (window*(1+ε))*
+        Z^(r+3*ell+V+17*eta+tau+pi) :=by
   obtain ⟨s,Cp,hCp,hprincipal⟩:=global_priority_zero_aggregate ε hε
   obtain ⟨Cm,hCm,hmass⟩:=original_physical_weighted_source Jmax dsmall hdsmall
   refine ⟨s,Cp*Cm,mul_pos hCp hCm,?_⟩
@@ -54,14 +53,12 @@ theorem global_priority_zero_physical (ε:ℝ)(hε:0<ε)(Jmax:ℕ)(dsmall:ℝ)(h
     hslots ha hΨ hw om lo hi hlo hs Z M r ell V delta A B Ractive j t eta tau window pi height R
     hZ hell hB hj hcost hsource hc₁ hc₂ hactive hcommon hquot hextra hhi hY hR
   have hz:0<Z:=zero_lt_one.trans_le hZ
-  let P:=Z^(firstKappa M r ell V delta A B Ractive)*Real.exp ((9/2:ℝ)*(eta*Real.log Z))
-  let Q:=Cp*(4:ℝ)^slots.card*(s.sup (schwartzSeminormFamily ℝ ℝ ℂ) rowMajorant)*
-    (SchwartzMap.seminorm ℝ 0 0 om)^2
-  have hP:0≤P:=by dsimp [P];positivity
-  have hQ:0≤Q:=by dsimp [Q];positivity
+  let P:=Z^ firstKappa M r ell V delta A B Ractive *Real.exp (9/2 *(eta*Real.log Z))
+  let Q:=Cp*4^slots.card* s.sup (schwartzSeminormFamily ℝ ℝ ℂ) rowMajorant *
+    SchwartzMap.seminorm ℝ 0 0 om ^2
   have he:=mul_le_mul_of_nonneg_left (hprincipal p hp hg hinj hcop extra pool original w negative Ψ m slots lists a
     hslots ha hΨ hw om lo hi hlo hs (Z^(r-A-B-t)) window
-    (Z^(firstPhysicalHeight M r ell V delta B j+12*eta+tau)) height R (by positivity) hhi hY hR) hP
+    _ height R (by positivity) hhi hY hR) (show 0≤P by positivity)
   have hm:=hmass p hp hinj Jo hJo original Z M r ell V delta A B Ractive j t eta tau ε window pi
     hZ hell hε.le hB hj hcost hsource hc₁ hc₂ hactive hcommon hquot extra negative hextra
   have hsupp(x:Source ι Jo):wholeExtractedSupport (fun x=>extra x.cube) negative x=principalSupport extra negative x:=by
@@ -69,13 +66,7 @@ theorem global_priority_zero_physical (ε:ℝ)(hε:0<ε)(Jmax:ℕ)(dsmall:ℝ)(h
   simp_rw [hsupp] at he
   apply he.trans
   calc
-    _=Q*(physicalPrincipalFactor Z M r ell V delta A B Ractive j t eta tau ε window*
-      ∑x∈original,(primeProductNorm p (principalSupport extra negative x))^(2*ε)):=by
+    _=_:=by
       dsimp [Q,P,physicalPrincipalFactor];ring
-    _≤Q*(Cm*Real.exp (window*(1+ε))*Z^(r+3*ell+V+17*eta+tau+pi)):=mul_le_mul_of_nonneg_left hm hQ
-    _= _:=by dsimp [Q];ring
-end SevenEighths.InverseMoment
-
-end
-
-end OAI
+    _≤_:=mul_le_mul_of_nonneg_left hm (show 0≤Q by positivity)
+    _= _:=by ring

@@ -4,16 +4,18 @@ public import OAI.NumberTheory.DirichletL.Reflection.LowInactiveEnergy
 public import OAI.NumberTheory.DirichletL.Reflection.SourcePhysical
 public import OAI.NumberTheory.DirichletL.Reflection.SourceBudget
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseReflectedPhase
 
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators ContDiff
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CompletedDyadic CanonicalQuadraticSieve CanonicalRowCompletion InverseTerminalWidths InverseMoment
+open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve InverseTerminalWidths
+
+open scoped ContDiff
+
 noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+
 universe v
+
 variable {Nlevel : Eis}
 
 theorem low_original_frozen_energy
@@ -42,7 +44,7 @@ theorem low_original_frozen_energy
       (hgood : ∀ i,∀ P∈lists i,ConcretePrimeRowBridge.goodLambda∉P)
       (_hprime : ∀ i,∀ P∈lists i,Prime P)
       (hrows : ∀ K∈rows,Admissible K),
-      (∀ i,1≤H i) → (∀ i,∀ P∈lists i,(Ideal.absNorm P:ℝ)≤H i) → (∏ i,H i)≤Z^ell0 →
+      (∀ i,1≤H i) → (∀ i,∀ P∈lists i,(Ideal.absNorm P:ℝ)≤H i) → ∏ i,H i ≤Z^ell0 →
       (∀ f,IsCoprime (Ideal.span {Nlevel}) ((poolPrimeFamily J Q Q₀).ideal f)) →
       (∀ f,ringChar (Eis⧸(poolPrimeFamily J Q Q₀).ideal f)≠2) →
       (∀ K∈rows,(∀ f,IsCoprime ((poolPrimeFamily J Q Q₀).ideal f) K) ∧ IsCoprime (Ideal.span {Nlevel}) K) →
@@ -54,18 +56,18 @@ theorem low_original_frozen_energy
         rows hrows lists hmax hgood T,
     ∀ (θ : ℝ) (w : ∀ i,lists i→ℂ) (scalar : γ → rows → ℂ),
       (∀ i P,‖w i P‖≤1) → (∀ g K,‖scalar g K‖≤1) →
-      (∑ K : rows,‖thetaDerivativeScalar⁻¹*∑ g : γ,scalar g K*
+      ∑ K : rows,‖thetaDerivativeScalar⁻¹*∑ g : γ,scalar g K*
         ∑ A : Finset (FreeReflection.pool J Q Q₀),frozenInactiveWeight J F Q Q₀ A*
           ∑ T : Finset σ,originalInactivePhysical
             ((poolPrimeFamily J Q Q₀).restrict A) (poolPrimeFamily J Q Q₀).ideal
             rows hrows lists hmax hgood T (D g A T) (s g) (hc₀ g)
             (fun b : A => completedLocalExponent J F b.val.val)
-            (CompletedHeight.normTwistedSource W θ) (Z^(1+ell0+shift)) w K‖^2)≤
-        C*(1+‖θ‖)^degree*Z^((5/6-2*d)+506*η-O₀/2) := by
+            (CompletedHeight.normTwistedSource W θ) (Z^(1+ell0+shift)) w K‖^2 ≤
+        C*(1+‖θ‖)^degree*Z^(5/6-2*d +506*η-O₀/2) := by
   obtain ⟨degree,C,Z₁,hC,hZ₁,he⟩ := low_original_inactive_energy a c₀ mode lo hi hlo W hWs hW
     s hc₀ hNlevel hbase hac Q hQ Ck η hCk hη hη1
   let ε := η/8
-  have hε : 0<ε := by dsimp [ε];positivity
+  have hε : 0<ε := by positivity
   obtain ⟨Cb,hCb,hcost⟩ := original_source_cost_budget (χ:=γ) rmax ε hε
   let Z₀ := max Z₁ (max 2 (max Ck (Ideal.absNorm Q:ℝ)))
   refine ⟨degree,(‖thetaDerivativeScalar⁻¹‖^2+1)*Cb*C,Z₀,by positivity,hZ₁.trans_le (le_max_left _ _),?_⟩
@@ -76,77 +78,66 @@ theorem low_original_frozen_energy
   have hz : 1<Z := lt_of_lt_of_le hZ₁ hz1
   have hzp : 0<Z := lt_trans zero_lt_one hz
   let FF := (poolPrimeFamily J Q Q₀).ideal
-  have hall := fun (g : γ) (A : Finset (FreeReflection.pool J Q Q₀)) (T : Finset σ) =>
-    he g J F Q₀ hJ hF A Z d ell0 shift O₀
-      hz1 hd hd1 hell hellcap hshift hOeq
-      parents rows hparents hsub hbad lists H hdis hmax hgood hprime hrows hH1 hH hprod
-      (fun f => hGN f.val) (fun f => hGchar f.val)
-      (fun K hK => ⟨fun f => (hrowcop K hK).1 f.val,(hrowcop K hK).2⟩) hLN hLchar T
-  choose D hD using hall
+  choose D hD using fun (g : γ) (A : Finset (FreeReflection.pool J Q Q₀)) T =>
+        he g J F Q₀ hJ hF A Z d ell0 shift O₀
+          hz1 hd hd1 hell hellcap hshift hOeq
+          parents rows hparents hsub hbad lists H hdis hmax hgood hprime hrows hH1 hH hprod
+          (fun f => hGN f.val) (fun f => hGchar f.val)
+          (fun K hK => ⟨fun f => (hrowcop K hK).1 f.val,(hrowcop K hK).2⟩) hLN hLchar T
   refine ⟨D,?_⟩
   intro θ w scalar hw hscalar
-  let energy := C*(1+‖θ‖)^degree*Z^((5/6-2*d)+505*η-O₀/2)
+  let energy := C*(1+‖θ‖)^degree*Z^(5/6-2*d +505*η-O₀/2)
   let harm := (∏ i,256*(columnDyadicLength (H i)+1:ℝ))^2
-  let source := fun (g : γ) (A : Finset (FreeReflection.pool J Q Q₀)) (T : Finset σ) (K : rows) =>
+  let source := fun g A T K =>
     originalInactivePhysical ((poolPrimeFamily J Q Q₀).restrict A) FF rows hrows lists hmax hgood T
-      (D g A T) (s g) (hc₀ g) (fun b : A => completedLocalExponent J F b.val.val)
+      (D g A T) (s g) (hc₀ g) (fun b => completedLocalExponent J F b.val.val)
       (CompletedHeight.normTwistedSource W θ) (Z^(1+ell0+shift)) w K
   have hs (g : γ) (A : Finset (FreeReflection.pool J Q Q₀)) (T : Finset σ) :
-      (∑ K : rows,‖source g A T K‖^2)≤harm*energy := by
+      ∑ K : rows,‖source g A T K‖^2 ≤harm*energy := by
     apply (hD g A T θ w hw).trans
-    apply mul_le_mul_of_nonneg_right _ (by dsimp [energy];positivity)
+    apply mul_le_mul_of_nonneg_right _ (by positivity)
     apply pow_le_pow_left₀ (by positivity)
-    exact subtype_product_le_full (fun i => i∉T) (fun i => 256*(columnDyadicLength (H i)+1:ℝ)) (fun i => by have hn : (0:ℝ)≤columnDyadicLength (H i) := Nat.cast_nonneg _; linarith)
-  let Labels := γ×(Finset (FreeReflection.pool J Q Q₀)×Finset σ)
-  let f := fun (b : Labels) (K : rows) => (scalar b.1 K*frozenInactiveWeight J F Q Q₀ b.2.1)*source b.1 b.2.1 b.2.2 K
-  have hf (b : Labels) : (∑ K : rows,‖f b K‖^2)≤harm*energy := by
+    exact subtype_product_le_full (fun i => i∉T) (fun i => 256*(columnDyadicLength (H i)+1:ℝ)) (fun i => by linarith)
+  let Labels := γ× Finset (FreeReflection.pool J Q Q₀)×Finset σ
+  let f := fun (b : Labels) (K : rows) => scalar b.1 K*frozenInactiveWeight J F Q Q₀ b.2.1 *source b.1 b.2.1 b.2.2 K
+  have hf (b : Labels) : ∑ K : rows,‖f b K‖^2 ≤harm*energy := by
     apply (bounded_row_multiplier_energy Finset.univ _ _ (fun K hK => ?_)).trans (hs b.1 b.2.1 b.2.2)
     rw [norm_mul]
     exact (mul_le_mul (hscalar b.1 K) (frozenInactiveWeight_norm J F Q Q₀ b.2.1)
       (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
-  have hfam := weighted_finite_row_energy_uniform (Finset.univ : Finset Labels) (Finset.univ : Finset rows)
-    (fun _ => (1:ℂ)) f (harm*energy) (fun b _ => hf b)
+  have hfam := weighted_finite_row_energy_uniform Finset.univ Finset.univ
+    (fun _ => 1) f (harm*energy) (fun b _ => hf b)
   simp only [one_mul,norm_one,Finset.sum_const,Finset.card_univ,nsmul_eq_mul] at hfam
-  have hid (K : rows) : (∑ b : Labels,f b K)=∑ g : γ,scalar g K*
+  have hid (K : rows) : ∑ b : Labels,f b K =∑ g : γ,scalar g K*
       ∑ A : Finset (FreeReflection.pool J Q Q₀),frozenInactiveWeight J F Q Q₀ A*
         ∑ T : Finset σ,source g A T K := by
     simp only [Labels,f,Fintype.sum_prod_type,Finset.mul_sum,mul_assoc]
-  have hsource : (∑ K : rows,‖thetaDerivativeScalar⁻¹*∑ g : γ,scalar g K*
-      ∑ A : Finset (FreeReflection.pool J Q Q₀),frozenInactiveWeight J F Q Q₀ A*
-        ∑ T : Finset σ,source g A T K‖^2)≤
-      ‖thetaDerivativeScalar⁻¹‖^2*(Fintype.card Labels:ℝ)^2*harm*energy := by
-    simp_rw [←hid]
-    simp only [norm_mul,mul_pow,←Finset.mul_sum]
-    exact (mul_le_mul_of_nonneg_left hfam (sq_nonneg _)).trans_eq (by ring)
-  apply hsource.trans
-  have hQn : (Ideal.absNorm Q:ℝ)≤Z := (le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans hZ))
+  apply (show ∑ K : rows,‖thetaDerivativeScalar⁻¹*∑ g : γ,scalar g K* ∑ A : Finset (FreeReflection.pool J Q Q₀),frozenInactiveWeight J F Q Q₀ A* ∑ T : Finset σ,source g A T K‖^2 ≤ ‖thetaDerivativeScalar⁻¹‖^2* Fintype.card Labels ^2*harm*energy by
+      simp_rw [←hid]
+      simp only [norm_mul,mul_pow,←Finset.mul_sum]
+      exact (mul_le_mul_of_nonneg_left hfam (sq_nonneg _)).trans_eq (by ring)).trans
+  have hQn : Ideal.absNorm Q ≤Z := (le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans hZ))
   have hCkZ : Ck≤Z := (le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans hZ))
-  have hJcap : (Ideal.absNorm J:ℝ)≤Z^(2:ℝ) := by
+  have hJcap : Ideal.absNorm J ≤Z^(2:ℝ) := by
     apply hJn.trans
     calc
       Ck*Z^(5/6-2*d) ≤ Z*Z^(5/6-2*d) := mul_le_mul_of_nonneg_right hCkZ (Real.rpow_nonneg hzp.le _)
       _ = Z^(1+(5/6-2*d)) := by rw [Real.rpow_add hzp,Real.rpow_one]
       _ ≤ _ := Real.rpow_le_rpow_of_exponent_le hz.le (by linarith)
-  have hpool : (Ideal.absNorm (J*Q):ℝ)≤Z^(3:ℝ) := by
+  have hpool : Ideal.absNorm (J*Q) ≤Z^(3:ℝ) := by
     rw [map_mul,Nat.cast_mul]
     calc
       _ ≤ Z^(2:ℝ)*Z := mul_le_mul hJcap hQn (Nat.cast_nonneg _) (Real.rpow_nonneg hzp.le _)
       _ = _ := by norm_num;ring
-  have hslot : (∏ i,H i)≤Z^(2:ℝ) := hprod.trans
-    (Real.rpow_le_rpow_of_exponent_le hz.le (by linarith))
-  have hcst := hcost H hcard hH1 J Q Q₀ hJ hQ Z 3 2 η hz hpool hslot (by dsimp [ε];linarith)
+  have hcst := hcost H hcard hH1 J Q Q₀ hJ hQ Z 3 2 η hz hpool (hprod.trans
+        (Real.rpow_le_rpow_of_exponent_le hz.le (by linarith))) (by dsimp [ε];linarith)
   calc
-    _ = ‖thetaDerivativeScalar⁻¹‖^2*((Fintype.card Labels:ℝ)^2*harm)*energy := by ring
-    _ ≤ (‖thetaDerivativeScalar⁻¹‖^2+1)*(Cb*Z^(η))*energy := by
-      apply mul_le_mul_of_nonneg_right _ (by dsimp [energy];positivity)
-      exact mul_le_mul (by linarith) hcst (by dsimp [harm];positivity) (by positivity)
-    _ = ((‖thetaDerivativeScalar⁻¹‖^2+1)*Cb*C)*(1+‖θ‖)^degree*
-        Z^(η+((5/6-2*d)+505*η-O₀/2)) := by
-      dsimp only [energy]
+    _ = ‖thetaDerivativeScalar⁻¹‖^2*(Fintype.card Labels ^2*harm)*energy := by ring
+    _ ≤ (‖thetaDerivativeScalar⁻¹‖^2+1)*(Cb*Z^ η)*energy := by
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      exact mul_le_mul (by linarith) hcst (by positivity) (by positivity)
+    _ = (‖thetaDerivativeScalar⁻¹‖^2+1)*Cb*C *(1+‖θ‖)^degree*
+        Z^(η+(5/6-2*d +505*η-O₀/2)) := by
       rw [Real.rpow_add hzp]
       ring
     _ ≤ _ := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hz.le (by linarith)) (by positivity)
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI

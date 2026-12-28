@@ -4,24 +4,20 @@ public import OAI.NumberTheory.DirichletL.Descent.GlobalPriorityFilteredRays
 public import OAI.NumberTheory.DirichletL.Descent.GlobalPriorityFilteredEnergyUniform
 public import OAI.NumberTheory.DirichletL.Descent.GlobalPriorityFilteredEnergy
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap ContDiff
+open scoped Classical SchwartzMap
 
 namespace SevenEighths.InverseMoment
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
-open InverseSecondSourceBlocks InverseSecondPrincipalCaller InverseSecondProfileUniform
-open FourierBridge CompletedHeight SecondPassIntegration JointLogSeparation
-open InverseInitialClippedColumns InverseSecondFibers InverseInitialArithmetic
-open InverseWholePriorityRetainedSource RayFourExpansion FirstCauchyArithmetic
-local notation "Eis"=>ActualEisensteinCubic.O
+
+open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic InverseSecondSourceBlocks InverseSecondPrincipalCaller JointLogSeparation InverseInitialClippedColumns InverseWholePriorityRetainedSource RayFourExpansion
+
 theorem global_priority_filtered_all_rays_uniform_types
-    (om:𝓢(ℝ,ℂ)) (lo hi:ℝ) (hlo:0<lo)
-    (hsupport:Function.support om⊆Set.Icc lo hi) (negative:Bool)
-    (caps:Fin 4→ℝ) (hcaps:∀i,0≤caps i) (B₀:Fin 6→ℝ) (hB₀:∀i,0≤B₀ i) (K:ℕ) (εmass:ℝ) (hεmass:0<εmass) :
+    (om:𝓢(ℝ,ℂ)) (lo hi) (hlo:0<lo)
+    (hsupport:Function.support om⊆Set.Icc lo hi) (negative)
+    (caps:Fin 4→ℝ) (hcaps:∀i,0≤caps i) (B₀:Fin 6→ℝ) (hB₀:∀i,0≤B₀ i) (K) (εmass) (hεmass:0<εmass) :
     ∃ (ω₁ ω₂ : 𝓢(ℝ,ℂ)) (loFresh hiFresh : ℝ),
       0<loFresh ∧ loFresh≤hiFresh ∧ HasCompactSupport (ω₁:ℝ→ℂ) ∧ HasCompactSupport (ω₂:ℝ→ℂ) ∧
       tsupport (ω₁:ℝ→ℂ)⊆Set.Icc loFresh hiFresh ∧ tsupport (ω₂:ℝ→ℂ)⊆Set.Icc loFresh hiFresh ∧
@@ -62,15 +58,15 @@ theorem global_priority_filtered_all_rays_uniform_types
         (fun i => x.cube.leftExponent i+x.cube.rightExponent i) x.cube.leftBit x.cube.rightBit)‖^2) →
       (∀ x∈source,(Ideal.absNorm x.quotient : ℝ) ≤ Z^(tcount+eta)) →
       (∀ a,‖Ψ a‖ ≤ 1) →
-      (∀ i∈(slots\assigned),∀ q∈lists i,‖a i q‖ ≤ 1) →
-      (∀ i∈(slots\assigned),∀ q∈lists i,‖a i q‖ ≤ 1) →
+      (∀ i∈ slots\assigned,∀ q∈lists i,‖a i q‖ ≤ 1) →
+      (∀ i∈ slots\assigned,∀ q∈lists i,‖a i q‖ ≤ 1) →
       (∀ d∈keys p source,∀ x∈cell p source d,(actualSecondChild p 1 1 x).2.1 ∈ labels d) →
       Jo+(assigned.card+assigned.card) ≤ 2*K → (slots\assigned).card ≤ K → (slots\assigned).card ≤ K → 0 ≤ A →
       Y=Z^(firstPhysicalHeight M r ell V delta Bfirst j+12*eta+tau) →
       X=Z^(r-Acol-Bfirst-tcount) → L=eta*Real.log Z →
       (∀d,Vlabel d=secondFormalLabel Bfirst (secondCellExponent Z d 1) (secondCellExponent Z d 2) j+4*eta) →
       2≤Z → 1≤b → b≤Z^(6*eta) →
-      (∀x∈source,∀i,outerNorms p x i≤Z^(caps i)) →
+      (∀x∈source,∀i,outerNorms p x i≤Z^ caps i) →
       (∀x∈source,primeProductNorm p x.second.sourceCommon*primeProductNorm p x.second.overlap≤b*X) →
       (∀d∈keys p source,εmass*(secondCount ell Ractive j tcount (secondCellExponent Z d 0)
         (secondCellExponent Z d 1)+11*eta/2)≤pi) →
@@ -78,17 +74,17 @@ theorem global_priority_filtered_all_rays_uniform_types
         normalizedColumnEnergy p hp hcop hg pool (secondRayMinus Ψ₀ z)
           (actualSecondInheritedRadicalPuncture m γ) ((slots\assigned)\J₁) lists a
           ((labels d).filter Squarefree) (nonzeroChildFrequencyBall 1 (R d)) (secondLabelWeight K)
-          (clippedTest ω₁ (Z^(max 0 (secondCellColumnExponent Z X d)-(secondCellColumnExponent Z X d))) (-(profileHeight secondLeftSlope secondRightSlope secondKernelSlope t.1 t.2) 4))
-          (Z^(max 0 (secondCellColumnExponent Z X d))) Z (max 0 (secondCellColumnExponent Z X d)+(Vlabel d)) ≤
-          A*Z^(max 0 (secondCellColumnExponent Z X d)+(Vlabel d)+εchild)*(tripleHeight J t.1*coordinateHeight J t.2)) →
+          (clippedTest ω₁ (Z^(max 0 (secondCellColumnExponent Z X d)- secondCellColumnExponent Z X d)) (-(profileHeight secondLeftSlope secondRightSlope secondKernelSlope t.1 t.2) 4))
+          (Z^ max 0 (secondCellColumnExponent Z X d)) Z (max 0 (secondCellColumnExponent Z X d)+ Vlabel d) ≤
+          A*Z^(max 0 (secondCellColumnExponent Z X d)+ Vlabel d +εchild)*(tripleHeight J t.1*coordinateHeight J t.2)) →
       (∀ z:SecondRayIndex,∀ d∈keys p source,∀ t : Frequency × (Fin 6 → ℝ),∀ J₂∈(slots\assigned).powerset,∀ γ∈actualSecondTriples p 1 1 (cell p source d),
         normalizedColumnEnergy p hp hcop hg pool (secondRayPlus Ψ₀ z)
           (actualSecondInheritedRadicalPuncture m γ) ((slots\assigned)\J₂) lists a
           ((labels d).filter Squarefree) (nonzeroChildFrequencyBall 1 (R d)) (secondLabelWeight K)
-          (clippedTest ω₂ (Z^(max 0 (secondCellColumnExponent Z X d)-(secondCellColumnExponent Z X d))) ((profileHeight secondLeftSlope secondRightSlope secondKernelSlope t.1 t.2) 5))
-          (Z^(max 0 (secondCellColumnExponent Z X d))) Z (max 0 (secondCellColumnExponent Z X d)+(Vlabel d)) ≤
-          A*Z^(max 0 (secondCellColumnExponent Z X d)+(Vlabel d)+εchild)*(tripleHeight J t.1*coordinateHeight J t.2)) →
-      (Z^(firstKappa M r ell V delta Acol Bfirst Ractive)*Real.exp ((9/2:ℝ)*(eta*Real.log Z)))*
+          (clippedTest ω₂ (Z^(max 0 (secondCellColumnExponent Z X d)- secondCellColumnExponent Z X d)) ((profileHeight secondLeftSlope secondRightSlope secondKernelSlope t.1 t.2) 5))
+          (Z^ max 0 (secondCellColumnExponent Z X d)) Z (max 0 (secondCellColumnExponent Z X d)+ Vlabel d) ≤
+          A*Z^(max 0 (secondCellColumnExponent Z X d)+ Vlabel d +εchild)*(tripleHeight J t.1*coordinateHeight J t.2)) →
+      Z^ firstKappa M r ell V delta Acol Bfirst Ractive *Real.exp ((9/2:ℝ)*(eta*Real.log Z)) *
       ‖∑z:SecondRayIndex,(Y:ℂ)*secondRayCoefficient z *
         ∑x∈originalSource,globalPriorityWeight p hg negative Ψ m ray core w assigned a x *
           wholeRow p hp hcop hg extra pool negative Ψ₀ m slots assigned lists a
@@ -107,33 +103,24 @@ theorem global_priority_filtered_all_rays_uniform_types
     Y R L Z X εchild Vlabel ell Ractive j tcount eta M r V delta Acol Bfirst tau pi b ρ t labels A source hhib
     haassigned hρ hL hZ hX hY heta hbin hrows hcube₁ hcube₂ hactive hj hquot hΨ
     ha₁ ha₂ hlabels ho hslots₁ hslots₂ hA hYe hXe hLe hVe hZ2 hb hthreshold hnorm hgeom hmass hleft hright
-  let P:=Z^(firstKappa M r ell V delta Acol Bfirst Ractive)*Real.exp ((9/2:ℝ)*(eta*Real.log Z))
+  let P:=Z^ firstKappa M r ell V delta Acol Bfirst Ractive *Real.exp (9/2 *(eta*Real.log Z))
   let H:= (1+‖t‖)^(2*InverseClippingProfiles.momentOrder J)*(1+Cbin*Real.log Z)^4*
     Z^(r+3*ell+V+48*eta+tau+pi+εchild)
-  let S:SecondRayIndex→ℂ:=fun z=>(Y:ℂ)*secondRayCoefficient z *
+  let S:SecondRayIndex→ℂ:=fun z=>Y*secondRayCoefficient z *
       ∑x∈originalSource,globalPriorityWeight p hg negative Ψ m ray core w assigned a x *
         wholeRow p hp hcop hg extra pool negative Ψ₀ m slots assigned lists a
           (principalWindow om lo hi hlo hsupport negative t) X Y z x
-  have hP:0≤P:=by dsimp [P];positivity
-  have hH:0≤H:=by dsimp [H];positivity
   have hz (z:SecondRayIndex):P*‖S z‖≤C*A*H*‖secondRayCoefficient z‖:=by
-    have h:=he p hp hcop hg hpr hinj hc extra pool original hvalid hextra w hwOriginal
-      Ψ m ray core slots assigned lists a cutoff z
-      Y R L Z X εchild Vlabel ell Ractive j tcount eta M r V delta Acol Bfirst tau pi b ρ t labels A
-      hhib haassigned hρ hL hZ hX hY heta hbin hrows hcube₁ hcube₂ hactive hj hquot hΨ
-      ha₁ ha₂ hlabels ho hslots₁ hslots₂ hA hYe hXe hLe hVe hZ2 hb hthreshold hnorm hgeom hmass
-      (hleft z) (hright z)
-    convert h using 1 ; dsimp only [P,S,H] ; ring
+    convert he p hp hcop hg hpr hinj hc extra pool original hvalid hextra w hwOriginal
+          Ψ m ray core slots assigned lists a cutoff z
+          Y R L Z X εchild Vlabel ell Ractive j tcount eta M r V delta Acol Bfirst tau pi b ρ t labels A
+          hhib haassigned hρ hL hZ hX hY heta hbin hrows hcube₁ hcube₂ hactive hj hquot hΨ
+          ha₁ ha₂ hlabels ho hslots₁ hslots₂ hA hYe hXe hLe hVe hZ2 hb hthreshold hnorm hgeom hmass
+          (hleft z) (hright z) using 1 ; ring
   calc
-    _≤P*∑z:SecondRayIndex,‖S z‖:=mul_le_mul_of_nonneg_left (norm_sum_le _ _) hP
-    _=∑z:SecondRayIndex,P*‖S z‖:=Finset.mul_sum _ _ _
-    _≤∑z:SecondRayIndex,C*A*H*‖secondRayCoefficient z‖:=Finset.sum_le_sum (fun z _=>hz z)
-    _=C*A*H*(∑z:SecondRayIndex,‖secondRayCoefficient z‖):=(Finset.mul_sum _ _ _).symm
-    _≤C*A*H*(512*32^2):=mul_le_mul_of_nonneg_left secondRayCoefficient_mass (by positivity)
-    _= _:=by dsimp [H];ring
-
-end SevenEighths.InverseMoment
-
-end
-
-end OAI
+    _≤_:=mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)
+    _=_:=Finset.mul_sum _ _ _
+    _≤_:=Finset.sum_le_sum (fun z _=>hz z)
+    _=_:=(Finset.mul_sum _ _ _).symm
+    _≤_:=mul_le_mul_of_nonneg_left secondRayCoefficient_mass (by positivity)
+    _= _:=by ring

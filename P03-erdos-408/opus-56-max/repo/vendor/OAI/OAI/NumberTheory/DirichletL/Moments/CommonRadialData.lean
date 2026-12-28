@@ -3,21 +3,14 @@ module
 public import OAI.NumberTheory.DirichletL.Moments.RadialSourceDictionary
 public import OAI.NumberTheory.DirichletL.Moments.ActiveCanonicalSource
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.CenteredMomentCommonRadialData
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open CenteredMomentEligibleEnergy CenteredMomentSourceRectangle CenteredMomentCommonAllocationSum CenteredMomentCommonProfile CenteredMomentSecondHeightFamily ConcretePrimeRowBridge
 
-namespace SevenEighths.CenteredMomentCommonRadialData
-open CenteredMomentEligibleEnergy CenteredMomentRadialEligibleEnergy
-open CenteredMomentSourceRectangle CenteredMomentSourceMass CenteredMomentSourceProfileMass
-open CenteredMomentSourceLiveColumn CenteredMomentCommonAllocationSum CenteredMomentCommonProfile
-open CenteredMomentAmplificationLiveMask CenteredMomentAddedZeroUniform CenteredMomentCommonRawScale
-open CenteredMomentRestrictedSource CenteredMomentSecondHeightFamily CenteredMomentHeckeColumnWindow
-open CenteredMomentFirstSectors ConcretePrimeRowBridge CanonicalQuadraticSieve
 local notation "O" => ActualEisensteinCubic.O
+
 variable {ι:Type*} [Fintype ι] [DecidableEq ι]
 
 structure Input (ι:Type*) [Fintype ι] extends Data ι where
@@ -35,11 +28,13 @@ structure Input (ι:Type*) [Fintype ι] extends Data ι where
   lower_le : ∀i,lower≤lo i
   upper_ge : ∀i,hi i≤upper
 
- def Input.pools (s:Input ι) : (ι⊕Fin 2)→Finset (Ideal O) :=
+variable (s : Input ι)
+
+def Input.pools : ι⊕Fin 2 →Finset (Ideal O) :=
   Sum.elim s.slots (fun j=>if j=0 then s.plain₁ else s.plain₂)
 
 omit [DecidableEq ι] in
-lemma Input.pools_ne (s:Input ι) (j:ι⊕Fin 2) : ∀I∈s.pools j,I≠0 := by
+lemma Input.pools_ne (j) : ∀I∈s.pools j,I≠0 := by
   cases j with
   | inl i => exact fun I hI=>(s.prime i I hI).ne_zero
   | inr j =>
@@ -48,20 +43,27 @@ lemma Input.pools_ne (s:Input ι) (j:ι⊕Fin 2) : ∀I∈s.pools j,I≠0 := by
     · simpa [Input.pools] using s.plain₂_ne
 
 omit [DecidableEq ι] in
-lemma Input.slot_support (s:Input ι) (i:ι) : Function.support (s.W i)⊆Set.Icc s.lower s.upper :=
+lemma Input.slot_support (i) : Function.support (s.W i)⊆Set.Icc s.lower s.upper :=
   fun _x hx=>⟨(s.lower_le i).trans (s.support i hx).1,((s.support i hx).2).trans (s.upper_ge i)⟩
 
+variable (C : Ideal O)
+
+section
+variable (B : actualAllocations s.pools C) (j : ι⊕Fin 2)
+
 omit [DecidableEq ι] in
-lemma alloc_ne (s:Input ι) (C:Ideal O) (B:actualAllocations s.pools C)
-    (j:ι⊕Fin 2) : B.val j≠0 :=
+lemma alloc_ne : B.val j≠0 :=
   (allocation_data s.pools C B (Finset.mem_filter.mp B.property).1).1 j
 
 omit [DecidableEq ι] in
-lemma alloc_norm_pos (s:Input ι) (C:Ideal O) (B:actualAllocations s.pools C)
-    (j:ι⊕Fin 2) : (0:ℝ)<Ideal.absNorm (B.val j) := by
+lemma alloc_norm_pos : (0:ℝ)<Ideal.absNorm (B.val j) := by
   exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr (alloc_ne s C B j))
 
- def commonData (s:Input ι) (C R:Ideal O) (B:actualAllocations s.pools C) : Data (liveIndices B.val) where
+end
+
+variable (R : Ideal O) (B : actualAllocations s.pools C)
+
+def commonData : Data (liveIndices B.val) where
   η:=s.η
   m:=fixedBadMask*idealGenerator (R*C)
   A:=1
@@ -99,18 +101,12 @@ lemma alloc_norm_pos (s:Input ι) (C:Ideal O) (B:actualAllocations s.pools C)
   weight_nonneg:=by simp
 
 omit [DecidableEq ι] in
-lemma common_profile_le (s:Input ι) (C R:Ideal O) (B:actualAllocations s.pools C) :
+lemma common_profile_le :
     (commonData s C R B).profileFactor≤s.toData.profileFactor := by
   unfold Data.profileFactor
-  change (2*(max 1 s.b₁*max 1 s.b₂))*(∏i:liveIndices B.val,s.M i.val)^2≤_
+  change 2*(max 1 s.b₁*max 1 s.b₂) *(∏i:liveIndices B.val,s.M i.val)^2≤_
   rw [Finset.prod_coe_sort]
   apply mul_le_mul_of_nonneg_left _ (by positivity)
   apply pow_le_pow_left₀ (Finset.prod_nonneg (fun i _=>zero_le_one.trans (s.M_ge_one i)))
   exact Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ _)
     (fun i _=>zero_le_one.trans (s.M_ge_one i)) (fun i _ _=>s.M_ge_one i)
-
-end SevenEighths.CenteredMomentCommonRadialData
-
-end
-
-end OAI

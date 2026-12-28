@@ -2,16 +2,16 @@ module
 
 public import OAI.NumberTheory.DirichletL.PrimeRows.UniformError
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
 open MeasureTheory Set Complex
+
 namespace SevenEighths.ProbeHighRowFamily
+
 open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeMellinBoundary
-local notation "O" => HeckeFamily.O
+
 variable {ι : Type*} [Fintype ι]
 
 theorem uniform_central_z_height_tail (K : ℕ)
@@ -27,9 +27,9 @@ theorem uniform_central_z_height_tail (K : ℕ)
       (51/100:ℝ)≤a → a≤1 → 2<B → 0≤H → H≤(3*i+2:ℕ)*B →
       detectorMaximum (sourceDetectorFamily S hS.prime η u ψ) (3*(i+1:ℕ)*B)<a+2*e →
       ∀σ∈Icc (a+16*e) 2,
-      (∫p : HeightSpace in {t : HeightSpace | |t.1.1|≤H ∧ H < |t.1.2|},
-        ‖continuedRowOnLines S hS hmax P hPS η u W0 W1 X Y Z σ (1-a-6*e) r p‖ ∂heightMeasure)≤
-        C*contourArithmeticCost η u P*(X^(1/2-r)*Z^(σ+r-1)*Y^((1-a-6*e)-1))/height H^N := by
+      ∫p : HeightSpace in {t : HeightSpace | |t.1.1|≤H ∧ H < |t.1.2|},
+        ‖continuedRowOnLines S hS hmax P hPS η u W0 W1 X Y Z σ (1-a-6*e) r p‖ ∂heightMeasure ≤
+        C*contourArithmeticCost η u P*(X^(1/2-r)*Z^(σ+r-1)*Y^(1-a-6*e -1))/height H^N := by
   obtain ⟨A0,hA0,hrow0⟩ := rowAmplitudeOnLines_buffered_polynomial (ι:=ι) K e he he' S hS hfirst hmax
   obtain ⟨D,hD,hprofile⟩ := source_profile_arithmetic_tails W0 W1 a0 b0 a1 b1 ha0 ha1 hW0 hW1
     (51/100) 2 r r (-(1/100)) (1/2) (by linarith) 2 (N+2)
@@ -38,12 +38,11 @@ theorem uniform_central_z_height_tail (K : ℕ)
   let E : Set HeightSpace := {t | |t.1.1|≤H}
   let R : Set HeightSpace := {t | |t.1.1|≤H ∧ H < |t.1.2|}
   have hE : MeasurableSet E := measurableSet_le (by fun_prop) measurable_const
-  have hR : MeasurableSet R := hE.inter (measurableSet_lt measurable_const (show Measurable (fun t : HeightSpace => |t.1.2|) by fun_prop))
   let A := A0*contourArithmeticCost η u P
   have hA : 0≤A := mul_nonneg hA0 (contourArithmeticCost_nonneg η u P)
   let G := E.indicator (rowAmplitudeOnLines S hS hmax P hPS η u σ (1-a-6*e) r)
   have hG : Measurable G := (rowAmplitudeOnLines_measurable S hS hmax P hPS η u σ (1-a-6*e) r).indicator hE
-  have hb (t : HeightSpace) : ‖G t‖≤(9*A*(3+|H|)^2)*jointHeight t.1.1 t.1.2 t.2^2 := by
+  have hb (t : HeightSpace) : ‖G t‖≤ 9*A*(3+|H|)^2 *jointHeight t.1.1 t.1.2 t.2^2 := by
     by_cases ht : t∈E
     · rw [show G t=rowAmplitudeOnLines S hS hmax P hPS η u σ (1-a-6*e) r t by exact Set.indicator_of_mem ht _]
       have hh : 3+|t.2|≤3*jointHeight t.1.1 t.1.2 t.2 := by
@@ -51,44 +50,35 @@ theorem uniform_central_z_height_tail (K : ℕ)
         linarith [abs_nonneg t.1.1,abs_nonneg t.1.2,abs_nonneg t.2]
       apply (hrow0 η u hu P hP hPS ψ a B H i ha haTop hB hH hbin σ hσ r ⟨hr,hr1⟩ t ht).trans
       calc
-        _ ≤ (A*(3+|H|)^2)*(3*jointHeight t.1.1 t.1.2 t.2)^2 :=
+        _ ≤ _ :=
           mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hh 2) (by positivity)
         _ = _ := by ring
     · simp only [G,Set.indicator_of_notMem ht,norm_zero]
       positivity
-  let F := fun t : HeightSpace=>sourceMellinWeight W0 W1 X Y Z
-    ((σ:ℂ)+t.1.1*I) ((((1-a-6*e):ℝ):ℂ)+t.2*I) ((r:ℂ)+t.1.2*I)*G t
+  let F := fun t=>sourceMellinWeight W0 W1 X Y Z
+    (σ+t.1.1*I) ((1-a-6*e :ℝ)+t.2*I) (r+t.1.2*I)*G t
   have hp := hprofile σ ⟨by linarith [hσ.1],hσ.2⟩ r ⟨le_rfl,le_rfl⟩ (1-a-6*e)
     ⟨by linarith,by linarith⟩ (9*A*(3+|H|)^2) (by positivity)
     X Y Z hX hY hZ G hG.aestronglyMeasurable hb
   have hFR (t : HeightSpace) (ht : t∈R) : F t=continuedRowOnLines S hS hmax P hPS η u W0 W1 X Y Z σ (1-a-6*e) r t := by
     dsimp only [F,G]
     rw [Set.indicator_of_mem (show t∈E from ht.1),continuedRowOnLines_eq_amplitude]
-  have hb' : (∫t in R,‖F t‖ ∂heightMeasure)≤
-      (9*A*(3+|H|)^2)*D*(X^(1/2-r)*Z^(σ+r-1)*Y^((1-a-6*e)-1))/(1+H)^(N+2) := by
+  have hb' : ∫t in R,‖F t‖ ∂heightMeasure ≤
+      9*A*(3+|H|)^2 *D*(X^(1/2-r)*Z^(σ+r-1)*Y^(1-a-6*e -1))/(1+H)^(N+2) := by
     apply le_trans _ (hp.2 H hH0)
     apply setIntegral_mono_set hp.1.norm.integrableOn (Filter.Eventually.of_forall (fun _=>norm_nonneg _))
     exact Filter.Eventually.of_forall (fun t ht=>Or.inr (Or.inl ht.2))
-  have heq : (∫t in R,‖F t‖ ∂heightMeasure)=
-      ∫t in R,‖continuedRowOnLines S hS hmax P hPS η u W0 W1 X Y Z σ (1-a-6*e) r t‖ ∂heightMeasure :=
-    setIntegral_congr_fun hR (fun t ht=>congrArg norm (hFR t ht))
-  rw [heq] at hb'
+  rw [setIntegral_congr_fun (show MeasurableSet R from hE.inter (measurableSet_lt measurable_const (show Measurable (fun t : HeightSpace => |t.1.2|) by fun_prop))) (fun t ht=>congrArg norm (hFR t ht))] at hb'
   apply hb'.trans
-  have hpow : (3+|H|)^2≤9*(height H)^2 := by
-    have hh : 3+|H|≤3*height H := by unfold height;linarith [abs_nonneg H]
-    have hh' := pow_le_pow_left₀ (by positivity) hh 2
+  have hpow : (3+|H|)^2≤9* height H ^2 := by
+    have hh' := pow_le_pow_left₀ (by positivity) (show 3+|H|≤3*height H by
+        unfold height
+        linarith [abs_nonneg H]) 2
     norm_num [mul_pow] at hh'
     exact hh'
-  have hheight : 1+H=height H := by simp [height,abs_of_nonneg hH0]
   have hden : 0<height H := height_pos H
-  rw [hheight]
+  rw [show 1+H=height H by simp [height,abs_of_nonneg hH0]]
   calc
-    _ ≤ (9*A*(9*height H^2))*D*(X^(1/2-r)*Z^(σ+r-1)*Y^((1-a-6*e)-1))/height H^(N+2) := by
+    _ ≤ 9*A*(9*height H^2) *D*(X^(1/2-r)*Z^(σ+r-1)*Y^(1-a-6*e -1))/height H^(N+2) := by
       gcongr
     _ = _ := by dsimp [A];rw [pow_add];field_simp;ring
-
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI

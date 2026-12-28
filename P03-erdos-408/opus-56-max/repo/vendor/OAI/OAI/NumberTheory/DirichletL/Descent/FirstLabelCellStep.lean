@@ -3,28 +3,27 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.FirstLabelCellStepPhysicalGates
 public import OAI.NumberTheory.DirichletL.Descent.GlobalPriorityFixedChildStepUniform
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped Classical SchwartzMap
+
 namespace SevenEighths.InverseMomentFirstLabelCell
-open InverseMoment ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
-open InverseMomentFirstChildWindows InverseFirstPriorityParents InverseFirstGlobalParents
-open InverseMomentGlobalRetainedGates InverseInitialArithmetic InverseSecondSourceBlocks
-open InverseSecondFibers InverseInitialClippedColumns RayFourExpansion FirstCauchyArithmetic
-open InverseWholePriorityRetainedSource
+
+open InverseMoment ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic InverseMomentFirstChildWindows InverseSecondSourceBlocks InverseInitialClippedColumns RayFourExpansion
+
 open ConcreteTraceCRT (eisEmbedding)
+
 local notation "O" => ActualEisensteinCubic.O
 
 def ChildBounds {ι σ : Type} [DecidableEq ι] [DecidableEq σ]
     (p : ι→O) (hp : ∀i,p i≠0) [∀i,(Ideal.span {p i}).IsMaximal]
     (hcop : Pairwise (Function.onFun IsCoprime (fun i=>Ideal.span {p i})))
     (hg : ∀i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
-    (pool : Finset ι) (Q : Finset (ι→₀ℕ)) (k : SourceIndex) (l j : ℕ) (negative : Bool)
-    (Ψ : O→*ℂ) (m : O) (slots : Finset σ) (lists : σ→Finset ι) (a : σ→ι→ℂ)
-    (ω₁ ω₂ : 𝓢(ℝ,ℂ)) (Z M r ell V eta tau window b epschild A : ℝ) (K degree : ℕ) : Prop :=
+    (pool) (Q) (k) (l j) (negative)
+    (Ψ : O→*ℂ) (m) (slots) (lists) (a)
+    (ω₁ ω₂ : 𝓢(ℝ,ℂ)) (Z M r ell V eta tau window b epschild A) (K degree)  :=
   ∀(ray : RayCharacter×RayCharacter)(core : FirstCoreIndex)(assigned : Finset σ),assigned⊆slots→
   let S := source p pool Q k l j negative assigned lists Z M r ell V eta tau window b
   let Ψ₀ := firstCoreTwist negative (if negative then ray.1 else ray.2) Ψ core
@@ -34,27 +33,27 @@ def ChildBounds {ι σ : Type} [DecidableEq ι] [DecidableEq σ]
       ((actualCellLabels p S d).filter Squarefree)
       (nonzeroChildFrequencyBall 1 (actualCellRowRadius Z M ell (columnA Z k negative) (exponent Z l) V (exponent Z j) eta d))
       (secondLabelWeight K) (childLogTest ω₁ s)
-      (Z^(max 0 (secondCellColumnExponent Z (columnScale Z r k l negative) d))) Z
+      (Z^ max 0 (secondCellColumnExponent Z (columnScale Z r k l negative) d)) Z
       (actualCellTotalExponent Z (columnScale Z r k l negative) (exponent Z (k 2)) (exponent Z j) eta d)≤
       A*Z^(actualCellTotalExponent Z (columnScale Z r k l negative) (exponent Z (k 2)) (exponent Z j) eta d+epschild)*
         (1+‖s‖)^(2*degree)) ∧
-  (∀z : SecondRayIndex,∀d∈keys p S,∀s : ℝ,∀J₂∈(slots\assigned).powerset,∀γ∈actualSecondTriples p 1 1 (cell p S d),
+  ∀z : SecondRayIndex,∀d∈keys p S,∀s : ℝ,∀J₂∈(slots\assigned).powerset,∀γ∈actualSecondTriples p 1 1 (cell p S d),
     normalizedColumnEnergy p hp hcop hg pool (secondRayPlus Ψ₀ z)
       (actualSecondInheritedRadicalPuncture m γ) ((slots\assigned)\J₂) lists a
       ((actualCellLabels p S d).filter Squarefree)
       (nonzeroChildFrequencyBall 1 (actualCellRowRadius Z M ell (columnA Z k negative) (exponent Z l) V (exponent Z j) eta d))
       (secondLabelWeight K) (childLogTest ω₂ s)
-      (Z^(max 0 (secondCellColumnExponent Z (columnScale Z r k l negative) d))) Z
+      (Z^ max 0 (secondCellColumnExponent Z (columnScale Z r k l negative) d)) Z
       (actualCellTotalExponent Z (columnScale Z r k l negative) (exponent Z (k 2)) (exponent Z j) eta d)≤
       A*Z^(actualCellTotalExponent Z (columnScale Z r k l negative) (exponent Z (k 2)) (exponent Z j) eta d+epschild)*
-        (1+‖s‖)^(2*degree))
+        (1+‖s‖)^(2*degree)
 
-theorem actual_label_cell_step (om : 𝓢(ℝ,ℂ)) (lo hi : ℝ) (hlo : 0<lo)
-    (hsupport : Function.support om⊆Set.Icc lo hi) (negative : Bool)
+theorem actual_label_cell_step (om : 𝓢(ℝ,ℂ)) (lo hi) (hlo : 0<lo)
+    (hsupport : Function.support om⊆Set.Icc lo hi) (negative)
     (window Ltail Lgate tau saving : ℝ) (hhi : hi≤Real.exp window)
     (hLtail : 0≤Ltail) (hLgate : 0≤Lgate) (htau : 0<tau)
-    (bcap : ℝ) (hbcap : 1≤bcap) (dsmall : ℝ) (hdsmall : 0<dsmall)
-    (B₀ : Fin 6→ℝ) (hB₀ : ∀i,0≤B₀ i) (K : ℕ) (epsmass : ℝ) (hepsmass : 0<epsmass) :
+    (bcap) (hbcap : 1≤bcap) (dsmall) (hdsmall : 0<dsmall)
+    (B₀ : Fin 6→ℝ) (hB₀ : ∀i,0≤B₀ i) (K) (epsmass) (hepsmass : 0<epsmass) :
     ∃(ω₁ ω₂ : 𝓢(ℝ,ℂ))(loFresh hiFresh : ℝ),0<loFresh ∧ loFresh≤hiFresh ∧
       HasCompactSupport (ω₁:ℝ→ℂ) ∧ HasCompactSupport (ω₂:ℝ→ℂ) ∧
       tsupport (ω₁:ℝ→ℂ)⊆Set.Icc loFresh hiFresh ∧ tsupport (ω₂:ℝ→ℂ)⊆Set.Icc loFresh hiFresh ∧
@@ -89,8 +88,8 @@ theorem actual_label_cell_step (om : 𝓢(ℝ,ℂ)) (lo hi : ℝ) (hlo : 0<lo)
       ell+eta≤Ltail→exponent Z (k 4)+eta≤Ltail→exponent Z (k 2)+eta≤Ltail→exponent Z l+eta≤Ltail→
       ChildBounds p hp hcop hg pool Q k l j negative Ψ m slots lists a ω₁ ω₂
         Z M r ell V eta tau window b epschild A K degree→
-      (Z^(firstKappa M r ell V (exponent Z (k 3)) (columnA Z k negative) (exponent Z (k 2)) (exponent Z (k 4)))*
-        Real.exp ((9/2:ℝ)*(eta*Real.log Z)))*
+      Z^ firstKappa M r ell V (exponent Z (k 3)) (columnA Z k negative) (exponent Z (k 2)) (exponent Z (k 4)) *
+        Real.exp ((9/2:ℝ)*(eta*Real.log Z)) *
       globalPriorityOriginalEnergy p hg hp hinj (extra negative) pool
         (InverseFirstGlobalCaps.labelParentCell p pool Q (fun _ _=>1) k l j) (parentWeight p l)
         negative Ψ m slots lists a om (columnScale Z r k l negative) t (firstCellRadius Z M r ell V eta tau k j)≤
@@ -112,20 +111,31 @@ theorem actual_label_cell_step (om : 𝓢(ℝ,ℂ)) (lo hi : ℝ) (hlo : 0<lo)
   have hX : 0<columnScale Z r k l negative := Real.rpow_pos_of_pos hz _
   have hY : 0<firstCellRadius Z M r ell V eta tau k j := Real.rpow_pos_of_pos hz _
   have hparent := label_parent_bounds p hp pool Q k l j Z ell eta hZ heta hbin hQ
-  have htail := parent_tail_caps p hp pool Q k l j Z ell eta Ltail hZ heta hbin hLtail hQ
-    hellcap hactivecap hcommoncap hquotcap
+  have htail := show ∀y∈InverseFirstGlobalCaps.labelParentCell p pool Q (fun _ _=>1) k l j, ‖eisEmbedding (primeProduct p y.cube.support y.cube.leftExponent)‖^2≤Z^Ltail ∧ ‖eisEmbedding (primeProduct p y.cube.support y.cube.rightExponent)‖^2≤Z^Ltail ∧ ‖eisEmbedding (∏i∈cubeActiveSupport y.cube.support (fun i=>y.cube.leftExponent i+y.cube.rightExponent i) y.cube.leftBit y.cube.rightBit,p i)‖≤Z^Ltail ∧ primeProductNorm p y.firstCommon≤Z^Ltail ∧ primeProductNorm p y.quotientSupport≤Z^Ltail by
+      intro y hy
+      have hb := label_parent_bounds p hp pool Q k l j Z ell eta hZ heta hbin hQ y hy
+      have hpw {a : ℝ} (ha : a≤Ltail) : Z^a≤Z^Ltail := Real.rpow_le_rpow_of_exponent_le hZ.le ha
+      refine ⟨hb.1.trans (hpw hellcap),hb.2.1.trans (hpw hellcap),?_,
+        hb.2.2.2.1.trans (hpw hcommoncap),hb.2.2.2.2.1.trans (hpw hquotcap)⟩
+      have he := hb.2.2.1.trans (hpw hactivecap)
+      change ‖eisEmbedding (∏i∈_,p i)‖^2≤Z^Ltail at he
+      nlinarith [Real.one_le_rpow hZ.le hLtail, norm_nonneg (eisEmbedding (∏i∈cubeActiveSupport y.cube.support (fun i=>y.cube.leftExponent i+y.cube.rightExponent i) y.cube.leftBit y.cube.rightBit,p i))]
   apply he p hp hcop hg hpr hinj hc (extra negative) pool
     (InverseFirstGlobalCaps.labelParentCell p pool Q (fun _ _=>1) k l j)
     (label_parent_valid p pool Q k l j) (fun y hy=>extra_subset negative y.cube)
-    (parentWeight p l) (fun y hy=>parentWeight_norm p l y) Ψ m slots lists a
-    (secondCutoff p Z M r ell V eta tau window k l j negative)
-    (firstCellRadius Z M r ell V eta tau k j)
-    (fun _ d=>actualCellRowRadius Z M ell (columnA Z k negative) (exponent Z l) V (exponent Z j) eta d)
-    (eta*Real.log Z) Z (columnScale Z r k l negative) epschild
-    (actualCellLabelExponent Z (exponent Z (k 2)) (exponent Z j) eta)
-    ell (exponent Z (k 4)) (exponent Z j) (exponent Z l) eta M r V
-    (exponent Z (k 3)) (columnA Z k negative) (exponent Z (k 2)) pi b ρ t
-    (fun assigned d=>actualCellLabels p (source p pool Q k l j negative assigned lists Z M r ell V eta tau window b) d) A
+    (parentWeight p l) (fun y hy=>by
+        simp only [parentWeight,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (norm_nonneg _)]
+        simpa using by
+            unfold commonSelector
+            split_ifs <;> simp) Ψ m slots lists a
+    _
+    _
+    _
+    _ Z _ epschild
+    _
+    ell _ _ _ eta M r V
+    _ _ _ pi b ρ t
+    _ A
     hhib hbb hdisj hslots hA
   · intro ray core assigned hassigned
     obtain ⟨_,_,hrows,_,hn,hlabels,_,hcaps,hgeometry,hmass⟩ := source_step_arithmetic p hp pool Q k l j
@@ -134,12 +144,12 @@ theorem actual_label_cell_step (om : 𝓢(ℝ,ℂ)) (lo hi : ℝ) (hlo : 0<lo)
     have hJ : assigned.card≤K := (Finset.card_le_card hassigned).trans hslots
     have hrest : (slots\assigned).card≤K := (Finset.card_le_card Finset.sdiff_subset).trans hslots
     have hbchild := hchild ray core assigned hassigned
-    refine ⟨(fun i hi q hq=>ha i (hassigned hi) q hq),hρ,mul_nonneg heta (Real.log_nonneg hZ.le),hZ,hX,hY,heta,hbin,
-      hrows,(fun x hx=>(hn x hx).1),(fun x hx=>(hn x hx).2.1),(fun x hx=>(hn x hx).2.2.1),
-      (fun x hx=>(hn x hx).2.2.2.2.2.1),(fun x hx=>(hn x hx).2.2.2.2.1),hΨ,
-      (fun i hi q hq=>ha i (Finset.mem_sdiff.mp hi).1 q hq),
-      (fun i hi q hq=>ha i (Finset.mem_sdiff.mp hi).1 q hq),
-      (fun d hd x hx=>hlabels d x hx),by omega,hrest,hrest,hA,rfl,rfl,rfl,(fun _=>rfl),hZ2,hb1,hb6,
+    refine ⟨fun i hi q hq=>ha i (hassigned hi) q hq,hρ,mul_nonneg heta (Real.log_nonneg hZ.le),hZ,hX,hY,heta,hbin,
+      hrows, fun x hx=>(hn x hx).1, fun x hx=>(hn x hx).2.1, fun x hx=>(hn x hx).2.2.1,
+      fun x hx=>(hn x hx).2.2.2.2.2.1, fun x hx=>(hn x hx).2.2.2.2.1,hΨ,
+      fun i hi q hq=>ha i (Finset.mem_sdiff.mp hi).1 q hq,
+      fun i hi q hq=>ha i (Finset.mem_sdiff.mp hi).1 q hq,
+      fun d hd x hx=>hlabels d x hx,by omega,hrest,hrest,hA,rfl,rfl,rfl, fun _=>rfl,hZ2,hb1,hb6,
       hcaps,hgeometry,hmass,hbchild.1,hbchild.2⟩
   · exact Nat.zero_le _
   · exact hell
@@ -162,10 +172,9 @@ theorem actual_label_cell_step (om : 𝓢(ℝ,ℂ)) (lo hi : ℝ) (hlo : 0<lo)
   · exact fun y hy=>(htail y hy).2.2.1
   · exact fun y hy=>(htail y hy).2.2.2.1
   · exact fun y hy=>(htail y hy).2.2.2.2
-  · exact fun G E=>secondCutoff_nonneg p Z M r ell V eta tau window k l j negative hz G E
+  · exact fun G E=>show 0≤secondCutoff p Z M r ell V eta tau window k l j negative G E by
+      apply OAI.SevenEighths.InverseSecondUniformCutoff.uniformSecondRadius_nonneg _ _ _ _ _ _ _ _ _ hz.le
+      · unfold firstCellRadius
+        positivity
+      positivity
   · exact fun y hy G hG E=>secondCutoff_dominates p hp pool Q k l j negative Z M r ell V eta tau window hZ hbin y hy G E.val
-
-end SevenEighths.InverseMomentFirstLabelCell
-end
-
-end OAI

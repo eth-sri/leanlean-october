@@ -3,25 +3,17 @@ module
 public import OAI.NumberTheory.DirichletL.Moments.AmplificationChildSourceCaps
 public import OAI.NumberTheory.DirichletL.Moments.FirstChildLower
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
-open Filter
+open scoped SchwartzMap
 
 namespace SevenEighths.CenteredMomentFirstSecondInputGates
-open HeckeFamily CanonicalQuadraticSieve CenteredMomentCommonRadialData
-open CenteredMomentAmplificationChildInput CenteredMomentAmplificationChildSourceCaps
-open CenteredMomentCommonAllocationSum CenteredMomentOriginalCommonHarmonic
-open CenteredMomentCommonProfile CenteredMomentSourceLiveColumn
-open CenteredMomentOriginalChildEnergy CenteredMomentGaussEnergy
-open CenteredMomentSectorLocalization
-local notation "O"=>HeckeFamily.O
-local instance {α:Type*}:DecidableEq α:=Classical.decEq _
 
-def exponent (A D P q ε ξ:ℝ):ℝ:=
+open HeckeFamily CenteredMomentCommonRadialData CenteredMomentAmplificationChildInput CenteredMomentAmplificationChildSourceCaps CenteredMomentOriginalCommonHarmonic CenteredMomentOriginalChildEnergy CenteredMomentGaussEnergy CenteredMomentSectorLocalization
+
+def exponent (A D P q ε ξ:ℝ) :=
   max (A+ε) (max (2*A+D+ε+ξ/2) (max (A+P+ε) q))
 
 structure Ready {ι:Type*}[Fintype ι](s:Input ι)(R:Ideal O)(K Z ξ B:ℝ):Prop where
@@ -37,13 +29,7 @@ structure Ready {ι:Type*}[Fintype ι](s:Input ι)(R:Ideal O)(K Z ξ B:ℝ):Prop
   frequency_pos : 0<frequencyRadius (nominal s K) Z ξ
   frequency_cap : frequencyRadius (nominal s K) Z ξ≤Z^B
 
-theorem normalized_zero {ι:Type*}[Fintype ι](s:Input ι)(R seed:Ideal O)
-    (hz:∀I:Ideal O,(original s R seed).beta I=0)(W:𝓢(ℝ,ℂ))(K:ℝ):
-    normalizedGaussSource s R seed W K=0:=by
+theorem normalized_zero {ι }[Fintype ι](s:Input ι)(R seed)
+    (hz:∀I:Ideal O,(original s R seed).beta I=0)(W)(K):
+    normalizedGaussSource s R seed W K=0 :=by
   simp [normalizedGaussSource,sourceGaussEnergy,gaussEnergy,gaussPolynomial,hz]
-
-end SevenEighths.CenteredMomentFirstSecondInputGates
-
-end
-
-end OAI

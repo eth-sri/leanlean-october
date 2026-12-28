@@ -3,21 +3,20 @@ module
 public import OAI.NumberTheory.DirichletL.Detector.TupleRows
 public import OAI.NumberTheory.DirichletL.Detector.CompensationActual
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbePhysical
 
-noncomputable section
-open scoped Classical
-namespace SevenEighths.ProbePhysical
-open CompletedGauss CanonicalQuadraticSieve ProbeRow
+open CompletedGauss CanonicalQuadraticSieve
+
 local notation "O" => ActualEisensteinCubic.O
+
 local notation "Id" => Ideal O
 
-lemma span_tupleProduct {K : ℕ} (p : Fin K→O) (J : Finset (Fin K)) :
+lemma span_tupleProduct {K } (p : Fin K→O) (J) :
     Ideal.span {∏i∈J,p i}=∏i∈J,Ideal.span {p i} := by
   induction J using Finset.induction_on with
-  | empty => simp only [Finset.prod_empty,Ideal.span_singleton_one,Ideal.one_eq_top]
+  | empty => simp
   | @insert i J hi ih =>
     rw [Finset.prod_insert hi,←Ideal.span_singleton_mul_span_singleton,ih,Finset.prod_insert hi]
 
@@ -26,13 +25,13 @@ lemma primaryTuple_norm (P : PrimeIdeal) (hP : Supported P.val) :
   unfold elementNorm
   rw [span_primaryGenerator_of_supported P.val hP]
 
-theorem indexedCompensatedHigh_principal {K : ℕ} (η : HeckeFamily.Character) (S : Finset Id)
+theorem indexedCompensatedHigh_principal {K : ℕ} (η) (S)
     (P : Fin K→PrimeIdeal) (hP : Function.Injective P) (hs : ∀i,Supported (P i).val)
-    (x w z : ℂ) :
+    (x w z) :
     indexedCompensatedHigh η S (fun i=>primaryGenerator (P i).val) 1 x w z=
       spectralCompensatedHigh S (Finset.univ.image P) η x w z
-        (fun Q=>star (HeckeFamily.idealCoeff η Q.val)*(Ideal.absNorm Q.val:ℂ)^x)
-        (fun Q=>(Ideal.absNorm Q.val:ℂ)^(-w)) := by
+        (fun Q=>star (HeckeFamily.idealCoeff η Q.val)* Ideal.absNorm Q.val ^x)
+        (fun Q=> Ideal.absNorm Q.val ^(-w)) := by
   unfold indexedCompensatedHigh spectralCompensatedHigh
   rw [Finset.powerset_image,Finset.sum_image (Finset.image_injective hP).injOn]
   apply Finset.sum_congr rfl
@@ -46,8 +45,3 @@ theorem indexedCompensatedHigh_principal {K : ℕ} (η : HeckeFamily.Character) 
       HeckeFamily.idealCoeff η (P i).val := targetMonoid_primaryGenerator η (P i).val (hs i)
   simp only [tupleIndexedCoefficient,hnorm,hc,span_tupleProduct,
     span_primaryGenerator_of_supported _ (hs _)]
-
-end SevenEighths.ProbePhysical
-end
-
-end OAI

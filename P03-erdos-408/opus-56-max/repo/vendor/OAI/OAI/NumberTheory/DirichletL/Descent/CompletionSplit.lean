@@ -2,38 +2,40 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.Completion
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-noncomputable section
-open scoped BigOperators Classical
-open ActualEisensteinCubic CompletedGauss
+open CompletedGauss
+
+open scoped Classical
+
 local notation "O" => ActualEisensteinCubic.O
 
-theorem marked_cube_inverse_finite_support (Ψ : O →* ℂ) (W : ℝ → ℂ)
-    (hW : HasCompactSupport W) (X : ℝ) (hX : 0 < X) (d : Ideal O → ℂ) :
+variable (Ψ : O →* ℂ) (W : ℝ → ℂ) (hW : HasCompactSupport W) (X : ℝ)
+include hW
+
+theorem marked_cube_inverse_finite_support (hX : 0 < X) (d : Ideal O → ℂ) :
     (Function.support (fun H : Ideal O =>
       (UniqueFactorizationMonoid.moebius H : ℂ) * cubeWeight Ψ H *
         markedCompletedT Ψ W (X / (Ideal.absNorm H : ℝ) ^ 3) (fun A => d (H^3*A)))).Finite := by
-  have hf := markedExpandedTerm_finite_support Ψ W hW X hX d
-  apply (hf.image (fun p => p.2.1)).subset
+  apply ((markedExpandedTerm_finite_support Ψ W hW X hX d).image (fun p => p.2.1)).subset
   intro H hH
   by_contra hn
-  have hzero : ∀ I J, markedExpandedTerm Ψ W X d I H J = 0 := by
-    intro I J
-    by_contra hz
-    exact hn ⟨(I, H, J), hz, rfl⟩
   apply hH
   dsimp only
   rw [weighted_markedCompletedT_reopen]
-  simp only [hzero, tsum_zero]
+  simp only [show ∀ I J, markedExpandedTerm Ψ W X d I H J = 0 by
+      intro I J
+      by_contra hz
+      exact hn ⟨(I, H, J), hz, rfl⟩, tsum_zero]
 
-theorem marked_large_cube_inner_reopen (Ψ : O →* ℂ) (W : ℝ → ℂ)
-    (hW : HasCompactSupport W) (X H₀ : ℝ) (hX : 0 < X) (d : Ideal O → ℂ) (I : Ideal O) :
+variable (H₀ : ℝ) (hX : 0 < X) (d : Ideal O → ℂ)
+include hX
+
+theorem marked_large_cube_inner_reopen (I) :
     (∑' H : Ideal O,∑' J : Ideal O,
-      if H₀ ≤ (Ideal.absNorm H : ℝ) then markedExpandedTerm Ψ W X d I H J else 0) =
+      if H₀ ≤ Ideal.absNorm H then markedExpandedTerm Ψ W X d I H J else 0) =
     ∑' B : Ideal O,largeCubeCoefficient H₀ B*summand Ψ W X I B*d (I*B^3) := by
   let f : Ideal O → ℂ := fun B =>
     columnWeight Ψ I/(Real.sqrt (Ideal.absNorm I : ℝ) : ℂ)*
@@ -46,7 +48,7 @@ theorem marked_large_cube_inner_reopen (Ψ : O →* ℂ) (W : ℝ → ℂ)
     change ((fun p : Ideal O × Ideal O => (I,p)) ⁻¹'
       Function.support (fun p : Ideal O × Ideal O × Ideal O => markedExpandedTerm Ψ W X d p.1 p.2.1 p.2.2)).Finite
     exact Set.Finite.preimage (fun a _ b _ hab => (Prod.mk.inj hab).2) hf
-  have hg := large_cube_convolution H₀ (cubeWeight Ψ) (cubeWeight_zero Ψ) f (by simpa only [heq] using hp)
+  have hg := large_cube_convolution H₀ (cubeWeight Ψ) (cubeWeight_zero Ψ) f (by grind)
   rw [show (∑' H : Ideal O, ∑' J : Ideal O,
       if H₀ ≤ (Ideal.absNorm H : ℝ) then markedExpandedTerm Ψ W X d I H J else 0)=
       ∑' B : Ideal O,largeCubeCoefficient H₀ B*cubeWeight Ψ B*f B by simpa only [heq] using hg]
@@ -55,11 +57,10 @@ theorem marked_large_cube_inner_reopen (Ψ : O →* ℂ) (W : ℝ → ℂ)
   dsimp [f,summand]
   ring
 
-theorem marked_large_cube_reopen (Ψ : O →* ℂ) (W : ℝ → ℂ)
-    (hW : HasCompactSupport W) (X H₀ : ℝ) (hX : 0 < X) (d : Ideal O → ℂ) :
-    (∑' H : Ideal O, if H₀ ≤ (Ideal.absNorm H : ℝ) then
-      (UniqueFactorizationMonoid.moebius H : ℂ)*cubeWeight Ψ H*
-        markedCompletedT Ψ W (X/(Ideal.absNorm H : ℝ)^3) (fun A => d (H^3*A)) else 0) =
+theorem marked_large_cube_reopen :
+    (∑' H : Ideal O, if H₀ ≤ Ideal.absNorm H then
+      UniqueFactorizationMonoid.moebius H *cubeWeight Ψ H*
+        markedCompletedT Ψ W (X/ Ideal.absNorm H ^3) (fun A => d (H^3*A)) else 0) =
     ∑' I : Ideal O,∑' B : Ideal O,largeCubeCoefficient H₀ B*summand Ψ W X I B*d (I*B^3) := by
   let F : Ideal O × Ideal O × Ideal O → ℂ := fun p =>
     if H₀ ≤ (Ideal.absNorm p.2.1 : ℝ) then markedExpandedTerm Ψ W X d p.1 p.2.1 p.2.2 else 0
@@ -68,13 +69,13 @@ theorem marked_large_cube_reopen (Ψ : O →* ℂ) (W : ℝ → ℂ)
       intro p hp
       by_contra hn
       have he : markedExpandedTerm Ψ W X d p.1 p.2.1 p.2.2=0 := not_ne_iff.mp hn
-      exact hp (by simp [F,he])))
-  let e : (Ideal O × Ideal O × Ideal O) ≃ (Ideal O × Ideal O × Ideal O) := {
+      exact hp (by grind)))
+  let e : Ideal O × Ideal O × Ideal O ≃ Ideal O × Ideal O × Ideal O := {
     toFun := fun p => (p.2.1,p.1,p.2.2)
     invFun := fun p => (p.2.1,p.1,p.2.2)
-    left_inv := by rintro ⟨I,H,J⟩;rfl
-    right_inv := by rintro ⟨I,H,J⟩;rfl }
-  have hswap : Summable (fun p => F (e p)) := e.summable_iff.mpr hF
+    left_inv := by grind
+    right_inv := by grind }
+  have hswap : Summable (fun p => F _) := e.summable_iff.mpr hF
   calc
     _ = ∑' H : Ideal O,∑' I : Ideal O,∑' J : Ideal O,
         if H₀ ≤ (Ideal.absNorm H : ℝ) then markedExpandedTerm Ψ W X d I H J else 0 := by
@@ -83,53 +84,36 @@ theorem marked_large_cube_reopen (Ψ : O →* ℂ) (W : ℝ → ℂ)
       by_cases h : H₀ ≤ (Ideal.absNorm H : ℝ)
       · simp only [ite_eq_left h,weighted_markedCompletedT_reopen]
       · simp only [ite_eq_right h,tsum_zero]
-    _ = ∑' p : Ideal O × Ideal O × Ideal O,F (e p) := by
+    _ = ∑' p : Ideal O × Ideal O × Ideal O,F _ := by
       rw [hswap.tsum_prod]
       apply tsum_congr
       intro H
       exact (hswap.prod_factor H).tsum_prod.symm
-    _ = ∑' p : Ideal O × Ideal O × Ideal O,F p := e.tsum_eq F
-    _ = ∑' I : Ideal O,∑' H : Ideal O,∑' J : Ideal O,
-        if H₀ ≤ (Ideal.absNorm H : ℝ) then markedExpandedTerm Ψ W X d I H J else 0 := by
+    _ = _ := e.tsum_eq F
+    _ = _ := by
       rw [hF.tsum_prod]
       apply tsum_congr
       intro I
       exact (hF.prod_factor I).tsum_prod
     _ = _ := tsum_congr (marked_large_cube_inner_reopen Ψ W hW X H₀ hX d)
 
-theorem marked_completed_cube_inverse_split (Ψ : O →* ℂ) (W : ℝ → ℂ)
-    (hW : HasCompactSupport W) (X H₀ : ℝ) (hX : 0 < X) (d : Ideal O → ℂ) :
-    (Real.sqrt X : ℂ)⁻¹*(∑' I : Ideal O,columnWeight Ψ I*d I*W ((Ideal.absNorm I : ℝ)/X)) =
-    (∑' H : Ideal O, if (Ideal.absNorm H : ℝ)<H₀ then
-      (UniqueFactorizationMonoid.moebius H : ℂ)*cubeWeight Ψ H*
-        markedCompletedT Ψ W (X/(Ideal.absNorm H : ℝ)^3) (fun A => d (H^3*A)) else 0) +
+theorem marked_completed_cube_inverse_split :
+    (Real.sqrt X : ℂ)⁻¹* ∑' I : Ideal O,columnWeight Ψ I*d I*W (Ideal.absNorm I /X) =
+    (∑' H : Ideal O, if Ideal.absNorm H <H₀ then
+      UniqueFactorizationMonoid.moebius H *cubeWeight Ψ H*
+        markedCompletedT Ψ W (X/ Ideal.absNorm H ^3) (fun A => d (H^3*A)) else 0) +
     ∑' I : Ideal O,∑' B : Ideal O,largeCubeCoefficient H₀ B*summand Ψ W X I B*d (I*B^3) := by
-  let f := fun H : Ideal O => (UniqueFactorizationMonoid.moebius H : ℂ)*cubeWeight Ψ H*
-    markedCompletedT Ψ W (X/(Ideal.absNorm H : ℝ)^3) (fun A => d (H^3*A))
+  let f := fun H : Ideal O => UniqueFactorizationMonoid.moebius H *cubeWeight Ψ H*
+    markedCompletedT Ψ W (X/ Ideal.absNorm H ^3) (fun A => d (H^3*A))
   have hf := marked_cube_inverse_finite_support Ψ W hW X hX d
-  have hs : Summable (fun H : Ideal O => if (Ideal.absNorm H : ℝ)<H₀ then f H else 0) :=
-    summable_of_hasFiniteSupport (hf.subset (by
-      intro H hH
-      by_contra hn
-      have he : f H=0 := not_ne_iff.mp hn
-      exact hH (by simp only [he,ite_self])))
-  have hl : Summable (fun H : Ideal O => if H₀ ≤ (Ideal.absNorm H : ℝ) then f H else 0) :=
-    summable_of_hasFiniteSupport (hf.subset (by
-      intro H hH
-      by_contra hn
-      have he : f H=0 := not_ne_iff.mp hn
-      exact hH (by simp only [he,ite_self])))
   rw [marked_cube_inverse Ψ W hW X hX d,←marked_large_cube_reopen Ψ W hW X H₀ hX d]
-  change (∑' H,f H)=(∑' H,if (Ideal.absNorm H : ℝ)<H₀ then f H else 0)+
-    ∑' H,if H₀ ≤ (Ideal.absNorm H : ℝ) then f H else 0
-  rw [← hs.tsum_add hl]
-  apply tsum_congr
-  intro H
-  by_cases h : (Ideal.absNorm H : ℝ)<H₀
-  · simp [h,not_le.mpr h]
-  · simp [h,le_of_not_gt h]
-
-end
-end SevenEighths.InverseMoment
-
-end OAI
+  rw [← (summable_of_hasFiniteSupport (hf.subset (by
+        intro H hH
+        by_contra hn
+        have he : f H=0 := not_ne_iff.mp hn
+        exact hH (by grind)))).tsum_add (summable_of_hasFiniteSupport (hf.subset (by
+        intro H hH
+        by_contra hn
+        have he : f H=0 := not_ne_iff.mp hn
+        exact hH (by grind))))]
+  grind

@@ -4,15 +4,15 @@ public import OAI.NumberTheory.DirichletL.PrimeRows.RestoreCorrection
 public import OAI.NumberTheory.DirichletL.PrimeRows.CentralNormalized
 public import OAI.NumberTheory.DirichletL.PrimeRows.CentralRamified
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
 open scoped Classical
+
 namespace SevenEighths.ProbeHighRowFamily
-open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeEuler ProbeRow
-open CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss
+
+open HeckeFamily HeckeInverseAmplification ProbePhysical CanonicalQuadraticSieve CanonicalRowCompletion CompletedGauss
 
 def centralNormalizedSlot (η : Character) (u : FreeRow) (P : PrimeIdeal)
     (hs : Supported P.val) (x w z : ℂ) : ℂ :=
@@ -70,20 +70,18 @@ theorem central_actual_local_bounds (η : Character) (u : FreeRow) (P : PrimeIde
         rw [centralRegularError,ite_eq_right hp,row_phase_ramified u P hd,star_zero,add_zero,ite_eq_left hd]
         have h := hb.2
         simp only [ite_eq_right hj,add_zero] at h
-        have hn : ‖centralNormalizedSlot η u P hs x w z‖≤800*(P.val.absNorm:ℝ)^(1/2:ℝ) := by
-          dsimp only [centralNormalizedSlot]
-          rw [hcorr]
-          have hm := mul_le_mul_of_nonneg_left h hQ0.le
-          have hpow : (P.val.absNorm:ℝ)*(P.val.absNorm:ℝ)^(-1:ℝ)=1 := by
-            rw [Real.rpow_neg_one];exact mul_inv_cancel₀ hQ0.ne'
-          have hp2 : (P.val.absNorm:ℝ)*(P.val.absNorm:ℝ)^(-(1/2:ℝ))=
-              (P.val.absNorm:ℝ)^(1/2:ℝ) := by
-            conv_lhs => lhs;rw [←Real.rpow_one (P.val.absNorm:ℝ)]
-            rw [←Real.rpow_add hQ0];norm_num
-          rw [←mul_assoc,hpow,one_mul] at hm
-          rw [mul_left_comm (P.val.absNorm:ℝ) 800,hp2] at hm
-          exact hm
-        exact hn.trans (mul_le_mul_of_nonneg_right (by norm_num) (Real.rpow_nonneg hQ0.le _))
+        exact (show ‖centralNormalizedSlot η u P hs x w z‖≤800*(P.val.absNorm:ℝ)^(1/2:ℝ) by
+            dsimp only [centralNormalizedSlot]
+            rw [hcorr]
+            have hm := mul_le_mul_of_nonneg_left h hQ0.le
+            have hp2 : (P.val.absNorm:ℝ)*(P.val.absNorm:ℝ)^(-(1/2:ℝ))=
+                (P.val.absNorm:ℝ)^(1/2:ℝ) := by
+              conv_lhs => lhs;rw [←Real.rpow_one (P.val.absNorm:ℝ)]
+              rw [←Real.rpow_add hQ0];norm_num
+            rw [←mul_assoc,show (P.val.absNorm:ℝ)*(P.val.absNorm:ℝ)^(-1:ℝ)=1 by
+                rw [Real.rpow_neg_one]
+                exact mul_inv_cancel₀ hQ0.ne',one_mul] at hm
+            grind).trans (mul_le_mul_of_nonneg_right (by norm_num) (Real.rpow_nonneg hQ0.le _))
     · by_cases hj : 2≤multiplicity (primaryGenerator P.val) u.val
       · have hp : repeatedRowPrime u P := ⟨hd,hj⟩
         rw [centralRepeatedTerm,ite_eq_left hp,ite_eq_left hp]
@@ -91,11 +89,10 @@ theorem central_actual_local_bounds (η : Character) (u : FreeRow) (P : PrimeIde
         rw [ite_eq_left hj] at h
         have hpow : (P.val.absNorm:ℝ)^(-(1/2:ℝ))≤(P.val.absNorm:ℝ)^(-w.re) := by
           apply Real.rpow_le_rpow_of_exponent_le hQ1
-          rw [hw];linarith
+          grind
         have hn : (P.val.absNorm:ℝ)^(-1:ℝ)*‖centralNormalizedSlot η u P hs x w z‖≤
             812*(P.val.absNorm:ℝ)^(-w.re) := by
-          dsimp only [centralNormalizedSlot];rw [hcorr]
-          nlinarith
+          dsimp only [centralNormalizedSlot];grind
         have hm := mul_le_mul_of_nonneg_left hn hQ0.le
         have hi : (P.val.absNorm:ℝ)*(P.val.absNorm:ℝ)^(-1:ℝ)=1 := by
           rw [Real.rpow_neg_one];exact mul_inv_cancel₀ hQ0.ne'
@@ -104,8 +101,7 @@ theorem central_actual_local_bounds (η : Character) (u : FreeRow) (P : PrimeIde
           conv_lhs => lhs;rw [←Real.rpow_one (P.val.absNorm:ℝ)]
           rw [←Real.rpow_add hQ0]; congr 1
         rw [←mul_assoc,hi,one_mul] at hm
-        rw [mul_left_comm (P.val.absNorm:ℝ) 812,heq] at hm
-        exact hm
+        grind
       · have hp : ¬repeatedRowPrime u P := fun h=>hj h.2
         simp only [centralRepeatedTerm,ite_eq_right hp,norm_zero,le_refl]
   · have hb := actual_central_unramified_normalized η u P hs hd hη a e x w z hQ
@@ -116,7 +112,3 @@ theorem central_actual_local_bounds (η : Character) (u : FreeRow) (P : PrimeIde
     refine ⟨hc.symm ▸ hb.1,?_,?_⟩
     · simpa only [centralRegularError,ite_eq_right hp,centralNormalizedSlot,hc,ite_eq_right hd] using hb.2
     · simp only [centralRepeatedTerm,ite_eq_right hp,norm_zero,le_refl]
-end SevenEighths.ProbeHighRowFamily
-end
-
-end OAI

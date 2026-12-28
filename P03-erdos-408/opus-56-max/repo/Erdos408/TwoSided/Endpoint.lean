@@ -19,7 +19,7 @@ at `L^{B'}`, with `B' = max(B_min, B_con) + |E|`:
 The premise precision `A'` comes from the tuple part and does not depend on `E` (§1.3).
 -/
 
-@[expose] public section
+public section
 
 namespace Erdos408.TwoSided
 
@@ -33,10 +33,10 @@ the small groups, every piece `ψ₁` supported in `[1, 2]`, scale
 `Y ∈ [x e^{L^{0.38}}, x e^{L^{0.47}}]`, twist `|σ| ≤ L^{C_m}` and centre `h/k`, `k ≤ L^{C_m}`,
 `∫_{|t| ≤ T₀} |Y⁻¹ ∑_w 𝒰(w) e(hw/k) w^{it}|² dt ≤ C_E L^{-A₀}`. -/
 theorem exists_endpoint_meanSquare
-    (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K₀ : ℕ) (CN c : ℝ) (d : ℕ)
+    (q q₀ c₀ C₀ vlo vhi alo ahi) (K₀) (CN c) (d)
     (hq : 0 < q) (hq₁ : q < 1) (hq₀ : 0 < q₀) (hq₀₁ : q₀ < 1) (hc₀ : 0 < c₀)
     (hvlo : 0 < vlo) (halo : 1 / 10 < alo) (hal : alo ≤ ahi) (hahi : ahi < 1 / 5) (hc : 0 < c)
-    (m₀ : ℕ) (Cm A₀ : ℝ) (M₁ : ℕ → ℝ) :
+    (m₀) (Cm A₀ : ℝ) (M₁ : ℕ → ℝ) :
     ∃ A' : ℝ, ∀ E κ' : ℝ, ∃ CE : ℝ, ∀ᶠ x : ℝ in atTop,
       PrimeTwistBound x A' E Cm κ' → IntegerKernelBound x Cm κ' →
       ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ) (big : Finset ι),
@@ -52,7 +52,7 @@ theorem exists_endpoint_meanSquare
           x * Real.exp (Real.log x ^ (0.38 : ℝ)) ≤ Y →
           Y ≤ x * Real.exp (Real.log x ^ (0.47 : ℝ)) →
           |σ| ≤ Real.log x ^ Cm → 1 ≤ k → (k : ℝ) ≤ Real.log x ^ Cm →
-          ∫ t in -(x * Real.log x ^ (Cm + 2))..(x * Real.log x ^ (Cm + 2)),
+          ∫ t in -(x * Real.log x ^ (Cm + 2)).. x * Real.log x ^ (Cm + 2),
               ‖(Y : ℂ)⁻¹ * ∑ w ∈ Finset.Icc ⌈Y⌉₊ ⌊2 * Y⌋₊,
                   endpointCoeff x q q₀ a u v Bc P C b ψ₁ Y σ w *
                     Complex.exp (2 * Real.pi * Complex.I * (h * w / k : ℝ)) *
@@ -69,9 +69,8 @@ theorem exists_endpoint_meanSquare
   set B' : ℝ := max Bmin Bcon + |E| with hB'
   have hB₁ : Bmin ≤ B' := by linarith [le_max_left Bmin Bcon, abs_nonneg E]
   have hB₂ : E + Bmin ≤ B' := by linarith [le_max_left Bmin Bcon, le_abs_self E]
-  have hB₃ : Bcon ≤ B' := by linarith [le_max_right Bmin Bcon, abs_nonneg E]
   obtain ⟨CT, htupx⟩ := htup E κ' B' hB₁ hB₂
-  obtain ⟨CK, hconx⟩ := hcon B' hB₃
+  obtain ⟨CK, hconx⟩ := hcon B' (by linarith [le_max_right Bmin Bcon, abs_nonneg E])
   obtain ⟨CL, hlowx⟩ := exists_integral_lowFrequency_le q q₀ c₀ C₀ vlo vhi alo ahi K₀ CN c d hq
     hq₁ hq₀ hq₀₁ hvlo halo hal hahi hc m₀ Cm A₀ M₁ B'
   refine ⟨CL + 6 * (|CT| + |CK| + 2), ?_⟩
@@ -83,16 +82,13 @@ theorem exists_endpoint_meanSquare
     with x htupx hconx hlowx herr he₁ he₂ hxB hT hL hx0
   intro hAP1 hAP2 ι _ _ P big hadm r a u v Bc hin hsl hBc J C b hC hCb hb hbb ψ₁ hψ hψs hψd Y σ
     k h hY₁ hY₂ hσ hk₁ hk₂
-  simp only [Function.comp_apply] at hT
   set L := Real.log x with hLdef
-  have hL0 : 0 < L := by linarith
-  have hY0 : 0 < Y := lt_of_lt_of_le (by positivity) hY₁
+  have hY0 := lt_of_lt_of_le (by positivity) hY₁
   -- a small group
   obtain ⟨gs, hgs⟩ : ∃ gs, gs ∉ big := by
-    have hcard : 0 < (Finset.univ \ big).card := by
-      have := hadm.2.1
-      exact_mod_cast lt_of_lt_of_le (mul_pos hc₀ hT) this
-    obtain ⟨gs, hgs⟩ := Finset.card_pos.1 hcard
+    obtain ⟨gs, hgs⟩ := Finset.card_pos.1 (by
+        have := hadm.2.1
+        exact_mod_cast lt_of_lt_of_le (mul_pos hc₀ hT) this)
     exact ⟨gs, (Finset.mem_sdiff.1 hgs).2⟩
   -- the pieces
   set U := endpointCoeff x q q₀ a u v Bc P C b ψ₁ Y σ
@@ -104,46 +100,39 @@ theorem exists_endpoint_meanSquare
     have : 1 ≤ L ^ (Cm + 2) := by
       have hCm : 0 ≤ Cm := by
         by_contra hneg
-        have : L ^ Cm < 1 := Real.rpow_lt_one_of_one_lt_of_neg hL (by linarith)
+        have  := Real.rpow_lt_one_of_one_lt_of_neg hL (by linarith)
         have : (1 : ℝ) ≤ k := by exact_mod_cast hk₁
         linarith
       exact Real.one_le_rpow hL.le (by linarith)
-    calc L ^ B' ≤ x := hxB
-      _ = x * 1 := (mul_one x).symm
+    calc _ ≤ x := hxB
+      _ = _ := (mul_one x).symm
       _ ≤ T₀ := mul_le_mul_of_nonneg_left this hx0.le
   have hLB : 0 ≤ L ^ B' := by positivity
   have hdec : U = fun w => Ut w - Uc w + Ue w := by
     funext w
-    simp only [Ue]
     ring
   obtain ⟨ht₁, ht₂⟩ := htupx hAP1 hAP2 P big hadm gs hgs r a u v Bc hin hsl hBc J C b hC hCb hb
     hbb ψ₁ hψ hψs hψd Y σ k h hY₁ hY₂ hσ hk₁ hk₂
   obtain ⟨hc₁, hc₂⟩ := hconx P big hadm gs hgs r a u v Bc hin hsl hBc J C b hC hCb hb hbb ψ₁ hψ
     hψs hψd Y σ k h hY₁ hY₂ hσ hk₁ hk₂
-  have hlo := hlowx P big hadm r a u v Bc hin hsl hBc J C b hC hb ψ₁ hψ hψs hψd Y σ k h hY₁
-    hY₂ hσ hk₁ hk₂
-  have he := herr P big hadm gs hgs r a u v Bc hin hsl hBc J C b hC hCb hb hbb ψ₁ hψ hψs hψd Y
-    σ k h hY₁ hY₂ hσ hk₁ hk₂
   rw [one_mul] at he₁
   -- the remainder is at most `2 L^{-A₀}`
-  have hemar : Real.exp (-(c * L / Real.log L ^ 20)) ≤ L ^ (-(A₀ + CR)) := he₂
-  have hR : ∫ t in -T₀..T₀, ‖twistedPoly Y Ue h k t‖ ^ 2 ≤ 2 * L ^ (-A₀) := by
-    refine he.trans ?_
-    rw [mul_add]
-    have : L ^ CR * Real.exp (-(c * L / Real.log L ^ 20)) ≤ L ^ (-A₀) := by
-      calc L ^ CR * Real.exp (-(c * L / Real.log L ^ 20)) ≤ L ^ CR * L ^ (-(A₀ + CR)) := by
-            gcongr
-        _ = L ^ (-A₀) := by rw [← Real.rpow_add hL0]; ring_nf
-    linarith
-  -- each high range
   have hhigh : ∀ t₁ t₂ : ℝ, -T₀ ≤ t₁ → t₁ ≤ t₂ → t₂ ≤ T₀ →
-      (∫ t in t₁..t₂, ‖twistedPoly Y Ut h k t‖ ^ 2) ≤ CT * L ^ (-A₀) →
-      (∫ t in t₁..t₂, ‖twistedPoly Y Uc h k t‖ ^ 2) ≤ CK * L ^ (-A₀) →
+      ∫ t in t₁..t₂, ‖twistedPoly Y Ut h k t‖ ^ 2 ≤ CT * L ^ (-A₀) →
+      ∫ t in t₁..t₂, ‖twistedPoly Y Uc h k t‖ ^ 2 ≤ CK * L ^ (-A₀) →
       ∫ t in t₁..t₂, ‖twistedPoly Y U h k t‖ ^ 2 ≤ 3 * (|CT| + |CK| + 2) * L ^ (-A₀) := by
     intro t₁ t₂ h₁ h₁₂ h₂ hTt hCt
     rw [hdec]
     refine (integral_norm_twistedPoly_sub_add_le hY0 Ut Uc Ue h k h₁₂).trans ?_
-    have hEt := (integral_norm_twistedPoly_sq_mono hY0 Ue h k h₁ h₁₂ h₂).trans hR
+    have hEt := (integral_norm_twistedPoly_sq_mono hY0 Ue h k h₁ h₁₂ h₂).trans (show ∫ t in -T₀..T₀, ‖twistedPoly Y Ue h k t‖ ^ 2 ≤ 2 * L ^ (-A₀) by
+        refine (herr P big hadm gs hgs r a u v Bc hin hsl hBc J C b hC hCb hb hbb ψ₁ hψ hψs hψd Y
+              σ k h hY₁ hY₂ hσ hk₁ hk₂).trans ?_
+        rw [mul_add]
+        have : L ^ CR * Real.exp (-(c * L / Real.log L ^ 20)) ≤ L ^ (-A₀) := by
+          calc _ ≤ L ^ CR * L ^ (-(A₀ + CR)) := by
+                gcongr
+            _ = L ^ (-A₀) := by rw [← Real.rpow_add (by linarith)]; ring_nf
+        linarith)
     have hp : 0 < L ^ (-A₀) := by positivity
     nlinarith [le_abs_self CT, le_abs_self CK]
   -- split `[-T₀, T₀]` at `±L^{B'}`
@@ -151,11 +140,7 @@ theorem exists_endpoint_meanSquare
       IntervalIntegrable (fun t => ‖twistedPoly Y U h k t‖ ^ 2) MeasureTheory.volume t₁ t₂ :=
     fun t₁ t₂ => (continuous_norm_twistedPoly_sq hY0 U h k).intervalIntegrable t₁ t₂
   show ∫ t in -T₀..T₀, ‖twistedPoly Y U h k t‖ ^ 2 ≤ _
-  rw [← intervalIntegral.integral_add_adjacent_intervals (hi (-T₀) (-(L ^ B')))
-    (hi (-(L ^ B')) T₀), ← intervalIntegral.integral_add_adjacent_intervals
-    (hi (-(L ^ B')) (L ^ B')) (hi (L ^ B') T₀)]
-  have h₁ := hhigh (-T₀) (-(L ^ B')) le_rfl (by linarith) (by linarith) ht₂ hc₂
-  have h₂ := hhigh (L ^ B') T₀ (by linarith) hT₀ le_rfl ht₁ hc₁
-  linarith
-
-end Erdos408.TwoSided
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hi _ _)
+    (hi _ T₀), ← intervalIntegral.integral_add_adjacent_intervals
+    (hi (- L ^ B') (L ^ B')) (hi (L ^ B') T₀)]
+  linarith [hlowx P big hadm r a u v Bc hin hsl hBc J C b hC hb ψ₁ hψ hψs hψd Y σ k h hY₁ hY₂ hσ hk₁ hk₂, hhigh _ (- L ^ B') le_rfl (by linarith) (by linarith) ht₂ hc₂, hhigh (L ^ B') T₀ (by linarith) hT₀ le_rfl ht₁ hc₁]

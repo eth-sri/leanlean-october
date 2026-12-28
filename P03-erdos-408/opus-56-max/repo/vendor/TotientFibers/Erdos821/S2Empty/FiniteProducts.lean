@@ -2,10 +2,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 
-@[expose] public section
-
-noncomputable section
-open scoped BigOperators
+@[expose] public noncomputable section
 
 namespace Erdos821.S2Empty
 
@@ -13,13 +10,13 @@ namespace Erdos821.S2Empty
 theorem sum_pi_prod {ι : Type*} [Fintype ι] [DecidableEq ι] {β : ι → Type*}
     [∀ i, Fintype (β i)] [∀ i, DecidableEq (β i)] {R : Type*} [CommSemiring R]
     (f : ∀ i, β i → R) :
-    (∑ x : ∀ i, β i, ∏ i, f i (x i)) = ∏ i, ∑ b, f i b := by
+    ∑ x : ∀ i, β i, ∏ i, f i (x i) = ∏ i, ∑ b, f i b := by
   classical
   calc
-    _ = ∑ x ∈ Fintype.piFinset (fun i => (Finset.univ : Finset (β i))),
-        ∏ i, f i (x i) := by simp [Fintype.piFinset_univ]
+    _ = ∑ x ∈ Fintype.piFinset (fun i => Finset.univ),
+        ∏ i, f i (x i) := by simp
     _ = _ := by
-      rw [← Finset.prod_univ_sum (fun i => (Finset.univ : Finset (β i))) f]
+      rw [← Finset.prod_univ_sum (fun i => Finset.univ) f]
 
 /-- Prescribing zero on selected coordinates leaves exactly the unconstrained
 complementary coordinates. -/
@@ -40,8 +37,5 @@ def zeroCoordinatesEquiv {α : Type*} [DecidableEq α] {β : α → Type*}
     · simp [Equiv.piEquivPiSubtypeProd, ha, x.2 a ha]
     · simp [Equiv.piEquivPiSubtypeProd, ha]
   right_inv z := by
-    funext a
-    simp [Equiv.piEquivPiSubtypeProd, a.2]
+    simp
 
-
-end Erdos821.S2Empty

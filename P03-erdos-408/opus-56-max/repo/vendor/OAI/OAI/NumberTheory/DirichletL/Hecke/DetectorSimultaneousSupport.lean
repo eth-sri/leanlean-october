@@ -3,34 +3,31 @@ module
 public import OAI.NumberTheory.DirichletL.Hecke.DetectorDyadicGeometry
 public import OAI.NumberTheory.DirichletL.Hecke.DetectorDyadicLengths
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-
-open scoped Classical Topology
 open Filter
-namespace SevenEighths.HeckeDetectorSimultaneousSupport
-open HeckeFamily HeckeDyadic HeckeDetectorProfiles HeckeDetectorDyadicProfiles
-open HeckeDetectorDyadicGeometry HeckeDetectorSaturation HeckeDetectorNormalized
 
-theorem from_actual_zero (dmin dmax τ ε e κ η : ℝ) (I : ℕ)
-    (hdmin : 0<dmin) (hdmax : dmin≤dmax) (hτ : 0<τ)
-    (hτzero : τ<dmin/2) (hτheight : 4*τ<dmin*η)
-    (hε : 0<ε) (he : 0<e) (he' : e<1/1000) (hκ : 0<κ) (hκ' : κ≤1) (hη : 0≤η)
-    (hbudget : 12*e*((22 : ℝ)+2)+8*κ+2*η≤ε/2) :
+namespace SevenEighths.HeckeDetectorSimultaneousSupport
+
+open HeckeFamily HeckeDyadic HeckeDetectorProfiles HeckeDetectorDyadicProfiles HeckeDetectorDyadicGeometry HeckeDetectorSaturation HeckeDetectorNormalized
+
+variable (dmin dmax τ ε e κ η : ℝ) (I : ℕ) (hdmin : 0<dmin) (hdmax : dmin≤dmax) (hτ : 0<τ) (hτzero : τ<dmin/2) (hτheight : 4*τ<dmin*η) (hε : 0<ε) (he : 0<e) (he' : e<1/1000) (hκ : 0<κ) (hκ' : κ≤1) (hη : 0≤η) (hbudget : 12*e*((22 : ℝ)+2)+8*κ+2*η≤ε/2)
+include κ η hdmin hdmax hτ hτzero hτheight hε he he' hκ hκ' hη hbudget
+
+theorem from_actual_zero :
     ∃ Z₀ : ℝ, ∀ Z : ℝ, Z₀≤Z → ∀ d : ℝ, dmin≤d → d≤dmax →
       ∀ {ι : Type*} [Fintype ι] (χ : ι→Character) (hχ : ∀ j, (χ j).residue≠1)
         (a : ℝ) (i : ℕ), i≤I → 51/100≤a → a≤1 →
-        HeckeDetectorZeros.zeroMaximum χ hχ (3*(i+1 : ℕ)*(Z^τ))<a+2*e →
+        HeckeDetectorZeros.zeroMaximum χ hχ (3*(i+1 : ℕ)* Z^τ)<a+2*e →
         ∀ j : ι, (χ j).modulus.absNorm≤Z^d → ∀ ρ : ℂ,
         LFunction (χ j) ρ=0 → a≤ρ.re → |ρ.im|≤(3*i : ℕ)*Z^τ →
         ∀ tstar : ℝ, 1≤tstar → tstar≤3/2 →
-        ∃ J∈Finset.range (HeckeDetectorPartition.length (⌈2*(Z^d)^21⌉₊ : ℝ)+1),
-          ∃ K∈Finset.range (HeckeDetectorPartition.length (⌈2*(Z^d)^21⌉₊ : ℝ)+1),
+        ∃ J∈Finset.range (HeckeDetectorPartition.length (⌈2*(Z^d)^21⌉₊)+1),
+          ∃ K∈Finset.range (HeckeDetectorPartition.length (⌈2*(Z^d)^21⌉₊)+1),
             ∃ ν r m : ℝ,
-              ‖ν‖≤(Z^d)^(τ/(2*dmax)) ∧ (Z^d)^r=(2 : ℝ)^J ∧ (Z^d)^m=(2 : ℝ)^K ∧
+              ‖ν‖≤(Z^d)^(τ/(2*dmax)) ∧ (Z^d)^r= 2 ^J ∧ (Z^d)^m= 2 ^K ∧
               tstar-1/2-76*ε≤r ∧ r≤tstar+ε ∧ 0≤m ∧ m≤1/2+75*ε ∧ tstar-r-ε≤m ∧
               (Z^d)^((2*a-1)*r-2*ε)≤
                 ‖polynomial (χ j) true
@@ -82,14 +79,14 @@ theorem from_actual_zero (dmin dmax τ ε e κ η : ℝ) (I : ℕ)
   have hcostU : 8≤U^ε := by simpa using hcost d hd
   have hsupport := support_exponents U tstar r m ε hU1 hcostU
     (by simpa only [heJ] using hD) (by simpa only [heJ,heK] using hDN)
-  have hfreq : |2*Real.pi*ν-ρ.im|+(Z^τ)/2≤(3*i+2 : ℕ)*Z^τ := by
-    have habs : |ν|≤U^(τ/(2*dmax)) := by simpa only [Real.norm_eq_abs] using hν
+  have hfreq : |2*Real.pi*ν-ρ.im|+ Z^τ /2≤(3*i+2 : ℕ)*Z^τ := by
+    have habs : |ν|≤U^(τ/(2*dmax)) := by omega
     have hnu := (mul_le_mul_of_nonneg_left habs (show 0≤2*Real.pi by positivity)).trans
       (hFourier d hd0 hd')
     have hbase : |2*Real.pi*ν-ρ.im|≤2*Real.pi*|ν|+|ρ.im| := by
       simpa only [sub_zero,zero_sub,abs_neg,abs_mul,
         abs_of_pos (show 0<2*Real.pi by positivity)] using
-        (abs_sub_le (2*Real.pi*ν) 0 ρ.im)
+        abs_sub_le (2*Real.pi*ν) 0 ρ.im
     push_cast at him ⊢
     nlinarith
   have hs := hS Z d hZ hd0 hd' hT hUS hU1 χ hχ a i ha ha' hmax j (U^tstar)
@@ -97,26 +94,22 @@ theorem from_actual_zero (dmin dmax τ ε e κ η : ℝ) (I : ℕ)
     (by simpa only [hJpow] using hD.le) hρ hρhi hfreq (hbudgetH d hd i hi)
     (by simpa only [hJpow,hKpow] using hprod)
   refine ⟨J,hJ,K,hK,ν,r,m,hν,heJ,heK,?_,hsupport.1,hm,hs.1,
-    (by linarith [hsupport.2]),hs.2.1,hs.2.2⟩
-  linarith [hsupport.2,hs.1]
+    by linarith,hs.2.1,hs.2.2⟩
+  linarith
 
-theorem from_actual_maximum (dmin dmax τ ε e κ η : ℝ) (I : ℕ)
-    (hdmin : 0<dmin) (hdmax : dmin≤dmax) (hτ : 0<τ)
-    (hτzero : τ<dmin/2) (hτheight : 4*τ<dmin*η)
-    (hε : 0<ε) (he : 0<e) (he' : e<1/1000) (hκ : 0<κ) (hκ' : κ≤1) (hη : 0≤η)
-    (hbudget : 12*e*((22 : ℝ)+2)+8*κ+2*η≤ε/2) :
+theorem from_actual_maximum :
     ∃ Z₀ : ℝ, ∀ Z : ℝ, Z₀≤Z → ∀ d : ℝ, dmin≤d → d≤dmax →
       ∀ {ι : Type*} [Fintype ι] (χ : ι→Character) (hχ : ∀ j, (χ j).residue≠1)
         (a : ℝ) (i : ℕ), i≤I → 51/100<a → a≤1 →
-        HeckeDetectorZeros.zeroMaximum χ hχ (3*(i+1 : ℕ)*(Z^τ))<a+2*e →
+        HeckeDetectorZeros.zeroMaximum χ hχ (3*(i+1 : ℕ)* Z^τ)<a+2*e →
         a≤HeckeDetectorZeros.zeroMaximum χ hχ ((3*i : ℕ)*Z^τ) →
         (∀ j : ι, (χ j).modulus.absNorm≤Z^d) →
         ∀ tstar : ℝ, 1≤tstar → tstar≤3/2 →
         ∃ j : ι, ∃ ρ : ℂ, LFunction (χ j) ρ=0 ∧ a≤ρ.re ∧ |ρ.im|≤(3*i : ℕ)*Z^τ ∧
-        ∃ J∈Finset.range (HeckeDetectorPartition.length (⌈2*(Z^d)^21⌉₊ : ℝ)+1),
-          ∃ K∈Finset.range (HeckeDetectorPartition.length (⌈2*(Z^d)^21⌉₊ : ℝ)+1),
+        ∃ J∈Finset.range (HeckeDetectorPartition.length (⌈2*(Z^d)^21⌉₊)+1),
+          ∃ K∈Finset.range (HeckeDetectorPartition.length (⌈2*(Z^d)^21⌉₊)+1),
             ∃ ν r m : ℝ,
-              ‖ν‖≤(Z^d)^(τ/(2*dmax)) ∧ (Z^d)^r=(2 : ℝ)^J ∧ (Z^d)^m=(2 : ℝ)^K ∧
+              ‖ν‖≤(Z^d)^(τ/(2*dmax)) ∧ (Z^d)^r= 2 ^J ∧ (Z^d)^m= 2 ^K ∧
               tstar-1/2-76*ε≤r ∧ r≤tstar+ε ∧ 0≤m ∧ m≤1/2+75*ε ∧ tstar-r-ε≤m ∧
               (Z^d)^((2*a-1)*r-2*ε)≤
                 ‖polynomial (χ j) true
@@ -130,12 +123,6 @@ theorem from_actual_maximum (dmin dmax τ ε e κ η : ℝ) (I : ℕ)
   intro Z hZ d hd hd' ι _ χ hχ a i hi ha ha' hnext hcurrent hQ tstar ht ht'
   obtain ⟨j,ρ,hzero,him,heq⟩ := HeckeDetectorZeros.maximum_attained χ hχ
     ((3*i : ℕ)*Z^τ) (ha.trans_le hcurrent)
-  have hρ : a≤ρ.re := by rw [heq]; exact hcurrent
+  have hρ : a≤ρ.re := by rwa [heq]
   exact ⟨j,ρ,hzero,hρ,him,hZ₀ Z hZ d hd hd' χ hχ a i hi ha.le ha' hnext j
     (hQ j) ρ hzero hρ him tstar ht ht'⟩
-
-end SevenEighths.HeckeDetectorSimultaneousSupport
-
-end
-
-end OAI

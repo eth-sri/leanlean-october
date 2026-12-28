@@ -4,47 +4,64 @@ public import OAI.NumberTheory.DirichletL.Descent.FirstGlobalSourceEnergy
 public import OAI.NumberTheory.DirichletL.Descent.PriorityProfile
 public import OAI.NumberTheory.DirichletL.Descent.FirstChildWindowsCells
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
+open scoped Classical SchwartzMap
+
 namespace SevenEighths.InverseMomentFirstOriginalProfile
+
 open InverseMoment ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
+
 open ConcreteTraceCRT (eisEmbedding)
-open CompletedHeight FourierBridge
+
+open CompletedHeight
+
 local notation "O" => ActualEisensteinCubic.O
+
 abbrev OriginalIndex (ι : Type*) := Σ _ : FirstOriginalOuter ι,Ideal O×O
+
 variable {ι : Type*} [DecidableEq ι]
+
 variable (p : ι→O) (hp : ∀i,p i≠0) [∀i,(Ideal.span {p i}).IsMaximal]
 
-def leftNorm (x : OriginalIndex ι) : ℝ := ‖eisEmbedding (aLabel p x.1.1.support x.1.1.rightBit)‖^2
-def rightNorm (x : OriginalIndex ι) : ℝ := ‖eisEmbedding (aLabel p x.1.1.support x.1.1.leftBit)‖^2
-def commonNorm (x : OriginalIndex ι) : ℝ := primeProductNorm p x.1.2.1
-def activeNorm (x : OriginalIndex ι) : ℝ := primeProductNorm p (cubeActiveSupport x.1.1.support
+section
+variable (x : OriginalIndex ι)
+
+def leftNorm  := ‖eisEmbedding (aLabel p x.1.1.support x.1.1.rightBit)‖^2
+
+def rightNorm  := ‖eisEmbedding (aLabel p x.1.1.support x.1.1.leftBit)‖^2
+
+def commonNorm  := primeProductNorm p x.1.2.1
+
+def activeNorm  := primeProductNorm p (cubeActiveSupport x.1.1.support
   (fun i=>x.1.1.leftExponent i+x.1.1.rightExponent i) x.1.1.leftBit x.1.1.rightBit)
-def divisorElement (k : FirstOriginalOuter ι) : O := primeSubsetGenerator (fun i=>Ideal.span {p i}) k.2.2
+
+end
+
+def divisorElement (k : FirstOriginalOuter ι)  := primeSubsetGenerator (fun i=>Ideal.span {p i}) k.2.2
+
+section
+variable (pool : Finset ι) (Q : Finset (ι→₀ℕ)) (labels : Finset (Ideal O))
+
+section
+variable (Y : ℝ)
 
 include hp in
-theorem original_source_positive (pool : Finset ι) (Q : Finset (ι→₀ℕ))
-    (labels : Finset (Ideal O)) (Y : ℝ) :
+theorem original_source_positive :
     ∀x∈firstGlobalRetainedSource p (firstOriginalOuter pool Q) (fun _=>labels) (fun k=>k.1) Y,
       0<leftNorm p x ∧ 0<rightNorm p x ∧ 0<commonNorm p x ∧ 0<activeNorm p x ∧
       divisorElement p x.1≠0 ∧ x.2.2≠0 := by
   intro x hx
-  have hm := (Finset.mem_sigma.mp hx).2
-  have hk := ((mem_firstRetainedSource p labels x.1.1 Y x.2).mp hm).2
-  refine ⟨?_,?_,primeProductNorm_pos p hp _,primeProductNorm_pos p hp _,?_,(Finset.mem_erase.mp hk).1⟩
+  refine ⟨?_,?_,primeProductNorm_pos p hp _,primeProductNorm_pos p hp _, primeSubsetGenerator_ne_zero _ _,(Finset.mem_erase.mp (((mem_firstRetainedSource p labels x.1.1 Y x.2).mp ((Finset.mem_sigma.mp hx).2)).2)).1⟩
   · exact sq_pos_of_pos (norm_pos_iff.mpr (ConcreteTraceCRT.eisEmbedding_ne_zero
       (primeProduct_ne_zero p hp _ _)))
   · exact sq_pos_of_pos (norm_pos_iff.mpr (ConcreteTraceCRT.eisEmbedding_ne_zero
       (primeProduct_ne_zero p hp _ _)))
-  · exact primeSubsetGenerator_ne_zero _ _
 
 include hp in
-theorem original_source_norms_ge_one (pool : Finset ι) (Q : Finset (ι→₀ℕ))
-    (labels : Finset (Ideal O)) (Y : ℝ) :
+theorem original_source_norms_ge_one :
     ∀x∈firstGlobalRetainedSource p (firstOriginalOuter pool Q) (fun _=>labels) (fun k=>k.1) Y,
       ∀i,1≤InverseMomentFirstChildWindows.sourceNorms (leftNorm p) (rightNorm p) (commonNorm p)
         (activeNorm p) (fun x=>divisorElement p x.1) (fun x=>x.2.2) x i := by
@@ -58,21 +75,28 @@ theorem original_source_norms_ge_one (pool : Finset ι) (Q : Finset (ι→₀ℕ
   · exact hh.2.2.2.2.1
   · exact hh.2.2.2.2.2
 
-omit [∀ (i : ι), (Ideal.span {p i}).IsMaximal] in
-theorem original_weight_bound (pool : Finset ι) (Q : Finset (ι→₀ℕ))
-    (labels : Finset (Ideal O)) (β : Ideal O→(ι→₀ℕ)→ℂ)
-    (R : CubeCoordinates ι→Finset ι→Ideal O→Finset ι→ℝ) (Γ Y : ℝ)
+end
+
+omit [∀ i, (Ideal.span {p i}).IsMaximal] in
+theorem original_weight_bound (β)
+    (R) (Γ Y)
     (hΓ : 0≤Γ) (hβ : ∀I∈labels,∀v∈Q,‖β I v‖≤Γ) :
     ∀k∈firstOriginalOuter pool Q,∀x∈firstRetainedSource p labels k.1 Y,
       ‖firstOriginalWeight p β R k x‖≤Γ^2 := by
   intro k hk x hx
-  have hb := (mem_firstOriginalOuter pool Q k).mp hk
-  have hf := ((mem_firstRetainedSource p labels k.1 Y x).mp hx).1
-  exact (firstOriginalWeight_norm_le p β R k x).trans
-    (reopenedPairCoefficient_bound Q labels β Γ hΓ hβ k.1 hb.1 k.2.1 x.1 hf)
+  exact (show ‖firstOriginalWeight p β R k x‖≤‖reopenedPairCoefficient β k.1 k.2.1 x.1‖ by
+      unfold firstOriginalWeight
+      split_ifs
+      · simp only [mul_one,norm_mul]
+        exact mul_le_of_le_one_right (norm_nonneg _)
+          (CubicEisenstein.norm_ideal_moebius_le_one _)
+      · simp).trans
+    (reopenedPairCoefficient_bound Q labels β Γ hΓ hβ k.1 ((mem_firstOriginalOuter pool Q k).mp hk).1 k.2.1 x.1 (((mem_firstRetainedSource p labels k.1 Y x).mp hx).1))
 
-theorem actual_old_profile (om : 𝓢(ℝ,ℂ)) (a b : ℝ) (ha : 0<a)
-    (hs : Function.support om⊆Set.Icc a b) (theta x : ℝ) (hx : 0<x) :
+end
+
+theorem actual_old_profile (om : 𝓢(ℝ,ℂ)) (a b) (ha : 0<a)
+    (hs : Function.support om⊆Set.Icc a b) (theta x) (hx : 0<x) :
     InverseMomentFirstProfileUniform.positiveSource (priorityLogWindow om a b ha hs false) 1 theta x=
       normTwistedSource om theta x ∧
     InverseMomentFirstProfileUniform.positiveSource (priorityLogWindow om a b ha hs true) 1 (-theta) x=
@@ -83,8 +107,3 @@ theorem actual_old_profile (om : 𝓢(ℝ,ℂ)) (a b : ℝ) (ha : 0<a)
   · simp [InverseMomentFirstProfileUniform.positiveSource,priorityLogWindow,
       SecondPassIntegration.conjugateProfile_apply,CubicReflectionKernel.logSchwartz_apply,
       Real.exp_log hx,normTwistedSource,SecondPassIntegration.logPhase_conjugate]
-
-end SevenEighths.InverseMomentFirstOriginalProfile
-end
-
-end OAI

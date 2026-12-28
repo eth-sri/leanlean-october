@@ -22,9 +22,7 @@ remaining edges:
   expansion (`sum_edgeOp_mul_eq`).
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 namespace Erdos408.OneSided
 
@@ -32,62 +30,76 @@ open Finset
 
 variable {K : ℕ}
 
-section Induction
+section
 
 variable (q A₀ x : ℝ) (d : Data K) (Y d₀ u v r : ℝ) (B : ℕ)
 
 variable {x d Y d₀ u v r B}
 
+section
+variable {N : ℕ}
+
 /-! ### Paths through a state -/
 
 open scoped Classical in
 /-- The paths that agree with `π₀` before the visit `t` and pass through `a` at `t`. -/
-def pathsFrom {N : ℕ} (π₀ : Fin (N + 1) → FreeState x d Y d₀ u v r) (t : ℕ)
+def pathsFrom (π₀ : Fin (N + 1) → FreeState x d Y d₀ u v r) (t : ℕ)
     (a : FreeState x d Y d₀ u v r) : Finset (Fin (N + 1) → FreeState x d Y d₀ u v r) :=
-  univ.filter fun π => (∀ j : Fin (N + 1), (j : ℕ) < t → π j = π₀ j) ∧
-    ∀ j : Fin (N + 1), (j : ℕ) = t → π j = a
+  univ.filter fun π => (∀ j : Fin (N + 1), j < t → π j = π₀ j) ∧
+    ∀ j : Fin (N + 1), j = t → π j = a
 
 /-- Membership in `pathsFrom`. -/
-theorem mem_pathsFrom {N : ℕ} {π₀ π : Fin (N + 1) → FreeState x d Y d₀ u v r} {t : ℕ}
+theorem mem_pathsFrom {π₀ π : Fin (N + 1) → FreeState x d Y d₀ u v r} {t }
     {a : FreeState x d Y d₀ u v r} :
-    π ∈ pathsFrom π₀ t a ↔ (∀ j : Fin (N + 1), (j : ℕ) < t → π j = π₀ j) ∧
-      ∀ j : Fin (N + 1), (j : ℕ) = t → π j = a := by
+    π ∈ pathsFrom π₀ t a ↔ (∀ j : Fin (N + 1), j < t → π j = π₀ j) ∧
+      ∀ j : Fin (N + 1), j = t → π j = a := by
   simp [pathsFrom]
 
+section
+variable (π : Fin (N + 1) → FreeState x d Y d₀ u v r)
+
 /-- The `A⁰`-weight of a path from the visit `t` on. -/
-def weightFrom {N : ℕ} (π : Fin (N + 1) → FreeState x d Y d₀ u v r) (t : ℕ) : ℂ :=
+def weightFrom (t)  :=
   ∏ j ∈ univ.filter (fun j : Fin N => t ≤ (j : ℕ)),
     (freeRootModel d Y d₀ u v r).edgeOp 1 A₀ x d Y d₀ (π j.castSucc) (π j.succ)
 
 /-- The indicator that a path ends at `e₁`. -/
-def endInd {N : ℕ} (π : Fin (N + 1) → FreeState x d Y d₀ u v r) : ℂ :=
+def endInd : ℂ :=
   if (π (Fin.last N)).1.1.1 = (1, 0) then 1 else 0
 
+end
+
+section
+variable {π₀ π : Fin (N + 1) → FreeState x d Y d₀ u v r} {t : ℕ} {a : FreeState x d Y d₀ u v r} (hπ : π ∈ pathsFrom π₀ t a) (ht : t ≤ N)
+include π₀ hπ ht
+
 /-- A path through `a` at `t ≤ N` is at `a` there. -/
-theorem apply_of_mem_pathsFrom {N : ℕ} {π₀ π : Fin (N + 1) → FreeState x d Y d₀ u v r} {t : ℕ}
-    {a : FreeState x d Y d₀ u v r} (hπ : π ∈ pathsFrom π₀ t a) (ht : t ≤ N) :
+theorem apply_of_mem_pathsFrom :
     π ⟨t, Nat.lt_succ_of_le ht⟩ = a :=
   (mem_pathsFrom.1 hπ).2 _ rfl
 
+section
+variable (p : ℕ)
+
 /-- The lines of a path through `a` at `t`. -/
-theorem pathLines_of_mem_pathsFrom {N : ℕ} {π₀ π : Fin (N + 1) → FreeState x d Y d₀ u v r}
-    {t : ℕ} {a : FreeState x d Y d₀ u v r} (hπ : π ∈ pathsFrom π₀ t a) (ht : t ≤ N) (p : ℕ) :
+theorem pathLines_of_mem_pathsFrom :
     pathLines p π t = lineOf p a.1.1.1 := by
   have := pathLines_val p π ⟨t, Nat.lt_succ_of_le ht⟩
-  rw [apply_of_mem_pathsFrom hπ ht] at this
-  exact this
+  rwa [apply_of_mem_pathsFrom hπ ht] at this
 
 /-- The activity of a path through `a` at `t`. -/
-theorem mem_activeSet_of_mem_pathsFrom {N : ℕ} {π₀ π : Fin (N + 1) → FreeState x d Y d₀ u v r}
-    {t : ℕ} {a : FreeState x d Y d₀ u v r} (hπ : π ∈ pathsFrom π₀ t a) (ht : t ≤ N) (p : ℕ) :
+theorem mem_activeSet_of_mem_pathsFrom :
     t ∈ activeSet p π ↔ ∃ i h, a.1.2 i h = p := by
   have := mem_activeSet p π ⟨t, Nat.lt_succ_of_le ht⟩
-  rw [apply_of_mem_pathsFrom hπ ht] at this
-  exact this
+  rwa [apply_of_mem_pathsFrom hπ ht] at this
+
+end
+
+end
 
 /-- At the last visit only one path is left. -/
-theorem sum_pathsFrom_last {N : ℕ} (π₀ : Fin (N + 1) → FreeState x d Y d₀ u v r)
-    (a : FreeState x d Y d₀ u v r) (F : (Fin (N + 1) → FreeState x d Y d₀ u v r) → ℂ) :
+theorem sum_pathsFrom_last (π₀)
+    (a) (F : (Fin (N + 1) → FreeState x d Y d₀ u v r) → ℂ) :
     ∑ π ∈ pathsFrom π₀ N a, F π = F fun j => if (j : ℕ) = N then a else π₀ j := by
   classical
   refine sum_eq_single_of_mem _ ?_ fun π hπ hne => absurd ?_ hne
@@ -95,107 +107,51 @@ theorem sum_pathsFrom_last {N : ℕ} (π₀ : Fin (N + 1) → FreeState x d Y d�
     · simp [hj.ne]
     · simp [hj]
   · funext j
-    by_cases hj : (j : ℕ) = N
+    by_cases hj : j = N
     · simp [hj, (mem_pathsFrom.1 hπ).2 j hj]
     · simp [hj, (mem_pathsFrom.1 hπ).1 j (lt_of_le_of_ne (Nat.lt_succ_iff.1 j.2) hj)]
 
 /-- Past the last edge the weight is `1`. -/
-theorem weightFrom_last {N : ℕ} (π : Fin (N + 1) → FreeState x d Y d₀ u v r) :
+theorem weightFrom_last (π : Fin (N + 1) → FreeState x d Y d₀ u v r) :
     weightFrom A₀ π N = 1 := by
   rw [weightFrom, filter_false_of_mem fun j _ => not_le.2 j.2, prod_empty]
 
-/-- Splitting a path at its visit `t < N`: the first edge, and the paths through the next
-state. -/
-theorem sum_pathsFrom_succ {N : ℕ} (π₀ : Fin (N + 1) → FreeState x d Y d₀ u v r) {t : ℕ}
-    (ht : t < N) (a : FreeState x d Y d₀ u v r)
-    (F : (Fin (N + 1) → FreeState x d Y d₀ u v r) → ℂ) :
-    ∑ π ∈ pathsFrom π₀ t a, weightFrom A₀ π t * F π =
-      ∑ b, (freeRootModel d Y d₀ u v r).edgeOp 1 A₀ x d Y d₀ a b *
-        ∑ π ∈ pathsFrom (fun j => if (j : ℕ) = t then a else π₀ j) (t + 1) b,
-          weightFrom A₀ π (t + 1) * F π := by
-  classical
-  set t₁ : Fin (N + 1) := ⟨t + 1, Nat.succ_lt_succ ht⟩
-  -- step: group the paths by their state at `t + 1`
-  rw [← sum_fiberwise (pathsFrom π₀ t a) (fun π => π t₁)]
-  refine sum_congr rfl fun b _ => ?_
-  have hset : (pathsFrom π₀ t a).filter (fun π => π t₁ = b) =
-      pathsFrom (fun j => if (j : ℕ) = t then a else π₀ j) (t + 1) b := by
-    ext π
-    rw [mem_filter, mem_pathsFrom, mem_pathsFrom]
-    constructor
-    · rintro ⟨⟨h₁, h₂⟩, h₃⟩
-      refine ⟨fun j hj => ?_, fun j hj => ?_⟩
-      · by_cases hjt : (j : ℕ) = t
-        · simp [hjt, h₂ j hjt]
-        · simp [hjt, h₁ j (by omega)]
-      · rw [show j = t₁ from Fin.ext hj, h₃]
-    · rintro ⟨h₁, h₂⟩
-      refine ⟨⟨fun j hj => ?_, fun j hj => ?_⟩, h₂ t₁ rfl⟩
-      · have := h₁ j (by omega)
-        simpa [hj.ne] using this
-      · have := h₁ j (by omega)
-        simpa [hj] using this
-  rw [hset, mul_sum]
-  refine sum_congr rfl fun π hπ => ?_
-  -- step: the weight from `t` is the first edge times the weight from `t + 1`
-  have hfilter : univ.filter (fun j : Fin N => t ≤ (j : ℕ)) =
-      insert ⟨t, ht⟩ (univ.filter fun j : Fin N => t + 1 ≤ (j : ℕ)) := by
-    ext j
-    simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
-    omega
-  have hπt : π (Fin.castSucc ⟨t, ht⟩) = a := by
-    have := (mem_pathsFrom.1 hπ).1 ⟨t, by omega⟩ (by simp)
-    simpa using this
-  have hπt₁ : π (Fin.succ ⟨t, ht⟩) = b := (mem_pathsFrom.1 hπ).2 _ rfl
-  rw [weightFrom, hfilter, prod_insert (by simp), hπt, hπt₁, ← weightFrom]
-  ring
+end
+
+section
+variable (hq : 0 < q) {N : ℕ}
+include hq
 
 /-! ### The baseline and the last visit -/
 
 variable {q} in
-/-- The damping defects are at most `1`. -/
-theorem dampDefect_le_one (hq : 0 < q) (N j : ℕ) : dampDefect q N j ≤ 1 := by
-  unfold dampDefect
-  split_ifs <;> linarith [Real.sqrt_nonneg q]
-
-variable {q} in
 /-- For a prime `p > N`, `(p + 1) b'_p = (p + 1) - ∑_{j ≤ N} η'_j > 0`. -/
-theorem baseline_mul_pos (hq : 0 < q) {N p : ℕ} (hp : N < p) :
-    0 < ((p : ℝ) + 1) * baseline q N p := by
-  have hsum : ∑ j ∈ range (N + 1), dampDefect q N j ≤ (N : ℝ) + 1 := by
-    calc ∑ j ∈ range (N + 1), dampDefect q N j ≤ ∑ _j ∈ range (N + 1), (1 : ℝ) :=
-          sum_le_sum fun j _ => dampDefect_le_one hq N j
-      _ = (N : ℝ) + 1 := by simp
-  have hp' : (N : ℝ) + 1 < (p : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ hp
+theorem baseline_mul_pos {p } (hp : N < p) :
+    0 < (p + 1) * baseline q N p := by
+  have hsum : ∑ j ∈ range (N + 1), dampDefect q N j ≤ N + 1 := by
+    calc _ ≤ _ :=
+          sum_le_sum fun j _ => show dampDefect q N j ≤ 1 by
+              unfold dampDefect
+              split_ifs <;> linarith [Real.sqrt_nonneg q]
+      _ = _ := by simp
+  have hp' : N + 1 < (p : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ hp
   have h : ((p : ℝ) + 1) * baseline q N p =
       (p : ℝ) + 1 - ∑ j ∈ range (N + 1), dampDefect q N j := by
     rw [baseline, mul_sub, mul_one, ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
-  rw [h]
   linarith
-
-variable {q} in
-/-- The birth constant inverts `(p + 1) - ∑_{j ≤ N} η'_j`. -/
-theorem birthConst_mul (hq : 0 < q) {N p : ℕ} (hp : N < p) :
-    birthConst q N p * ((p : ℝ) + 1 - ∑ j ∈ range (N + 1), dampDefect q N j) = 1 := by
-  have h : ((p : ℝ) + 1) * baseline q N p =
-      (p : ℝ) + 1 - ∑ j ∈ range (N + 1), dampDefect q N j := by
-    rw [baseline, mul_sub, mul_one, ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
-  rw [birthConst, ← h, inv_mul_cancel₀ (baseline_mul_pos hq hp).ne']
 
 open scoped Classical in
 variable {q} in
 /-- After the last ghost, the lifespan product of a consistent state is the indicator of the
 empty memory. -/
-theorem postProd_last (hq : 0 < q) {N : ℕ} (hbig : ∀ p ∈ bandPrimes x d, N < p)
+theorem postProd_last (hbig : ∀ p ∈ bandPrimes x d, N < p)
     (π : Fin (N + 1) → FreeState x d Y d₀ u v r) {J : ℕ} {act : Lists K J}
-    {S : Particle x d → ℕ} {Bn : Multiset ℕ} (hS : Consistent act S Bn) :
+    {S : Particle x d → ℕ} {Bn } (hS : Consistent act S Bn) :
     postProd q N π N act S Bn = if memSize S = 0 then 1 else 0 := by
-  have hval : ∀ p ∈ bandPrimes x d, primePost q N π p N (statusOf act S Bn p) =
-      if ∃ ℓ, statusOf act S Bn p = .pending ℓ then 0 else 1 := by
-    intro p hp
-    rw [primePost, postValue_last (activeSet_subset p π) (birthConst_mul hq (hbig p hp))]
-    cases statusOf act S Bn p <;> simp
-  rw [postProd, prod_congr rfl hval]
+  rw [postProd, prod_congr rfl (show ∀ p ∈ bandPrimes x d, primePost q N π p N (statusOf act S Bn p) = if ∃ ℓ, statusOf act S Bn p = .pending ℓ then 0 else 1 by
+      intro p hp
+      rw [primePost, postValue_last (activeSet_subset p π) (by rw [birthConst, ← show (p + 1) * baseline q N p = p + 1 - ∑ j ∈ range (N + 1), dampDefect q N j by rw [baseline, mul_sub, mul_one, ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul], inv_mul_cancel₀ (baseline_mul_pos hq (hbig p hp)).ne'])]
+      cases statusOf act S Bn p <;> simp)]
   by_cases hm : memSize S = 0
   · rw [ite_eq_left hm]
     refine prod_eq_one fun p _ => ite_eq_right fun ⟨ℓ, h⟩ => ?_
@@ -206,62 +162,19 @@ theorem postProd_last (hq : 0 < q) {N : ℕ} (hbig : ∀ p ∈ bandPrimes x d, N
       by_contra h
       push Not at h
       exact hm (sum_eq_zero fun xp _ => h xp)
-    have hp : xp.1.1 ∈ bandPrimes x d :=
-      (mem_particles.1 (show (xp.1.1, xp.1.2) ∈ particles x d from xp.2)).1
-    exact prod_eq_zero hp (ite_eq_left ⟨_, statusOf_of_pend hS hxp⟩)
+    exact prod_eq_zero ((mem_particles.1 (show (xp.1.1, xp.1.2) ∈ particles x d from xp.2)).1) (ite_eq_left ⟨_, statusOf_of_pend hS hxp⟩)
+
+end
 
 /-- A memory of size zero has no pending hits. -/
-theorem pendingHits_of_memSize_eq_zero {z : ℤ × ℤ} {S : Particle x d → ℕ} (h : memSize S = 0) :
+theorem pendingHits_of_memSize_eq_zero {z } {S } (h : memSize S = 0) :
     pendingHits x d z S = 0 :=
   sum_eq_zero fun xp _ => by
     have := Nat.eq_zero_of_le_zero (h ▸ le_memSize S xp)
-    simp [this]
+    grind
 
 /-- The position of `chainFree s` is the position of `s`. -/
 theorem chainFree_pos (s : ChainState x d Y d₀ u v r B) : (chainFree s).1.1.1 = s.1.1 := rfl
-
-open scoped Classical in
-/-- **The last visit**: the running sum of the last ghost is the path sum. -/
-theorem distinctFold_zero_eq (hq : 0 < q)
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j)))
-    (hV : ∀ i, 0 < harmonicMass (band x (d.a i))) (hB : (bandPrimes x d).card ≤ B) {N : ℕ}
-    (hbig : ∀ p ∈ bandPrimes x d, N < p) (π₀ : Fin (N + 1) → FreeState x d Y d₀ u v r)
-    (s : ChainState x d Y d₀ u v r B) {Bn : Multiset ℕ} (hS : Consistent s.2.1.1 s.2.2.1 Bn) :
-    (pendingWeight q : ℂ) ^ pendingHits x d s.1.1 s.2.2.1 *
-        distinctFold q A₀ Y d₀ u v r B N 0 N s Bn =
-      ∑ π ∈ pathsFrom π₀ N (chainFree s),
-        weightFrom A₀ π N * endInd π * (lifeProd q N π N s.2.1.1 s.2.2.1 Bn : ℂ) := by
-  rw [sum_pathsFrom_last, weightFrom_last, one_mul]
-  set πs : Fin (N + 1) → FreeState x d Y d₀ u v r := fun j => if (j : ℕ) = N then chainFree s
-    else π₀ j
-  have hmem := (mem_pathsFrom (π₀ := π₀) (π := πs) (t := N) (a := chainFree s)).2
-    ⟨fun j hj => by simp [πs, hj.ne], fun j hj => by simp [πs, hj]⟩
-  -- step: the ghost step at the last visit
-  rw [← ghost_stage q hq hdisj hV hB le_rfl πs s hS
-    (fun p => pathLines_of_mem_pathsFrom hmem le_rfl p)
-    (fun p => mem_activeSet_of_mem_pathsFrom hmem le_rfl p)]
-  have hend : endInd πs = if s.1.1 = (1, 0) then 1 else 0 := by
-    simp [endInd, πs, chainFree_pos]
-  rw [hend, distinctFold, mul_sum]
-  push_cast
-  rw [mul_sum]
-  refine sum_congr rfl fun g _ => ?_
-  by_cases hv : GhostValid (HitsAt x d s.1.1) B s.2.2.1 g
-  · by_cases hnd : (Bn + batchBirths g.2).Nodup
-    · have hc := consistent_ghostMem hS (ghostOK_of_valid hv hnd)
-      rw [postProd_last hq hbig πs hc, ← chainGhostOut_mem hv, visitWeight_eq q,
-        ite_eq_left hnd, chainInit]
-      by_cases hm : memSize (chainGhostOut x d Y d₀ u v r B s g).2.2.1 = 0
-      · rw [ite_eq_left hm, pendingHits_of_memSize_eq_zero hm]
-        have : (chainGhostOut x d Y d₀ u v r B s g).1.1 = s.1.1 := rfl
-        simp only [this, hm, and_true]
-        split_ifs <;> push_cast <;> ring
-      · simp [hm]
-    · simp [hnd]
-  · have h0 : chainGhostCoef q x d Y d₀ u v r B N N s g = 0 := by
-      rw [chainGhostCoef, ghostCoef, ite_eq_right hv]
-    rw [visitWeight, ite_eq_right hv, h0]
-    simp
 
 /-! ### An earlier visit -/
 
@@ -284,10 +197,13 @@ theorem sum_edgeChoices (F : EdgeChoice x d Y d₀ u v r → ℂ) :
   · intro c _
     rfl
 
+section
+variable {s : ChainState x d Y d₀ u v r B}
+
 /-- The memory restrictions and distinct fresh labels make the flags compatible. -/
-theorem edgeGood_of_valid {s : ChainState x d Y d₀ u v r B} {c₀ : FreeChoice x d Y d₀ u v r}
-    (hc₀ : c₀ ∈ freeChoices x d Y d₀ u v r) {Bn : Multiset ℕ} {St : Finset (Fin K)}
-    {fl : Fin K → Bool} (hm : MemValid x d Y d₀ u v r B s (toEdge c₀ St fl))
+theorem edgeGood_of_valid {c₀ }
+    (hc₀ : c₀ ∈ freeChoices x d Y d₀ u v r) {Bn } {St }
+    {fl } (hm : MemValid x d Y d₀ u v r B s (toEdge c₀ St fl))
     (hnd : (Bn + freshBirths (toEdge c₀ St fl)).Nodup) : EdgeGood (s := s) hc₀ Bn fl := by
   classical
   intro i
@@ -304,18 +220,20 @@ theorem edgeGood_of_valid {s : ChainState x d Y d₀ u v r B} {c₀ : FreeChoice
     omega
 
 /-- The free output of an admissible choice: its target and its target lists. -/
-theorem freeOut_val {s : ChainState x d Y d₀ u v r B} {c : EdgeChoice x d Y d₀ u v r}
+theorem freeOut_val {c }
     (hv : FreeValid x d Y d₀ u v r B s c) : (freeOut s c).1 = (c.2.2.1, edgeTgt s c) := by
   rw [freeOut, dite_eq_left hv]
   rfl
 
+end
+
 /-- Moving the innermost of four sums outside. -/
-theorem sum_comm_four {α β γ δ : Type*} (sa : Finset α) (sb : Finset β) (sc : Finset γ)
-    (sd : Finset δ) (F : α → β → γ → δ → ℂ) :
+theorem sum_comm_four {α β γ δ } (sa) (sb) (sc)
+    (sd) (F : α → β → γ → δ → ℂ) :
     ∑ a ∈ sa, ∑ b ∈ sb, ∑ c ∈ sc, ∑ e ∈ sd, F a b c e =
       ∑ e ∈ sd, ∑ a ∈ sa, ∑ b ∈ sb, ∑ c ∈ sc, F a b c e := by
-  calc ∑ a ∈ sa, ∑ b ∈ sb, ∑ c ∈ sc, ∑ e ∈ sd, F a b c e =
-      ∑ a ∈ sa, ∑ e ∈ sd, ∑ b ∈ sb, ∑ c ∈ sc, F a b c e := by
+  calc _ =
+      _ := by
         refine sum_congr rfl fun a _ => ?_
         rw [sum_comm (s := sd)]
         exact sum_congr rfl fun b _ => sum_comm
@@ -324,18 +242,18 @@ theorem sum_comm_four {α β γ δ : Type*} (sa : Finset α) (sb : Finset β) (s
 open scoped Classical in
 /-- One term of the running sum at an earlier visit, against the induction hypothesis. -/
 theorem distinctFold_term_eq
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j))) {N n t : ℕ}
-    (π₁ : Fin (N + 1) → FreeState x d Y d₀ u v r)
-    (ih : ∀ (s : ChainState x d Y d₀ u v r B) (Bn : Multiset ℕ),
+    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j))) {N n t }
+    (π₁)
+    (ih : ∀ s Bn,
       Consistent s.2.1.1 s.2.2.1 Bn →
-        (pendingWeight q : ℂ) ^ pendingHits x d s.1.1 s.2.2.1 *
+        pendingWeight q ^ pendingHits x d s.1.1 s.2.2.1 *
             distinctFold q A₀ Y d₀ u v r B N n (t + 1) s Bn =
           ∑ π ∈ pathsFrom π₁ (t + 1) (chainFree s),
-            weightFrom A₀ π (t + 1) * endInd π * (lifeProd q N π (t + 1) s.2.1.1 s.2.2.1 Bn : ℂ))
-    (s : ChainState x d Y d₀ u v r B) {Bn : Multiset ℕ} (hS : Consistent s.2.1.1 s.2.2.1 Bn)
-    (g : GhostChoice x d) {c₀ : FreeChoice x d Y d₀ u v r}
-    (hc₀ : c₀ ∈ freeChoices x d Y d₀ u v r) (St : Finset (Fin K)) (fl : Fin K → Bool) :
-    (pendingWeight q : ℂ) ^ pendingHits x d s.1.1 s.2.2.1 *
+            weightFrom A₀ π (t + 1) * endInd π * lifeProd q N π (t + 1) s.2.1.1 s.2.2.1 Bn)
+    (s) {Bn } (hS : Consistent s.2.1.1 s.2.2.1 Bn)
+    (g : GhostChoice x d) {c₀ }
+    (hc₀ : c₀ ∈ freeChoices x d Y d₀ u v r) (St) (fl) :
+    pendingWeight q ^ pendingHits x d s.1.1 s.2.2.1 *
         (chainGhostCoef q x d Y d₀ u v r B N t s g *
           chainEdgeCoef q A₀ x d Y d₀ u v r B N (chainGhostOut x d Y d₀ u v r B s g)
             (toEdge c₀ St fl) *
@@ -346,14 +264,14 @@ theorem distinctFold_term_eq
       freeCoef A₀ s (toEdge₀ c₀) *
         ∑ π ∈ pathsFrom π₁ (t + 1) (freeOut s (toEdge₀ c₀)),
           weightFrom A₀ π (t + 1) * endInd π *
-            ((visitWeight q N t s g * (if (Bn + batchBirths g.2).Nodup then 1 else 0) *
+            (visitWeight q N t s g * (if (Bn + batchBirths g.2).Nodup then 1 else 0) *
               ((if MemValid x d Y d₀ u v r B (chainGhostOut x d Y d₀ u v r B s g) (toEdge c₀ St fl)
                   then ∏ i, memLabelWeight q x d N (chainGhostOut x d Y d₀ u v r B s g).2.2.1
                     (toEdge c₀ St fl) i else 0) *
                 (if (Bn + batchBirths g.2 + freshBirths (toEdge c₀ St fl)).Nodup then 1 else 0) *
                 lifeProd q N π (t + 1) (edgeTgt s (toEdge c₀ St fl))
                   (edgeMem (chainGhostOut x d Y d₀ u v r B s g) (toEdge c₀ St fl))
-                  (Bn + batchBirths g.2 + freshBirths (toEdge c₀ St fl))) : ℝ) : ℂ) := by
+                  (Bn + batchBirths g.2 + freshBirths (toEdge c₀ St fl))) : ℝ) := by
   set sg := chainGhostOut x d Y d₀ u v r B s g
   have hcoef := chainEdgeCoef_eq_mul q A₀ hdisj N sg c₀ hc₀ St fl
   have hfree : freeCoef A₀ sg (toEdge₀ c₀) = freeCoef A₀ s (toEdge₀ c₀) :=
@@ -439,24 +357,25 @@ theorem distinctFold_term_eq
         push_cast
         ring
 
+variable (hq : 0 < q) (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j))) (hV : ∀ i, 0 < harmonicMass (band x (d.a i))) (hB : (bandPrimes x d).card ≤ B) {N : ℕ}
+include hq hdisj hV hB
+
 open scoped Classical in
 /-- **An earlier visit**: the induction step of the running sum. -/
-theorem distinctFold_succ_eq (hq : 0 < q)
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j)))
-    (hV : ∀ i, 0 < harmonicMass (band x (d.a i))) (hB : (bandPrimes x d).card ≤ B) {N n t : ℕ}
+theorem distinctFold_succ_eq {n t }
     (htn : t + 1 + n = N)
-    (ih : ∀ (π₁ : Fin (N + 1) → FreeState x d Y d₀ u v r) (s : ChainState x d Y d₀ u v r B)
-      (Bn : Multiset ℕ), Consistent s.2.1.1 s.2.2.1 Bn →
-        (pendingWeight q : ℂ) ^ pendingHits x d s.1.1 s.2.2.1 *
+    (ih : ∀ π₁ s
+      Bn, Consistent s.2.1.1 s.2.2.1 Bn →
+        pendingWeight q ^ pendingHits x d s.1.1 s.2.2.1 *
             distinctFold q A₀ Y d₀ u v r B N n (t + 1) s Bn =
           ∑ π ∈ pathsFrom π₁ (t + 1) (chainFree s),
-            weightFrom A₀ π (t + 1) * endInd π * (lifeProd q N π (t + 1) s.2.1.1 s.2.2.1 Bn : ℂ))
-    (π₀ : Fin (N + 1) → FreeState x d Y d₀ u v r) (s : ChainState x d Y d₀ u v r B)
-    {Bn : Multiset ℕ} (hS : Consistent s.2.1.1 s.2.2.1 Bn) :
-    (pendingWeight q : ℂ) ^ pendingHits x d s.1.1 s.2.2.1 *
+            weightFrom A₀ π (t + 1) * endInd π * lifeProd q N π (t + 1) s.2.1.1 s.2.2.1 Bn)
+    (π₀) (s)
+    {Bn } (hS : Consistent s.2.1.1 s.2.2.1 Bn) :
+    pendingWeight q ^ pendingHits x d s.1.1 s.2.2.1 *
         distinctFold q A₀ Y d₀ u v r B N (n + 1) t s Bn =
       ∑ π ∈ pathsFrom π₀ t (chainFree s),
-        weightFrom A₀ π t * endInd π * (lifeProd q N π t s.2.1.1 s.2.2.1 Bn : ℂ) := by
+        weightFrom A₀ π t * endInd π * lifeProd q N π t s.2.1.1 s.2.2.1 Bn := by
   have htN : t < N := by omega
   set π₁ : Fin (N + 1) → FreeState x d Y d₀ u v r :=
     fun j => if (j : ℕ) = t then chainFree s else π₀ j with hπ₁
@@ -464,95 +383,103 @@ theorem distinctFold_succ_eq (hq : 0 < q)
   rw [distinctFold, mul_sum]
   simp only [mul_sum, sum_edgeChoices]
   rw [sum_congr rfl fun g _ => sum_congr rfl fun c₀ hc₀ => sum_congr rfl fun St _ =>
-    sum_congr rfl fun fl _ => distinctFold_term_eq q A₀ hdisj π₁ (ih π₁) s hS g hc₀ St fl]
-  rw [sum_comm]
+    sum_congr rfl fun fl _ => distinctFold_term_eq q A₀ hdisj π₁ (ih π₁) s hS g hc₀ St fl, sum_comm]
   -- step: for each free choice, the ghost and edge steps
-  have hstep : ∀ c₀ ∈ freeChoices x d Y d₀ u v r,
-      ∑ g ∈ multBox B ×ˢ multBox B, ∑ St : Finset (Fin K), ∑ fl : Fin K → Bool,
-        freeCoef A₀ s (toEdge₀ c₀) *
-          ∑ π ∈ pathsFrom π₁ (t + 1) (freeOut s (toEdge₀ c₀)),
-            weightFrom A₀ π (t + 1) * endInd π *
-              ((visitWeight q N t s g * (if (Bn + batchBirths g.2).Nodup then 1 else 0) *
-                ((if MemValid x d Y d₀ u v r B (chainGhostOut x d Y d₀ u v r B s g)
-                    (toEdge c₀ St fl) then ∏ i, memLabelWeight q x d N
-                      (chainGhostOut x d Y d₀ u v r B s g).2.2.1 (toEdge c₀ St fl) i else 0) *
-                  (if (Bn + batchBirths g.2 + freshBirths (toEdge c₀ St fl)).Nodup then 1 else 0) *
-                  lifeProd q N π (t + 1) (edgeTgt s (toEdge c₀ St fl))
-                    (edgeMem (chainGhostOut x d Y d₀ u v r B s g) (toEdge c₀ St fl))
-                    (Bn + batchBirths g.2 + freshBirths (toEdge c₀ St fl))) : ℝ) : ℂ) =
-        freeCoef A₀ s (toEdge₀ c₀) *
-          ∑ π ∈ pathsFrom π₁ (t + 1) (freeOut s (toEdge₀ c₀)),
-            weightFrom A₀ π (t + 1) * endInd π * (lifeProd q N π t s.2.1.1 s.2.2.1 Bn : ℂ) := by
-    intro c₀ hc₀
-    by_cases hf : FreeValid x d Y d₀ u v r B s (toEdge₀ c₀)
-    swap
-    · simp only [freeCoef, ite_eq_right hf, zero_mul, sum_const_zero]
-    simp only [← mul_sum]
-    congr 1
-    -- move the path sum outside
-    rw [sum_comm_four]
-    refine sum_congr rfl fun π hπ => ?_
-    -- the path passes through `s` at `t` and through the free output at `t + 1`
-    have hπt : π ⟨t, by omega⟩ = chainFree s := by
-      have := (mem_pathsFrom.1 hπ).1 ⟨t, by omega⟩ (by simp)
-      rw [this]
-      simp [π₁]
-    have hπt₁ : π ⟨t + 1, by omega⟩ = freeOut s (toEdge₀ c₀) := (mem_pathsFrom.1 hπ).2 _ rfl
-    have hline : ∀ p, pathLines p π t = lineOf p s.1.1 := fun p => by
-      rw [pathLines_val p π ⟨t, by omega⟩, hπt]
-      rfl
-    have hact : ∀ p, t ∈ activeSet p π ↔ ∃ i h, s.2.1.1 i h = p := fun p => by
-      rw [mem_activeSet p π ⟨t, by omega⟩, hπt]
-      rfl
-    have hline' : ∀ p, pathLines p π (t + 1) = lineOf p c₀.2.1.1 := fun p => by
-      rw [pathLines_val p π ⟨t + 1, by omega⟩, hπt₁, freeOut_val hf]
-      rfl
-    have hact' : ∀ p, t + 1 ∈ activeSet p π ↔ ∃ i h, edgeTgt s (toEdge₀ c₀) i h = p := fun p => by
-      rw [mem_activeSet p π ⟨t + 1, by omega⟩, hπt₁, freeOut_val hf]
-    simp only [← mul_sum]
-    congr 1
-    rw [← ghost_stage q hq hdisj hV hB htN.le π s hS hline hact]
-    push_cast
-    refine sum_congr rfl fun g _ => ?_
-    simp only [← mul_sum]
-    -- the edge step after an admissible ghost choice with distinct births
-    by_cases hv : GhostValid (HitsAt x d s.1.1) B s.2.2.1 g
-    swap
-    · simp [visitWeight, hv]
-    by_cases hnd : (Bn + batchBirths g.2).Nodup
-    swap
-    · simp [hnd]
-    set sg := chainGhostOut x d Y d₀ u v r B s g
-    have hmem : sg.2.2.1 = ghostMem s.2.2.1 g := chainGhostOut_mem hv
-    have hS' : Consistent sg.2.1.1 sg.2.2.1 (Bn + batchBirths g.2) := by
-      rw [hmem]
-      exact consistent_ghostMem hS (ghostOK_of_valid hv hnd)
-    have hf' : FreeValid x d Y d₀ u v r B sg (toEdge₀ c₀) := (freeValid_congr rfl rfl _).2 hf
-    have he := edge_stage q hdisj hc₀ hf' hS' hB htN π hline hline' hact'
-    have htgt : ∀ St fl, edgeTgt sg (toEdge c₀ St fl) = edgeTgt s (toEdge c₀ St fl) :=
-      fun _ _ => rfl
-    simp only [htgt] at he
-    rw [show sg.2.1.1 = s.2.1.1 from rfl] at he
-    rw [← hmem]
-    have hsum : ∑ St : Finset (Fin K), ∑ fl : Fin K → Bool,
-        (((if MemValid x d Y d₀ u v r B sg (toEdge c₀ St fl) then
-            ∏ i, memLabelWeight q x d N sg.2.2.1 (toEdge c₀ St fl) i else 0) *
-          (if (Bn + batchBirths g.2 + freshBirths (toEdge c₀ St fl)).Nodup then 1 else 0) *
-          lifeProd q N π (t + 1) (edgeTgt s (toEdge c₀ St fl)) (edgeMem sg (toEdge c₀ St fl))
-            (Bn + batchBirths g.2 + freshBirths (toEdge c₀ St fl)) : ℝ) : ℂ) =
-        (postProd q N π t s.2.1.1 sg.2.2.1 (Bn + batchBirths g.2) : ℂ) := by
-      rw [← he]
+  rw [sum_congr rfl (show ∀ c₀ ∈ freeChoices x d Y d₀ u v r, ∑ g ∈ multBox B ×ˢ multBox B, ∑ St : Finset (Fin K), ∑ fl : Fin K → Bool, freeCoef A₀ s (toEdge₀ c₀) * ∑ π ∈ pathsFrom π₁ (t + 1) (freeOut s (toEdge₀ c₀)), weightFrom A₀ π (t + 1) * endInd π * ((visitWeight q N t s g * (if (Bn + batchBirths g.2).Nodup then 1 else 0) * ((if MemValid x d Y d₀ u v r B (chainGhostOut x d Y d₀ u v r B s g) (toEdge c₀ St fl) then ∏ i, memLabelWeight q x d N (chainGhostOut x d Y d₀ u v r B s g).2.2.1 (toEdge c₀ St fl) i else 0) * (if (Bn + batchBirths g.2 + freshBirths (toEdge c₀ St fl)).Nodup then 1 else 0) * lifeProd q N π (t + 1) (edgeTgt s (toEdge c₀ St fl)) (edgeMem (chainGhostOut x d Y d₀ u v r B s g) (toEdge c₀ St fl)) (Bn + batchBirths g.2 + freshBirths (toEdge c₀ St fl))) : ℝ) : ℂ) = freeCoef A₀ s (toEdge₀ c₀) * ∑ π ∈ pathsFrom π₁ (t + 1) (freeOut s (toEdge₀ c₀)), weightFrom A₀ π (t + 1) * endInd π * (lifeProd q N π t s.2.1.1 s.2.2.1 Bn : ℂ) by
+      intro c₀ hc₀
+      by_cases hf : FreeValid x d Y d₀ u v r B s (toEdge₀ c₀)
+      swap
+      · simp only [freeCoef, ite_eq_right hf, zero_mul, sum_const_zero]
+      simp only [← mul_sum]
+      congr 1
+      rw [sum_comm_four]
+      refine sum_congr rfl fun π hπ => ?_
+      have hπt : π ⟨t, by omega⟩ = chainFree s := by
+        have := (mem_pathsFrom.1 hπ).1 ⟨t, by omega⟩ (by simp)
+        rw [this]
+        simp [π₁]
+      have hπt₁ : π ⟨t + 1, by omega⟩ = freeOut s (toEdge₀ c₀) := (mem_pathsFrom.1 hπ).2 _ rfl
+      have hline : ∀ p, pathLines p π t = lineOf p s.1.1 := fun p => by
+        rw [pathLines_val p π ⟨t, by omega⟩, hπt]
+        rfl
+      have hact : ∀ p, t ∈ activeSet p π ↔ ∃ i h, s.2.1.1 i h = p := fun p => by
+        rw [mem_activeSet p π ⟨t, by omega⟩, hπt]
+        rfl
+      have hline' : ∀ p, pathLines p π (t + 1) = lineOf p c₀.2.1.1 := fun p => by
+        rw [pathLines_val p π ⟨t + 1, by omega⟩, hπt₁, freeOut_val hf]
+        rfl
+      have hact' : ∀ p, t + 1 ∈ activeSet p π ↔ ∃ i h, edgeTgt s (toEdge₀ c₀) i h = p := fun p => by
+        rw [mem_activeSet p π ⟨t + 1, by omega⟩, hπt₁, freeOut_val hf]
+      simp only [← mul_sum]
+      congr 1
+      rw [← ghost_stage q hq hdisj hV hB htN.le π s hS hline hact]
       push_cast
-      rfl
-    rw [← hsum]
-    push_cast
-    rfl
-  rw [sum_congr rfl hstep]
+      refine sum_congr rfl fun g _ => ?_
+      simp only [← mul_sum]
+      by_cases hv : GhostValid (HitsAt x d s.1.1) B s.2.2.1 g
+      swap
+      · simp [visitWeight, hv]
+      by_cases hnd : (Bn + batchBirths g.2).Nodup
+      swap
+      · simp [hnd]
+      set sg := chainGhostOut x d Y d₀ u v r B s g
+      have hmem : sg.2.2.1 = ghostMem s.2.2.1 g := chainGhostOut_mem hv
+      have hS' : Consistent sg.2.1.1 sg.2.2.1 (Bn + batchBirths g.2) := by
+        rw [hmem]
+        exact consistent_ghostMem hS (ghostOK_of_valid hv hnd)
+      have hf' : FreeValid x d Y d₀ u v r B sg (toEdge₀ c₀) := (freeValid_congr rfl rfl _).2 hf
+      have he := edge_stage q hdisj hc₀ hf' hS' hB htN π hline hline' hact'
+      have htgt : ∀ St fl, edgeTgt sg (toEdge c₀ St fl) = edgeTgt s (toEdge c₀ St fl) :=
+        fun _ _ => rfl
+      rw [show sg.2.1.1 = s.2.1.1 from rfl] at he
+      rw [← hmem]
+      have hsum : ∑ St : Finset (Fin K), ∑ fl : Fin K → Bool,
+          (((if MemValid x d Y d₀ u v r B sg (toEdge c₀ St fl) then
+              ∏ i, memLabelWeight q x d N sg.2.2.1 (toEdge c₀ St fl) i else 0) *
+            (if (Bn + batchBirths g.2 + freshBirths (toEdge c₀ St fl)).Nodup then 1 else 0) *
+            lifeProd q N π (t + 1) (edgeTgt s (toEdge c₀ St fl)) (edgeMem sg (toEdge c₀ St fl))
+              (Bn + batchBirths g.2 + freshBirths (toEdge c₀ St fl)) : ℝ) : ℂ) =
+          (postProd q N π t s.2.1.1 sg.2.2.1 (Bn + batchBirths g.2) : ℂ) := by
+        rw [← he]
+        push_cast
+        rfl
+      rw [← hsum]
+      push_cast
+      rfl)]
   -- step: recombine the free choices into `A⁰` and the paths through `s`
   rw [← sum_edgeOp_mul_eq A₀ s fun b => ∑ π ∈ pathsFrom π₁ (t + 1) b,
-    weightFrom A₀ π (t + 1) * endInd π * (lifeProd q N π t s.2.1.1 s.2.2.1 Bn : ℂ)]
-  have hsplit := sum_pathsFrom_succ A₀ π₀ htN (chainFree s)
-    fun π => endInd π * (lifeProd q N π t s.2.1.1 s.2.2.1 Bn : ℂ)
+    weightFrom A₀ π (t + 1) * endInd π * lifeProd q N π t s.2.1.1 s.2.2.1 Bn]
+  have hsplit := show ∑ π ∈ pathsFrom π₀ t (chainFree s), weightFrom A₀ π t * (fun π => endInd π * lifeProd q N π t s.2.1.1 s.2.2.1 Bn) π = ∑ b, (freeRootModel d Y d₀ u v r).edgeOp 1 A₀ x d Y d₀ (chainFree s) b * ∑ π ∈ pathsFrom (fun j => if (j : ℕ) = t then chainFree s else π₀ j) (t + 1) b, weightFrom A₀ π (t + 1) * (fun π => endInd π * lifeProd q N π t s.2.1.1 s.2.2.1 Bn) π by
+      classical
+      set t₁ : Fin (N + 1) := ⟨t + 1, Nat.succ_lt_succ htN⟩
+      -- step: group the paths by their state at `t + 1`
+      rw [← sum_fiberwise (pathsFrom π₀ t (chainFree s)) (fun π => π t₁)]
+      refine sum_congr rfl fun b _ => ?_
+      rw [show (pathsFrom π₀ t (chainFree s)).filter (fun π => π t₁ = b) = pathsFrom (fun j => if (j : ℕ) = t then chainFree s else π₀ j) (t + 1) b by
+          ext π
+          rw [mem_filter, mem_pathsFrom, mem_pathsFrom]
+          constructor
+          · rintro ⟨⟨h₁, h₂⟩, h₃⟩
+            refine ⟨fun j hj => ?_, fun j hj => ?_⟩
+            · by_cases hjt : (j : ℕ) = t
+              · simp [hjt, h₂ j hjt]
+              · simp [hjt, h₁ j (by omega)]
+            · rw [show j = t₁ from Fin.ext hj, h₃]
+          · rintro ⟨h₁, h₂⟩
+            refine ⟨⟨fun j hj => ?_, fun j hj => ?_⟩, h₂ t₁ rfl⟩
+            · have := h₁ j (by omega)
+              simpa [hj.ne] using this
+            · have := h₁ j (by omega)
+              simpa [hj] using this, mul_sum]
+      refine sum_congr rfl fun π hπ => ?_
+      -- step: the weight from `t` is the first edge times the weight from `t + 1`
+      rw [weightFrom, show univ.filter (fun j : Fin N => t ≤ (j : ℕ)) = insert ⟨t, htN⟩ (univ.filter fun j : Fin N => t + 1 ≤ j) by
+          ext j
+          simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
+          omega, prod_insert (by simp), show π _ = chainFree s by
+          have := (mem_pathsFrom.1 hπ).1 ⟨t, by omega⟩ (by simp)
+          simpa using this, (mem_pathsFrom.1 hπ).2 _ rfl, ← weightFrom]
+      ring
   simp only [← mul_assoc] at hsplit
   rw [hsplit]
 
@@ -561,9 +488,7 @@ theorem distinctFold_succ_eq (hq : 0 < q)
 /-- **The memory identity along the path**: from a consistent state at the visit `t`, the
 running distinct-birth history sum, with the incoming pending factor, is the line-free path
 sum through the state weighted by the lifespan product. -/
-theorem distinctFold_eq_path (hq : 0 < q)
-    (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j)))
-    (hV : ∀ i, 0 < harmonicMass (band x (d.a i))) (hB : (bandPrimes x d).card ≤ B) {N : ℕ}
+theorem distinctFold_eq_path
     (hbig : ∀ p ∈ bandPrimes x d, N < p) :
     ∀ n t : ℕ, t + n = N → ∀ (π₀ : Fin (N + 1) → FreeState x d Y d₀ u v r)
       (s : ChainState x d Y d₀ u v r B) (Bn : Multiset ℕ), Consistent s.2.1.1 s.2.2.1 Bn →
@@ -576,12 +501,33 @@ theorem distinctFold_eq_path (hq : 0 < q)
   | zero =>
     intro t htn π₀ s Bn hS
     obtain rfl : t = N := by omega
-    exact distinctFold_zero_eq q A₀ hq hdisj hV hB hbig π₀ s hS
+    rw [sum_pathsFrom_last, weightFrom_last, one_mul]
+    set πs : Fin (t + 1) → FreeState x d Y d₀ u v r := fun j => if (j : ℕ) = t then chainFree s
+      else π₀ j
+    have hmem := (mem_pathsFrom (π₀ := π₀) (π := πs) (t := t) (a := chainFree s)).2
+      ⟨fun j hj => by simp [πs, hj.ne], fun j hj => by simp [πs, hj]⟩
+    rw [← ghost_stage q hq hdisj hV hB le_rfl πs s hS
+      (pathLines_of_mem_pathsFrom hmem le_rfl)
+      (mem_activeSet_of_mem_pathsFrom hmem le_rfl)]
+    rw [show endInd πs = if s.1.1 = (1, 0) then 1 else 0 by simp [endInd, πs, chainFree_pos], distinctFold, mul_sum]
+    push_cast
+    rw [mul_sum]
+    refine sum_congr rfl fun g _ => ?_
+    by_cases hv : GhostValid (HitsAt x d s.1.1) B s.2.2.1 g
+    · by_cases hnd : (Bn + batchBirths g.2).Nodup
+      · rw [postProd_last hq hbig πs (consistent_ghostMem hS (ghostOK_of_valid hv hnd)), ← chainGhostOut_mem hv, visitWeight_eq q,
+          ite_eq_left hnd, chainInit]
+        by_cases hm : memSize (chainGhostOut x d Y d₀ u v r B s g).2.2.1 = 0
+        · rw [ite_eq_left hm, pendingHits_of_memSize_eq_zero hm]
+          have : (chainGhostOut x d Y d₀ u v r B s g).1.1 = s.1.1 := rfl
+          simp only [this, hm, and_true]
+          split_ifs <;> push_cast <;> ring
+        · simp [hm]
+      · simp [hnd]
+    · rw [visitWeight, ite_eq_right hv, show chainGhostCoef q x d Y d₀ u v r B t t s g = 0 by rw [chainGhostCoef, ghostCoef, ite_eq_right hv]]
+      simp
   | succ n ih =>
     intro t htn π₀ s Bn hS
     exact distinctFold_succ_eq q A₀ hq hdisj hV hB (by omega)
       (fun π₁ s' Bn' hS' => ih (t + 1) (by omega) π₁ s' Bn' hS') π₀ s hS
 
-end Induction
-
-end Erdos408.OneSided

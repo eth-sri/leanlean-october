@@ -28,29 +28,28 @@ namespace Sieve
 noncomputable section
 
 /-- The presieved sum `∑_{1 ≤ u ≤ κ x, P⁻(u + 1) > z} w(u)`. -/
-def presieved (κ x z : ℝ) (w : ℕ → ℝ) : ℝ :=
+def presieved (κ x z : ℝ) (w : ℕ → ℝ)  :=
   ∑ u ∈ (Icc 1 ⌊κ * x⌋₊).filter (fun u => ∀ p ∈ primesIcc 2 z, ¬ p ∣ u + 1), w u
 
 /-! ### Size bounds (E0) -/
 
 /-- E0: for large `x`, on admissible slots with `|𝔟| ≤ 1`, the slot count is at
 most `T⁶¹` on `0 < n ≤ x²` and the harmonic mean is at most `T⁴`. -/
-lemma eventually_slot_size {c : ℝ} (hc : 0 < c) : ∀ᶠ x : ℝ in atTop, ∀ k ≤ 2,
+lemma eventually_slot_size {c } (hc : 0 < c) : ∀ᶠ x : ℝ in atTop, ∀ k ≤ 2,
     ∀ (u v : Fin (k + 1) → ℝ) (B : (Fin k → ℕ) → ℝ), AdmissibleSlots c x u v →
       (∀ Q, |B Q| ≤ 1) →
-      (∀ n : ℕ, 0 < n → (n : ℝ) ≤ x ^ 2 → |slotCount x u v B n| ≤ logLog x ^ 61) ∧
+      (∀ n : ℕ, 0 < n → n ≤ x ^ 2 → |slotCount x u v B n| ≤ logLog x ^ 61) ∧
         |slotMean x u v B| ≤ logLog x ^ 4 := by
   obtain ⟨E, hE, hmert⟩ := abs_sum_inv_primes_sub_le
   filter_upwards [eventually_ge_atTop 2,
     tendsto_logLog.eventually_ge_atTop (max (max c 1) (max E (8 / c ^ 3 + 8)))]
     with x hx2 hT k hk u v B hslot hB
-  have hT1 : 1 ≤ logLog x := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hT
-  have hTc : c ≤ logLog x := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hT
-  have hTE : E ≤ logLog x := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hT
+  have hT1 : 1 ≤ logLog x := by grind
+  have hTc : c ≤ logLog x := by grind
+  have hTE : E ≤ logLog x := by grind
   have hT8 : 8 / c ^ 3 + 8 ≤ logLog x :=
-    le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hT
+    by grind
   set T := logLog x
-  have hT0 : 0 < T := by linarith
   obtain ⟨hu, hv⟩ := hslot
   have hε : 0 < c / T ^ 20 := by positivity
   constructor
@@ -72,13 +71,12 @@ lemma eventually_slot_size {c : ℝ} (hc : 0 < c) : ∀ᶠ x : ℝ in atTop, ∀
   · have hv1 : ∑ i, v i ≤ 1 := by linarith
     have h1 := sum_inv_slotTuples_le (x := x) (by linarith) hv1 (u := u)
     have h2 := sum_inv_primes_le_logLog hmert hx2 le_rfl
-    have h0 : 0 ≤ ∑ p ∈ primesIoc 1 x, (1 : ℝ) / p := sum_nonneg fun _ _ => by positivity
-    have h3 : |slotMean x u v B| ≤ ∑ Q ∈ slotTuples x u v, 1 / ∏ i, (Q i : ℝ) := by
-      refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun Q _ => ?_)
-      have h0 : (0 : ℝ) ≤ ∏ i, (Q i : ℝ) := prod_nonneg fun i _ => Nat.cast_nonneg _
-      rw [abs_div, abs_of_nonneg h0]
-      exact div_le_div_of_nonneg_right (hB _) h0
-    calc |slotMean x u v B| ≤ (∑ p ∈ primesIoc 1 x, (1 : ℝ) / p) ^ (k + 1) := h3.trans h1
+    have h0 : 0 ≤ ∑ p ∈ primesIoc 1 x, (1 : ℝ) / p := by positivity
+    calc |slotMean x u v B| ≤ (∑ p ∈ primesIoc 1 x, (1 : ℝ) / p) ^ (k + 1) := (show |slotMean x u v B| ≤ ∑ Q ∈ slotTuples x u v, 1 / ∏ i, (Q i : ℝ) by
+        refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun Q _ => ?_)
+        have h0 : 0 ≤ ∏ i, (Q i : ℝ) := by positivity
+        rw [abs_div, abs_of_nonneg h0]
+        exact div_le_div_of_nonneg_right (hB _) h0).trans h1
       _ ≤ (2 * T) ^ (k + 1) := pow_le_pow_left₀ h0 (by linarith) _
       _ ≤ (2 * T) ^ 3 := pow_le_pow_right₀ (by linarith) (by omega)
       _ = 8 * T ^ 3 := by ring
@@ -86,7 +84,7 @@ lemma eventually_slot_size {c : ℝ} (hc : 0 < c) : ∀ᶠ x : ℝ in atTop, ∀
           have h8 : 8 ≤ T := by
             have : 0 ≤ 8 / c ^ 3 := by positivity
             linarith
-          exact mul_le_mul_of_nonneg_right h8 (by positivity)
+          gcongr
       _ = T ^ 4 := by ring
 
 /-! ### Primes inject into the presieved integers -/
@@ -97,25 +95,20 @@ lemma floor_add_one_eq {κ x : ℝ} (h : 0 ≤ κ * x) : ⌊κ * x + 1⌋₊ = �
 
 /-- A nonnegative weight vanishing at `u ≤ z` has its prime sum at most its
 presieved sum. -/
-lemma sum_primes_le_presieved {κ x z : ℝ} (hκx : 0 ≤ κ * x) (f : ℕ → ℝ) (hf : ∀ u, 0 ≤ f u)
+lemma sum_primes_le_presieved {κ x z : ℝ} (hκx : 0 ≤ κ * x) (f) (hf : ∀ u, 0 ≤ f u)
     (hfz : ∀ u : ℕ, f u ≠ 0 → z < u) :
     ∑ p ∈ primesIcc 2 (κ * x + 1), f (p - 1) ≤ presieved κ x z f := by
   set A := (primesIcc 2 (κ * x + 1)).filter fun p => f (p - 1) ≠ 0
-  have hA : ∑ p ∈ primesIcc 2 (κ * x + 1), f (p - 1) = ∑ p ∈ A, f (p - 1) :=
-    (sum_filter_ne_zero _).symm
-  have hinj : Set.InjOn (fun p : ℕ => p - 1) A := by
-    intro p hp q hq h
-    have hp2 := (mem_primesIcc_two.1 (mem_filter.1 hp).1).1.two_le
-    have hq2 := (mem_primesIcc_two.1 (mem_filter.1 hq).1).1.two_le
-    simp only at h
-    omega
-  rw [hA, ← sum_image hinj]
+  rw [(sum_filter_ne_zero _).symm, ← sum_image (by
+      intro p hp q hq h
+      have hp2 := (mem_primesIcc_two.1 (mem_filter.1 hp).1).1.two_le
+      grind)]
   refine sum_le_sum_of_subset_of_nonneg (fun u hu => ?_) fun u _ _ => hf u
   obtain ⟨p, hpA, rfl⟩ := mem_image.1 hu
   obtain ⟨hpP, hfp⟩ := mem_filter.1 hpA
   obtain ⟨hp, hpκ⟩ := mem_primesIcc_two.1 hpP
   have hp2 := hp.two_le
-  have hzp : z < ((p - 1 : ℕ) : ℝ) := hfz _ hfp
+  have hzp : z < (p - 1 : ℕ) := hfz _ hfp
   refine mem_filter.2 ⟨mem_Icc.2 ⟨by omega, ?_⟩, fun q hq hqd => ?_⟩
   · have : p ≤ ⌊κ * x + 1⌋₊ := Nat.le_floor hpκ
     rw [floor_add_one_eq hκx] at this
@@ -124,22 +117,22 @@ lemma sum_primes_le_presieved {κ x z : ℝ} (hκx : 0 ≤ κ * x) (f : ℕ → 
     rw [Nat.sub_add_cancel (by omega)] at hqd
     have := (Nat.prime_dvd_prime_iff_eq hqp hp).1 hqd
     subst this
-    have : ((q - 1 : ℕ) : ℝ) ≤ q := by exact_mod_cast Nat.sub_le q 1
+    have : ((q - 1 : ℕ) : ℝ) ≤ q := by simp
     linarith
 
 /-! ### The level `z = x^γ` -/
 
 /-- For large `x`, `γ ≤ 1/40` and `κ z < x`, and `z^{4h+2} ≤ x^{ε/4}` with `z = x^γ`. -/
-lemma eventually_level {c Ch κ : ℝ} (hc : 0 < c) (hCh : 0 < Ch) (hκ : 1 < κ) :
+lemma eventually_level {c Ch κ } (hc : 0 < c) (hCh : 0 < Ch) (hκ : 1 < κ) :
     ∀ᶠ x : ℝ in atTop,
     presieveExponent c Ch x ≤ 1 / 40 ∧ κ * x ^ presieveExponent c Ch x < x ∧
       (x ^ presieveExponent c Ch x) ^ (4 * sieveDepth Ch x + 2) ≤
         x ^ (c / logLog x ^ 20 / 4) := by
   filter_upwards [eventually_presieveExponent hc hCh, eventually_sieveDepth hCh 0,
     tendsto_logLog.eventually_ge_atTop (max c 1), eventually_ge_atTop 1,
-    (tendsto_rpow_atTop (show (0 : ℝ) < 1 / 2 by norm_num)).eventually_gt_atTop κ]
+    (tendsto_rpow_atTop (show 0 < 1 / 2 by norm_num)).eventually_gt_atTop κ]
     with x ⟨hγ0, _, _, hγlev⟩ ⟨_, hh2, _⟩ hT hx1 hxκ
-  have hT1 : 1 ≤ logLog x := le_trans (le_max_right _ _) hT
+  have hT1 : 1 ≤ logLog x := by grind
   have hε : c / logLog x ^ 20 ≤ 1 := by
     rw [div_le_one (by positivity)]
     exact (le_max_left _ _).trans (hT.trans (le_self_pow₀ hT1 (by norm_num)))
@@ -152,9 +145,8 @@ lemma eventually_level {c Ch κ : ℝ} (hc : 0 < c) (hCh : 0 < Ch) (hκ : 1 < κ
     have h2 : x ^ (1 / 2 : ℝ) * x ^ (1 / 2 : ℝ) = x := by
       rw [← rpow_add hx0]
       norm_num
-    have h3 : 0 < x ^ (1 / 2 : ℝ) := by positivity
     have h4 : κ * x ^ presieveExponent c Ch x ≤ κ * x ^ (1 / 2 : ℝ) :=
-      mul_le_mul_of_nonneg_left h1 (by linarith)
+      by gcongr
     nlinarith
   · rw [← rpow_natCast, ← rpow_mul hx0.le]
     refine rpow_le_rpow_of_exponent_le hx1 ?_
@@ -165,27 +157,23 @@ lemma eventually_level {c Ch κ : ℝ} (hc : 0 < c) (hCh : 0 < Ch) (hκ : 1 < κ
 lemma combine_bound {sift main rem KB A B₁ B₂ : ℝ} (hup : sift ≤ KB * main + KB * rem)
     (hmain0 : 0 ≤ main) (hrem0 : 0 ≤ rem) (hmain : main ≤ A * B₁) (hrem : rem ≤ A * B₂) :
     sift ≤ |KB| * (A * (B₁ + B₂)) := by
-  have h1 := mul_le_mul_of_nonneg_right (le_abs_self KB) hmain0
-  have h2 := mul_le_mul_of_nonneg_right (le_abs_self KB) hrem0
-  have h3 := mul_le_mul_of_nonneg_left hmain (abs_nonneg KB)
-  have h4 := mul_le_mul_of_nonneg_left hrem (abs_nonneg KB)
-  nlinarith
+  nlinarith [mul_le_mul_of_nonneg_right (le_abs_self KB) hmain0, mul_le_mul_of_nonneg_right (le_abs_self KB) hrem0, mul_le_mul_of_nonneg_left hmain (abs_nonneg KB), mul_le_mul_of_nonneg_left hrem (abs_nonneg KB)]
 
 /-- `a u + b w ≤ (a + b)(u + w)` for nonnegative numbers. -/
 lemma add_mul_le_add_mul_add {a b u w : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hu : 0 ≤ u) (hw : 0 ≤ w) :
     a * u + b * w ≤ (a + b) * (u + w) := by
-  nlinarith [mul_nonneg ha hw, mul_nonneg hb hu]
+  nlinarith
 
 /-! ### Mark removal (E10) -/
 
 /-- E10: the upper block sieve on `Φ(u/x)(1 - P(u))`. For large `x`,
 `∑_p Φ((p-1)/x) (1 - P(p-1)) ≤ C (x / L) (T²² M_x(1 - P) + 1/L)`, and
 `M_x(1 - P) ≤ K exp(-N / (12 e))`. -/
-theorem eventually_mark_removal (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN : ℝ) {c Ch κ CΦ : ℝ}
-    (M : ℕ → ℝ) (hc : 0 < c) (hCh : 0 < Ch) (hκ : 1 < κ) :
-    ∃ C : ℝ, ∀ᶠ x : ℝ in atTop, ∀ Φ : ℝ → ℝ, IsCutoff κ CΦ M x Φ →
+theorem eventually_mark_removal (h₃ : BlockSieve) {K } (hK : 1 ≤ K) (CN) {c Ch κ CΦ : ℝ}
+    (M) (hc : 0 < c) (hCh : 0 < Ch) (hκ : 1 < κ) :
+    ∃ C, ∀ᶠ x : ℝ in atTop, ∀ Φ, IsCutoff κ CΦ M x Φ →
       ∑ p ∈ primesIcc 2 (κ * x + 1),
-          Φ (((p : ℝ) - 1) / x) * (1 - inertPoly (1 / 2) (1 / 12) K CN x (p - 1)) ≤
+          Φ ((p - 1) / x) * (1 - inertPoly (1 / 2) (1 / 12) K CN x (p - 1)) ≤
         C * (x / Real.log x) * (logLog x ^ 22 * exp (-(inertPerCluster K CN x / (12 * exp 1))) +
           1 / Real.log x) := by
   obtain ⟨C₀, hC₀⟩ := sum_inv_primes_block_le
@@ -224,8 +212,7 @@ theorem eventually_mark_removal (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN
       Φ (((p : ℝ) - 1) / x) * (1 - inertPoly (1 / 2) (1 / 12) K CN x (p - 1)) =
       ∑ p ∈ primesIcc 2 (κ * x + 1), f (p - 1) := by
     refine sum_congr rfl fun p hp => ?_
-    have hp1 : 1 ≤ p := (mem_primesIcc_two.1 hp).1.one_lt.le
-    simp only [f, Nat.cast_sub hp1, Nat.cast_one]
+    simp only [f, Nat.cast_sub (show 1 ≤ p from (mem_primesIcc_two.1 hp).1.one_lt.le), Nat.cast_one]
   rw [hstep1]
   refine (sum_primes_le_presieved hκx f hf0 hfz).trans ?_
   -- the upper block sieve
@@ -246,85 +233,63 @@ theorem eventually_mark_removal (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN
         linarith)
     (hC₀ P hPp)
   simp only at hBS'
-  have hup := hBS'.2
-  -- the main term
   have hγL : logLog x ^ 22 / Real.log x * (γ * Real.log x) ≥ 1 := by
     rw [one_div, inv_le_iff_one_le_mul₀ hγ0] at hγinv
     rw [div_mul_eq_mul_div, ge_iff_le, le_div_iff₀ hL, one_mul]
     nlinarith
   have hγL1 : 1 ≤ γ * Real.log x := by
-    have h1 : logLog x ^ 22 / Real.log x ≤ 1 := by rw [div_le_one hL]; exact hT22
+    have h1 : logLog x ^ 22 / Real.log x ≤ 1 := by rwa [div_le_one hL]
     have h2 : 0 ≤ γ * Real.log x := by positivity
     nlinarith
-  have hlz : Real.log z = γ * Real.log x := Real.log_rpow hx0 γ
-  have hz2 : 2 ≤ z := by
-    have h1 : z = exp (γ * Real.log x) := by rw [← hlz, exp_log (by positivity)]
-    rw [h1]
-    linarith [add_one_le_exp (γ * Real.log x)]
+  have hlz := Real.log_rpow hx0 γ
   have hprodP : ∏ p ∈ P, (1 - 1 / (p : ℝ)) ≤ CM * logLog x ^ 22 / Real.log x := by
     rw [show P = primesIoc 1 z from primesIcc_two_eq z]
-    refine (hprod z hz2).trans ?_
-    have hTγ : 1 ≤ logLog x ^ 22 * γ := by
-      rw [one_div, inv_le_iff_one_le_mul₀ hγ0] at hγinv
-      linarith
+    refine (hprod z (by
+        rw [show z = exp (γ * Real.log x) by rw [← hlz, exp_log (by positivity)]]
+        linarith [add_one_le_exp (γ * Real.log x)])).trans ?_
     rw [hlz, div_le_div_iff₀ (by positivity) hL]
-    have := mul_le_mul_of_nonneg_left hTγ (mul_nonneg hCM.le hL.le)
+    have := mul_le_mul_of_nonneg_left (show 1 ≤ logLog x ^ 22 * γ by
+        rw [one_div, inv_le_iff_one_le_mul₀ hγ0] at hγinv
+        linarith) (mul_nonneg hCM.le hL.le)
     nlinarith
   have hP0 : 0 ≤ ∏ p ∈ P, (1 - 1 / (p : ℝ)) := prod_nonneg fun p hp => by
     have : (2 : ℝ) ≤ p := by exact_mod_cast (hPp p hp).two_le
     rw [sub_nonneg, div_le_one (by linarith)]
     linarith
-  have hmain : x * I * m * ∏ p ∈ P, (1 - 1 / (p : ℝ)) ≤
-      x / Real.log x * (κ * |M 0| * CM * K * (logLog x ^ 22 *
-        exp (-(inertPerCluster K CN x / (12 * exp 1))))) := by
-    have hI' : I ≤ κ * |M 0| := hI.trans (mul_le_mul_of_nonneg_left (le_abs_self _) (by linarith))
-    calc x * I * m * ∏ p ∈ P, (1 - 1 / (p : ℝ))
-        ≤ x * (κ * |M 0|) * (K * exp (-(inertPerCluster K CN x / (12 * exp 1)))) *
-            (CM * logLog x ^ 22 / Real.log x) := by
-          have hK0 : (0 : ℝ) ≤ K := Nat.cast_nonneg K
-          have hM0 : 0 ≤ κ * |M 0| := mul_nonneg (by linarith) (abs_nonneg _)
-          refine mul_le_mul (mul_le_mul (mul_le_mul_of_nonneg_left hI' hx0.le) (hM1P.trans
-            (le_refl _)) hm0 (mul_nonneg hx0.le hM0)) hprodP hP0
-            (mul_nonneg (mul_nonneg hx0.le hM0) (mul_nonneg hK0 (exp_pos _).le))
-      _ = _ := by ring
-  have hmain0 : 0 ≤ x * I * m * ∏ p ∈ P, (1 - 1 / (p : ℝ)) := by
-    refine mul_nonneg (by positivity) (prod_nonneg fun p hp => ?_)
-    have : (2 : ℝ) ≤ p := by exact_mod_cast (hPp p hp).two_le
-    rw [sub_nonneg, div_le_one (by linarith)]
-    linarith
-  -- the remainders
-  have hrem := sum_powerset_rem_le hPp (Icc 1 ⌊κ * x⌋₊) f (x * I * m)
-    ((pow_le_pow_right₀ (one_le_rpow hx1 hγ0.le) (by omega : 10 ≤ 4 * h + 2)).trans hlev)
   have hE := hE1x Φ (fun n => 1 - inertPoly (1 / 2) (1 / 12) K CN x n) hΦ
     (fun n => by rw [abs_le]; constructor <;> linarith [hP n]) (fun n => by
       rw [← inertPoly_bandPart])
-  have hrem' : ∑ D ∈ P.powerset.filter (fun D => ((∏ p ∈ D, p : ℕ) : ℝ) ≤ z ^ 10),
+  have hrem' : ∑ D ∈ P.powerset.filter (fun D => (∏ p ∈ D, p : ℕ) ≤ z ^ 10),
       |∑ u ∈ (Icc 1 ⌊κ * x⌋₊).filter (fun u => ∀ p ∈ D, p ∣ u + 1), f u -
         x * I * m * ∏ p ∈ D, 1 / (p : ℝ)| ≤ |CE| * x / Real.log x ^ 2 := by
-    refine hrem.trans (le_trans (le_of_eq (sum_congr rfl fun r _ => ?_)) (hE.trans ?_))
+    refine (sum_powerset_rem_le hPp (Icc 1 ⌊κ * x⌋₊) f (x * I * m)
+          ((pow_le_pow_right₀ (one_le_rpow hx1 hγ0.le) (by omega : 10 ≤ 4 * h + 2)).trans hlev)).trans (le_trans (le_of_eq (sum_congr rfl fun r _ => ?_)) (hE.trans ?_))
     · congr 1
       congr 1
       ring
     · gcongr
       exact le_abs_self _
-  have hrem0 : 0 ≤ ∑ D ∈ P.powerset.filter (fun D => ((∏ p ∈ D, p : ℕ) : ℝ) ≤ z ^ 10),
-      |∑ u ∈ (Icc 1 ⌊κ * x⌋₊).filter (fun u => ∀ p ∈ D, p ∣ u + 1), f u -
-        x * I * m * ∏ p ∈ D, 1 / (p : ℝ)| := sum_nonneg fun _ _ => abs_nonneg _
-  have hx2 : |CE| * x / Real.log x ^ 2 = x / Real.log x * (|CE| * (1 / Real.log x)) := by
-    field_simp
-  rw [hx2] at hrem'
-  have hK0 : (0 : ℝ) ≤ K := Nat.cast_nonneg K
-  have hM0 : 0 ≤ κ * |M 0| * CM * K := by
-    have : 0 ≤ κ := by linarith
-    positivity
-  have hTe : 0 ≤ logLog x ^ 22 * exp (-(inertPerCluster K CN x / (12 * exp 1))) :=
-    mul_nonneg (by positivity) (exp_pos _).le
-  have hiL : 0 ≤ 1 / Real.log x := by positivity
-  calc _ ≤ _ := combine_bound hup hmain0 hrem0 hmain hrem'
-    _ ≤ |KB| * (x / Real.log x * ((κ * |M 0| * CM * K + |CE|) *
-        (logLog x ^ 22 * exp (-(inertPerCluster K CN x / (12 * exp 1))) + 1 / Real.log x))) :=
+  rw [show |CE| * x / Real.log x ^ 2 = x / Real.log x * (|CE| * (1 / Real.log x)) by field_simp] at hrem'
+  calc _ ≤ _ := combine_bound hBS'.2 (by
+      refine mul_nonneg (by positivity) (prod_nonneg fun p hp => ?_)
+      have : (2 : ℝ) ≤ p := by exact_mod_cast (hPp p hp).two_le
+      rw [sub_nonneg, div_le_one (by linarith)]
+      linarith) (sum_nonneg fun _ _ => abs_nonneg _) (show x * I * m * ∏ p ∈ P, (1 - 1 / (p : ℝ)) ≤ x / Real.log x * (κ * |M 0| * CM * K * (logLog x ^ 22 * exp (-(inertPerCluster K CN x / (12 * exp 1))))) by
+      have hI' : I ≤ κ * |M 0| := hI.trans (mul_le_mul_of_nonneg_left (le_abs_self _) (by linarith))
+      calc x * I * m * ∏ p ∈ P, (1 - 1 / (p : ℝ))
+          ≤ x * (κ * |M 0|) * (K * exp (-(inertPerCluster K CN x / (12 * exp 1)))) *
+              (CM * logLog x ^ 22 / Real.log x) := by
+            have hK0 : (0 : ℝ) ≤ K := Nat.cast_nonneg K
+            have hM0 : 0 ≤ κ * |M 0| := by positivity
+            refine mul_le_mul (mul_le_mul (mul_le_mul_of_nonneg_left hI' hx0.le) (hM1P.trans
+              (le_refl _)) hm0 (mul_nonneg hx0.le hM0)) hprodP hP0
+              (mul_nonneg (mul_nonneg hx0.le hM0) (mul_nonneg hK0 (exp_pos _).le))
+        _ = _ := by ring) hrem'
+    _ ≤ _ :=
       mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-        (add_mul_le_add_mul_add hM0 (abs_nonneg _) hTe hiL) (by positivity)) (abs_nonneg _)
+        (add_mul_le_add_mul_add (by
+            have : 0 ≤ κ := by linarith
+            positivity) (abs_nonneg _) (by positivity) (show 0 ≤ 1 / Real.log x by positivity)) (by positivity)) (abs_nonneg _)
     _ = _ := by ring
 
 /-! ### The presieve (E2) -/
@@ -337,14 +302,11 @@ lemma presieve_cancel {D₁ D₂ C main₂ e R₁ R₂ KB : ℝ}
   have hK1 : KB * e * (C * main₂) ≤ |KB| * e * (C * main₂) :=
     mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self _) he) (by positivity)
   have hK2 : KB * R₁ ≤ |KB| * R₁ := mul_le_mul_of_nonneg_right (le_abs_self _) hR₁
-  have hK3 : KB * e * main₂ ≤ |KB| * e * main₂ :=
-    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self _) he) hm
   have hK4 : KB * R₂ ≤ |KB| * R₂ := mul_le_mul_of_nonneg_right (le_abs_self _) hR₂
   have h3 : |C * D₂| ≤ C * (|KB| * e * main₂ + |KB| * R₂) := by
     rw [abs_mul, abs_of_nonneg hC]
-    exact mul_le_mul_of_nonneg_left (by linarith) hC
-  calc |D₁ - C * D₂| ≤ |D₁| + |C * D₂| := abs_sub _ _
-    _ ≤ _ := by nlinarith
+    nlinarith
+  grind
 
 /-- The bookkeeping of E2. -/
 lemma presieve_budget {KB C e m R₁ R₂ A T₄ T₂₂ B E₁ E₂ iL : ℝ} (hA : 0 ≤ A)
@@ -354,31 +316,26 @@ lemma presieve_budget {KB C e m R₁ R₂ A T₄ T₂₂ B E₁ E₂ iL : ℝ} (
     |KB| * (2 * (C * (e * m)) + R₁ + C * R₂) ≤
       |KB| * (2 * B + E₁ + E₂) * A * (T₄ * T₂₂ * e + T₄ * iL) := by
   have h1 : C * (e * m) ≤ T₄ * (e * (A * (B * T₂₂))) :=
-    mul_le_mul hCT (mul_le_mul_of_nonneg_left hmain he) (by positivity) (by linarith)
+    by gcongr
   have hAE₁ : 0 ≤ A * (E₁ * iL) := by positivity
   have h2 : R₁ ≤ T₄ * (A * (E₁ * iL)) := by nlinarith
-  have h3 : C * R₂ ≤ T₄ * (A * (E₂ * iL)) := mul_le_mul hCT hR₂ hR₂0 (by linarith)
-  have h4 : 2 * (C * (e * m)) + R₁ + C * R₂ ≤ A * ((2 * B) * (T₄ * T₂₂ * e) +
-      (E₁ + E₂) * (T₄ * iL)) := by nlinarith
-  have h5 : (2 * B) * (T₄ * T₂₂ * e) + (E₁ + E₂) * (T₄ * iL) ≤
-      (2 * B + (E₁ + E₂)) * (T₄ * T₂₂ * e + T₄ * iL) :=
-    add_mul_le_add_mul_add (by positivity) (by positivity) (by positivity) (by positivity)
-  calc |KB| * (2 * (C * (e * m)) + R₁ + C * R₂)
-      ≤ |KB| * (A * ((2 * B + (E₁ + E₂)) * (T₄ * T₂₂ * e + T₄ * iL))) :=
-        mul_le_mul_of_nonneg_left (h4.trans (mul_le_mul_of_nonneg_left h5 hA)) (abs_nonneg _)
+  have h3 : C * R₂ ≤ T₄ * (A * (E₂ * iL)) := by gcongr
+  calc _
+      ≤ _ :=
+        mul_le_mul_of_nonneg_left ((show 2 * (C * (e * m)) + R₁ + C * R₂ ≤ A * (2 * B * (T₄ * T₂₂ * e) + (E₁ + E₂) * (T₄ * iL)) by nlinarith).trans (mul_le_mul_of_nonneg_left (add_mul_le_add_mul_add (by positivity) (by positivity) (by positivity) (by positivity)) hA)) (abs_nonneg _)
     _ = _ := by ring
 
 /-- E2: the presieve at depth `h` on the weights `Φ f_𝔟 P` and `Φ P`, applied
 separately. For large `x` and `0 ≤ 𝔟 ≤ 1`,
 `|∑_{P⁻(u+1) > z} Φ(u/x) P(u) (f_𝔟(u) - C_𝔟)| ≤ C (x / L) (T²⁶ e^{-h} + T⁴ / L)`. -/
-theorem eventually_presieve (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN : ℝ) {c Ch κ CΦ : ℝ}
-    (M : ℕ → ℝ) (hc : 0 < c) (hCh : 0 < Ch) (hκ : 1 < κ) :
+theorem eventually_presieve (h₃ : BlockSieve) {K } (hK : 1 ≤ K) (CN) {c Ch κ CΦ }
+    (M) (hc : 0 < c) (hCh : 0 < Ch) (hκ : 1 < κ) :
     ∃ C : ℝ, ∀ᶠ x : ℝ in atTop, ∀ k ≤ 2, ∀ (u v : Fin (k + 1) → ℝ) (B : (Fin k → ℕ) → ℝ)
       (Φ : ℝ → ℝ), AdmissibleSlots c x u v → (∀ Q, 0 ≤ B Q ∧ B Q ≤ 1) →
       IsCutoff κ CΦ M x Φ →
       |presieved κ x (x ^ presieveExponent c Ch x)
           (fun m => Φ (m / x) * endpoint (1 / 2) (1 / 12) K CN x u v B m)| ≤
-        C * (x / Real.log x) * (logLog x ^ 4 * logLog x ^ 22 * exp (-(sieveDepth Ch x : ℝ)) +
+        C * (x / Real.log x) * (logLog x ^ 4 * logLog x ^ 22 * exp (- sieveDepth Ch x) +
           logLog x ^ 4 * (1 / Real.log x)) := by
   obtain ⟨C₀, hC₀⟩ := sum_inv_primes_block_le
   obtain ⟨h₀, KB, hBS⟩ := h₃ (1 / 2) C₀ (by norm_num)
@@ -517,9 +474,3 @@ theorem eventually_presieve (h₃ : BlockSieve) {K : ℕ} (hK : 1 ≤ K) (CN : �
     (mul_nonneg (mul_nonneg (by linarith) (abs_nonneg _)) hCM.le) (by positivity)
     (by positivity) (abs_nonneg _) (abs_nonneg _) (sum_nonneg fun _ _ => abs_nonneg _)
     (by simpa [mul_assoc] using hmain) hR₁ hR₂
-
-end
-
-end Sieve
-
-end Erdos408

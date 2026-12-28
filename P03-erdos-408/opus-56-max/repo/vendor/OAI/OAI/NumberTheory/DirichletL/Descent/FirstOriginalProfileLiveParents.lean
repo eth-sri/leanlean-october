@@ -3,21 +3,25 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.FirstOriginalProfileLiveEnergy
 public import OAI.NumberTheory.DirichletL.Descent.OriginalCellPriority
 
-@[expose] public section
+public section
 
 namespace OAI
 
-noncomputable section
-open scoped Classical BigOperators
+open scoped Classical
+
 namespace SevenEighths.InverseMomentFirstOriginalProfile
-open InverseMoment ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
-open InverseMomentFirstChildWindows InverseFirstPriorityParents InverseFirstGlobalParents
+
+open InverseMoment InverseMomentFirstChildWindows InverseFirstGlobalParents
+
 local notation "O" => ActualEisensteinCubic.O
+
 variable {ι σ : Type} [DecidableEq ι] [DecidableEq σ]
 
-lemma refined_parent_source (p : ι→O) [∀i,(Ideal.span {p i}).IsMaximal]
-    (pool : Finset ι) (Q : Finset (ι→₀ℕ))
-    (selector : FirstOriginalOuter ι→Finset ι→ℂ) (k : SourceIndex) (l j : ℕ) :
+variable (p : ι→O)
+
+lemma refined_parent_source [∀i,(Ideal.span {p i}).IsMaximal]
+    (pool) (Q)
+    (selector) (k) (l j) :
     globalParentSource (originalSubsetSource (refinedOuter p pool Q k (labelGate p j)))
       pool (originalSelector (fun x=>commonSelector p (selector x) l))=
       InverseFirstGlobalCaps.labelParentCell p pool Q selector k l j := by
@@ -37,12 +41,12 @@ lemma refined_parent_source (p : ι→O) [∀i,(Ideal.span {p i}).IsMaximal]
     · simpa only [originalOuterCell_eq_caps] using ho
     · simpa [labelGate,fillFirstQuotient,toOriginal,ofOriginal] using hj
 
-theorem refined_child_priority (p : ι→O) (hp : ∀i,p i≠0) [∀i,(Ideal.span {p i}).IsMaximal]
+theorem refined_child_priority (hp : ∀i,p i≠0) [∀i,(Ideal.span {p i}).IsMaximal]
     (hg : ∀i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
     (hinj : Function.Injective (fun i=>Ideal.span {p i}))
     (hc : ∀i,ringChar (O⧸Ideal.span {p i})≠2)
-    (pool : Finset ι) (Q : Finset (ι→₀ℕ)) (k : SourceIndex) (l j : ℕ)
-    (negative : Bool) (Ψ : O→*ℂ) (m : O) (slots : Finset σ) (lists : σ→Finset ι) (a : σ→ι→ℂ)
+    (pool) (Q) (k) (l j)
+    (negative : Bool) (Ψ) (m) (slots) (lists) (a : σ→ι→ℂ)
     (om : ℝ→ℂ) (X t Y : ℝ) (hY : 0<Y) :
     refinedChildEnergy p hp hg hinj pool Q k l (labelGate p j) negative Ψ m
       (fun v U=>primeMark slots lists a (v.support∪U)) om X t Y ≤
@@ -57,8 +61,3 @@ theorem refined_child_priority (p : ι→O) (hp : ∀i,p i≠0) [∀i,(Ideal.spa
     negative Ψ m slots lists a om X t Y hY
   rw [refined_parent_source] at he
   cases negative <;> simpa [refinedChildEnergy,divisorElement] using he
-
-end SevenEighths.InverseMomentFirstOriginalProfile
-end
-
-end OAI

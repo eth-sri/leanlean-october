@@ -6,62 +6,30 @@ public import OAI.NumberTheory.DirichletL.Moments.SecondActiveDyadic
 public import OAI.NumberTheory.DirichletL.Moments.SecondPhysicalBlock
 public import OAI.NumberTheory.DirichletL.Moments.ActiveSource
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
 
-noncomputable section
-open scoped BigOperators Classical SchwartzMap
+open scoped Classical SchwartzMap
 
 namespace SevenEighths.CenteredMomentSecondBlockAggregate
-open HeckeFamily CanonicalQuadraticSieve CompletedGauss ConcretePrimeRowBridge
-open CenteredMomentSourceRow CenteredMomentFirstSectors CenteredMomentCanonicalFirst
-open CenteredMomentSecondLocalization CenteredMomentSecondSectorFrequency
-open CenteredMomentSecondSectorRetained CenteredMomentSecondSectorColumns
-open CenteredMomentSecondCanonical CenteredMomentSecondCanonicalFrequency
-open CenteredMomentSecondCanonicalNonunit CenteredMomentHeckeColumnWindow
-open CenteredMomentSectorLocalization CenteredMomentActiveSource
-open CenteredMomentSecondRetainedAggregate CenteredMomentSecondRetainedRows
-open CenteredMomentSecondActiveDyadic CenteredMomentSecondDyadicPartition
-open CenteredMomentSecondPhysicalWindow CenteredMomentSecondPhysicalBlock CenteredMomentSecondWholeKernel
+
+open HeckeFamily CanonicalQuadraticSieve ConcretePrimeRowBridge CenteredMomentSourceRow CenteredMomentFirstSectors CenteredMomentCanonicalFirst CenteredMomentSecondSectorFrequency CenteredMomentSecondSectorRetained CenteredMomentSecondSectorColumns CenteredMomentSecondCanonical CenteredMomentSecondCanonicalFrequency CenteredMomentSecondCanonicalNonunit CenteredMomentSectorLocalization CenteredMomentActiveSource CenteredMomentSecondRetainedRows CenteredMomentSecondActiveDyadic CenteredMomentSecondDyadicPartition CenteredMomentSecondPhysicalWindow CenteredMomentSecondPhysicalBlock CenteredMomentSecondWholeKernel
+
 local notation "O" => ActualEisensteinCubic.O
 
-abbrev ActiveLabel (S : Finset (Ideal O)) (β : Ideal O→ℂ) :=
+abbrev ActiveLabel (S) (β) :=
   ↥(commonLabels (supportedColumns (activeSource S β)) (supportedColumns (activeSource S β)))
 
-abbrev SourceBlocks (C D : Ideal O) (U : Finset (CommonIndex C D)) (K R H : ℝ) :=
+abbrev SourceBlocks (C D) (U) (K R H) :=
   Blocks (sourceLower C D (commonFrequencyGenerator C D*nonunitFrequencyGenerator C D U) K)
     (sourceUpper C D (commonFrequencyGenerator C D*nonunitFrequencyGenerator C D U) K R H)
 
-lemma retainedRows_ne_zero (R : ℝ) (A z : O) (hz : z∈retainedRows R A) : z≠0 := by
-  have hp := (mem_rowNormDisk.mp hz).1
-  intro h
-  simp [h] at hp
-
-theorem active_kernel_windows (η : Character)
-    (S : Finset (Ideal O)) (β : Ideal O→ℂ) (H : ℝ)
+theorem sector_finite_blocks (η) (t)
+    (S) (β) (H : ℝ)
     (hH : ∀I∈S,β I≠0 → (Ideal.absNorm I:ℝ)≤H)
     (C D : Ideal O) (hC : Supported C) (hD : Supported D)
-    (I : sectorPool C hC.1 (activeSource S β)) (J : sectorPool D hD.1 (activeSource S β))
-    (A h : O) (hA : A≠0) (hh : h≠0) (W : 𝓢(ℝ,ℂ)) (K R : ℝ) (hK : 0<K) :
-    physicalKernel C D W K R (A*h) I J=
-      ∑ n : Blocks (sourceLower C D A K) (sourceUpper C D A K R H),
-        physicalKernel C D W K R (A*h) I J*
-          ((dyadicWeight (n 0) (secondEffectiveScale C D A K)*dyadicWeight (n 1) (normValue h)*
-            dyadicWeight (n 2) (Ideal.absNorm (I:Ideal O):ℝ)*
-            dyadicWeight (n 3) (Ideal.absNorm (J:Ideal O):ℝ):ℝ):ℂ) := by
-  refine (active_physical_kernel_partition η S β H hH C D hC hD I J A h hA W K R hK).trans ?_
-  apply Finset.sum_congr rfl
-  intro n hn
-  exact (physical_kernel_dyadic C D I J hC hD
-    (sectorPool_supported C hC.1 _ I) (sectorPool_supported D hD.1 _ J)
-    A h hA hh W K R hK (fun i=>n i)).symm
-
-theorem sector_finite_blocks (η : Character) (t : ℝ)
-    (S : Finset (Ideal O)) (β : Ideal O→ℂ) (H : ℝ)
-    (hH : ∀I∈S,β I≠0 → (Ideal.absNorm I:ℝ)≤H)
-    (C D : Ideal O) (hC : Supported C) (hD : Supported D)
-    (U : Finset (CommonIndex C D)) (W : 𝓢(ℝ,ℂ)) (K R : ℝ) (hK : 0<K) :
+    (U) (W) (K R) (hK : 0<K) :
     let A:=commonFrequencyGenerator C D*nonunitFrequencyGenerator C D U
     (∑h∈retainedRows R A,if canonicalPartition C D U (nonunitFrequencyGenerator C D U*h) then
       sectorFrequency η t (activeSource S β) β C D hC hD (physicalKernel C D W K R) (A*h) else 0)=
@@ -85,45 +53,33 @@ theorem sector_finite_blocks (η : Character) (t : ℝ)
     conv_rhs => rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro J hJ
-    conv_lhs => rw [active_kernel_windows η S β H hH C D hC hD I J _ h hA
-      (retainedRows_ne_zero R _ h hh) W K R hK,Finset.mul_sum]
+    conv_lhs => rw [show physicalKernel C D W K R (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U *h) I J= ∑ n : Blocks (sourceLower C D (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U) K) (sourceUpper C D (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U) K R H), physicalKernel C D W K R (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U *h) I J* ((dyadicWeight (n 0) (secondEffectiveScale C D (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U) K)*dyadicWeight (n 1) (normValue h)* dyadicWeight (n 2) (Ideal.absNorm (I:Ideal O):ℝ)* dyadicWeight (n 3) (Ideal.absNorm (J:Ideal O):ℝ):ℝ):ℂ) by
+        have hh := (show h≠0 by
+            have hp := (mem_rowNormDisk.mp hh).1
+            intro h
+            simp [h] at hp)
+        refine (show physicalKernel C D W K R (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U *h) I J= ∑ n : Blocks (sourceLower C D (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U) K) (sourceUpper C D (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U) K R H), dyadicKernel C D (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U) W K R (fun i=>n i) h I J by
+            by_cases hw : retainedWeight R (normValue (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U *h))=0
+            · simp only [physicalKernel,dyadicKernel,hw,Complex.ofReal_zero,mul_zero,zero_mul,Finset.sum_const_zero]
+            have he := retainedWeight_enclosure R _ hw
+            have hh : h≠0 := by
+              intro hz
+              subst h
+              simp [normValue] at he
+            exact physical_kernel_dyadic_partition C D I J hC hD
+              (sectorPool_supported C hC.1 _ I) (sectorPool_supported D hD.1 _ J)
+              (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U) h hA hh W K R hK _ _ (sourceLower_pos C D hC.1 hD.1 (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U) hA K hK) (by
+                  intro i
+                  fin_cases i
+                  · exact ⟨le_rfl,le_rfl⟩
+                  · exact ⟨normValue_ge_one h hh,(show normValue h≤4*R/normValue (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U) by
+                      apply (le_div_iff₀ (normValue_pos (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U) hA)).mpr
+                      simpa only [normValue_mul,mul_comm] using he.2).trans (le_max_right _ _)⟩
+                  · exact active_sector_norm S β H hH C hC.1 I
+                  · exact active_sector_norm S β H hH D hD.1 J)).trans ?_
+        apply Finset.sum_congr rfl
+        intro n hn
+        exact (physical_kernel_dyadic C D I J hC hD
+          (sectorPool_supported C hC.1 _ I) (sectorPool_supported D hD.1 _ J)
+          (OAI.SevenEighths.CenteredMomentSecondCanonical.commonFrequencyGenerator C D * OAI.SevenEighths.CenteredMomentSecondCanonicalNonunit.nonunitFrequencyGenerator C D U) h hA hh W K R hK (fun i=>n i)).symm,Finset.mul_sum]
   · simp only [hp,ite_false,Finset.sum_const_zero]
-
-theorem original_secondRetainedEnergy_blocks (η : Character) (t : ℝ)
-    (S : Finset (Ideal O)) (β : Ideal O→ℂ) (W : 𝓢(ℝ,ℂ))
-    (K Tsec Z ξ H : ℝ) (hK : 0<K)
-    (hH : ∀I∈S,β I≠0 → (Ideal.absNorm I:ℝ)≤H) :
-    secondRetainedEnergy η t S β W K Tsec Z ξ=
-      ∑p : ActiveLabel S β,heightCoeff η t p.val.1*star (heightCoeff η t p.val.2)*
-        ∑U : Finset (CommonIndex p.val.1 p.val.2),
-          ∑n : SourceBlocks p.val.1 p.val.2 U K (frequencyRadius Tsec Z ξ) H,
-            physicalBlock η t (activeSource S β) β p.val.1 p.val.2
-              (commonLabels_supported (activeSource S β) _ _ p.property).1
-              (commonLabels_supported (activeSource S β) _ _ p.property).2 U
-              (frequencyRadius Tsec Z ξ)
-              (retainedRows (frequencyRadius Tsec Z ξ)
-                (commonFrequencyGenerator p.val.1 p.val.2*nonunitFrequencyGenerator p.val.1 p.val.2 U))
-              W K (fun i=>(n i:ℤ)) := by
-  rw [←secondRetainedEnergy_active η t S β W K Tsec Z ξ,
-    original_retained_energy_GV η t (activeSource S β) β W K Tsec Z ξ hK]
-  apply Finset.sum_congr rfl
-  intro p hp
-  congr 1
-  apply Finset.sum_congr rfl
-  intro U hU
-  rw [actual_GV_finite_rows]
-  exact sector_finite_blocks η t S β H hH _ _ _ _ U W K _ hK
-
-lemma common_height_norm_le_one (η : Character) (t : ℝ) (C D : Ideal O)
-    (hC : C≠0) (hD : D≠0) :
-    ‖heightCoeff η t C*star (heightCoeff η t D)‖≤1 := by
-  rw [norm_mul,norm_star]
-  have hc := CenteredMomentSourceSecondZeroEnergy.heightCoeff_norm_le_one η t C hC
-  have hd := CenteredMomentSourceSecondZeroEnergy.heightCoeff_norm_le_one η t D hD
-  nlinarith [norm_nonneg (heightCoeff η t C),norm_nonneg (heightCoeff η t D)]
-
-end SevenEighths.CenteredMomentSecondBlockAggregate
-
-end
-
-end OAI

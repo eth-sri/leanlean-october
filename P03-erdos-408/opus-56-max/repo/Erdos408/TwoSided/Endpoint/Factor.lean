@@ -33,133 +33,75 @@ namespace Erdos408.TwoSided
 
 open Filter
 
+section
+variable (x : ℝ) {d : ℕ} (u v : Fin (d + 1) → ℝ)
+
 /-- The spare-slot primes `x^{u_d} < p ≤ x^{v_d}` of the last slot. -/
-noncomputable def sparePrimes (x : ℝ) {d : ℕ} (u v : Fin (d + 1) → ℝ) : Finset ℕ :=
+noncomputable def sparePrimes  :=
   (Finset.Iic ⌊x ^ v (Fin.last d)⌋₊).filter fun p : ℕ => p.Prime ∧ x ^ u (Fin.last d) < p
 
 /-- `𝒜_B(n) = ∑_{Q'} B(Q') [∏ Q' ∣ n]` over all tuples of primes of the weighted slots,
 repetitions allowed (E5). -/
-noncomputable def weightedSlotCount (x : ℝ) {d : ℕ} (u v : Fin (d + 1) → ℝ)
-    (Bc : (Fin d → ℕ) → ℝ) (n : ℕ) : ℝ :=
-  ∑ Q ∈ (Fintype.piFinset fun i : Fin d =>
-      (Finset.Iic ⌊x ^ v i.castSucc⌋₊).filter fun p : ℕ => p.Prime ∧ x ^ u i.castSucc < p) with
+noncomputable def weightedSlotCount
+    (Bc : (Fin d → ℕ) → ℝ) (n)  :=
+  ∑ Q ∈ Fintype.piFinset fun i : Fin d =>
+      (Finset.Iic ⌊x ^ v i.castSucc⌋₊).filter fun p : ℕ => p.Prime ∧ x ^ u i.castSucc < p with
       ∏ i, Q i ∣ n,
     Bc Q
+
+end
+
+section
+variable (x q q₀ : ℝ) {r d : ℕ} (a : Fin r → ℝ) (u v : Fin (d + 1) → ℝ) (Bc : (Fin d → ℕ) → ℝ) {ι : Type} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ) {J : ℕ} (C : ι → Finset (Fin J)) (b : (ι → Fin (J + 1) → ℕ) → ℂ) (gs : ι) (ψ₁ : ℝ → ℂ) (Y σ : ℝ) (w : ℕ)
 
 /-- The tuple part (PD (6.31)) of the first endpoint:
 `𝒰_tup(w) = ψ₁(w/Y) w^{iσ} V_{g_s}⁻¹ ∑_{p_s p_l u = w} 𝒲(u) 𝒜_B(u) W_{S'}^b(u)`, with
 `p_s ∈ P_{g_s}`, `p_l` a spare-slot prime and `S' = S` except `S' g_s = ∅`. -/
-noncomputable def tupleCoeff (x q q₀ : ℝ) {r d : ℕ} (a : Fin r → ℝ) (u v : Fin (d + 1) → ℝ)
-    (Bc : (Fin d → ℕ) → ℝ) {ι : Type} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ)
-    {J : ℕ} (C : ι → Finset (Fin J)) (b : (ι → Fin (J + 1) → ℕ) → ℂ) (gs : ι)
-    (ψ₁ : ℝ → ℂ) (Y σ : ℝ) (w : ℕ) : ℂ :=
-  ψ₁ (w / Y) * (w : ℂ) ^ ((σ : ℂ) * Complex.I) * (((harmonicMass (P gs))⁻¹ : ℝ) : ℂ) *
+noncomputable def tupleCoeff  :=
+  ψ₁ (w / Y) * w ^ (σ * Complex.I) * (harmonicMass (P gs))⁻¹ *
     ∑ ps ∈ (P gs).filter (· ∣ w), ∑ pl ∈ (sparePrimes x u v).filter (· ∣ w / ps),
-      ((markedWeight Finset.univ q (fun i => band x (a i)) (w / ps / pl) *
-          weightedSlotCount x u v Bc (w / ps / pl) : ℝ) : ℂ) *
+      (markedWeight Finset.univ q (fun i => band x (a i)) (w / ps / pl) *
+          weightedSlotCount x u v Bc (w / ps / pl) : ℝ) *
         markedListWeight P q₀ (Function.update (unsharedSlots C) gs ∅) b (w / ps / pl)
 
 /-- The constant part of the first endpoint:
 `𝒰_con(w) = ψ₁(w/Y) w^{iσ} C_B V_{g_s}⁻¹ ∑_{p_s n = w} 𝒲(n) W_{S'}^b(n)`. -/
-noncomputable def constCoeff (x q q₀ : ℝ) {r d : ℕ} (a : Fin r → ℝ) (u v : Fin (d + 1) → ℝ)
-    (Bc : (Fin d → ℕ) → ℝ) {ι : Type} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ)
-    {J : ℕ} (C : ι → Finset (Fin J)) (b : (ι → Fin (J + 1) → ℕ) → ℂ) (gs : ι)
-    (ψ₁ : ℝ → ℂ) (Y σ : ℝ) (w : ℕ) : ℂ :=
-  ψ₁ (w / Y) * (w : ℂ) ^ ((σ : ℂ) * Complex.I) *
-    ((slotMean x u v Bc / harmonicMass (P gs) : ℝ) : ℂ) *
+noncomputable def constCoeff  :=
+  ψ₁ (w / Y) * w ^ (σ * Complex.I) *
+    (slotMean x u v Bc / harmonicMass (P gs) : ℝ) *
     ∑ ps ∈ (P gs).filter (· ∣ w),
-      (markedWeight Finset.univ q (fun i => band x (a i)) (w / ps) : ℂ) *
+      markedWeight Finset.univ q (fun i => band x (a i)) (w / ps) *
         markedListWeight P q₀ (Function.update (unsharedSlots C) gs ∅) b (w / ps)
 
-/-- **E4–E5.** If no slot prime `q` has `q² ∣ w`, then
-`f_B(w) = ∑_{p_l ∣ w} 𝒜_B(w / p_l)` over the spare-slot primes: a tuple dividing `w` has
-distinct entries, and `B` reads `Fin.init`. -/
-theorem slotCount_eq_sum_sparePrimes {x : ℝ} (hx : 0 ≤ x) {d : ℕ} (u v : Fin (d + 1) → ℝ)
-    (Bc : (Fin d → ℕ) → ℝ) {w : ℕ}
-    (hsq : ∀ p : ℕ, p.Prime → (∃ i, x ^ u i < p ∧ (p : ℝ) ≤ x ^ v i) → ¬ p ^ 2 ∣ w) :
-    slotCount x u v Bc w =
-      ∑ pl ∈ (sparePrimes x u v).filter (· ∣ w), weightedSlotCount x u v Bc (w / pl) := by
-  set s : Fin (d + 1) → Finset ℕ := fun i =>
-    (Finset.Iic ⌊x ^ v i⌋₊).filter fun p : ℕ => p.Prime ∧ x ^ u i < p with hs
-  -- a tuple dividing `w` is injective
-  have hinj : ∀ Q ∈ Fintype.piFinset s, ∏ i, Q i ∣ w → Function.Injective Q := by
-    intro Q hQ hdvd i i' hii'
-    by_contra hne
-    have hQi := Finset.mem_filter.1 (Fintype.mem_piFinset.1 hQ i)
-    refine hsq (Q i) hQi.2.1 ⟨i, hQi.2.2,
-      (Nat.le_floor_iff (Real.rpow_nonneg hx _)).1 (Finset.mem_Iic.1 hQi.1)⟩ ?_
-    have hpair : Q i * Q i' ∣ ∏ k, Q k := by
-      rw [← Finset.prod_pair hne]
-      exact Finset.prod_dvd_prod_of_subset _ _ _ (Finset.subset_univ _)
-    rw [pow_two]
-    nth_rewrite 2 [hii']
-    exact hpair.trans hdvd
-  have hall : (slotTuples x u v).filter (fun Q => ∏ i, Q i ∣ w) =
-      (Fintype.piFinset s).filter (fun Q => ∏ i, Q i ∣ w) := by
-    ext Q
-    simp only [slotTuples, Finset.mem_filter]
-    exact ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, hinj Q h.1 h.2⟩, h.2⟩⟩
-  -- split off the spare slot
-  have hR : ∑ pl ∈ (sparePrimes x u v).filter (· ∣ w), weightedSlotCount x u v Bc (w / pl) =
-      ∑ y ∈ s (Fin.last d) ×ˢ Fintype.piFinset (Fin.init s),
-        if y.1 ∣ w ∧ ∏ i, y.2 i ∣ w / y.1 then Bc y.2 else 0 := by
-    rw [Finset.sum_product, sparePrimes, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun pl _ => ?_
-    unfold weightedSlotCount
-    rw [Finset.sum_filter]
-    split_ifs with h
-    · exact Finset.sum_congr rfl fun Q _ => by simp only [h, true_and]
-    · exact (Finset.sum_eq_zero fun Q _ => by simp only [h, false_and, ite_false]).symm
-  unfold slotCount
-  rw [hR, hall, Finset.sum_filter]
-  refine Finset.sum_nbij' (fun Q => (Q (Fin.last d), Fin.init Q))
-    (fun y => Fin.snoc y.2 y.1) ?_ ?_ ?_ ?_ ?_
-  · intro Q hQ
-    exact Finset.mem_product.2 (Fin.mem_piFinset_iff_last_init.1 hQ)
-  · intro y hy
-    rw [Finset.mem_product] at hy
-    rw [Fin.mem_piFinset_iff_last_init, Fin.snoc_last, Fin.init_snoc]
-    exact hy
-  · intro Q _
-    exact Fin.snoc_init_self Q
-  · intro y _
-    simp only [Fin.snoc_last, Fin.init_snoc]
-  · intro Q _
-    rw [Fin.prod_univ_castSucc]
-    refine if_congr ⟨fun h => ?_, fun h => ?_⟩ rfl rfl
-    · have hl : Q (Fin.last d) ∣ w := (dvd_mul_left _ _).trans h
-      refine ⟨hl, (Nat.dvd_div_iff_mul_dvd hl).2 ?_⟩
-      rw [mul_comm]
-      exact h
-    · rw [mul_comm]
-      exact (Nat.dvd_div_iff_mul_dvd h.1).1 h.2
+end
 
 /-- `|𝒜_B(n)| ≤ (2/ε)^d` for `0 < n ≤ x²`, when the slots start above `x^ε` and `|B| ≤ 1`. -/
 theorem abs_weightedSlotCount_le {x ε : ℝ} (hx : 1 < x) (hε : 0 < ε) {d : ℕ}
     {u v : Fin (d + 1) → ℝ} (hu : ∀ i, ε ≤ u i) {Bc : (Fin d → ℕ) → ℝ}
     (hB : ∀ Q, |Bc Q| ≤ 1) {n : ℕ} (hn : 0 < n) (hnx : (n : ℝ) ≤ x ^ 2) :
     |weightedSlotCount x u v Bc n| ≤ (2 / ε) ^ d := by
-  set F := n.primeFactors.filter fun p : ℕ => x ^ ε < (p : ℝ)
+  set F := n.primeFactors.filter fun p : ℕ => x ^ ε < p
   set T := Fintype.piFinset fun i : Fin d =>
     (Finset.Iic ⌊x ^ v i.castSucc⌋₊).filter fun p : ℕ => p.Prime ∧ x ^ u i.castSucc < p
-  have hsub : T.filter (fun Q => ∏ i, Q i ∣ n) ⊆ Fintype.piFinset fun _ => F := by
-    intro Q hQ
-    obtain ⟨hQ, hdvd⟩ := Finset.mem_filter.1 hQ
-    rw [Fintype.mem_piFinset] at hQ ⊢
-    intro i
-    obtain ⟨-, hp, hlt⟩ := Finset.mem_filter.1 (hQ i)
-    exact Finset.mem_filter.2 ⟨Nat.mem_primeFactors.2 ⟨hp,
-      (Finset.dvd_prod_of_mem _ (Finset.mem_univ i)).trans hdvd, hn.ne'⟩,
-      lt_of_le_of_lt (Real.rpow_le_rpow_of_exponent_le hx.le (hu i.castSucc)) hlt⟩
-  calc |weightedSlotCount x u v Bc n| ≤ ∑ Q ∈ T.filter (fun Q => ∏ i, Q i ∣ n), |Bc Q| :=
+  calc _ ≤ _ :=
         Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ Q ∈ T.filter (fun Q => ∏ i, Q i ∣ n), (1 : ℝ) := Finset.sum_le_sum fun _ _ => hB _
+    _ ≤ _ := Finset.sum_le_sum fun _ _ => hB _
     _ ≤ (Fintype.piFinset fun _ : Fin d => F).card := by
         rw [Finset.sum_const, nsmul_one]
-        exact_mod_cast Finset.card_le_card hsub
-    _ = (F.card : ℝ) ^ d := by rw [Fintype.card_piFinset]; simp
-    _ ≤ (2 / ε) ^ d :=
+        exact_mod_cast Finset.card_le_card (by
+            intro Q hQ
+            obtain ⟨hQ, hdvd⟩ := Finset.mem_filter.1 hQ
+            rw [Fintype.mem_piFinset] at hQ ⊢
+            intro i
+            obtain ⟨-, hp, hlt⟩ := Finset.mem_filter.1 (hQ i)
+            exact Finset.mem_filter.2 ⟨Nat.mem_primeFactors.2 ⟨hp,
+              (Finset.dvd_prod_of_mem _ (Finset.mem_univ i)).trans hdvd, hn.ne'⟩,
+              lt_of_le_of_lt (Real.rpow_le_rpow_of_exponent_le hx.le (hu i.castSucc)) hlt⟩)
+    _ = F.card ^ d := by simp
+    _ ≤ _ :=
         pow_le_pow_left₀ (Nat.cast_nonneg _) (Sieve.card_primeFactors_gt_le hx hε hn hnx) _
+
+variable (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K₀ : ℕ) (CN c : ℝ) (d : ℕ)
 
 /-- **E3–E5 (exact factorization off the exceptional set).** Eventually, for groups as in
 (6.1), a small group `g_s`, all bands, slots and coefficients, every pattern `C` vanishing off
@@ -168,8 +110,7 @@ factor `p²` with `p ∈ P_{g_s}` and none `q²` with `q` a slot prime, then
 `𝒰(w) = 𝒰_tup(w) - 𝒰_con(w)`. It uses E3, `f_B(w) = f̃_B(w)` (a repeated tuple prime `q`
 forces `q² ∣ w`), E5, and the invariance of `𝒲`, `𝒜_B` and `W_{S'}^b` under the active and
 spare primes (U3, U8). This is PD (6.30)–(6.31), with the spare slot as `p_l`. -/
-theorem eventually_endpointCoeff_eq_tuple_sub_const (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ)
-    (K₀ : ℕ) (CN c : ℝ) (d : ℕ) (hahi : ahi < 1 / 5) (hc : 0 < c) :
+theorem eventually_endpointCoeff_eq_tuple_sub_const (hahi : ahi < 1 / 5) (hc : 0 < c) :
     ∀ᶠ x : ℝ in atTop,
       ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ) (big : Finset ι),
         GroupAdmissible c₀ C₀ vlo vhi x P big → ∀ gs ∉ big,
@@ -179,7 +120,7 @@ theorem eventually_endpointCoeff_eq_tuple_sub_const (q q₀ c₀ C₀ vlo vhi al
           (∀ g ∉ big, C g = ∅) → (∀ p p', (∀ g ∈ big, p g = p' g) → b p = b p') →
         ∀ (ψ₁ : ℝ → ℂ) (Y σ : ℝ) (w : ℕ), 1 ≤ w →
           (∀ p ∈ P gs, ¬ p ^ 2 ∣ w) →
-          (∀ p : ℕ, p.Prime → (∃ i, x ^ u i < p ∧ (p : ℝ) ≤ x ^ v i) → ¬ p ^ 2 ∣ w) →
+          (∀ p : ℕ, p.Prime → (∃ i, x ^ u i < p ∧ p ≤ x ^ v i) → ¬ p ^ 2 ∣ w) →
           endpointCoeff x q q₀ a u v Bc P C b ψ₁ Y σ w =
             tupleCoeff x q q₀ a u v Bc P C b gs ψ₁ Y σ w -
               constCoeff x q q₀ a u v Bc P C b gs ψ₁ Y σ w := by
@@ -187,28 +128,39 @@ theorem eventually_endpointCoeff_eq_tuple_sub_const (q q₀ c₀ C₀ vlo vhi al
   obtain ⟨hL, -, hband, hslot⟩ := hsc
   intro ι _ _ P big hadm gs hgs r a u v Bc hin hsl J C b hC hb ψ₁ Y σ w hw hsqP hsqQ
   obtain ⟨hPr, hbs, hbandr, hslotr⟩ :=
-    FactorAux.scales_of_admissible hx hL hband hslot hadm hin hsl
+    show (∀ g, ∀ p ∈ P g, p.Prime ∧ (p : ℝ) ≤ Real.exp (Real.log x ^ (0.46 : ℝ))) ∧ (∀ g ∉ big, ∀ p ∈ P g, Real.exp (Real.log x ^ (0.27 : ℝ)) ≤ p) ∧ (∀ i, ∀ p ∈ band x (a i), (p : ℝ) < Real.exp (Real.log x ^ (0.27 : ℝ))) ∧ ∀ i, Real.exp (Real.log x ^ (0.46 : ℝ)) < x ^ u i by
+        set L := Real.log x
+        refine ⟨fun g p hp => ?_, fun g hg p hp => ((mem_primesIcc.1 (hadm.2.2.2.2.2.2.1 g hg hp)).2.1), fun i p hp => ?_, fun i => ?_⟩
+        · by_cases hg : g ∈ big
+          · obtain ⟨h₁, -, h₂⟩ := mem_primesIcc.1 (hadm.2.2.2.2.2.2.2.1 g hg hp)
+            grind
+          · obtain ⟨h₁, -, h₂⟩ := mem_primesIcc.1 (hadm.2.2.2.2.2.2.1 g hg hp)
+            refine ⟨h₁, h₂.trans (Real.exp_le_exp.2 ?_)⟩
+            exact Real.rpow_le_rpow_of_exponent_le hL.le (by norm_num)
+        · refine (OneSided.mem_band_bounds hp).2.trans_lt (Real.exp_lt_exp.2 ?_)
+          calc _ ≤ _ := by
+                gcongr
+                exacts [hL.le, (hin.2.1 i).2]
+            _ < _ := hband
+        · rw [Real.rpow_def_of_pos hx, Real.exp_lt_exp]
+          refine hslot.trans_le ?_
+          have := hsl.1 i
+          unfold logLog at this
+          calc _ = _ := by ring
+            _ ≤ _ := mul_le_mul_of_nonneg_left this (show 0 < L by linarith).le
   set S := unsharedSlots C with hSdef
   set S' := Function.update S gs ∅ with hS'def
   set Fs := (P gs).filter (· ∣ w) with hFs
   set Fl := (sparePrimes x u v).filter (· ∣ w) with hFl
-  have hSgs : S gs = {Fin.last J} := by
-    rw [hSdef, unsharedSlots, hC gs hgs, Finset.map_empty]
-    rfl
-  -- the primes of the three kinds are distinct
   have hpl : ∀ pl ∈ Fl, pl.Prime ∧ Real.exp (Real.log x ^ (0.46 : ℝ)) < pl ∧ pl ∣ w := by
     intro pl hpl
     obtain ⟨hpl, hdvd⟩ := Finset.mem_filter.1 hpl
     obtain ⟨-, hp, hlt⟩ := Finset.mem_filter.1 hpl
-    exact ⟨hp, (hslotr (Fin.last d)).trans hlt, hdvd⟩
+    grind
   have hps : ∀ ps ∈ Fs, ps.Prime ∧ Real.exp (Real.log x ^ (0.27 : ℝ)) ≤ ps ∧
-      (ps : ℝ) ≤ Real.exp (Real.log x ^ (0.46 : ℝ)) ∧ ps ∣ w := by
-    intro ps hps
-    obtain ⟨hpsP, hdvd⟩ := Finset.mem_filter.1 hps
-    exact ⟨(hPr gs ps hpsP).1, hbs gs hgs ps hpsP, (hPr gs ps hpsP).2, hdvd⟩
-  have hne : ∀ {p p' : ℕ}, (p : ℝ) < p' → p ≠ p' := fun h h' => by
-    rw [h'] at h
-    exact lt_irrefl _ h
+      ps ≤ Real.exp (Real.log x ^ (0.46 : ℝ)) ∧ ps ∣ w := by
+    grind
+  have hne : ∀ {p p' : ℕ}, (p : ℝ) < p' → p ≠ p' := by grind
   -- band primes see neither `p_s` nor `p_l`
   have hbandp : ∀ i, ∀ p ∈ band x (a i), p.Prime := fun i p hp =>
     (Finset.mem_filter.1 hp).2
@@ -234,10 +186,7 @@ theorem eventually_endpointCoeff_eq_tuple_sub_const (q q₀ c₀ C₀ vlo vhi al
     refine markedWeight_congr _ _ _ fun i _ p hp => ?_
     refine FactorAux.dvd_div_iff_of_coprime (hplps ps hps' pl hpl')
       (FactorAux.coprime_of_prime_ne (hbandp i p hp) hplp (hne ?_))
-    calc (p : ℝ) < Real.exp (Real.log x ^ (0.27 : ℝ)) := hbandr i p hp
-      _ ≤ Real.exp (Real.log x ^ (0.46 : ℝ)) :=
-        Real.exp_le_exp.2 (Real.rpow_le_rpow_of_exponent_le hL.le (by norm_num))
-      _ < pl := hpl46
+    grind
   -- the marks of `S'` do not see `p_l`
   have hM : ∀ ps ∈ Fs, ∀ pl ∈ Fl,
       markedListWeight P q₀ S' b (w / ps / pl) = markedListWeight P q₀ S' b (w / ps) := by
@@ -267,35 +216,66 @@ theorem eventually_endpointCoeff_eq_tuple_sub_const (q q₀ c₀ C₀ vlo vhi al
     refine Finset.filter_congr fun pl hpl' => ?_
     obtain ⟨-, hplp, hlt⟩ := Finset.mem_filter.1 hpl'
     exact FactorAux.dvd_div_iff_of_coprime hdvd (FactorAux.coprime_of_prime_ne hplp hpsp
-      (hne (hps46.trans_lt ((hslotr (Fin.last d)).trans hlt))).symm)
+      (hne (hps46.trans_lt ((hslotr _).trans hlt))).symm)
   -- E3 and E5
-  have hE3 := FactorAux.markedListWeight_eq_removal (fun g p hp => (hPr g p hp).1) hadm.1 q₀
-    S b gs (Fin.last J) hSgs (fun p p' h => hb p p' fun g hg => h g fun h' => hgs (h' ▸ hg))
-    hsqP
-  have hE5 := slotCount_eq_sum_sparePrimes hx.le u v Bc hsqQ
-  -- assemble
-  have htup : tupleCoeff x q q₀ a u v Bc P C b gs ψ₁ Y σ w =
-      ψ₁ (w / Y) * (w : ℂ) ^ ((σ : ℂ) * Complex.I) * (((harmonicMass (P gs))⁻¹ : ℝ) : ℂ) *
-        ((∑ ps ∈ Fs, markedListWeight P q₀ S' b (w / ps)) *
-          ∑ pl ∈ Fl, ((markedWeight Finset.univ q (fun i => band x (a i)) w *
-            weightedSlotCount x u v Bc (w / pl) : ℝ) : ℂ)) := by
-    rw [Finset.sum_mul_sum]
-    unfold tupleCoeff
-    refine congrArg _ (Finset.sum_congr rfl fun ps hps' => ?_)
-    rw [hFl' ps hps']
-    refine Finset.sum_congr rfl fun pl hpl' => ?_
-    rw [hW₂ ps hps' pl hpl', hA ps hps' pl hpl', hM ps hps' pl hpl', mul_comm]
-  have hcon : constCoeff x q q₀ a u v Bc P C b gs ψ₁ Y σ w =
-      ψ₁ (w / Y) * (w : ℂ) ^ ((σ : ℂ) * Complex.I) *
-        ((slotMean x u v Bc / harmonicMass (P gs) : ℝ) : ℂ) *
-        ((markedWeight Finset.univ q (fun i => band x (a i)) w : ℝ) *
-          ∑ ps ∈ Fs, markedListWeight P q₀ S' b (w / ps)) := by
-    rw [Finset.mul_sum]
-    unfold constCoeff
-    exact congrArg _ (Finset.sum_congr rfl fun ps hps' => by rw [hW₁ ps hps'])
-  rw [htup, hcon]
+  rw [show tupleCoeff x q q₀ a u v Bc P C b gs ψ₁ Y σ w = ψ₁ _ * w ^ (σ * Complex.I) * (harmonicMass (P gs))⁻¹ * ((∑ ps ∈ Fs, markedListWeight P q₀ S' b (w / ps)) * ∑ pl ∈ Fl, ((markedWeight Finset.univ q (fun i => band x (a i)) w * weightedSlotCount x u v Bc (w / pl) : ℝ) : ℂ)) by
+      rw [Finset.sum_mul_sum]
+      unfold tupleCoeff
+      refine congrArg _ (Finset.sum_congr rfl fun ps hps' => ?_)
+      rw [hFl' ps hps']
+      refine Finset.sum_congr rfl fun pl hpl' => ?_
+      grind, show constCoeff x q q₀ a u v Bc P C b gs ψ₁ Y σ w = ψ₁ _ * w ^ (σ * Complex.I) * (slotMean x u v Bc / harmonicMass (P gs) : ℝ) * (markedWeight Finset.univ q (fun i => band x (a i)) w * ∑ ps ∈ Fs, markedListWeight P q₀ S' b (w / ps)) by
+      rw [Finset.mul_sum]
+      unfold constCoeff
+      exact congrArg _ (Finset.sum_congr rfl fun ps hps' => by grind)]
   unfold endpointCoeff centeredCore
-  rw [hE3, hE5, mul_sub, Finset.mul_sum]
+  rw [FactorAux.markedListWeight_eq_removal (fun g p hp => (hPr g p hp).1) hadm.1 q₀
+        S b gs (Fin.last J) (by
+            rw [hSdef, unsharedSlots, hC gs hgs, Finset.map_empty]
+            rfl) (fun p p' h => hb p p' fun g hg => h g fun h' => hgs (h' ▸ hg))
+        hsqP, show slotCount x u v Bc w = ∑ pl ∈ (sparePrimes x u v).filter (· ∣ w), weightedSlotCount x u v Bc (w / pl) by
+            set s : Fin (d + 1) → Finset ℕ := fun i =>
+              (Finset.Iic ⌊x ^ v i⌋₊).filter fun p => p.Prime ∧ x ^ u i < p with hs
+            have hinj : ∀ Q ∈ Fintype.piFinset s, ∏ i, Q i ∣ w → Function.Injective Q := by
+              intro Q hQ hdvd i i' hii'
+              by_contra hne
+              have hQi := Finset.mem_filter.1 (Fintype.mem_piFinset.1 hQ i)
+              refine hsqQ _ hQi.2.1 ⟨i, hQi.2.2,
+                (Nat.le_floor_iff (Real.rpow_nonneg hx.le _)).1 (Finset.mem_Iic.1 hQi.1)⟩ ?_
+              rw [pow_two]
+              nth_rewrite 2 [hii']
+              exact (show Q i * Q i' ∣ ∏ k, Q k by
+                  rw [← Finset.prod_pair hne]
+                  exact Finset.prod_dvd_prod_of_subset _ _ _ (Finset.subset_univ _)).trans hdvd
+            unfold slotCount
+            rw [show ∑ pl ∈ (sparePrimes x u v).filter (· ∣ w), weightedSlotCount x u v Bc (w / pl) = ∑ y ∈ s (Fin.last d) ×ˢ Fintype.piFinset (Fin.init s), if y.1 ∣ w ∧ ∏ i, y.2 i ∣ w / y.1 then Bc y.2 else 0 by
+                rw [Finset.sum_product, sparePrimes, Finset.sum_filter]
+                refine Finset.sum_congr rfl fun pl _ => ?_
+                unfold weightedSlotCount
+                rw [Finset.sum_filter]
+                split_ifs with h
+                · exact Finset.sum_congr rfl fun Q _ => by grind
+                · exact (Finset.sum_eq_zero fun Q _ => by grind).symm, show (slotTuples x u v).filter (fun Q => ∏ i, Q i ∣ w) = (Fintype.piFinset s).filter (fun Q => ∏ i, Q i ∣ w) by
+                ext Q
+                simp only [slotTuples, Finset.mem_filter]
+                grind, Finset.sum_filter]
+            refine Finset.sum_nbij' (fun Q => (Q (Fin.last d), Fin.init Q))
+              (fun y => Fin.snoc y.2 y.1) ?_ ?_ ?_ ?_ ?_
+            · intro Q hQ
+              exact Finset.mem_product.2 (Fin.mem_piFinset_iff_last_init.1 hQ)
+            · intro y hy
+              rw [Finset.mem_product] at hy
+              rwa [Fin.mem_piFinset_iff_last_init, Fin.snoc_last, Fin.init_snoc]
+            · simp
+            · simp
+            · intro Q _
+              rw [Fin.prod_univ_castSucc]
+              refine if_congr ⟨fun h => ?_, fun h => ?_⟩ rfl rfl
+              · have hl := (dvd_mul_left _ _).trans h
+                refine ⟨hl, (Nat.dvd_div_iff_mul_dvd hl).2 ?_⟩
+                rwa [mul_comm]
+              · rw [mul_comm]
+                exact (Nat.dvd_div_iff_mul_dvd h.1).1 h.2, mul_sub, Finset.mul_sum]
   push_cast
   ring
 
@@ -307,9 +287,8 @@ E3–E5 the coefficient vanishes except on `w ∈ [Y, 2Y]` with `p_s² ∣ w` (c
 `≤ L^{C}` (U7, U9, U11); then the mean value theorem over `[-T₀, T₀]` with `T₀/Y ≤ L^{C_m + 2}`
 (`FactorAux.integral_norm_twistedPoly_sq_le`). This is the square-exception paragraph after
 PD (6.30), and WD (5.12). -/
-theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K₀ : ℕ) (CN c : ℝ)
-    (d : ℕ) (hq : 0 < q) (hq₁ : q < 1) (hq₀ : 0 < q₀) (hq₀₁ : q₀ < 1) (hvlo : 0 < vlo)
-    (halo : 1 / 10 < alo) (hal : alo ≤ ahi) (hahi : ahi < 1 / 5) (hc : 0 < c) (m₀ : ℕ)
+theorem exists_integral_removal_le (hq : 0 < q) (hq₁ : q < 1) (hq₀ : 0 < q₀) (hq₀₁ : q₀ < 1) (hvlo : 0 < vlo)
+    (halo : 1 / 10 < alo) (hal : alo ≤ ahi) (hahi : ahi < 1 / 5) (hc : 0 < c) (m₀)
     (Cm : ℝ) (M₁ : ℕ → ℝ) :
     ∃ CR : ℝ, ∀ᶠ x : ℝ in atTop,
       ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ) (big : Finset ι),
@@ -326,7 +305,7 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
           x * Real.exp (Real.log x ^ (0.38 : ℝ)) ≤ Y →
           Y ≤ x * Real.exp (Real.log x ^ (0.47 : ℝ)) →
           |σ| ≤ Real.log x ^ Cm → 1 ≤ k → (k : ℝ) ≤ Real.log x ^ Cm →
-          ∫ t in -(x * Real.log x ^ (Cm + 2))..(x * Real.log x ^ (Cm + 2)),
+          ∫ t in -(x * Real.log x ^ (Cm + 2)).. x * Real.log x ^ (Cm + 2),
               ‖twistedPoly Y (fun w => endpointCoeff x q q₀ a u v Bc P C b ψ₁ Y σ w -
                   tupleCoeff x q q₀ a u v Bc P C b gs ψ₁ Y σ w +
                   constCoeff x q q₀ a u v Bc P C b gs ψ₁ Y σ w) h k t‖ ^ 2 ≤
@@ -421,8 +400,7 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
   have hS' : ∀ g, (Function.update (unsharedSlots C) gs ∅ g).card ≤ m₀ + 1 := by
     intro g
     rcases eq_or_ne g gs with rfl | hg
-    · rw [Function.update_self, Finset.card_empty]
-      exact Nat.zero_le _
+    · simp
     · rw [Function.update_of_ne hg]
       exact hS g
   -- the slot statistics and the prime factor counts
@@ -488,7 +466,7 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
           ≤ M₁ 0 * (L ^ a₁ * (2 * Λ)) * L ^ a₂ :=
             mul_le_mul (mul_le_mul (hψb _) hcc (abs_nonneg _) hM0) (hMW _ hS w)
               (norm_nonneg _) (by positivity)
-        _ = Z * (2 * Λ) := by rw [hZ]; ring
+        _ = Z * (2 * Λ) := by ring
     -- the tuple part
     have hUt : ‖Ut w‖ ≤ Z * (vlo⁻¹ * Λ ^ 3) := by
       rw [hUtdef]
@@ -525,7 +503,7 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
           ≤ M₁ 0 * vlo⁻¹ * (Λ * (Λ * (L ^ a₁ * Λ * L ^ a₂))) :=
             mul_le_mul (mul_le_mul (hψb _) hVinv (inv_nonneg.2 hV0.le) hM0) hsum
               (norm_nonneg _) (by positivity)
-        _ = Z * (vlo⁻¹ * Λ ^ 3) := by rw [hZ]; ring
+        _ = Z * (vlo⁻¹ * Λ ^ 3) := by ring
     -- the constant part
     have hUc : ‖Uc w‖ ≤ Z * (vlo⁻¹ * Λ ^ 2) := by
       rw [hUcdef]
@@ -549,7 +527,7 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
           ≤ M₁ 0 * (Λ * vlo⁻¹) * (Λ * (L ^ a₁ * L ^ a₂)) :=
             mul_le_mul (mul_le_mul (hψb _) hCV (by positivity) hM0) hsum
               (norm_nonneg _) (by positivity)
-        _ = Z * (vlo⁻¹ * Λ ^ 2) := by rw [hZ]; ring
+        _ = Z * (vlo⁻¹ * Λ ^ 2) := by ring
     -- combine
     have hΛ3 : Λ ≤ Λ ^ 3 := by
       calc Λ = Λ ^ 1 := (pow_one Λ).symm
@@ -578,7 +556,7 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
   set e₁ := Real.exp (-L ^ (0.27 : ℝ)) with he₁
   set e₂ := Real.exp (-(c * L / T ^ 20)) with he₂
   set ind : ℕ → ℝ := fun w => ∑ p ∈ P gs, (if p ^ 2 ∣ w then (1 : ℝ) else 0) +
-    ∑ q' ∈ Finset.Ioo m (N + 1), (if q' ^ 2 ∣ w then (1 : ℝ) else 0) with hind
+    ∑ q' ∈ Finset.Ioo m (N + 1), if q' ^ 2 ∣ w then (1 : ℝ) else 0 with hind
   have hpt : ∀ w ∈ Finset.Icc ⌈Y⌉₊ N, ‖U w - Ut w + Uc w‖ ^ 2 ≤ B₀ ^ 2 * ind w := by
     intro w hw
     obtain ⟨hw₁, hw₂⟩ := Finset.mem_Icc.1 hw
@@ -591,8 +569,8 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
         ∃ p : ℕ, p.Prime ∧ (∃ i, x ^ u i < p ∧ (p : ℝ) ≤ x ^ v i) ∧ p ^ 2 ∣ w
     · have h1 : 1 ≤ ind w := by
         rw [hind]
-        have h₁ : 0 ≤ ∑ p ∈ P gs, (if p ^ 2 ∣ w then (1 : ℝ) else 0) := by positivity
-        have h₂ : 0 ≤ ∑ q' ∈ Finset.Ioo m (N + 1), (if q' ^ 2 ∣ w then (1 : ℝ) else 0) := by
+        have h₁ : 0 ≤ ∑ p ∈ P gs, if p ^ 2 ∣ w then (1 : ℝ) else 0 := by positivity
+        have h₂ : 0 ≤ ∑ q' ∈ Finset.Ioo m (N + 1), if q' ^ 2 ∣ w then (1 : ℝ) else 0 := by
           positivity
         rcases hex with ⟨p, hp, hpw⟩ | ⟨p, -, ⟨i, hpi, -⟩, hpw⟩
         · have := Finset.single_le_sum (f := fun p => if p ^ 2 ∣ w then (1 : ℝ) else 0)
@@ -679,7 +657,7 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
             positivity
       _ = B₀ ^ 2 * (∑ p ∈ P gs, ∑ w ∈ Finset.Icc 1 N, (if p ^ 2 ∣ w then (1 : ℝ) else 0) +
           ∑ q' ∈ Finset.Ioo m (N + 1), ∑ w ∈ Finset.Icc 1 N,
-            (if q' ^ 2 ∣ w then (1 : ℝ) else 0)) := by
+            if q' ^ 2 ∣ w then (1 : ℝ) else 0) := by
           rw [← Finset.mul_sum, hind]
           simp only [Finset.sum_add_distrib]
           rw [Finset.sum_comm (s := Finset.Icc 1 N) (t := P gs),
@@ -693,7 +671,6 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
       rw [← Real.rpow_natCast, ← Real.rpow_mul hL0.le]
       ring_nf
     have hexpand : B₀ ^ 2 = D * (L ^ (6 * (d + 2)) * (L ^ a₁) ^ 2 * (L ^ a₂) ^ 2) := by
-      rw [hB₀, hZ, hΛ, hD]
       ring
     rw [hexpand, hsq, hsq]
     calc D * (L ^ (6 * (d + 2)) * L ^ (2 * a₁) * L ^ (2 * a₂))
@@ -721,7 +698,7 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
       50 * Y * L ^ (|Cm| + 2) := by
     have h₀ : x * L ^ (Cm + 2) ≤ Y * L ^ (|Cm| + 2) :=
       mul_le_mul hxY hLC (by positivity) hY0.le
-    have h₁ : 0 ≤ 1 + Real.log N := by linarith [Real.log_natCast_nonneg N]
+    have h₁ : 0 ≤ 1 + Real.log N := by positivity
     have h₂ : 8 * (N : ℝ) * (1 + Real.log N) ≤ 8 * (2 * Y) * (3 * L) := by
       have := mul_le_mul hN (show 1 + Real.log N ≤ 3 * L by linarith) h₁ (by linarith)
       linarith
@@ -729,8 +706,8 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
       mul_le_mul_of_nonneg_left hL1C (by linarith)
     linarith
   have hG : vhi * e₁ + 2 * e₂ ≤ max vhi 2 * (e₁ + e₂) := by
-    have he₁0 : 0 ≤ e₁ := (Real.exp_pos _).le
-    have he₂0 : 0 ≤ e₂ := (Real.exp_pos _).le
+    have he₁0 : 0 ≤ e₁ := by positivity
+    have he₂0 : 0 ≤ e₂ := by positivity
     calc vhi * e₁ + 2 * e₂ ≤ max vhi 2 * e₁ + max vhi 2 * e₂ :=
           add_le_add (mul_le_mul_of_nonneg_right (le_max_left _ _) he₁0)
             (mul_le_mul_of_nonneg_right (le_max_right _ _) he₂0)
@@ -739,11 +716,11 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
   have hY2 : (0 : ℝ) < Y ^ 2 := by positivity
   calc (Y ^ 2)⁻¹ * ((x * L ^ (Cm + 2) - -(x * L ^ (Cm + 2)) + 8 * N * (1 + Real.log N)) *
         ∑ w ∈ Finset.Icc ⌈Y⌉₊ N, ‖U w - Ut w + Uc w‖ ^ 2)
-      ≤ (Y ^ 2)⁻¹ * ((50 * Y * L ^ (|Cm| + 2)) * (B₀ ^ 2 * (N * (vhi * e₁ + 2 * e₂)))) :=
+      ≤ (Y ^ 2)⁻¹ * (50 * Y * L ^ (|Cm| + 2) * (B₀ ^ 2 * (N * (vhi * e₁ + 2 * e₂)))) :=
         mul_le_mul_of_nonneg_left (mul_le_mul hfirst hsum hsum0 (by positivity))
           (inv_nonneg.2 hY2.le)
-    _ ≤ (Y ^ 2)⁻¹ * ((50 * Y * L ^ (|Cm| + 2)) *
-          (L ^ E * ((2 * Y) * (max vhi 2 * (e₁ + e₂))))) := by
+    _ ≤ (Y ^ 2)⁻¹ * (50 * Y * L ^ (|Cm| + 2) *
+          (L ^ E * (2 * Y * (max vhi 2 * (e₁ + e₂))))) := by
         have hG0 : 0 ≤ vhi * e₁ + 2 * e₂ := by positivity
         gcongr
     _ = 100 * max vhi 2 * (L ^ (|Cm| + 2) * L ^ E) * (e₁ + e₂) := by
@@ -754,10 +731,8 @@ theorem exists_integral_removal_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
     _ = L ^ (|Cm| + 3 + E) * (e₁ + e₂) := by
         have hfin : L * (L ^ (|Cm| + 2) * L ^ E) = L ^ (|Cm| + 3 + E) := by
           calc L * (L ^ (|Cm| + 2) * L ^ E) = L ^ (1 : ℝ) * (L ^ (|Cm| + 2) * L ^ E) := by
-                rw [Real.rpow_one]
-            _ = L ^ (1 + ((|Cm| + 2) + E)) := by
+                simp
+            _ = L ^ (1 + (|Cm| + 2 + E)) := by
                 rw [Real.rpow_add hL0 1, Real.rpow_add hL0 (|Cm| + 2) E]
             _ = L ^ (|Cm| + 3 + E) := by ring_nf
         rw [hfin]
-
-end Erdos408.TwoSided

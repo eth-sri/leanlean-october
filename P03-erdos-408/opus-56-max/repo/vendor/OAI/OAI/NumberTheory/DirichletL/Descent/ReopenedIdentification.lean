@@ -3,36 +3,15 @@ module
 public import OAI.NumberTheory.DirichletL.Descent.CompletedReopening
 public import OAI.NumberTheory.DirichletL.Descent.ReopenedPriority
 
-@[expose] public section
+public section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-noncomputable section
-open scoped BigOperators Classical
-open ActualEisensteinCubic CompletedGauss CanonicalRowCompletion
-open ConcretePrimeRowBridge CanonicalQuadraticSieve SecondPassArithmetic FirstPassCubeLabels
+open CompletedGauss CanonicalRowCompletion ConcretePrimeRowBridge CanonicalQuadraticSieve SecondPassArithmetic FirstPassCubeLabels
+
+open scoped Classical
+
 local notation "O" => ActualEisensteinCubic.O
-
-theorem complete_pool_whole_cube_mark {σ : Type*} [DecidableEq σ]
-    (F : Finset (Ideal O)) (hF : ∀ I∈F,Admissible I)
-    (slots : Finset σ) (lists : σ→Finset (primePool F)) (a : σ→primePool F→ℂ)
-    (T : Finset (primePool F)) (v : primePool F→₀ℕ) :
-    indexedIdealMark (fun i:primePool F=>i.val) slots lists a
-      ((∏i∈T,i.val)*cubeIdeal F v^3) = primeMark slots lists a (T∪v.support) := by
-  let : ∀ i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal :=
-    fun i=>by rw [poolPrimary_span F hF i];infer_instance
-  have hinj : Function.Injective (fun i:primePool F=>Ideal.span {poolPrimary F i}) := by
-    intro i j h
-    dsimp only at h
-    rw [poolPrimary_span F hF i,poolPrimary_span F hF j] at h
-    exact Subtype.ext h
-  have he := reopened_whole_mark_divisibility (poolPrimary F) hinj slots lists a T v
-  have hspan : Ideal.span {∏i∈T,poolPrimary F i}=∏i∈T,i.val := by
-    rw [FiniteGaussPhase.span_finset_prod]
-    exact Finset.prod_congr rfl (fun i _=>poolPrimary_span F hF i)
-  rw [hspan,cubeIdeal_eq_primeProduct_span F hF v] at he
-  simpa only [indexedIdealMark,poolPrimary_span F hF] using he.symm
 
 theorem reopened_marked_global_column {σ : Type*} [DecidableEq σ]
     (S : Finset (Ideal O)) (D : ℕ) (hbad : fixedBadPrimes⊆S) (hSp : ∀ P∈S,Prime P)
@@ -47,8 +26,8 @@ theorem reopened_marked_global_column {σ : Type*} [DecidableEq σ]
     letI : ∀ i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal :=
       fun i=>by rw [poolPrimary_span F hF i];infer_instance
     let Y := X/(Ideal.absNorm (cubeIdeal F v):ℝ)^3
-    (∑' I:Ideal O,columnWeight (rowTwist Ψ (m*excludedGenerator S) f z) I*W ((Ideal.absNorm I:ℝ)/Y)*
-      indexedIdealMark (fun i:primePool F=>i.val) slots lists a (I*cubeIdeal F v^3)) =
+    ∑' I:Ideal O,columnWeight (rowTwist Ψ (m*excludedGenerator S) f z) I*W ((Ideal.absNorm I:ℝ)/Y)*
+      indexedIdealMark (fun i:primePool F=>i.val) slots lists a (I*cubeIdeal F v^3) =
     fixedChildRow (poolPrimary F) (poolPrimary_ne_zero F hF) (poolPrimary_coprime F hF)
       (poolPrimary_good F hF) Finset.univ Ψ m
       (fun T=>primeMark slots lists a (T∪v.support)*W (primeProductNorm (poolPrimary F) T/Y)) f z := by
@@ -56,20 +35,25 @@ theorem reopened_marked_global_column {σ : Type*} [DecidableEq σ]
   have hF := InitialMeanSquare.outsideSquarefree_admissible S D hbad
   let : ∀ i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal :=
     fun i=>by rw [poolPrimary_span F hF i];infer_instance
-  let Y := X/(Ideal.absNorm (cubeIdeal F v):ℝ)^3
+  let Y := X/ Ideal.absNorm (cubeIdeal F v) ^3
   have hN := norm_at_least_one (cubeIdeal F v) (cubeIdeal_ne_zero F v)
-  have hY : 0<Y := by dsimp [Y];positivity
-  have hYD : b*Y≤D := (mul_le_mul_of_nonneg_left
-    (div_le_self hX.le (one_le_pow₀ hN)) hb).trans hD
-  have he := marked_complete_pool_eq_global S D hbad hSp Ψ m f z W b Y hY hW hYD
-    (fun I=>indexedIdealMark (fun i:primePool F=>i.val) slots lists a (I*cubeIdeal F v^3))
+  have he := marked_complete_pool_eq_global S D hbad hSp Ψ m f z W b Y (by positivity) hW ((mul_le_mul_of_nonneg_left
+        (div_le_self hX.le (one_le_pow₀ hN)) hb).trans hD)
+    (fun I=>indexedIdealMark (fun i=>i.val) slots lists a (I*cubeIdeal F v^3))
   dsimp only at he ⊢
   rw [←he]
   congr 1
   funext T
-  rw [complete_pool_whole_cube_mark F hF slots lists a T v,mul_comm]
-
-end
-end SevenEighths.InverseMoment
-
-end OAI
+  rw [show indexedIdealMark (fun i:primePool F=>i.val) slots lists a ((∏i∈T,i.val)*cubeIdeal F v^3) = primeMark slots lists a (T∪v.support) by
+      let : ∀ i:primePool F,(Ideal.span {poolPrimary F i}).IsMaximal :=
+        fun i=>by rw [poolPrimary_span F hF i];infer_instance
+      have he := reopened_whole_mark_divisibility (poolPrimary F) (by
+          intro i j h
+          dsimp only at h
+          rw [poolPrimary_span F hF i,poolPrimary_span F hF j] at h
+          exact Subtype.ext h) slots lists a T v
+      have hspan : Ideal.span {∏i∈T,poolPrimary F i}=∏i∈T,i.val := by
+        rw [FiniteGaussPhase.span_finset_prod]
+        exact Finset.prod_congr rfl (fun i _=>poolPrimary_span F hF i)
+      rw [hspan,cubeIdeal_eq_primeProduct_span F hF v] at he
+      simpa only [indexedIdealMark,poolPrimary_span F hF] using he.symm,mul_comm]

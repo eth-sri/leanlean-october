@@ -4,10 +4,8 @@ public import Erdos821.Blueprint.Analytic
 
 @[expose] public section
 
-set_option autoImplicit false
-open scoped BigOperators Classical
-
 namespace Erdos821.S34Core
+
 open Blueprint.Analytic
 
 /-- §3 rational Fourier expansion, on the group of reduced residue classes.
@@ -23,9 +21,7 @@ def RationalFourierTask : Prop :=
 
 /-- Every character mod r is represented by its primitive inducing character
 in the packet of conductors at most Q, at all integers coprime to r. -/
-def PrimitiveInductionTask : Prop :=
+def PrimitiveInductionTask  :=
   ∀ (Q r : ℕ), 1 ≤ r → r ≤ Q → ∀ ψ : DirichletCharacter ℂ r,
     ∃ χ ∈ primitiveCharacters Q, ∀ n : ℕ, Nat.Coprime n r →
-      charValue χ n = ψ (n : ZMod r)
-
-end Erdos821.S34Core
+      charValue χ n = ψ n

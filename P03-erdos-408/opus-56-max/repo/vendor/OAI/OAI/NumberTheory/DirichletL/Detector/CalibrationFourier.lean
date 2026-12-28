@@ -2,23 +2,24 @@ module
 
 public import OAI.NumberTheory.DirichletL.Detector.Calibration
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbePhysical
 
-noncomputable section
-open scoped BigOperators Classical
-namespace SevenEighths.ProbePhysical
-open ActualEisensteinCubic ConcreteTraceCRT CubicEisenstein
+open ActualEisensteinCubic CubicEisenstein
+
 local notation "O" => ActualEisensteinCubic.O
 
-def calibrationGauss (C : CalibrationData) (h : O) : ℂ :=
+section
+variable (C : CalibrationData)
+
+def calibrationGauss (h : O)  :=
   ∑' d : O ⧸ Ideal.span {C.generator}, C.residue d *
     quotientTrace C.generator C.generator_ne_zero
       (Ideal.Quotient.mk (Ideal.span {C.generator}) h * d)
 
-theorem calibrationGauss_one (C : CalibrationData) :
-    calibrationGauss C 1 = (Real.sqrt (elementNorm C.generator) : ℂ) * C.tau := by
+theorem calibrationGauss_one :
+    calibrationGauss C 1 = Real.sqrt (elementNorm C.generator) * C.tau := by
   have hn : 0 < elementNorm C.generator := by
     unfold elementNorm
     exact_mod_cast Nat.pos_of_ne_zero
@@ -29,62 +30,60 @@ theorem calibrationGauss_one (C : CalibrationData) :
   simp only [calibrationGauss, map_one, one_mul, CalibrationData.tau]
   field_simp
 
-theorem calibrationFromPrimes_gauss {ι : Type*} [Fintype ι]
+end
+
+theorem calibrationFromPrimes_gauss {ι } [Fintype ι]
     (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
     (hcop : Pairwise (Function.onFun IsCoprime P)) (h : O) :
     calibrationGauss (calibrationFromPrimes P hcop) h =
       ((calibrationFromPrimes P hcop).residueMonoid h)⁻¹ *
         calibrationGauss (calibrationFromPrimes P hcop) 1 := by
   let b := finitePrimeModulus P
-  have hb : b ≠ 0 := finitePrimeModulus_ne_zero P
+  have hb := finitePrimeModulus_ne_zero P
   let : Finite (O ⧸ Ideal.span {b}) := ConcreteTraceCRT.finite_quotient_span hb
   let : Fintype (O ⧸ Ideal.span {b}) := Fintype.ofFinite _
   let (i : ι) : Field (O ⧸ P i) := Ideal.Quotient.field _
   let (i : ι) : Fintype (O ⧸ P i) := Fintype.ofFinite _
-  let e : (O ⧸ Ideal.span {b}) ≃+* ∀ i, O ⧸ P i :=
+  let e : O ⧸ Ideal.span {b} ≃+* ∀ i, O ⧸ P i :=
     (Ideal.quotEquivOfEq (span_finitePrimeModulus P)).trans
       (IdealGaussCRT.quotientProdEquivPi P hcop)
   let ψ := quotientTrace b hb
-  have ht := IdealGaussCRT.gauss_transform_finite_crt_scalar (fun i => O ⧸ P i) e
-    (fun i => localCalibration (P i)) ψ (fun i => localCalibration_nonprincipal (P i))
-    (Ideal.Quotient.mk (Ideal.span {b}) h)
-  change (∑' d : O ⧸ Ideal.span {b}, (∏ i, localCalibration (P i) (e d i)) *
-      ψ (Ideal.Quotient.mk (Ideal.span {b}) h * d)) =
+  change ∑' d : O ⧸ Ideal.span {b}, (∏ i, localCalibration (P i) (e d i)) *
+      ψ (Ideal.Quotient.mk (Ideal.span {b}) h * d) =
     (∏ i, localCalibration (P i) (e (Ideal.Quotient.mk (Ideal.span {b}) h) i))⁻¹ *
       ∑' d : O ⧸ Ideal.span {b}, (∏ i, localCalibration (P i) (e d i)) *
         ψ (Ideal.Quotient.mk (Ideal.span {b}) 1 * d)
-  simpa only [tsum_fintype, map_one, one_mul] using ht
+  simpa  using IdealGaussCRT.gauss_transform_finite_crt_scalar (fun i => O ⧸ P i) e
+        (fun i => localCalibration (P i)) ψ (fun i => localCalibration_nonprincipal (P i))
+        (Ideal.Quotient.mk (Ideal.span {b}) h)
 
-theorem calibrationForSet_gauss (S : Finset (Ideal O)) (hS : ∀ P ∈ S, P.IsMaximal)
+variable (S : Finset (Ideal O)) (hS : ∀ P ∈ S, P.IsMaximal)
+
+theorem calibrationForSet_gauss
     (h : O) :
     calibrationGauss (calibrationForSet S hS) h =
       star ((calibrationForSet S hS).residueMonoid h) *
-        (Real.sqrt (elementNorm (calibrationForSet S hS).generator) : ℂ) *
+        Real.sqrt (elementNorm (calibrationForSet S hS).generator) *
         (calibrationForSet S hS).tau := by
   let C := calibrationForSet S hS
   let : Finite (O ⧸ Ideal.span {C.generator}) :=
     ConcreteTraceCRT.finite_quotient_span C.generator_ne_zero
-  have hc : star (C.residueMonoid h) = (C.residueMonoid h)⁻¹ := by
-    exact (MulChar.star_apply' C.residue (Ideal.Quotient.mk _ h)).trans
-      (MulChar.inv_apply_eq_inv' _ _)
-  have he : calibrationGauss C h = (C.residueMonoid h)⁻¹ * calibrationGauss C 1 := by
-    let (P : S) : P.val.IsMaximal := hS P.val P.property
-    unfold C calibrationForSet
-    apply calibrationFromPrimes_gauss
-  rw [he, calibrationGauss_one, ← hc]
+  rw [show calibrationGauss C h = (C.residueMonoid h)⁻¹ * calibrationGauss C 1 by
+      let (P : S) : P.val.IsMaximal := hS P.val P.property
+      unfold C calibrationForSet
+      apply calibrationFromPrimes_gauss, calibrationGauss_one, ← show star (C.residueMonoid h) = (C.residueMonoid h)⁻¹ by
+      exact (MulChar.star_apply' C.residue (Ideal.Quotient.mk _ h)).trans
+        (MulChar.inv_apply_eq_inv' _ _)]
   ring
 
-theorem calibrationForSet_residue_sixth (S : Finset (Ideal O)) (hS : ∀ P ∈ S, P.IsMaximal)
-    (a : O) (ha : IsCoprime (calibrationForSet S hS).generator a) :
+theorem calibrationForSet_residue_sixth
+    (a) (ha : IsCoprime (calibrationForSet S hS).generator a) :
     (calibrationForSet S hS).residueMonoid a ^ 6 = 1 := by
   let C := calibrationForSet S hS
-  have hu := (isUnit_quotient_span_iff C.generator a).mpr ha
   have h6 := congrArg (fun χ : MulChar (O ⧸ Ideal.span {C.generator}) ℂ =>
-    χ (Ideal.Quotient.mk _ a)) (calibrationForSet_pow_six S hS)
+    χ (Ideal.Quotient.mk _ a)) (show (calibrationForSet S hS).residue ^ 6 = 1 by
+        let (P : S) : P.val.IsMaximal := hS P.val P.property
+        unfold calibrationForSet
+        apply calibrationFromPrimes_pow_six)
   change C.residue (Ideal.Quotient.mk _ a) ^ 6 = 1
-  simpa only [MulChar.pow_apply' _ (by decide : (6 : ℕ) ≠ 0), MulChar.one_apply hu] using h6
-
-end SevenEighths.ProbePhysical
-end
-
-end OAI
+  simpa only [MulChar.pow_apply' _ (by decide : 6 ≠ 0), MulChar.one_apply ((isUnit_quotient_span_iff C.generator a).mpr ha)] using h6

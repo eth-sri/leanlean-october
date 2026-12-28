@@ -2,13 +2,12 @@ module
 
 public import Erdos821.Blueprint.Analytic
 
-@[expose] public section
+@[expose] public noncomputable section
 
-noncomputable section
-open scoped BigOperators
 open Filter
 
 namespace Erdos821.P5Core
+
 open Blueprint.Analytic
 
 /-- The minor-arc multiplier estimate after the two free products have
@@ -36,4 +35,3 @@ def MinorArcTask : Prop :=
             L x ^ Carc / (U * V) < |θ - (u : ℝ) / r|) →
           ‖∑ n ∈ s, ∑ v ∈ t, a n * b v * e (-(k : ℝ) * θ * n * v)‖ ≤ K * L x ^ (-A)
 
-end Erdos821.P5Core

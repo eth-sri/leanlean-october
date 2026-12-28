@@ -27,9 +27,7 @@ the weighted Schur test with weight `1`:
   exceeds every band prime.
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 namespace Erdos408.OneSided
 
@@ -37,107 +35,64 @@ open Filter Finset Real
 
 variable {K : ℕ}
 
-/-! ### The comparison coefficient -/
-
-section Coef
+section
 
 variable (q A₀ x : ℝ) (d : Data K) (Y d₀ u v r : ℝ) (B : ℕ)
 
+/-! ### The comparison coefficient -/
+
 /-- The edge choices with stored groups `S` and promoted groups `I` (`edgePartChoices`). -/
-def compChoices (S I : Finset (Fin K)) : Finset (EdgeChoice x d Y d₀ u v r) :=
+def compChoices (S I)  :=
   (edgeChoices x d Y d₀ u v r).filter fun c =>
     c.2.1 = S ∧ univ.filter (fun i => (c.2.2.2.1 i).2 = true) = I
+
+variable (N : ℕ)
 
 open scoped Classical in
 /-- The comparison coefficient `-w ∫_𝔐 e(θ(t - b + a))`: the coefficient of `edgeComp`, with
 the amplitude `edgeAmp` and the shift `edgeShift` unfolded. -/
-def compCoef (N : ℕ) (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) : ℂ :=
-  -(((if EdgeValid x d Y d₀ u v r B s c then
-    ((((padCount x + 1).factorial ^ K : ℕ) : ℝ)⁻¹ ^ 2 *
+def compCoef (s) (c)  :=
+  -((if EdgeValid x d Y d₀ u v r B s c then
+    (((padCount x + 1).factorial ^ K : ℕ) : ℝ)⁻¹ ^ 2 *
       pendingWeight q ^ pendingHits x d s.1.1 s.2.2.1 *
       pendingWeight q ^ pendingHits x d c.2.2.1.1 (edgeMem s c) *
       (∏ i, if (c.2.2.2.1 i).2 then
         (∑ xp : Particle x d, if xp.1 = edgePromoted c i then (s.2.2.1 xp : ℝ) else 0) /
           primeMass x d (c.2.2.2.1 i).1
       else primeWeight q x d N (c.2.2.2.1 i).1) *
-      (d₀ / edgePad s c) * dyadicBump ((∏ i, edgeSrc s c i (Fin.last _) : ℕ) / Y) *
-      dyadicBump ((∏ i, (c.2.2.2.1 i).1 : ℕ) / Y) * plateau ((edgeDet s c / edgePad s c : ℤ) / Y))
-  else 0 : ℝ) : ℂ) *
+      (d₀ / edgePad s c) * dyadicBump ((∏ i, edgeSrc s c i (Fin.last _)) / Y) *
+      dyadicBump ((∏ i, (c.2.2.2.1 i).1) / Y) * plateau ((edgeDet s c / edgePad s c : ℤ) / Y)
+  else 0) *
     arcIntegral A₀ x Y
-      (edgeDet s c / edgePad s c - (∏ i, edgeSrc s c i (Fin.last _) : ℕ) +
-        (∏ i, (c.2.2.2.1 i).1 : ℕ)))
+      (edgeDet s c / edgePad s c - ∏ i, edgeSrc s c i (Fin.last _) +
+        ∏ i, (c.2.2.2.1 i).1))
 
 /-- The comparison part of the edge piece `(S, I)`. -/
-def compOp (N : ℕ) (S I : Finset (Fin K)) :
-    (ChainState x d Y d₀ u v r B → ℂ) → ChainState x d Y d₀ u v r B → ℂ :=
+def compOp (S I)  :=
   choiceOp (compChoices x d Y d₀ u v r S I) (compCoef q A₀ x d Y d₀ u v r B N)
     (chainEdgeOut x d Y d₀ u v r B)
 
-end Coef
+end
 
-section Bounds
+section
 
 variable {q A₀ x : ℝ} {d : Data K} {Y d₀ u v r : ℝ} {B N : ℕ}
 
 /-- The coefficient vanishes off the admissible choices. -/
-theorem compCoef_eq_zero {s : ChainState x d Y d₀ u v r B} {c : EdgeChoice x d Y d₀ u v r}
+theorem compCoef_eq_zero {s } {c }
     (hv : ¬ EdgeValid x d Y d₀ u v r B s c) : compCoef q A₀ x d Y d₀ u v r B N s c = 0 := by
   classical
   unfold compCoef
   rw [ite_eq_right fun h => absurd h hv]
   simp
 
-/-- `η(y) ≠ 0` only for `y < 4`. -/
-theorem lt_four_of_dyadicBump_ne_zero {y : ℝ} (h : dyadicBump y ≠ 0) : y < 4 := by
-  by_contra hy
-  push Not at hy
-  apply h
-  unfold dyadicBump
-  rw [smoothTransition.one_of_one_le (by linarith), smoothTransition.one_of_one_le (by linarith),
-    sub_self]
-
-/-- `|η| ≤ 1`. -/
-private theorem abs_dyadicBump_le' (y : ℝ) : |dyadicBump y| ≤ 1 := by
-  unfold dyadicBump
-  have h₁ := smoothTransition.nonneg (y - 1)
-  have h₂ := smoothTransition.le_one (y - 1)
-  have h₃ := smoothTransition.nonneg (y / 2 - 1)
-  have h₄ := smoothTransition.le_one (y / 2 - 1)
-  exact abs_le.2 ⟨by linarith, by linarith⟩
-
-/-- A product of a number at most one and a number in `[0, 1]` is at most one. -/
-private theorem mul_le_one_of_le' {a b : ℝ} (ha : a ≤ 1) (hb0 : 0 ≤ b) (hb : b ≤ 1) :
-    a * b ≤ 1 :=
-  (mul_le_mul_of_nonneg_right ha hb0).trans (by rw [one_mul]; exact hb)
-
-/-- A nonzero admissible coefficient has label product `a < 4Y`. -/
-theorem labelProd_lt_of_compCoef_ne_zero {s : ChainState x d Y d₀ u v r B}
-    {c : EdgeChoice x d Y d₀ u v r} (hY : 0 < Y)
-    (h : compCoef q A₀ x d Y d₀ u v r B N s c ≠ 0) :
-    ((∏ i, (c.2.2.2.1 i).1 : ℕ) : ℝ) < 4 * Y := by
-  classical
-  by_cases hv : EdgeValid x d Y d₀ u v r B s c
-  · have hη : dyadicBump ((∏ i, (c.2.2.2.1 i).1 : ℕ) / Y) ≠ 0 := by
-      intro h0
-      apply h
-      unfold compCoef
-      rw [ite_eq_left hv, h0]
-      simp
-    have := lt_four_of_dyadicBump_ne_zero hη
-    rwa [div_lt_iff₀ hY] at this
-  · exact absurd (compCoef_eq_zero hv) h
-
-/-- With `L^{A} < 1` there are no arcs: `∫_𝔐 = 0`. -/
-theorem arcIntegral_eq_zero_of_lt_one {A x Y : ℝ} (h : Real.log x ^ A < 1) (n : ℤ) :
-    arcIntegral A x Y n = 0 := by
-  unfold arcIntegral
-  rw [Nat.floor_eq_zero.2 h]
-  simp
+section
+variable {A₁ : ℝ} (h0 : ∀ n, arcIntegral A₁ x Y n = 0) (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r)
+include h0
 
 /-- **The comparison coefficient is a difference of edge coefficients**: at an arc parameter
 `A₁` with no arcs, `-w ∫_𝔐 = ℰ_{A₀} - ℰ_{A₁}`, since `ℰ_A = w ([t - b + a = 0] - ∫_{𝔐_A})`. -/
-theorem compCoef_eq_sub {A₁ : ℝ} (h0 : ∀ n, arcIntegral A₁ x Y n = 0)
-    (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) :
+theorem compCoef_eq_sub :
     compCoef q A₀ x d Y d₀ u v r B N s c =
       chainEdgeCoef q A₀ x d Y d₀ u v r B N s c - chainEdgeCoef q A₁ x d Y d₀ u v r B N s c := by
   classical
@@ -149,20 +104,21 @@ theorem compCoef_eq_sub {A₁ : ℝ} (h0 : ∀ n, arcIntegral A₁ x Y n = 0)
 
 /-- **The crude coefficient bound**: `|-w ∫_𝔐| ≤ |ℰ_{A₀}| + |ℰ_{A₁}|` for an arc parameter
 `A₁` with no arcs. -/
-theorem norm_compCoef_le_crude {A₁ : ℝ} (h0 : ∀ n, arcIntegral A₁ x Y n = 0)
-    (s : ChainState x d Y d₀ u v r B) (c : EdgeChoice x d Y d₀ u v r) :
+theorem norm_compCoef_le_crude :
     ‖compCoef q A₀ x d Y d₀ u v r B N s c‖ ≤
       ‖chainEdgeCoef q A₀ x d Y d₀ u v r B N s c‖ +
         ‖chainEdgeCoef q A₁ x d Y d₀ u v r B N s c‖ := by
   rw [compCoef_eq_sub h0]
   exact norm_sub_le _ _
 
+end
+
 open scoped Classical in
 /-- **The coefficient bound** (`mem:major-absolute`): an admissible comparison coefficient is at
 most `M!^{-2K} ∏_i w_i · 4 L^{3A₀}/Y`, and it vanishes unless `det = D t` with `|t| ≤ ⌈5Y⌉`. -/
 theorem norm_compCoef_le (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d₀) (hY : 0 < Y)
     (hL : 0 < Real.log x) (hν : ∀ p, 0 ≤ primeWeight q x d N p)
-    {s : ChainState x d Y d₀ u v r B} {c : EdgeChoice x d Y d₀ u v r}
+    {s } {c }
     (hv : EdgeValid x d Y d₀ u v r B s c) :
     ‖compCoef q A₀ x d Y d₀ u v r B N s c‖ ≤
       (((padCount x + 1).factorial ^ K : ℕ) : ℝ)⁻¹ ^ 2 * crudeWeight q x d Y d₀ u v r B N s c *
@@ -181,115 +137,63 @@ theorem norm_compCoef_le (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d₀) (hY : 0
   have hr0 : 0 ≤ r₀ := by positivity
   have hΩ0 : 0 ≤ Ω := by positivity
   have hψ0 : 0 ≤ ψ := smoothTransition.nonneg _
-  have hψ1 : ψ ≤ 1 := smoothTransition.le_one _
-  -- `ψ ≤ [det = D t, |t| ≤ ⌈5Y⌉]`
-  have hψI : ψ ≤ if ∃ t ∈ Icc (-(⌈5 * Y⌉₊ : ℤ)) ⌈5 * Y⌉₊, edgeDet s c = edgePad s c * t
-      then 1 else 0 := by
-    split_ifs with ht
-    · exact hψ1
-    · by_contra hlt
-      push Not at hlt
-      apply ht
-      refine ⟨edgeDet s c / edgePad s c, ?_, (Int.mul_ediv_cancel' hdvd).symm⟩
-      have h5 := abs_lt_of_plateau_ne_zero (ne_of_gt hlt)
-      rw [abs_div, abs_of_pos hY, div_lt_iff₀ hY] at h5
-      have hle : |((edgeDet s c / edgePad s c : ℤ) : ℝ)| ≤ ⌈5 * Y⌉₊ := h5.le.trans (Nat.le_ceil _)
-      rw [abs_le] at hle
-      exact mem_Icc.2 ⟨by exact_mod_cast hle.1, by exact_mod_cast hle.2⟩
-  -- `|w| ≤ r₀ W ψ`
-  have hamp : |r₀ * pendingWeight q ^ pendingHits x d s.1.1 s.2.2.1 *
-      pendingWeight q ^ pendingHits x d c.2.2.1.1 (edgeMem s c) *
-      crudeWeight q x d Y d₀ u v r B N s c * (d₀ / edgePad s c) *
-      dyadicBump ((∏ i, edgeSrc s c i (Fin.last _) : ℕ) / Y) *
-      dyadicBump ((∏ i, (c.2.2.2.1 i).1 : ℕ) / Y) * ψ| ≤
-        r₀ * crudeWeight q x d Y d₀ u v r B N s c * ψ := by
-    have hdD0 : 0 ≤ d₀ / (edgePad s c : ℝ) := div_nonneg hd₀.le hD.le
-    have hdD1 : d₀ / (edgePad s c : ℝ) ≤ 1 := (div_le_one hD).2 hD₀
-    simp only [abs_mul, abs_of_nonneg hr0, abs_of_nonneg hW, abs_of_nonneg hψ0,
-      abs_of_nonneg hdD0, abs_of_nonneg (pow_nonneg hρ0 _)]
-    have hη₁ := abs_dyadicBump_le' ((∏ i, edgeSrc s c i (Fin.last _) : ℕ) / Y)
-    have hη₂ := abs_dyadicBump_le' ((∏ i, (c.2.2.2.1 i).1 : ℕ) / Y)
-    have hp₁ := pow_le_one₀ (n := pendingHits x d s.1.1 s.2.2.1) hρ0 hρ1
-    have hp₂ := pow_le_one₀ (n := pendingHits x d c.2.2.1.1 (edgeMem s c)) hρ0 hρ1
-    have hfac : pendingWeight q ^ pendingHits x d s.1.1 s.2.2.1 *
-        pendingWeight q ^ pendingHits x d c.2.2.1.1 (edgeMem s c) * (d₀ / (edgePad s c : ℝ)) *
-          |dyadicBump ((∏ i, edgeSrc s c i (Fin.last _) : ℕ) / Y)| *
-            |dyadicBump ((∏ i, (c.2.2.2.1 i).1 : ℕ) / Y)| ≤ 1 := by
-      exact mul_le_one_of_le' (mul_le_one_of_le' (mul_le_one_of_le' (mul_le_one_of_le' hp₁
-        (pow_nonneg hρ0 _) hp₂) hdD0 hdD1) (abs_nonneg _) hη₁) (abs_nonneg _) hη₂
-    calc _ = r₀ * crudeWeight q x d Y d₀ u v r B N s c * ψ *
-          (pendingWeight q ^ pendingHits x d s.1.1 s.2.2.1 *
-            pendingWeight q ^ pendingHits x d c.2.2.1.1 (edgeMem s c) * (d₀ / (edgePad s c : ℝ)) *
-              |dyadicBump ((∏ i, edgeSrc s c i (Fin.last _) : ℕ) / Y)| *
-                |dyadicBump ((∏ i, (c.2.2.2.1 i).1 : ℕ) / Y)|) := by ring
-      _ ≤ r₀ * crudeWeight q x d Y d₀ u v r B N s c * ψ * 1 :=
-          mul_le_mul_of_nonneg_left hfac (by positivity)
-      _ = _ := mul_one _
-  have harc := norm_arcIntegral_le A₀ hL hY
-    (edgeDet s c / edgePad s c - (∏ i, edgeSrc s c i (Fin.last _) : ℕ) +
-      (∏ i, (c.2.2.2.1 i).1 : ℕ))
   unfold compCoef
   rw [ite_eq_left hv', norm_neg, norm_mul, Complex.norm_real, Real.norm_eq_abs]
-  refine (mul_le_mul hamp harc (norm_nonneg _) (by positivity)).trans ?_
-  calc r₀ * crudeWeight q x d Y d₀ u v r B N s c * ψ * Ω
+  refine (mul_le_mul (show |r₀ * pendingWeight q ^ pendingHits x d s.1.1 s.2.2.1 * pendingWeight q ^ pendingHits x d c.2.2.1.1 (edgeMem s c) * crudeWeight q x d Y d₀ u v r B N s c * (d₀ / edgePad s c) * dyadicBump ((∏ i, edgeSrc s c i (Fin.last _)) / Y) * dyadicBump ((∏ i, (c.2.2.2.1 i).1) / Y) * ψ| ≤ r₀ * crudeWeight q x d Y d₀ u v r B N s c * ψ by
+      have hdD0 := div_nonneg hd₀.le hD.le
+      have hdD1 : d₀ / (edgePad s c : ℝ) ≤ 1 := (div_le_one hD).2 hD₀
+      simp only [abs_mul, abs_of_nonneg hr0, abs_of_nonneg hW, abs_of_nonneg hψ0,
+        abs_of_nonneg hdD0, abs_of_nonneg (pow_nonneg hρ0 _)]
+      have hη₁ := Erdos408.OneSided.abs_dyadicBump_le ((∏ i, edgeSrc s c i (Fin.last _) : ℕ) / Y)
+      have hη₂ := Erdos408.OneSided.abs_dyadicBump_le ((∏ i, (c.2.2.2.1 i).1 : ℕ) / Y)
+      have hp₁ := pow_le_one₀ (n := pendingHits x d s.1.1 s.2.2.1) hρ0 hρ1
+      have hp₂ := pow_le_one₀ (n := pendingHits x d c.2.2.1.1 (edgeMem s c)) hρ0 hρ1
+      calc _ = _ := by ring
+        _ ≤ _ :=
+            mul_le_mul_of_nonneg_left (show pendingWeight q ^ pendingHits x d s.1.1 s.2.2.1 * pendingWeight q ^ pendingHits x d c.2.2.1.1 (edgeMem s c) * (d₀ / (edgePad s c : ℝ)) * |dyadicBump ((∏ i, edgeSrc s c i (Fin.last _) : ℕ) / Y)| * |dyadicBump ((∏ i, (c.2.2.2.1 i).1 : ℕ) / Y)| ≤ 1 by
+                exact Erdos408.OneSided.mul_le_one_of_le (Erdos408.OneSided.mul_le_one_of_le (Erdos408.OneSided.mul_le_one_of_le (Erdos408.OneSided.mul_le_one_of_le hp₁
+                  (pow_nonneg hρ0 _) hp₂) hdD0 hdD1) (abs_nonneg _) hη₁) (abs_nonneg _) hη₂) (by positivity)
+        _ = _ := mul_one _) (norm_arcIntegral_le A₀ hL hY
+              (edgeDet s c / edgePad s c - ∏ i, edgeSrc s c i (Fin.last _) +
+                ∏ i, (c.2.2.2.1 i).1)) (norm_nonneg _) (by positivity)).trans ?_
+  calc _
       = r₀ * crudeWeight q x d Y d₀ u v r B N s c * (ψ * Ω) := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hψI hΩ0) (mul_nonneg hr0 hW)
-
-/-- The coefficient bound without the support condition: `|-w ∫_𝔐| ≤ M!^{-2K} ∏_i w_i ·
-4 L^{3A₀}/Y` at an admissible choice. -/
-theorem norm_compCoef_le' (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d₀) (hY : 0 < Y)
-    (hL : 0 < Real.log x) (hν : ∀ p, 0 ≤ primeWeight q x d N p)
-    {s : ChainState x d Y d₀ u v r B} {c : EdgeChoice x d Y d₀ u v r}
-    (hv : EdgeValid x d Y d₀ u v r B s c) :
-    ‖compCoef q A₀ x d Y d₀ u v r B N s c‖ ≤
-      (((padCount x + 1).factorial ^ K : ℕ) : ℝ)⁻¹ ^ 2 * crudeWeight q x d Y d₀ u v r B N s c *
-        (4 * Real.log x ^ (3 * A₀) / Y) := by
-  classical
-  refine (norm_compCoef_le hq hq₁ hd₀ hY hL hν hv).trans (mul_le_mul_of_nonneg_left ?_
-    (mul_nonneg (by positivity) (crudeWeight_nonneg hν s c)))
-  have hΩ : 0 ≤ 4 * Real.log x ^ (3 * A₀) / Y := by positivity
-  calc _ ≤ 1 * (4 * Real.log x ^ (3 * A₀) / Y) :=
-        mul_le_mul_of_nonneg_right (by split_ifs <;> norm_num) hΩ
-    _ = _ := one_mul _
-
-/-- The support of the comparison coefficient: it vanishes unless `det = D t` with
-`|t| ≤ ⌈5Y⌉`. -/
-theorem exists_det_of_compCoef_ne_zero (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d₀) (hY : 0 < Y)
-    (hL : 0 < Real.log x) (hν : ∀ p, 0 ≤ primeWeight q x d N p)
-    {s : ChainState x d Y d₀ u v r B} {c : EdgeChoice x d Y d₀ u v r}
-    (h : compCoef q A₀ x d Y d₀ u v r B N s c ≠ 0) :
-    ∃ t ∈ Icc (-(⌈5 * Y⌉₊ : ℤ)) ⌈5 * Y⌉₊, edgeDet s c = edgePad s c * t := by
-  classical
-  by_contra ht
-  have hv : EdgeValid x d Y d₀ u v r B s c := by
-    by_contra hv
-    exact h (compCoef_eq_zero hv)
-  have := norm_compCoef_le (A₀ := A₀) hq hq₁ hd₀ hY hL hν hv
-  rw [ite_eq_right ht, zero_mul, mul_zero] at this
-  exact h (norm_le_zero_iff.1 this)
+    _ ≤ _ := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (by
+        split_ifs with ht
+        · exact smoothTransition.le_one _
+        · by_contra hlt
+          push Not at hlt
+          apply ht
+          refine ⟨edgeDet s c / edgePad s c, ?_, (Int.mul_ediv_cancel' hdvd).symm⟩
+          have h5 := abs_lt_of_plateau_ne_zero (ne_of_gt hlt)
+          rw [abs_div, abs_of_pos hY, div_lt_iff₀ hY] at h5
+          have hle := h5.le.trans (Nat.le_ceil _)
+          rw [abs_le] at hle
+          exact mem_Icc.2 ⟨by exact_mod_cast hle.1, by exact_mod_cast hle.2⟩) hΩ0) (mul_nonneg hr0 hW)
 
 /-! ### Lists and products -/
 
 /-- A prime different from every factor of a product of primes does not divide it. -/
-theorem not_dvd_prod_of_ne {M : ℕ} {p : ℕ} (hp : p.Prime) (f : Fin K → Fin M → ℕ)
+theorem not_dvd_prod_of_ne {M } {p : ℕ} (hp : p.Prime) (f : Fin K → Fin M → ℕ)
     (hf : ∀ i h, (f i h).Prime) (hne : ∀ i h, p ≠ f i h) : ¬ p ∣ ∏ i, ∏ h, f i h :=
   Prime.not_dvd_finsetProd hp.prime fun i _ => Prime.not_dvd_finsetProd hp.prime fun h _ hd =>
     hne i h ((Nat.prime_dvd_prime_iff_eq hp (hf i h)).1 hd)
 
 /-- The omission product at the last slots of a symmetrization is the product over the other
 slots. -/
-theorem omitProd_last {M : ℕ} (p : Lists K M) (σ : Fin K → Equiv.Perm (Fin (M + 1)))
+theorem omitProd_last {M } (p) (σ : Fin K → Equiv.Perm (Fin (M + 1)))
     (hpos : ∀ i h, 0 < p i h) :
     omitProd p (fun i => σ i (Fin.last M)) = ∏ i, ∏ h : Fin M, p i (σ i h.castSucc) := by
   unfold omitProd
   refine prod_congr rfl fun i _ => ?_
   have h₁ : ∏ h, p i h = (∏ h : Fin M, p i (σ i h.castSucc)) * p i (σ i (Fin.last M)) := by
-    rw [← Fin.prod_univ_castSucc (fun h => p i (σ i h))]
+    rw [← Fin.prod_univ_castSucc (fun h => p i _)]
     exact (Equiv.prod_comp (σ i) (p i)).symm
-  have h₂ : ∏ h, p i h = p i (σ i (Fin.last M)) * ∏ h ∈ univ.erase (σ i (Fin.last M)), p i h :=
-    (mul_prod_erase _ _ (mem_univ _)).symm
-  rw [h₂, mul_comm] at h₁
+  rw [(mul_prod_erase _ _ (mem_univ _)).symm, mul_comm] at h₁
   exact mul_right_cancel₀ (hpos i _).ne' h₁
+
+variable (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d₀) (hY : 1 ≤ Y) (hU : 0 < d₀ * Y * d.Hm) (hL : 0 < Real.log x)
+include hq hq₁ hd₀ hY hU hL
 
 /-! ### The row sums of a promoted group -/
 
@@ -300,8 +204,7 @@ most `2^K (2B + 4)^K Λ` with `Λ = 4 L^{3A₀}/Y · 2^13 (Y/P + Y^{0.8})`. The 
 `(p, ℓ)` of `i₀` prescribes `[z']_p = ℓ` with `p ∤ D` (the cross-edge ban), so the targets are
 counted by `card_filter_line_le` at the good source; the other groups are bounded as in the
 crude row bound. -/
-theorem sum_norm_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d₀) (hY : 1 ≤ Y)
-    (hU : 0 < d₀ * Y * d.Hm) (hL : 0 < Real.log x) (hν : ∀ p, 0 ≤ primeWeight q x d N p)
+theorem sum_norm_compCoef_le_of_mem (hν : ∀ p, 0 ≤ primeWeight q x d N p)
     (hνi : ∀ i, ∑ p ∈ band x (d.a i), primeWeight q x d N p ≤ 4)
     (hV : ∀ i, ∀ p ∈ band x (d.a i), 1 / 2 ≤ primeMass x d p)
     {S I : Finset (Fin K)} {i₀ : Fin K} (hi₀ : i₀ ∈ I) {P : ℝ} (hP : 0 < P)
@@ -351,16 +254,14 @@ theorem sum_norm_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
   have hΨ0 : ∀ σ z' pf, 0 ≤ Ψ σ z' pf := fun σ z' pf => by
     simp only [hΨ]
     split_ifs
-    · exact mul_nonneg (by norm_num) (sum_nonneg fun xp _ => by split_ifs <;> positivity)
+    · exact mul_nonneg (by norm_num) (sum_nonneg fun xp _ => by positivity)
     · exact le_rfl
   have hg0 : ∀ σ z' i pf, 0 ≤ g σ z' i pf := fun σ z' i pf => by
     simp only [hg']
     split_ifs
     exacts [hΨ0 _ _ _, hω0 _]
   have hkern0 : ∀ σ z', 0 ≤ kern σ z' := fun σ z' => by
-    simp only [hkern]
-    split_ifs
-    exacts [hΩ0, le_rfl]
+    positivity
   have hF0 : ∀ σ z' lab, 0 ≤ F σ z' lab := fun σ z' lab =>
     mul_nonneg (mul_nonneg hr0 (prod_nonneg fun i _ => hg0 _ _ _ _)) (hkern0 _ _)
   -- the pointwise bound
@@ -385,13 +286,13 @@ theorem sum_norm_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
     · -- the weights
       refine prod_le_prod₀ (fun i _ => ?_) (fun i _ => ?_)
       · split_ifs
-        · exact div_nonneg (sum_nonneg fun xp _ => by split_ifs <;> positivity)
+        · exact div_nonneg (sum_nonneg fun xp _ => by positivity)
             (le_trans (by norm_num) (hV i _ (mem_band_of_mem_edgeChoices hc i)))
         · exact hν _
       · have hVi := hV i _ (mem_band_of_mem_edgeChoices hc i)
         have hnum0 : 0 ≤ ∑ xp : Particle x d,
             if xp.1 = edgePromoted c i then (s.2.2.1 xp : ℝ) else 0 :=
-          sum_nonneg fun xp _ => by split_ifs <;> positivity
+          sum_nonneg fun xp _ => by positivity
         by_cases hi : i = i₀
         · subst hi
           simp only [hg', hΨ, ↓reduceIte, hprom, hban, not_false_eq_true, and_self]
@@ -414,7 +315,7 @@ theorem sum_norm_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
               · positivity
               · exact le_rfl
             rw [div_le_iff₀ (by linarith)]
-            nlinarith [primeMult_nonneg s.2.2.1 (c.2.2.2.1 i).1]
+            nlinarith
           · exact le_rfl
     · -- the kernel
       by_cases ht : ∃ t ∈ Icc (-(T : ℤ)) T, edgeDet s c = edgePad s c * t
@@ -422,7 +323,7 @@ theorem sum_norm_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
         have hk : kern c.1 c.2.2.1 = Ω := ite_eq_left ⟨hv.2.2.1, hv.2.2.2.1, ht⟩
         rw [hk]
       · rw [ite_eq_right ht, zero_mul]
-        exact hkern0 _ _
+        positivity
   -- the targets on the prescribed line
   have hT6 : (T : ℝ) ≤ 6 * Y := by
     have := Nat.ceil_lt_add_one (show 0 ≤ 5 * Y by linarith)
@@ -503,7 +404,7 @@ theorem sum_norm_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
               mul_le_mul_of_nonneg_right hcard hΩ0
           _ ≤ (2 ^ 13 * (Y / P + Y ^ (4 / 5 : ℝ))) * Ω := by
               gcongr
-          _ = Λ := by rw [hΛ]; ring
+          _ = Λ := by ring
       · rw [ite_eq_right hxp]
         refine le_of_eq (sum_eq_zero fun z' _ => ?_)
         rw [ite_eq_right fun h => hxp (congrArg Prod.fst h), zero_mul]
@@ -514,7 +415,7 @@ theorem sum_norm_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
       simp only [hΨ, ite_eq_left hΨc, mul_assoc, sum_mul]
       congr 1
       refine sum_congr rfl fun xp _ => ?_
-      split_ifs <;> ring
+      simp
     calc ∑ z', Ψ σ z' pf * kern σ z'
         = 2 * ∑ xp : Particle x d, (s.2.2.1 xp : ℝ) *
             ∑ z', (if xp.1 = (pf.1, lineOf pf.1 z'.1) then (1 : ℝ) else 0) * kern σ z' := by
@@ -544,7 +445,7 @@ theorem sum_norm_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
     have h₁ := sum_primeMult_le s.2.2.1 (band x (d.a i₀))
     have h₂ : (memSize s.2.2.1 : ℝ) ≤ B := by exact_mod_cast mem_memStates.1 s.2.2.2
     have : 2 * ∑ p ∈ band x (d.a i₀), primeMult x d s.2.2.1 p ≤ 2 * B + 4 := by linarith
-    exact mul_le_mul_of_nonneg_right this hΛ0
+    gcongr
   set h : Fin K → ℕ × Bool → ℝ := fun i pf => if i = i₀ then Φ pf else ω pf with hh
   have hh0 : ∀ i pf, 0 ≤ h i pf := fun i pf => by
     simp only [hh]
@@ -640,8 +541,7 @@ comparison coefficients reaching `s'` sum to at most `3^K (B + 4)^K B Λ μ(s')`
 memory, which prescribes the line of the source; `b ∤ D` since the source lists are lists, so
 the sources are counted by `card_filter_line_le` at the good target. The other groups are
 bounded as in the crude column bound, through the adjoint calculation `crudeWeight_le_col`. -/
-theorem sum_col_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d₀) (hY : 1 ≤ Y)
-    (hU : 0 < d₀ * Y * d.Hm) (hL : 0 < Real.log x)
+theorem sum_col_compCoef_le_of_mem
     (hdisj : ∀ i j, i ≠ j → Disjoint (band x (d.a i)) (band x (d.a j)))
     (hV : ∀ i, ∀ p ∈ band x (d.a i), 1 / 2 ≤ primeMass x d p)
     (hν : ∀ p, 0 ≤ primeWeight q x d N p)
@@ -737,7 +637,7 @@ theorem sum_col_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
         band x (d.a i)) ×ˢ (univ : Finset ↥(rootPositions (d₀ * Y * d.Hm) d.Hn u v r))
     with hParams
   have hcolF0 : ∀ st f b, 0 ≤ colFactor q x d N s'.2.2.1 st f b := fun st f b =>
-    mul_nonneg (by split_ifs; exacts [primeMult_nonneg _ _, hν _]) (by split_ifs <;> norm_num)
+    mul_nonneg (by split_ifs; exacts [primeMult_nonneg _ _, hν _]) (by positivity)
   have hΞ0 : ∀ σ' b z, 0 ≤ Ξ σ' b z := fun σ' b z => by
     simp only [hΞ]
     split_ifs
@@ -849,7 +749,15 @@ theorem sum_col_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
     swap
     · have h0 : compCoef q A₀ x d Y d₀ u v r B N s c = 0 := by
         by_contra h0
-        exact ht (exists_det_of_compCoef_ne_zero hq hq₁ hd₀ hY0 hL hν h0)
+        exact ht (by
+            classical
+            by_contra ht
+            have hv : EdgeValid x d Y d₀ u v r B s c := by
+              by_contra hv
+              exact h0 (compCoef_eq_zero hv)
+            have := norm_compCoef_le (A₀ := A₀) hq hq₁ hd₀ hY0 hL hν hv
+            rw [ite_eq_right ht, zero_mul, mul_zero] at this
+            exact h0 (norm_le_zero_iff.1 this))
       rw [h0, norm_zero, mul_zero]
       exact hF0 _
     have hk : kern c.2.2.2.2 s.1 = Ω := by
@@ -863,7 +771,13 @@ theorem sum_col_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
     calc chainMeasure q x d Y d₀ u v r B N s * ‖compCoef q A₀ x d Y d₀ u v r B N s c‖
         ≤ chainMeasure q x d Y d₀ u v r B N s *
             (r₀ * crudeWeight q x d Y d₀ u v r B N s c * Ω) :=
-          mul_le_mul_of_nonneg_left (norm_compCoef_le' hq hq₁ hd₀ hY0 hL hν hv) (hμ0 s)
+          mul_le_mul_of_nonneg_left (by
+              classical
+              refine (norm_compCoef_le hq hq₁ hd₀ hY0 hL hν hv).trans (mul_le_mul_of_nonneg_left ?_
+                (mul_nonneg (by positivity) (crudeWeight_nonneg hν s c)))
+              calc _ ≤ _ :=
+                    mul_le_mul_of_nonneg_right (by split_ifs <;> norm_num) (by positivity)
+                _ = _ := one_mul _) (hμ0 s)
       _ = r₀ * (chainMeasure q x d Y d₀ u v r B N s * crudeWeight q x d Y d₀ u v r B N s c) *
             Ω := by ring
       _ ≤ r₀ * (chainMeasure q x d Y d₀ u v r B N s' *
@@ -873,7 +787,6 @@ theorem sum_col_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
           mul_le_mul (mul_le_mul_of_nonneg_left hw hr0) hker hΩ0
             (mul_nonneg hr0 (mul_nonneg (hμ0 s') (prod_nonneg fun i _ => hcolF0 _ _ _)))
       _ = F (φ (s, c)) := by
-          simp only [hF, hφ]
           ring
   -- the image of the parameters
   have himage : A.image φ ⊆ Params := by
@@ -958,7 +871,7 @@ theorem sum_col_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
               mul_le_mul_of_nonneg_right hcard hΩ0
           _ ≤ (2 ^ 13 * (Y / P + Y ^ (4 / 5 : ℝ))) * Ω := by
               gcongr
-          _ = Λ := by rw [hΛ]; ring
+          _ = Λ := by ring
       · rw [ite_eq_right hxp]
         refine le_of_eq (sum_eq_zero fun z _ => ?_)
         rw [ite_eq_right fun h => hxp (congrArg Prod.fst h), zero_mul]
@@ -967,7 +880,7 @@ theorem sum_col_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
       intro z
       simp only [hΞ, ite_eq_left hbD, sum_mul]
       refine sum_congr rfl fun xp _ => ?_
-      split_ifs <;> ring
+      simp
     calc ∑ z, Ξ σ' b z * kern σ' z
         = ∑ xp : Particle x d, (s'.2.2.1 xp : ℝ) *
             ∑ z, (if xp.1 = (b, lineOf b z.1) then (1 : ℝ) else 0) * kern σ' z := by
@@ -980,7 +893,7 @@ theorem sum_col_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
       _ = primeMult x d s'.2.2.1 b * Λ := by
           simp only [primeMult, mul_ite, mul_zero, sum_mul]
           refine sum_congr rfl fun xp _ => ?_
-          split_ifs <;> ring
+          simp
   -- the group sums
   have hgroup : ∀ i, ∑ t ∈ (univ : Finset Bool) ×ˢ (univ : Finset Bool) ×ˢ band x (d.a i),
       colFactor q x d N s'.2.2.1 t.1 t.2.1 t.2.2 ≤ 3 * (B + 4) := by
@@ -1094,94 +1007,34 @@ theorem sum_col_compCoef_le_of_mem (hq : 0 < q) (hq₁ : q < 1) (hd₀ : 0 < d�
     _ ≤ ∑ y ∈ Params, F y := sum_le_sum_of_subset_of_nonneg himage fun y _ _ => hF0 y
     _ ≤ _ := hparams
 
-end Bounds
+end
 
-/-! ### Band facts -/
-
-section Facts
+section
 
 variable {q x : ℝ} {d : Data K} {N : ℕ}
 
-/-- A band prime is a band prime of the data. -/
-private theorem mem_bandPrimes_of_mem_band {i : Fin K} {p : ℕ} (hp : p ∈ band x (d.a i)) :
-    p ∈ bandPrimes x d :=
-  mem_biUnion.2 ⟨i, mem_univ i, hp⟩
-
-/-- `V(p) ≥ 0`. -/
-private theorem primeMass_nonneg (p : ℕ) : 0 ≤ primeMass x d p :=
-  sum_nonneg fun i _ => by
-    split_ifs
-    · exact sum_nonneg fun p _ => by positivity
-    · exact le_rfl
-
-/-- With band masses at least `1/2`, a prime of a band has `V(p) ≥ 1/2`. -/
-private theorem half_le_primeMass (hV : ∀ i, 1 / 2 ≤ harmonicMass (band x (d.a i))) {i : Fin K}
-    {p : ℕ} (hp : p ∈ band x (d.a i)) : 1 / 2 ≤ primeMass x d p :=
-  calc 1 / 2 ≤ harmonicMass (band x (d.a i)) := hV i
-    _ = if p ∈ band x (d.a i) then harmonicMass (band x (d.a i)) else 0 := (ite_eq_left hp).symm
-    _ ≤ primeMass x d p :=
-        single_le_sum (f := fun i => if p ∈ band x (d.a i) then harmonicMass (band x (d.a i))
-          else 0) (fun j _ => by
-            split_ifs
-            · exact sum_nonneg fun p _ => by positivity
-            · exact le_rfl) (mem_univ i)
+/-! ### Band facts -/
 
 /-- With baselines at least `1/2` at the band primes, the birth weights are nonnegative. -/
-private theorem primeWeight_nonneg (hb : ∀ p ∈ bandPrimes x d, 1 / 2 ≤ baseline q N p) (p : ℕ) :
+private theorem primeWeight_nonneg (hb : ∀ p ∈ bandPrimes x d, 1 / 2 ≤ baseline q N p) (p) :
     0 ≤ primeWeight q x d N p := by
   unfold primeWeight
   by_cases hp : p ∈ bandPrimes x d
   · have := hb p hp
-    exact one_div_nonneg.2 (mul_nonneg (mul_nonneg (primeMass_nonneg p) (by positivity))
+    exact one_div_nonneg.2 (mul_nonneg (mul_nonneg (Erdos408.OneSided.primeMass_nonneg' p) (by positivity))
       (by linarith))
   · have h0 : primeMass x d p = 0 :=
       sum_eq_zero fun i _ => ite_eq_right fun hpi => hp (mem_bandPrimes_of_mem_band hpi)
-    rw [h0]
-    simp
-
-/-- At a prime of a band, `0 < ν(p) ≤ 4/p`. -/
-private theorem primeWeight_pos_le (hV : ∀ i, 1 / 2 ≤ harmonicMass (band x (d.a i)))
-    (hb : ∀ p ∈ bandPrimes x d, 1 / 2 ≤ baseline q N p) {i : Fin K} {p : ℕ}
-    (hp : p ∈ band x (d.a i)) :
-    0 < primeWeight q x d N p ∧ primeWeight q x d N p ≤ 4 * (1 / p) := by
-  have hV₁ := half_le_primeMass hV hp
-  have hb₁ := hb p (mem_bandPrimes_of_mem_band hp)
-  have hp0 : (0 : ℝ) < p := by exact_mod_cast (TypeII.band_prime hp).pos
-  unfold primeWeight
-  refine ⟨one_div_pos.2 (mul_pos (mul_pos (by linarith) (by positivity)) (by linarith)), ?_⟩
-  calc 1 / (primeMass x d p * ((p : ℝ) + 1) * baseline q N p)
-      ≤ 1 / (1 / 2 * p * (1 / 2)) :=
-        one_div_le_one_div_of_le (by positivity)
-          (mul_le_mul (mul_le_mul hV₁ (by linarith) hp0.le (by linarith)) hb₁ (by norm_num)
-            (mul_nonneg (by linarith) (by linarith)))
-    _ = 4 * (1 / p) := by field_simp; norm_num
-
-/-- With band masses in `[1/2, 1]`, the birth weights of a band sum to at most `4`. -/
-private theorem sum_primeWeight_band_le (hV : ∀ i, 1 / 2 ≤ harmonicMass (band x (d.a i)))
-    (hV₁ : ∀ i, harmonicMass (band x (d.a i)) ≤ 1)
-    (hb : ∀ p ∈ bandPrimes x d, 1 / 2 ≤ baseline q N p) (i : Fin K) :
-    ∑ p ∈ band x (d.a i), primeWeight q x d N p ≤ 4 :=
-  calc ∑ p ∈ band x (d.a i), primeWeight q x d N p ≤ ∑ p ∈ band x (d.a i), 4 * (1 / (p : ℝ)) :=
-        sum_le_sum fun p hp => (primeWeight_pos_le hV hb hp).2
-    _ = 4 * harmonicMass (band x (d.a i)) := (mul_sum _ _ _).symm
-    _ ≤ 4 * 1 := mul_le_mul_of_nonneg_left (hV₁ i) (by norm_num)
-    _ = 4 := mul_one 4
-
-/-- The damping defects are in `[0, 1]`. -/
-private theorem dampDefect_mem_Icc (hq : 0 < q) (hq₁ : q < 1) (N j : ℕ) :
-    0 ≤ dampDefect q N j ∧ dampDefect q N j ≤ 1 := by
-  have hs : Real.sqrt q ≤ 1 := Real.sqrt_le_one.2 hq₁.le
-  unfold dampDefect
-  split_ifs <;> constructor <;> linarith [Real.sqrt_nonneg q]
+    grind
 
 /-- For primes `p ≥ 2N + 1`, the baseline is `b'_p ≥ 1/2`. -/
-private theorem half_le_baseline (hq : 0 < q) (hq₁ : q < 1) {N p : ℕ}
+theorem half_le_baseline (hq : 0 < q) (hq₁ : q < 1) {N p }
     (hp : 2 * N + 1 ≤ p) : 1 / 2 ≤ baseline q N p := by
   have hp1 : (0 : ℝ) < p + 1 := by positivity
-  have hNp : 2 * ((N : ℝ) + 1) ≤ p + 1 := by exact_mod_cast (show 2 * (N + 1) ≤ p + 1 by omega)
+  have hNp : 2 * ((N : ℝ) + 1) ≤ p + 1 := by exact_mod_cast show 2 * (N + 1) ≤ p + 1 by omega
   have hsum : ∑ j ∈ range (N + 1), dampDefect q N j ≤ (N : ℝ) + 1 :=
-    calc ∑ j ∈ range (N + 1), dampDefect q N j ≤ ∑ _j ∈ range (N + 1), (1 : ℝ) :=
-          sum_le_sum fun j _ => (dampDefect_mem_Icc hq hq₁ N j).2
+    calc ∑ j ∈ range (N + 1), dampDefect q N j ≤ ∑ _j ∈ range (N + 1), 1 :=
+          sum_le_sum fun j _ => (Erdos408.OneSided.dampDefect_mem_Icc' hq hq₁ N j).2
       _ = (N : ℝ) + 1 := by simp
   have h₁ : ((p : ℝ) + 1)⁻¹ * ∑ j ∈ range (N + 1), dampDefect q N j ≤ 1 / 2 := by
     rw [inv_mul_le_iff₀ hp1]
@@ -1189,80 +1042,22 @@ private theorem half_le_baseline (hq : 0 < q) (hq₁ : q < 1) {N p : ℕ}
   unfold baseline
   linarith
 
-end Facts
-
-/-- Eventually every band prime is at least `2N + 1` for `N = 2R`. -/
-private theorem eventually_two_mul_add_one_le {C CX alo ahi g : ℝ} (halo : 1 / 10 < alo) :
-    ∀ᶠ x : ℝ in atTop, ∀ d : Data K, Admissible C CX alo ahi g x d →
-      ∀ p ∈ bandPrimes x d, 2 * (2 * momentPower x) + 1 ≤ p := by
-  have hL := (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)).comp Real.tendsto_log_atTop
-  filter_upwards [eventually_rpow_lt_of_mem_band (by linarith : 0 < alo) 1,
-    hL.eventually_ge_atTop 8, Real.tendsto_log_atTop.eventually_gt_atTop 0]
-    with x hbig hs8 hL0 d hd p hp
-  obtain ⟨i, -, hpi⟩ := mem_biUnion.1 hp
-  have hLp := hbig (d.a i) (hd.window i).1 p hpi
-  rw [Real.rpow_one] at hLp
-  set s := Real.log x ^ (1 / 2 : ℝ) with hs
-  have hs8' : 8 ≤ s := hs8
-  have hss : s * s = Real.log x := by
-    rw [hs, ← Real.rpow_add hL0]
-    norm_num
-  have hR : (momentPower x : ℝ) < s / 2 + 1 := by
-    unfold momentPower
-    exact Nat.ceil_lt_add_one (by linarith)
-  have h8 : 8 * s ≤ s * s := mul_le_mul_of_nonneg_right hs8' (by linarith)
-  have : ((2 * (2 * momentPower x) + 1 : ℕ) : ℝ) < p := by
-    push_cast
-    linarith
-  exact_mod_cast this.le
+end
 
 /-! ### The norm bound -/
 
 /-- A piece whose coefficients all vanish has norm at most any `c`, for a nonnegative input
 measure. -/
 private theorem normLe_choiceOp_of_eq_zero {ι κ γ : Type*} [Fintype ι] [Fintype κ]
-    {μ : ι → ℝ} {ν : κ → ℝ} (hν : ∀ j, 0 ≤ ν j) {cs : Finset γ} {a : ι → γ → ℂ}
-    {out : ι → γ → κ} (ha : ∀ i, ∀ c ∈ cs, a i c = 0) (c : ℝ) :
+    {μ : ι → ℝ} {ν : κ → ℝ} (hν : ∀ j, 0 ≤ ν j) {cs : Finset γ} {a }
+    {out } (ha : ∀ i, ∀ c ∈ cs, a i c = 0) (c : ℝ) :
     NormLe μ ν (choiceOp cs a out) c := by
   intro f
-  have h0 : choiceOp cs a out f = 0 := funext fun i => sum_eq_zero fun c hc => by
-    rw [ha i c hc, zero_mul]
-  rw [h0]
+  rw [show choiceOp cs a out f = 0 from funext fun i => sum_eq_zero fun c hc => by
+        grind]
   simp only [wnormSq, Pi.zero_apply, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
     zero_pow, mul_zero, sum_const_zero]
   exact mul_nonneg (sq_nonneg _) (sum_nonneg fun j _ => mul_nonneg (hν j) (sq_nonneg _))
-
-/-- The final comparison: for `c₁ ≤ L` and `e = 6K + 6A + 3`,
-`c₁ L^{6K + 6A + 3} L^{-(e + 2|G| + 3)} ≤ (L^{-(G + 1)})²`. -/
-private theorem final_le {L c₁ A G : ℝ} (hL : 1 ≤ L) (hc : c₁ ≤ L) (K : ℕ) :
-    c₁ * (L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * A) * L ^ (3 * A) * L ^ 3 *
-        L ^ (-(6 * (K : ℝ) + 6 * A + 3 + 2 * |G| + 3)) ≤
-      (L ^ (-(G + 1))) ^ 2 := by
-  have hL0 : 0 < L := by linarith
-  have hpow : (L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * A) * L ^ (3 * A) * L ^ 3 *
-      L ^ (-(6 * (K : ℝ) + 6 * A + 3 + 2 * |G| + 3)) = L ^ (-(2 * |G| + 3)) := by
-    rw [← pow_mul, ← pow_add, ← Real.rpow_natCast, ← Real.rpow_add hL0, ← Real.rpow_natCast,
-      ← Real.rpow_add hL0, ← Real.rpow_add hL0, ← Real.rpow_add hL0]
-    congr 1
-    push_cast
-    ring
-  have hsq : (L ^ (-(G + 1))) ^ 2 = L ^ (-(2 * G + 2)) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hL0.le]
-    congr 1
-    push_cast
-    ring
-  calc c₁ * (L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * A) * L ^ (3 * A) * L ^ 3 *
-        L ^ (-(6 * (K : ℝ) + 6 * A + 3 + 2 * |G| + 3))
-      = c₁ * L ^ (-(2 * |G| + 3)) := by rw [← hpow]; ring
-    _ ≤ L * L ^ (-(2 * |G| + 3)) := mul_le_mul_of_nonneg_right hc (by positivity)
-    _ = L ^ (-(2 * |G| + 2)) := by
-        rw [show L * L ^ (-(2 * |G| + 3)) = L ^ (1 : ℝ) * L ^ (-(2 * |G| + 3)) by
-          rw [Real.rpow_one], ← Real.rpow_add hL0]
-        congr 1
-        ring
-    _ ≤ L ^ (-(2 * G + 2)) :=
-        Real.rpow_le_rpow_of_exponent_le hL (by linarith [le_abs_self G])
-    _ = _ := hsq.symm
 
 /-- **M8, the dirty comparison parts** (PD `mem:comparison-small`): eventually, for `B ≤ L³`,
 `Y ≥ 1`, `d₀ > 0` and `(S, I) ≠ (∅, ∅)`, the comparison part has norm at most `L^{-G - 1}`
@@ -1284,9 +1079,9 @@ theorem eventually_compOp_normLe {q C CX alo ahi g A₀ G : ℝ} (hq : 0 < q) (h
   set c₁ : ℝ := 180 ^ K * 2 ^ 28 with hc₁
   have hc₁1 : 1 ≤ c₁ := one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by norm_num)) (by norm_num)
   have hAm0 : 0 ≤ Am := le_max_right _ _
-  have hE0 : 0 ≤ E := by rw [hE]; positivity
+  have hE0 : 0 ≤ E := by positivity
   filter_upwards [eventually_harmonicMass_band halo.le, eventually_band_disjoint hg,
-    eventually_two_mul_add_one_le halo, eventually_rpow_lt_of_mem_band (by linarith : 0 < alo) E,
+    Erdos408.OneSided.eventually_two_mul_add_one_le' halo, eventually_rpow_lt_of_mem_band (by linarith : 0 < alo) E,
     Real.tendsto_log_atTop.eventually_ge_atTop (max c₁ 2), eventually_gt_atTop 0]
     with x hV hdisj hbig hbandE hLc hx d hd Y d₀ u v r B hY hd₀ hB S I hSI
   set N := 2 * momentPower x with hN
@@ -1310,10 +1105,21 @@ theorem eventually_compOp_normLe {q C CX alo ahi g A₀ G : ℝ} (hq : 0 < q) (h
   have hU : 0 < d₀ * Y * d.Hm := by positivity
   have hν := primeWeight_nonneg (q := q) (x := x) (d := d) (N := N) hb
   have hνpos : ∀ i, ∀ p ∈ band x (d.a i), 0 < primeWeight q x d N p :=
-    fun i p hp => (primeWeight_pos_le hV₀ hb hp).1
+    fun i p hp => (show 0 < primeWeight q x d N p ∧ primeWeight q x d N p ≤ 4 * (1 / p) by
+        have hV₁ := Erdos408.OneSided.half_le_primeMass' hV₀ hp
+        have hb₁ := hb p (mem_bandPrimes_of_mem_band hp)
+        have hp0 : (0 : ℝ) < p := by exact_mod_cast (TypeII.band_prime hp).pos
+        unfold primeWeight
+        refine ⟨one_div_pos.2 (mul_pos (mul_pos (by linarith) (by positivity)) (by linarith)), ?_⟩
+        calc 1 / (primeMass x d p * ((p : ℝ) + 1) * baseline q N p)
+            ≤ 1 / (1 / 2 * p * (1 / 2)) :=
+              one_div_le_one_div_of_le (by positivity)
+                (mul_le_mul (mul_le_mul hV₁ (by linarith) hp0.le (by linarith)) hb₁ (by norm_num)
+                  (mul_nonneg (by linarith) (by linarith)))
+          _ = 4 * (1 / p) := by field_simp; norm_num).1
   have hνi := sum_primeWeight_band_le (q := q) (N := N) hV₀ hV₁ hb
   have hVp : ∀ i, ∀ p ∈ band x (d.a i), 1 / 2 ≤ primeMass x d p :=
-    fun i p hp => half_le_primeMass hV₀ hp
+    fun i p hp => Erdos408.OneSided.half_le_primeMass' hV₀ hp
   have hμ0 : ∀ s : ChainState x d Y d₀ u v r B, 0 ≤ chainMeasure q x d Y d₀ u v r B N s :=
     fun s => mul_nonneg (prod_nonneg fun i _ => prod_nonneg fun h _ => hν _)
       (memWeight_nonneg (fun xp => hν _) _)
@@ -1327,7 +1133,23 @@ theorem eventually_compOp_normLe {q C CX alo ahi g A₀ G : ℝ} (hq : 0 < q) (h
   by_cases hYs : 4 * Y ≤ L ^ E
   · refine normLe_choiceOp_of_eq_zero hμ0 (fun s c hc => ?_) _
     by_contra hne
-    have hlt := labelProd_lt_of_compCoef_ne_zero hY0 hne
+    have hlt := show ((∏ i, (c.2.2.2.1 i).1 : ℕ) : ℝ) < 4 * Y by
+        classical
+        by_cases hv : EdgeValid x d Y d₀ u v r B s c
+        · have := show ↑(∏ i, (c.2.2.2.1 i).1) / Y < 4 by
+            by_contra hy
+            push Not at hy
+            apply show dyadicBump ((∏ i, (c.2.2.2.1 i).1) / Y) ≠ 0 by
+                    intro h0
+                    apply hne
+                    unfold compCoef
+                    rw [ite_eq_left hv, h0]
+                    simp
+            unfold dyadicBump
+            rw [smoothTransition.one_of_one_le (by linarith), smoothTransition.one_of_one_le (by linarith),
+              sub_self]
+          rwa [div_lt_iff₀ hY0] at this
+        · exact absurd (compCoef_eq_zero hv) hne
     have hcE := (mem_filter.1 hc).1
     have hbig' := hbandE (d.a i₀) (hd.window i₀).1 _ (mem_band_of_mem_edgeChoices hcE i₀)
     have hle : ((c.2.2.2.1 i₀).1 : ℝ) ≤ ((∏ i, (c.2.2.2.1 i).1 : ℕ) : ℝ) := by
@@ -1349,41 +1171,39 @@ theorem eventually_compOp_normLe {q C CX alo ahi g A₀ G : ℝ} (hq : 0 < q) (h
     norm_num
   -- `L^{E/5} ≤ 2 Y^{1/5}`, from `L^E < 4Y`
   have hE5 : L ^ (E / 5) ≤ 2 * Y ^ (1 / 5 : ℝ) := by
-    have h5 : (L ^ (E / 5)) ^ 5 ≤ (2 * Y ^ (1 / 5 : ℝ)) ^ 5 := by
-      rw [mul_pow, ← Real.rpow_natCast (L ^ (E / 5)), ← Real.rpow_natCast (Y ^ (1 / 5 : ℝ)),
-        ← Real.rpow_mul hL0.le, ← Real.rpow_mul hY0.le]
-      norm_num
-      linarith
-    exact (pow_le_pow_iff_left₀ hLE5.le (by positivity) (by norm_num)).1 h5
+    exact (pow_le_pow_iff_left₀ hLE5.le (by positivity) (by norm_num)).1 (show (L ^ (E / 5)) ^ 5 ≤ (2 * Y ^ (1 / 5 : ℝ)) ^ 5 by
+        rw [mul_pow, ← Real.rpow_natCast (L ^ (E / 5)), ← Real.rpow_natCast (Y ^ (1 / 5 : ℝ)),
+          ← Real.rpow_mul hL0.le, ← Real.rpow_mul hY0.le]
+        norm_num
+        linarith)
   have hdecay : 1 / L ^ E + 1 / Y ^ (1 / 5 : ℝ) ≤ 3 * δ := by
     have h₁ : 1 / L ^ E ≤ δ := by
       rw [hδinv]
       exact one_div_le_one_div_of_le hLE5
         (Real.rpow_le_rpow_of_exponent_le hL1 (by linarith))
     have h₂ : 1 / Y ^ (1 / 5 : ℝ) ≤ 2 * δ := by
-      rw [hδinv, div_le_iff₀ hY5]
-      rw [mul_one_div, div_mul_eq_mul_div, le_div_iff₀ hLE5]
+      rw [hδinv, div_le_iff₀ hY5, mul_one_div, div_mul_eq_mul_div, le_div_iff₀ hLE5]
       linarith
     linarith
   set Λ := 4 * L ^ (3 * A₀) / Y * (2 ^ 13 * (Y / L ^ E + Y ^ (4 / 5 : ℝ))) with hΛ
   have hLA : L ^ (3 * A₀) ≤ L ^ (3 * Am) :=
-    Real.rpow_le_rpow_of_exponent_le hL1 (by rw [hAm]; linarith [le_max_left A₀ 0])
-  have hΛ0 : 0 ≤ Λ := by positivity
+    Real.rpow_le_rpow_of_exponent_le hL1 (by grind)
   have hΛle : Λ ≤ 2 ^ 17 * L ^ (3 * Am) * δ := by
     have hsplit : Λ = 2 ^ 15 * L ^ (3 * A₀) * (1 / L ^ E + 1 / Y ^ (1 / 5 : ℝ)) := by
-      rw [hΛ, hYY]
-      field_simp
-      norm_num
+      grind
     rw [hsplit]
-    calc 2 ^ 15 * L ^ (3 * A₀) * (1 / L ^ E + 1 / Y ^ (1 / 5 : ℝ))
+    calc _
         ≤ 2 ^ 15 * L ^ (3 * Am) * (3 * δ) := by gcongr
       _ ≤ 2 ^ 17 * L ^ (3 * Am) * δ := by nlinarith [Real.rpow_nonneg hL0.le (3 * Am)]
   -- the crude sides, at `A₀` and at the arc parameter `-1`, which has no arcs
-  have hno : ∀ n, arcIntegral (-1) x Y n = 0 := arcIntegral_eq_zero_of_lt_one (by
-    rw [Real.rpow_neg_one]
-    exact inv_lt_one_of_one_lt₀ (by linarith))
+  have hno : ∀ n, arcIntegral (-1) x Y n = 0 := by
+      intro n
+      unfold arcIntegral
+      rw [Nat.floor_eq_zero.2 (by
+          rw [Real.rpow_neg_one]
+          exact inv_lt_one_of_one_lt₀ (by linarith))]
+      simp
   set κ : ℝ := 16 * (1 + 52 * L ^ (3 * A₀)) + 16 * (1 + 52 * L ^ (3 * (-1 : ℝ))) with hκ
-  have hκ0 : 0 ≤ κ := by positivity
   have hκle : κ ≤ 1696 * L ^ (3 * Am) := by
     have h1 : L ^ (3 * (-1 : ℝ)) ≤ L ^ (3 * Am) :=
       Real.rpow_le_rpow_of_exponent_le hL1 (by linarith)
@@ -1392,9 +1212,8 @@ theorem eventually_compOp_normLe {q C CX alo ahi g A₀ G : ℝ} (hq : 0 < q) (h
   have hrowc : ∀ s, ∑ c ∈ compChoices x d Y d₀ u v r S I,
       ‖compCoef q A₀ x d Y d₀ u v r B N s c‖ ≤ 2 ^ K * (2 * B + 4) ^ K * κ := by
     intro s
-    calc ∑ c ∈ compChoices x d Y d₀ u v r S I, ‖compCoef q A₀ x d Y d₀ u v r B N s c‖
-        ≤ ∑ c ∈ edgeChoices x d Y d₀ u v r, (‖chainEdgeCoef q A₀ x d Y d₀ u v r B N s c‖ +
-            ‖chainEdgeCoef q (-1) x d Y d₀ u v r B N s c‖) :=
+    calc _
+        ≤ _ :=
           (sum_le_sum fun c _ => norm_compCoef_le_crude hno s c).trans
             (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun c _ _ => by positivity)
       _ ≤ 2 ^ K * (2 * B + 4) ^ K * (16 * (1 + 52 * L ^ (3 * A₀))) +
@@ -1402,36 +1221,7 @@ theorem eventually_compOp_normLe {q C CX alo ahi g A₀ G : ℝ} (hq : 0 < q) (h
           rw [sum_add_distrib]
           exact add_le_add (sum_norm_chainEdgeCoef_le hq hq₁ hd₀ hY hU hL0 hν hνi hVp s)
             (sum_norm_chainEdgeCoef_le hq hq₁ hd₀ hY hU hL0 hν hνi hVp s)
-      _ = 2 ^ K * (2 * B + 4) ^ K * κ := by rw [hκ]; ring
-  have hcolc : ∀ s', ∑ s, ∑ c ∈ compChoices x d Y d₀ u v r S I with
-      chainEdgeOut x d Y d₀ u v r B s c = s',
-        chainMeasure q x d Y d₀ u v r B N s * ‖compCoef q A₀ x d Y d₀ u v r B N s c‖ ≤
-      3 ^ K * (B + 4) ^ K * κ * chainMeasure q x d Y d₀ u v r B N s' := by
-    intro s'
-    calc ∑ s, ∑ c ∈ compChoices x d Y d₀ u v r S I with chainEdgeOut x d Y d₀ u v r B s c = s',
-          chainMeasure q x d Y d₀ u v r B N s * ‖compCoef q A₀ x d Y d₀ u v r B N s c‖
-        ≤ ∑ s, ∑ c ∈ edgeChoices x d Y d₀ u v r with chainEdgeOut x d Y d₀ u v r B s c = s',
-            (chainMeasure q x d Y d₀ u v r B N s * ‖chainEdgeCoef q A₀ x d Y d₀ u v r B N s c‖ +
-              chainMeasure q x d Y d₀ u v r B N s *
-                ‖chainEdgeCoef q (-1) x d Y d₀ u v r B N s c‖) := by
-          refine sum_le_sum fun s _ => ?_
-          refine (sum_le_sum fun c _ => ?_).trans (sum_le_sum_of_subset_of_nonneg
-            (filter_subset_filter _ (filter_subset _ _)) fun c _ _ => by
-              have := hμ0 s
-              positivity)
-          rw [← mul_add]
-          exact mul_le_mul_of_nonneg_left (norm_compCoef_le_crude hno s c) (hμ0 s)
-      _ ≤ 3 ^ K * (B + 4) ^ K * (16 * (1 + 52 * L ^ (3 * A₀))) *
-            chainMeasure q x d Y d₀ u v r B N s' +
-          3 ^ K * (B + 4) ^ K * (16 * (1 + 52 * L ^ (3 * (-1 : ℝ)))) *
-            chainMeasure q x d Y d₀ u v r B N s' := by
-          simp only [sum_add_distrib]
-          exact add_le_add
-            (sum_col_chainEdgeCoef_le hq hq₁ hd₀ hY hU hL0 hdisj' hVp hν hνpos hνi s')
-            (sum_col_chainEdgeCoef_le hq hq₁ hd₀ hY hU hL0 hdisj' hVp hν hνpos hνi s')
-      _ = 3 ^ K * (B + 4) ^ K * κ * chainMeasure q x d Y d₀ u v r B N s' := by rw [hκ]; ring
-  -- the weighted Schur test with weight one, and the final comparison
-  have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg B
+      _ = 2 ^ K * (2 * B + 4) ^ K * κ := by ring
   have hL3 : 1 ≤ L ^ 3 := one_le_pow₀ hL1
   have h2B : 2 * (B : ℝ) + 4 ≤ 6 * L ^ 3 := by linarith
   have hB4 : (B : ℝ) + 4 ≤ 5 * L ^ 3 := by linarith
@@ -1443,11 +1233,11 @@ theorem eventually_compOp_normLe {q C CX alo ahi g A₀ G : ℝ} (hq : 0 < q) (h
         chainEdgeOut x d Y d₀ u v r B s c = s',
           chainMeasure q x d Y d₀ u v r B N s * ‖compCoef q A₀ x d Y d₀ u v r B N s c‖ * 1 ≤
         C' * (chainMeasure q x d Y d₀ u v r B N s' * 1)) →
-      NormLe (fun s => chainMeasure q x d Y d₀ u v r B N s)
-        (fun s => chainMeasure q x d Y d₀ u v r B N s)
+      NormLe (chainMeasure q x d Y d₀ u v r B N)
+        (chainMeasure q x d Y d₀ u v r B N)
         (compOp q A₀ x d Y d₀ u v r B N S I) (L ^ (-(G + 1))) := by
     intro R C' hR hC' hRC hrow hcol f
-    have hnorm := normLe_choiceOp (h := fun _ => (1 : ℝ)) (h' := fun _ => (1 : ℝ)) hR hC' hμ0
+    have hnorm := normLe_choiceOp (h := fun _ => 1) (h' := fun _ => 1) hR hC' hμ0
       (fun _ => one_pos) hrow hcol f
     refine hnorm.trans (mul_le_mul_of_nonneg_right ?_
       (sum_nonneg fun s _ => mul_nonneg (hμ0 s) (sq_nonneg _)))
@@ -1455,7 +1245,25 @@ theorem eventually_compOp_normLe {q C CX alo ahi g A₀ G : ℝ} (hq : 0 < q) (h
     refine hRC.trans ?_
     rw [hδ, hE, show 5 * (6 * (K : ℝ) + 6 * Am + 3 + 2 * |G| + 3) / 5 =
       6 * (K : ℝ) + 6 * Am + 3 + 2 * |G| + 3 by ring]
-    exact final_le hL1 hLc₁ K
+    have hL0 : 0 < L := by linarith
+    have hpow : (L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * Am) * L ^ (3 * Am) * L ^ 3 *
+        L ^ (-(6 * K + 6 * Am + 3 + 2 * |G| + 3)) = L ^ (-(2 * |G| + 3)) := by
+      rw [← pow_mul, ← pow_add, ← Real.rpow_natCast, ← Real.rpow_add hL0, ← Real.rpow_natCast,
+        ← Real.rpow_add hL0, ← Real.rpow_add hL0, ← Real.rpow_add hL0]
+      grind
+    calc _
+        = c₁ * L ^ (-(2 * |G| + 3)) := by grind
+      _ ≤ L * L ^ (-(2 * |G| + 3)) := mul_le_mul_of_nonneg_right hLc₁ (by positivity)
+      _ = L ^ (-(2 * |G| + 2)) := by
+          rw [show L * L ^ (-(2 * |G| + 3)) = L ^ (1 : ℝ) * L ^ (-(2 * |G| + 3)) by
+            simp, ← Real.rpow_add hL0]
+          congr 1
+          ring
+      _ ≤ L ^ (-(2 * G + 2)) :=
+          Real.rpow_le_rpow_of_exponent_le hL1 (by grind)
+      _ = _ := (show (L ^ (-(G + 1))) ^ 2 = L ^ (-(2 * G + 2)) by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul hL0.le]
+          ring).symm
   have hR0 : ∀ R : ℝ, 0 ≤ R → (∀ s, ∑ c ∈ compChoices x d Y d₀ u v r S I,
       ‖compCoef q A₀ x d Y d₀ u v r B N s c‖ ≤ R) → ∀ s, ∑ c ∈ compChoices x d Y d₀ u v r S I,
         ‖compCoef q A₀ x d Y d₀ u v r B N s c‖ * 1 ≤ R * 1 := fun R _ h s => by
@@ -1472,45 +1280,63 @@ theorem eventually_compOp_normLe {q C CX alo ahi g A₀ G : ℝ} (hq : 0 < q) (h
     exact h s'
   by_cases hI : i₀ ∈ I
   · -- a promoted group: the rows are small
-    refine hfin (2 ^ K * (2 * B + 4) ^ K * Λ) (3 ^ K * (B + 4) ^ K * κ) (by positivity)
+    refine hfin (2 ^ K * (2 * B + 4) ^ K * Λ) _ (by positivity)
       (by positivity) ?_ (hR0 _ (by positivity) fun s =>
         sum_norm_compCoef_le_of_mem hq hq₁ hd₀ hY hU hL0 hν hνi hVp hI (by positivity)
-          (hPi i₀) s) (hC0 _ hcolc)
-    calc 2 ^ K * (2 * (B : ℝ) + 4) ^ K * Λ * (3 ^ K * ((B : ℝ) + 4) ^ K * κ)
+          (hPi i₀) s) (hC0 _ (show ∀ s', ∑ s, ∑ c ∈ compChoices x d Y d₀ u v r S I with chainEdgeOut x d Y d₀ u v r B s c = s', chainMeasure q x d Y d₀ u v r B N s * ‖compCoef q A₀ x d Y d₀ u v r B N s c‖ ≤ 3 ^ K * (B + 4) ^ K * κ * chainMeasure q x d Y d₀ u v r B N s' by
+              intro s'
+              calc ∑ s, ∑ c ∈ compChoices x d Y d₀ u v r S I with chainEdgeOut x d Y d₀ u v r B s c = s',
+                    chainMeasure q x d Y d₀ u v r B N s * ‖compCoef q A₀ x d Y d₀ u v r B N s c‖
+                  ≤ ∑ s, ∑ c ∈ edgeChoices x d Y d₀ u v r with chainEdgeOut x d Y d₀ u v r B s c = s',
+                      (chainMeasure q x d Y d₀ u v r B N s * ‖chainEdgeCoef q A₀ x d Y d₀ u v r B N s c‖ +
+                        chainMeasure q x d Y d₀ u v r B N s *
+                          ‖chainEdgeCoef q (-1) x d Y d₀ u v r B N s c‖) := by
+                    refine sum_le_sum fun s _ => ?_
+                    refine (sum_le_sum fun c _ => ?_).trans (sum_le_sum_of_subset_of_nonneg
+                      (filter_subset_filter _ (filter_subset _ _)) fun c _ _ => by
+                        have := hμ0 s
+                        positivity)
+                    rw [← mul_add]
+                    exact mul_le_mul_of_nonneg_left (norm_compCoef_le_crude hno s c) (hμ0 s)
+                _ ≤ 3 ^ K * (B + 4) ^ K * (16 * (1 + 52 * L ^ (3 * A₀))) *
+                      chainMeasure q x d Y d₀ u v r B N s' +
+                    3 ^ K * (B + 4) ^ K * (16 * (1 + 52 * L ^ (3 * (-1 : ℝ)))) *
+                      chainMeasure q x d Y d₀ u v r B N s' := by
+                    simp only [sum_add_distrib]
+                    exact add_le_add
+                      (sum_col_chainEdgeCoef_le hq hq₁ hd₀ hY hU hL0 hdisj' hVp hν hνpos hνi s')
+                      (sum_col_chainEdgeCoef_le hq hq₁ hd₀ hY hU hL0 hdisj' hVp hν hνpos hνi s')
+                _ = 3 ^ K * (B + 4) ^ K * κ * chainMeasure q x d Y d₀ u v r B N s' := by ring))
+    calc _
         ≤ 2 ^ K * (6 * L ^ 3) ^ K * (2 ^ 17 * L ^ (3 * Am) * δ) *
             (3 ^ K * (5 * L ^ 3) ^ K * (1696 * L ^ (3 * Am))) := by
           gcongr
-      _ = (180 ^ K * (2 ^ 17 * 1696)) * (L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * Am) *
+      _ = 180 ^ K * (2 ^ 17 * 1696) * (L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * Am) *
             L ^ (3 * Am) * δ := by
           rw [show (180 : ℝ) = 2 * 6 * 3 * 5 by norm_num, mul_pow, mul_pow, mul_pow, mul_pow,
             mul_pow]
           ring
       _ ≤ c₁ * (L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * Am) * L ^ (3 * Am) * L ^ 3 * δ := by
           rw [hc₁]
-          have h1 : (0 : ℝ) ≤ (L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * Am) * L ^ (3 * Am) * δ := by
+          have h1 : 0 ≤ (L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * Am) * L ^ (3 * Am) * δ := by
             positivity
-          have h2 : (180 : ℝ) ^ K * (2 ^ 17 * 1696) ≤ 180 ^ K * 2 ^ 28 :=
-            mul_le_mul_of_nonneg_left (by norm_num) (by positivity)
-          calc (180 ^ K * (2 ^ 17 * 1696)) * (L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * Am) *
-                L ^ (3 * Am) * δ
-              = (180 ^ K * (2 ^ 17 * 1696)) *
+          calc _
+              = 180 ^ K * (2 ^ 17 * 1696) *
                   ((L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * Am) * L ^ (3 * Am) * δ) := by ring
-            _ ≤ (180 ^ K * 2 ^ 28) *
-                  ((L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * Am) * L ^ (3 * Am) * δ * L ^ 3) :=
-                mul_le_mul h2 (le_mul_of_one_le_right h1 hL3) h1 (by positivity)
+            _ ≤ _ :=
+                mul_le_mul (show (180 : ℝ) ^ K * (2 ^ 17 * 1696) ≤ 180 ^ K * 2 ^ 28 from mul_le_mul_of_nonneg_left (by norm_num) (by positivity)) (le_mul_of_one_le_right h1 hL3) h1 (by positivity)
             _ = _ := by ring
   · -- a stored group: the columns are small
     have hS : i₀ ∈ S := hi₀.resolve_right hI
-    refine hfin (2 ^ K * (2 * B + 4) ^ K * κ) (3 ^ K * (B + 4) ^ K * (B * Λ)) (by positivity)
+    refine hfin _ _ (by positivity)
       (by positivity) ?_ (hR0 _ (by positivity) hrowc) (hC0 _ fun s' =>
         sum_col_compCoef_le_of_mem hq hq₁ hd₀ hY hU hL0 hdisj' hVp hν hνpos hνi hS
           (by positivity) (hPi i₀) s')
-    have hBL : (B : ℝ) ≤ L ^ 3 := hB
-    calc 2 ^ K * (2 * (B : ℝ) + 4) ^ K * κ * (3 ^ K * ((B : ℝ) + 4) ^ K * (B * Λ))
+    calc _
         ≤ 2 ^ K * (6 * L ^ 3) ^ K * (1696 * L ^ (3 * Am)) *
             (3 ^ K * (5 * L ^ 3) ^ K * (L ^ 3 * (2 ^ 17 * L ^ (3 * Am) * δ))) := by
           gcongr
-      _ = (180 ^ K * (2 ^ 17 * 1696)) * (L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * Am) *
+      _ = 180 ^ K * (2 ^ 17 * 1696) * (L ^ 3) ^ K * (L ^ 3) ^ K * L ^ (3 * Am) *
             L ^ (3 * Am) * L ^ 3 * δ := by
           rw [show (180 : ℝ) = 2 * 6 * 3 * 5 by norm_num, mul_pow, mul_pow, mul_pow, mul_pow,
             mul_pow]
@@ -1519,5 +1345,3 @@ theorem eventually_compOp_normLe {q C CX alo ahi g A₀ G : ℝ} (hq : 0 < q) (h
           rw [hc₁]
           gcongr
           norm_num
-
-end Erdos408.OneSided

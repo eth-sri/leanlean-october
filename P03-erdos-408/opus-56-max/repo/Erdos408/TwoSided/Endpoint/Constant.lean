@@ -24,7 +24,7 @@ elementary separation along a geometric grid in place of the Mellin cutoff (`Box
 (`Growth`); U7 and U9 are in `Setup.lean`.
 -/
 
-@[expose] public section
+public section
 
 namespace Erdos408.TwoSided
 
@@ -37,7 +37,7 @@ open scoped Classical in
 `x` (the growth facts, E10.2, U6, U7, U9, S16 and a divisor model of the marks), for an interval
 `[t₁, t₂]` of times `L^{B'} ≤ |t| ≤ T₀`: the mean square of `𝒰_con` is at most
 `256 (8 M₁(0)² c₁ + 2 c₂) L^{-A₀}`. -/
-theorem integral_constCoeff_side_le {q q₀ c₀ C₀ vlo vhi alo ahi : ℝ} {K₀ : ℕ} {CN c : ℝ}
+theorem integral_constCoeff_side_le {q q₀ c₀ C₀ vlo vhi alo ahi } {K₀ } {CN c }
     {d : ℕ} (halo : 1 / 10 < alo) {Cm A₀ C₈ CW CNN KJ B' D As G : ℝ} {N : ℕ}
     {M₁ : ℕ → ℝ} (hD : 1 ≤ D) (hB'1 : 1 ≤ B') (hB'Cm : Cm + 1 ≤ B')
     (eA : -(2 * As) + 3 - D + 2 * CW ≤ -(A₀ + 4 + 4 * D + 2 * ((d : ℝ) + 3) + 2 * Cm))
@@ -55,13 +55,13 @@ theorem integral_constCoeff_side_le {q q₀ c₀ C₀ vlo vhi alo ahi : ℝ} {K�
       4 * Real.log x ^ D ≤ x ∧ Real.log x ^ B' ≤ x * Real.log x ^ (Cm + 2))
     (hE10 : ∀ (A : ℕ → ℂ) (R : ℝ) (k β lo hi : ℕ) (t : ℝ),
       (∀ d, A d ≠ 0 →
-        1 ≤ d ∧ (d : ℝ) ≤ Real.exp (2 * Real.log x ^ (0.47 : ℝ)) ∧ Nat.Coprime d k) →
+        1 ≤ d ∧ d ≤ Real.exp (2 * Real.log x ^ (0.47 : ℝ)) ∧ Nat.Coprime d k) →
       ∑ d ∈ Finset.Icc 1 ⌊Real.exp (2 * Real.log x ^ (0.47 : ℝ))⌋₊, ‖A d‖ / d ≤
         Real.log x ^ C₈ →
-      x ^ (99 / 100 : ℝ) ≤ R → R ≤ lo + 1 → (hi : ℝ) ≤ 2 * R → 1 ≤ k →
-      (k : ℝ) ≤ Real.log x ^ Cm → 1 ≤ |t| → |t| ≤ x ^ 3 →
+      x ^ (99 / 100 : ℝ) ≤ R → R ≤ lo + 1 → hi ≤ 2 * R → 1 ≤ k →
+      k ≤ Real.log x ^ Cm → 1 ≤ |t| → |t| ≤ x ^ 3 →
       ‖(R : ℂ)⁻¹ * ∑ n ∈ (Finset.Ioc lo hi).filter (· ≡ β [MOD k]),
-          (∑ d ∈ n.divisors, A d) * (n : ℂ) ^ ((t : ℂ) * Complex.I)‖ ≤
+          (∑ d ∈ n.divisors, A d) * n ^ (t * Complex.I)‖ ≤
         Real.log x ^ C₈ * (12 / |t| + x ^ (-(1 / 150 : ℝ))))
     (h𝒲 : ∀ (r : ℕ) (a : Fin r → ℝ), InertAdmissible K₀ CN alo ahi x a →
       ∀ n, 0 ≤ markedWeight Finset.univ q (fun i => band x (a i)) n ∧
@@ -69,30 +69,30 @@ theorem integral_constCoeff_side_le {q q₀ c₀ C₀ vlo vhi alo ahi : ℝ} {K�
     (hκ : ∀ (u v : Fin (d + 1) → ℝ) (Bc : (Fin d → ℕ) → ℝ),
       AdmissibleSlots c x u v → (∀ Q, |Bc Q| ≤ 1) → ∀ V : ℝ, vlo ≤ V →
         |slotMean x u v Bc / V| ≤ Real.log x ^ ((d + 3 : ℕ) : ℝ))
-    (hcop : ∀ d k : ℕ, d ≠ 0 → 1 ≤ k → (k : ℝ) ≤ Real.log x ^ Cm →
+    (hcop : ∀ d k : ℕ, d ≠ 0 → 1 ≤ k → k ≤ Real.log x ^ Cm →
       (∀ p ∈ d.primeFactors, Real.exp (Real.log x ^ (1 / 10 : ℝ)) ≤ p) → Nat.Coprime d k)
     (hS16 : ∀ (Y P Tmax : ℝ) (s : Finset ℕ) (coeff : ℕ → ℂ),
         x ^ (1 / 2 : ℝ) ≤ Y → Y ≤ x ^ 2 → 0 ≤ Tmax → Tmax ≤ Y →
         Real.exp (Real.log x ^ (0.27 : ℝ)) / 2 ≤ P → P ≤ Real.exp (Real.log x ^ (0.36 : ℝ)) →
-        (∀ p ∈ s, p.Prime ∧ P ≤ p ∧ (p : ℝ) ≤ 2 * P) → (∀ p ∈ s, ‖coeff p‖ ≤ 1) →
-        (((Finset.Icc (-⌈Tmax⌉ - 1) ⌈Tmax⌉).filter fun j : ℤ =>
-            ∃ t : ℝ, (j : ℝ) ≤ t ∧ t ≤ j + 1 ∧ |t| ≤ Tmax ∧
+        (∀ p ∈ s, p.Prime ∧ P ≤ p ∧ p ≤ 2 * P) → (∀ p ∈ s, ‖coeff p‖ ≤ 1) →
+        ((Finset.Icc (-⌈Tmax⌉ - 1) ⌈Tmax⌉).filter fun j : ℤ =>
+            ∃ t : ℝ, j ≤ t ∧ t ≤ j + 1 ∧ |t| ≤ Tmax ∧
               Real.log x ^ (-As) <
-                ‖(P : ℂ)⁻¹ * ∑ p ∈ s, coeff p * (p : ℂ) ^ ((t : ℂ) * Complex.I)‖).card : ℝ) ≤
+                ‖(P : ℂ)⁻¹ * ∑ p ∈ s, coeff p * p ^ (t * Complex.I)‖).card ≤
           Real.exp (KJ * (Real.log x ^ (0.36 : ℝ) +
             Real.log x ^ (0.73 : ℝ) * Real.log (Real.log x))))
-    {ι : Type} [Fintype ι] [DecidableEq ι] {P : ι → Finset ℕ} {big : Finset ι}
-    (hadm : GroupAdmissible c₀ C₀ vlo vhi x P big) {gs : ι} (hgs : gs ∉ big) {r : ℕ}
+    {ι } [Fintype ι] [DecidableEq ι] {P } {big }
+    (hadm : GroupAdmissible c₀ C₀ vlo vhi x P big) {gs } (hgs : gs ∉ big) {r }
     {a : Fin r → ℝ} {u v : Fin (d + 1) → ℝ} {Bc : (Fin d → ℕ) → ℝ}
     (hin : InertAdmissible K₀ CN alo ahi x a) (hsl : AdmissibleSlots c x u v)
-    (hBc : ∀ Q, |Bc Q| ≤ 1) {J : ℕ} {C : ι → Finset (Fin J)} {b : (ι → Fin (J + 1) → ℕ) → ℂ}
+    (hBc : ∀ Q, |Bc Q| ≤ 1) {J } {C : ι → Finset (Fin J)} {b }
     (hW : ∀ n, ‖markedListWeight P q₀ (Function.update (unsharedSlots C) gs ∅) b n‖ ≤
       Real.log x ^ CW)
-    {ψ₁ : ℝ → ℂ} (hψ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ψ₁)
-    (hψs : ∀ y, ψ₁ y ≠ 0 → 1 ≤ y ∧ y ≤ 2) (hψd : ∀ (j : ℕ) (y : ℝ), ‖iteratedDeriv j ψ₁ y‖ ≤ M₁ j)
+    {ψ₁ } (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ₁)
+    (hψs : ∀ y, ψ₁ y ≠ 0 → 1 ≤ y ∧ y ≤ 2) (hψd : ∀ j y, ‖iteratedDeriv j ψ₁ y‖ ≤ M₁ j)
     {Y σ : ℝ} {k : ℕ} {h : ℤ} (hY₁ : x * Real.exp (Real.log x ^ (0.38 : ℝ)) ≤ Y)
     (hY₂ : Y ≤ x * Real.exp (Real.log x ^ (0.47 : ℝ))) (hσ : |σ| ≤ Real.log x ^ Cm)
-    (hk₁ : 1 ≤ k) (hk₂ : (k : ℝ) ≤ Real.log x ^ Cm) {A : ℕ → ℂ}
+    (hk₁ : 1 ≤ k) (hk₂ : k ≤ Real.log x ^ Cm) {A }
     (hA : DivisorModel x q q₀ a P (Function.update (unsharedSlots C) gs ∅) b C₈ CNN N A)
     {t₁ t₂ : ℝ} (h12 : t₁ ≤ t₂)
     (hint : ∀ t ∈ Set.Icc t₁ t₂, Real.log x ^ B' ≤ |t| ∧ |t| ≤ x * Real.log x ^ (Cm + 2))
@@ -101,69 +101,89 @@ theorem integral_constCoeff_side_le {q q₀ c₀ C₀ vlo vhi alo ahi : ℝ} {K�
       256 * (8 * M₁ 0 ^ 2 * (195 + 18 * (2304 + 629 + 65 * CNN)) +
         2 * (3888 * 258 * M₁ 1 ^ 2)) * Real.log x ^ (-A₀) := by
   obtain ⟨hx2, hL4, hxC, hxD, h38, h47, h27, h4D, -⟩ := hsc
-  have hx0 : 0 < x := by linarith
   have hL0 : 0 < Real.log x := by linarith
   have hL1 : 1 ≤ Real.log x := by linarith
-  have hcc : constCoeff x q q₀ a u v Bc P C b gs ψ₁ Y σ = fun w : ℕ =>
-      ψ₁ (w / Y) * (w : ℂ) ^ ((σ : ℂ) * Complex.I) *
-        ((slotMean x u v Bc / harmonicMass (P gs) : ℝ) : ℂ) * ∑ p ∈ (P gs).filter (· ∣ w),
-          (fun n => (markedWeight Finset.univ q (fun i => band x (a i)) n : ℂ) *
-            markedListWeight P q₀ (Function.update (unsharedSlots C) gs ∅) b n) (w / p) := rfl
-  rw [hcc]
+  rw [show constCoeff x q q₀ a u v Bc P C b gs ψ₁ Y σ = fun w => ψ₁ _ * w ^ (σ * Complex.I) * (slotMean x u v Bc / harmonicMass (P gs) : ℝ) * ∑ p ∈ (P gs).filter (· ∣ w), (fun n => (markedWeight Finset.univ q (fun i => band x (a i)) n : ℂ) * markedListWeight P q₀ (Function.update (unsharedSlots C) gs ∅) b n) (w / p) from rfl]
   obtain ⟨hYx, hYx3, hxh, hYsq, hT₀E, hT₀0, hT₀Y, h2Y⟩ :=
-    ConstHigh.time_scales (Cm := Cm) hx2 hL1 h38 h47 hY₁ hY₂
-  obtain ⟨hδ0, hδ, hδx, hδx'⟩ := ConstHigh.grid_scales hL4 hD h27 h4D
-  have hκ' : ‖((slotMean x u v Bc / harmonicMass (P gs) : ℝ) : ℂ)‖ ≤
-      Real.log x ^ ((d : ℝ) + 3) := by
-    rw [Complex.norm_real, Real.norm_eq_abs]
-    have := hκ u v Bc hsl hBc _ (hadm.2.2.2.2.2.1 gs).1
-    push_cast at this
-    exact this
-  have hH : ∀ n, ‖(markedWeight Finset.univ q (fun i => band x (a i)) n : ℂ) *
-      markedListWeight P q₀ (Function.update (unsharedSlots C) gs ∅) b n‖ ≤
-        Real.log x ^ (CW + 1) := by
-    intro n
-    obtain ⟨h0, h1⟩ := h𝒲 r a hin n
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg h0, Real.rpow_add hL0, Real.rpow_one,
-      mul_comm (Real.log x ^ CW)]
-    exact mul_le_mul h1 (hW n) (norm_nonneg _) hL0.le
-  have hsupp : ∀ d, A d ≠ 0 →
-      1 ≤ d ∧ (d : ℝ) ≤ Real.exp (2 * Real.log x ^ (0.47 : ℝ)) ∧ Nat.Coprime d k := by
-    intro d hd
-    obtain ⟨hsq, hdE, hpr⟩ := hA.1 d hd
-    exact ⟨Nat.pos_of_ne_zero hsq.ne_zero, hdE, hcop d k hsq.ne_zero hk₁ hk₂ fun p hp =>
-      ConstHigh.exp_le_of_mem_active_or_band hadm hin halo.le hL1 (hpr p hp)⟩
-  have hCNN : 0 ≤ CNN := by
-    have h1 := hA.2.2 1 le_rfl
-    have h2 := (Finset.sum_nonneg fun _ _ => sq_nonneg _).trans h1
-    rw [mul_one] at h2
-    exact nonneg_of_mul_nonneg_left h2 (Real.rpow_pos_of_pos hL0 _)
+    show x * Real.exp (Real.log x ^ (0.36 : ℝ)) ≤ Y ∧ 8 * Y ≤ x ^ 3 ∧ x ^ (1 / 2 : ℝ) ≤ Y ∧ Y ≤ x ^ 2 ∧ x * Real.log x ^ (Cm + 2) * Real.exp (Real.log x ^ (0.36 : ℝ)) ≤ Y ∧ 0 ≤ x * Real.log x ^ (Cm + 2) ∧ x * Real.log x ^ (Cm + 2) ≤ Y ∧ 2 * Y + 1 ≤ x ^ 3 by
+        set L := Real.log x with hL
+        have hx0 : 0 < x := by linarith
+        have hE36 : Real.exp (L ^ (0.36 : ℝ)) ≤ Real.exp (L ^ (0.38 : ℝ)) :=
+          Real.exp_le_exp.2 (Real.rpow_le_rpow_of_exponent_le hL1 (by norm_num))
+        have h1E : 1 ≤ Real.exp (L ^ (0.36 : ℝ)) := Real.one_le_exp (by positivity)
+        have hYx : x * Real.exp (L ^ (0.36 : ℝ)) ≤ Y := by nlinarith
+        have hxY : x ≤ Y := by nlinarith
+        have h16 : 16 * Y ≤ x ^ 2 := by
+          nlinarith
+        have hx3 : 2 * x ^ 2 ≤ x ^ 3 := by
+          nlinarith
+        have hT : x * L ^ (Cm + 2) * Real.exp (L ^ (0.36 : ℝ)) ≤ Y := by
+          calc _ =
+                _ := by ring
+            _ ≤ _ := mul_le_mul_of_nonneg_left h38 hx0.le
+            _ ≤ Y := hY₁
+        have hT0 : 0 ≤ x * L ^ (Cm + 2) := mul_nonneg hx0.le (Real.rpow_nonneg (show 0 < L by linarith).le _)
+        refine ⟨hYx, by linarith, ?_, by linarith, hT, hT0,
+          (le_mul_of_one_le_right hT0 h1E).trans hT, by linarith⟩
+        have : x ^ (1 / 2 : ℝ) ≤ x ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le (by linarith)
+          (by norm_num)
+        rw [Real.rpow_one] at this
+        linarith
+  obtain ⟨hδ0, hδ, hδx, hδx'⟩ := show 0 < Real.log x ^ (-D) ∧ Real.log x ^ (-D) ≤ 1 / 2 ∧ 1 ≤ Real.log x ^ (-D) * (Real.exp (Real.log x ^ (0.27 : ℝ)) / 2) ∧ 4 ≤ Real.log x ^ (-D) * x by
+      set L := Real.log x with hL
+      have hL0 : 0 < L := by linarith
+      have hLD := Real.rpow_pos_of_pos hL0 D
+      have hδdef := Real.rpow_neg hL0.le D
+      refine ⟨Real.rpow_pos_of_pos hL0 _, ?_, ?_, ?_⟩
+      · rw [hδdef]
+        have : L ≤ L ^ D := by
+          calc L = _ := (Real.rpow_one L).symm
+            _ ≤ _ := Real.rpow_le_rpow_of_exponent_le (by linarith) hD
+        rw [inv_le_comm₀ hLD (by norm_num)]
+        linarith
+      · rw [hδdef, ← div_eq_inv_mul, le_div_iff₀ hLD]
+        linarith
+      · rw [hδdef, ← div_eq_inv_mul, le_div_iff₀ hLD]
+        linarith
   have hcB : 4 ≤ Real.log x ^ B' := by
-    calc (4 : ℝ) ≤ Real.log x := hL4
-      _ = Real.log x ^ (1 : ℝ) := (Real.rpow_one _).symm
-      _ ≤ Real.log x ^ B' := Real.rpow_le_rpow_of_exponent_le hL1 hB'1
-  have hσB : |σ| ≤ Real.log x ^ B' / 2 := by
-    have h1 : Real.log x ^ (Cm + 1) ≤ Real.log x ^ B' :=
-      Real.rpow_le_rpow_of_exponent_le hL1 hB'Cm
-    rw [Real.rpow_add hL0, Real.rpow_one] at h1
-    have h2 : 0 ≤ Real.log x ^ Cm := Real.rpow_nonneg hL0.le _
-    have h3 := mul_le_mul_of_nonneg_left hL4 h2
-    linarith
+    calc _ ≤ _ := hL4
+      _ = _ := (Real.rpow_one _).symm
+      _ ≤ _ := Real.rpow_le_rpow_of_exponent_le hL1 hB'1
   exact ConstHigh.integral_twistedPoly_const_le_rpow (x := x) (Y := Y) (σ := σ)
-    (T₀ := x * Real.log x ^ (Cm + 2)) (C₈ := C₈) (CNN := CNN) (Nexp := (N : ℝ)) (D := D)
-    (As := As) (B' := B') (G := G) (CW := CW) (d' := (d : ℝ) + 3) (Cm := Cm) (A₀ := A₀)
+    (T₀ := x * Real.log x ^ (Cm + 2)) (C₈ := C₈) (CNN := CNN) (Nexp := N) (D := D)
+    (As := As) (B' := B') (G := G) (CW := CW) (d' := d + 3) (Cm := Cm) (A₀ := A₀)
     (M₀ := M₁ 0) (M₁ := M₁ 1) (h := h) (k := k) (Ps := P gs) (A₀' := A) (ψ := ψ₁)
-    (κ := ((slotMean x u v Bc / harmonicMass (P gs) : ℝ) : ℂ))
-    (H := fun n => (markedWeight Finset.univ q (fun i => band x (a i)) n : ℂ) *
+    (κ := (slotMean x u v Bc / harmonicMass (P gs) : ℝ))
+    (H := fun n => markedWeight Finset.univ q (fun i => band x (a i)) n *
       markedListWeight P q₀ (Function.update (unsharedSlots C) gs ∅) b n) h12 (by linarith)
-    hint hlen hσB hx2 hL1 hδ0
-    hδ (by linarith) hψs hψ (fun y => by simpa using hψd 0 y) (hψd 1) hκ'
-    (ConstHigh.mem_smallGroup_bounds hadm hgs) hk₁ hk₂ hH hYx hYx3 hT₀E hδx hδx'
-    (fun R β lo hi t h1 h2 h3 h4 h5 => hE10 A R k β lo hi t hsupp hA.2.1 h1 h2 h3 hk₁ hk₂ h4 h5)
+    hint hlen (by
+        have h1 : Real.log x ^ (Cm + 1) ≤ Real.log x ^ B' :=
+          Real.rpow_le_rpow_of_exponent_le hL1 hB'Cm
+        rw [Real.rpow_add hL0, Real.rpow_one] at h1
+        linarith [mul_le_mul_of_nonneg_left hL4 (show 0 ≤ Real.log x ^ Cm from Real.rpow_nonneg hL0.le _)]) hx2 hL1 hδ0
+    hδ (by linarith) hψs hψ (fun y => by simpa using hψd 0 y) (hψd 1) (by
+        rw [Complex.norm_real, Real.norm_eq_abs]
+        have := hκ u v Bc hsl hBc _ (hadm.2.2.2.2.2.1 gs).1
+        push_cast at this
+        exact this)
+    (ConstHigh.mem_smallGroup_bounds hadm hgs) hk₁ hk₂ (by
+        intro n
+        obtain ⟨h0, h1⟩ := h𝒲 r a hin n
+        rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg h0, Real.rpow_add hL0, Real.rpow_one,
+          mul_comm (Real.log x ^ CW)]
+        exact mul_le_mul h1 (hW n) (norm_nonneg _) hL0.le) hYx hYx3 hT₀E hδx hδx'
+    (fun R β lo hi t h1 h2 h3 h4 h5 => hE10 A R k β lo hi t (by
+        intro d hd
+        obtain ⟨hsq, hdE, hpr⟩ := hA.1 d hd
+        exact ⟨Nat.pos_of_ne_zero hsq.ne_zero, hdE, hcop d k hsq.ne_zero hk₁ hk₂ fun p hp =>
+          ConstHigh.exp_le_of_mem_active_or_band hadm hin halo.le hL1 (hpr p hp)⟩) hA.2.1 h1 h2 h3 hk₁ hk₂ h4 h5)
     hA.2.2 (fun s cs N cq _ _ _ hab => TupleHigh.setIntegral_ordinary_le s cs N cq hab)
     (Real.exp_pos _).le
     (fun Pr s coeff h1 h2 h3 h4 => hS16 Y Pr _ s coeff hxh hYsq hT₀0 hT₀Y h1 h2 h3 h4)
-    h2Y hCNN hxC hxD eA eB eC eE eF
+    h2Y (by
+        have h2 := (Finset.sum_nonneg fun _ _ => sq_nonneg _).trans (hA.2.2 1 le_rfl)
+        rw [mul_one] at h2
+        exact nonneg_of_mul_nonneg_left h2 (Real.rpow_pos_of_pos hL0 _)) hxC hxD eA eB eC eE eF
 
 end ConstHigh
 
@@ -206,8 +226,8 @@ theorem exists_integral_const_high_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (
   obtain ⟨CW, hU9⟩ := exists_norm_markedListWeight_le_rpow q₀ c₀ C₀ vlo vhi hq₀ hq₀₁ hvlo
     m₀
   -- the exponents: `δ = L^{-D}`, `θ = L^{-A_s}`, the saving `L^{-G}` and the model precision
-  set D : ℝ := |A₀| + 2 * ((d : ℝ) + 3) + 2 * |CW| + 10 with hD
-  set Z : ℝ := A₀ + 4 + 4 * D + 2 * ((d : ℝ) + 3) + 2 * Cm with hZ
+  set D : ℝ := |A₀| + 2 * (d + 3) + 2 * |CW| + 10 with hD
+  set Z : ℝ := A₀ + 4 + 4 * D + 2 * (d + 3) + 2 * Cm with hZ
   set As : ℝ := |Z| + 2 * |CW| + 4 with hAs
   set G : ℝ := |Z| + 2 * |C₈| with hG
   set N : ℕ := ⌈|Z| + 1⌉₊ with hN
@@ -221,30 +241,49 @@ theorem exists_integral_const_high_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (
   have hC8 := le_abs_self C₈
   have hCm := le_abs_self Cm
   have hA0 := le_abs_self A₀
-  have hD0 : 0 ≤ D := by positivity
-  have hd0 : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  have hD1 : 1 ≤ D := by linarith [abs_nonneg A₀, abs_nonneg CW]
+  have hD1 : 1 ≤ D := by grind
   have hNZ : |Z| + 1 ≤ N := Nat.le_ceil _
-  have eA : -(2 * As) + 3 - D + 2 * CW ≤ -(A₀ + 4 + 4 * D + 2 * ((d : ℝ) + 3) + 2 * Cm) := by
-    rw [← hZ]
-    linarith [abs_nonneg CW]
-  have eB : -(2 * D) + 2 * C₈ - B' ≤ -(A₀ + 4 + 4 * D + 2 * ((d : ℝ) + 3) + 2 * Cm) := by
-    rw [← hZ]
-    linarith [abs_nonneg Cm]
-  have eC : -(2 * D) + 2 * C₈ - G ≤ -(A₀ + 4 + 4 * D + 2 * ((d : ℝ) + 3) + 2 * Cm) := by
-    rw [← hZ]
-    linarith
-  have eE : -(2 * D) + 1 - N ≤ -(A₀ + 4 + 4 * D + 2 * ((d : ℝ) + 3) + 2 * Cm) := by
-    rw [← hZ]
-    linarith
-  have eF : -(5 * D) + 2 * ((d : ℝ) + 3) + 2 * (CW + 1) + 1 ≤ -(A₀ + 4 + 4 * D) := by
-    rw [hD]
-    linarith [abs_nonneg A₀, abs_nonneg CW]
-  have hB'1 : 1 ≤ B' := by linarith [abs_nonneg Z, abs_nonneg C₈, abs_nonneg Cm]
-  have hB'Cm : Cm + 1 ≤ B' := by linarith [abs_nonneg Z, abs_nonneg C₈]
+  have eA : -(2 * As) + 3 - D + 2 * CW ≤ -(A₀ + 4 + 4 * D + 2 * (d + 3) + 2 * Cm) := by
+    grind
+  have eB : -(2 * D) + 2 * C₈ - B' ≤ -(A₀ + 4 + 4 * D + 2 * (d + 3) + 2 * Cm) := by
+    grind
+  have eC : -(2 * D) + 2 * C₈ - G ≤ -(A₀ + 4 + 4 * D + 2 * (d + 3) + 2 * Cm) := by
+    grind
+  have eE : -(2 * D) + 1 - N ≤ -(A₀ + 4 + 4 * D + 2 * (d + 3) + 2 * Cm) := by
+    grind
+  have eF : -(5 * D) + 2 * (d + 3) + 2 * (CW + 1) + 1 ≤ -(A₀ + 4 + 4 * D) := by
+    grind
+  have hB'1 : 1 ≤ B' := by linarith [abs_nonneg C₈, abs_nonneg Cm]
+  have hB'Cm : Cm + 1 ≤ B' := by grind
   filter_upwards [hE1N, hU9, hS16, ConstHigh.eventually_norm_modelProgression_Ioc_le Cm C₈,
     eventually_markedWeight_band_le q alo ahi K₀ CN hq hq₁ halo,
-    ConstHigh.eventually_abs_slotMean_div_le c vlo d hc hvlo, ConstHigh.eventually_coprime Cm,
+    ConstHigh.eventually_abs_slotMean_div_le c vlo d hc hvlo, (show ∀ᶠ x : ℝ in atTop, ∀ d k : ℕ, d ≠ 0 → 1 ≤ k → (k : ℝ) ≤ Real.log x ^ Cm → (∀ p ∈ d.primeFactors, Real.exp (Real.log x ^ (1 / 10 : ℝ)) ≤ p) → Nat.Coprime d k by
+        filter_upwards [Real.tendsto_log_atTop.eventually
+            (IntegerKernel.eventually_log_le_mul_rpow (b := 1 / 10) (by norm_num)
+              (ε := 1 / (|Cm| + 1)) (by positivity)),
+          Real.tendsto_log_atTop.eventually_gt_atTop 1] with x hlog hL1
+        intro d k hd hk1 hk hp
+        set L := Real.log x with hL
+        have hL0 : 0 < L := by linarith
+        have hlt : L ^ Cm < Real.exp (L ^ (1 / 10 : ℝ)) := by
+          rw [Real.rpow_def_of_pos hL0]
+          refine Real.exp_lt_exp.2 ?_
+          have h1 : Real.log L * Cm ≤ |Cm| * Real.log L := by
+            rw [mul_comm]
+            exact mul_le_mul_of_nonneg_right (le_abs_self _) (Real.log_pos hL1).le
+          have h2 : |Cm| * Real.log L ≤ |Cm| * (1 / (|Cm| + 1) * L ^ (1 / 10 : ℝ)) :=
+            by gcongr
+          have h3 : |Cm| * (1 / (|Cm| + 1) * L ^ (1 / 10 : ℝ)) < L ^ (1 / 10 : ℝ) := by
+            have hp10 : 0 < L ^ (1 / 10 : ℝ) := Real.rpow_pos_of_pos hL0 _
+            rw [show |Cm| * (1 / (|Cm| + 1) * L ^ (1 / 10 : ℝ)) =
+              |Cm| / (|Cm| + 1) * L ^ (1 / 10 : ℝ) by field_simp]
+            have : |Cm| / (|Cm| + 1) < 1 := (div_lt_one (by positivity)).2 (by linarith)
+            nlinarith
+          linarith
+        refine Nat.coprime_of_dvd fun p hpr hpd hpk => ?_
+        have hk0 : k ≠ 0 := by omega
+        have hpk' : (p : ℝ) ≤ k := by exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero hk0) hpk
+        grind),
     ConstHigh.eventually_constScales Cm D G KJ B' hKJ.le]
     with x hE1x hU9x hS16x hE10x h𝒲x hκx hcopx hsc
   intro ι _ _ P big hadm gs hgs r a u v Bc hin hsl hBc J C b hC _ hb _ ψ₁ hψ hψs hψd Y σ k h
@@ -254,25 +293,20 @@ theorem exists_integral_const_high_le (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (
     by_cases hg : g = gs
     · subst hg
       simp
-    · rw [Function.update_of_ne hg]
-      rw [card_unsharedSlots]
+    · rw [Function.update_of_ne hg, card_unsharedSlots]
       exact Nat.add_le_add_right (hC g) 1
-  obtain ⟨A, hA⟩ := hE1x P big hadm r a hin (J + 1) _ b hS' hb
-  have hW := hU9x P big hadm (J + 1) _ b hS' hb
-  have hBT : Real.log x ^ B' ≤ x * Real.log x ^ (Cm + 2) := hsc.2.2.2.2.2.2.2.2
-  have hLB : 0 ≤ Real.log x ^ B' := Real.rpow_nonneg (by linarith [hsc.2.1]) _
+  obtain ⟨A, hA⟩ := hE1x P big hadm r a hin _ _ b hS' hb
+  have hW := hU9x P big hadm _ _ b hS' hb
+  have hLB : 0 ≤ Real.log x ^ B' := Real.rpow_nonneg (by linarith) _
   constructor
   · refine ConstHigh.integral_constCoeff_side_le halo hD1 hB'1 hB'Cm eA eB eC eE eF hsc hE10x
-      h𝒲x hκx hcopx hS16x hadm hgs hin hsl hBc hW hψ hψs hψd hY₁ hY₂ hσ hk₁ hk₂ hA hBT
+      h𝒲x hκx hcopx hS16x hadm hgs hin hsl hBc hW hψ hψs hψd hY₁ hY₂ hσ hk₁ hk₂ hA (hsc.2.2.2.2.2.2.2.2)
       (fun t ht => ?_) (by linarith)
-    have h0 : 0 ≤ t := hLB.trans ht.1
-    rw [abs_of_nonneg h0]
+    rw [abs_of_nonneg (hLB.trans ht.1)]
     exact ⟨ht.1, ht.2⟩
   · refine ConstHigh.integral_constCoeff_side_le halo hD1 hB'1 hB'Cm eA eB eC eE eF hsc hE10x
       h𝒲x hκx hcopx hS16x hadm hgs hin hsl hBc hW hψ hψs hψd hY₁ hY₂ hσ hk₁ hk₂ hA
       (by linarith) (fun t ht => ?_) (by linarith)
-    have h0 : t ≤ 0 := ht.2.trans (by linarith)
-    rw [abs_of_nonpos h0]
+    rw [abs_of_nonpos (ht.2.trans (by linarith))]
     exact ⟨by linarith [ht.2], by linarith [ht.1]⟩
 
-end Erdos408.TwoSided
