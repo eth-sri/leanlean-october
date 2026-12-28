@@ -1,360 +1,431 @@
-module
-
-public import HK
+import HK
 
 /-!
 # Solution
 
-Each statement of `Challenge.lean`, restated verbatim and closed by the internal theorem of the same
-name with the suffix `_internal` (the modules of `HK/`; VERIFICATION.md names the module of each theorem). This module does not import `Challenge.lean`; the definitions come from
-`HK/Defs.lean`, which restates those of the Challenge character for character.
+The statements of `Challenge.lean`, written with the notations below, and their proofs. The definitions,
+the generic theory and the tactic `tt` come from `HK.lean`.
 -/
-
-@[expose] public section
 
 namespace HK
 
-open Filter Topology
+set_option maxHeartbeats 0
 
-theorem sbc7_closed_form (t : ℕ) :
-    traj .sbc sbc7_r sbc7_x0 t = fun i => sbc7_lim i + (-1 / 6 : ℝ) ^ t * sbc7_v i :=
-  sbc7_closed_form_internal t
+variable (t : ℕ) {ρ : ℝ}
 
-theorem sbc7_neighbors (t : ℕ) :
-    neighbors .sbc sbc7_r (traj .sbc sbc7_r sbc7_x0 t) =
-      ![{0}, {0, 1, 2}, {1, 2, 3, 4}, if Even t then {3} else {2, 3, 4}, {2, 3, 4, 5},
-        {4, 5, 6}, {6}] :=
-  sbc7_neighbors_internal t
+/-! ### Notations -/
 
-theorem sbi7_closed_form (t : ℕ) :
-    traj .sbi sbi7_r sbi7_x0 t = fun i => sbi7_lim i + sbiRate ^ t / 2 * sbi_v i :=
-  sbi7_closed_form_internal t
+-- The trajectories: `x` for SBC, `y` and `z` for SBI, indexed by the number of agents.
+notation "x₇" => traj Model.sbc sbc7_r sbc7_x0
+notation "y₇" => traj Model.sbi sbi7_r sbi7_x0
+notation "x₆" => traj Model.sbc sbc6_r sbc6_x0
+notation "z₇" => traj Model.sbi sbi7b_r sbi7b_x0
+notation "x₅" => traj Model.sbc sbc5_r sbc5_x0
+notation "y₆" => traj Model.sbi sbi6_r sbi6_x0
 
-theorem sbi7_neighbors (t : ℕ) :
-    neighbors .sbi sbi7_r (traj .sbi sbi7_r sbi7_x0 t) =
-      ![{0}, {0, 1, 2, 3}, {1, 2, 3, 4}, if Even t then {1, 2, 3, 4, 5} else {2, 3, 4},
-        {2, 3, 4, 5}, {3, 4, 5, 6}, {6}] :=
-  sbi7_neighbors_internal t
+/-- The decaying factor of the SBC systems of rate `−1/6`. -/
+local notation "κ" => (-1 / 6) ^ t
+/-- The decaying factor of the SBI systems of rate `sbiRate`. -/
+local notation "μ" => sbiRate ^ t
+/-- The vector `L + c v`: the limit `L` displaced in the direction `v` by the factor `c`. -/
+notation "Mode" L:max v:max c => fun i => L i + c * v i
+/-- `a…b` is the explicit set `{a, a + 1, …, b}` of consecutive agents. -/
+macro a:num "…" b:num : term =>
+  `(({$[$((List.Ico a.getNat b.getNat.succ).toArray.map Lean.quote):term],*} : Finset _))
+/-- The table of the five-agent SBC systems. -/
+notation "T₅" => ![{0}, 0…2, 1…3, 2…4, {4}]
+/-- The table of the seven-agent SBI systems, with the neighbourhood of the middle agent. -/
+notation "T₇" s => ![{0}, 0…3, 1…4, s, 2…5, 3…6, {6}]
+/-- The cubic whose root cancels the real mode of the five-agent SBI system. -/
+notation "cubic" x:max => 60 * x ^ 3 - 47 * x ^ 2 + 9 * x - 1
 
-theorem sbc6_closed_form (t : ℕ) :
-    traj .sbc sbc6_r sbc6_x0 t = fun i => sbc6_lim i + (-1 / 6 : ℝ) ^ t * sbc6_v i :=
-  sbc6_closed_form_internal t
+/-! ### Closed forms and tables of the explicit systems -/
 
-theorem sbc6_neighbors (t : ℕ) :
-    neighbors .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0 t) =
-      ![{0}, {0, 1, 2}, {0, 1, 2, 3}, {2, 3, 4, 5}, {3, 4, 5}, {5}] :=
-  sbc6_neighbors_internal t
+theorem sbc7_closed_form : x₇ t = Mode sbc7_lim sbc7_v κ := by tt
 
-theorem sbi7b_closed_form (t : ℕ) :
-    traj .sbi sbi7b_r sbi7b_x0 t = fun i => sbi7b_lim i + sbiRate ^ t * sbi_v i :=
-  sbi7b_closed_form_internal t
+theorem sbi7_closed_form : y₇ t = Mode sbi7_lim sbi_v μ / 2 := by tt
 
-theorem sbi7b_neighbors (t : ℕ) :
-    neighbors .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0 t) =
-      ![{0}, {0, 1, 2, 3}, {1, 2, 3, 4}, {2, 3, 4}, {2, 3, 4, 5}, {3, 4, 5, 6}, {6}] :=
-  sbi7b_neighbors_internal t
+theorem sbc6_closed_form : x₆ t = Mode sbc6_lim sbc6_v κ := by tt
 
-theorem tendsto_limits :
-    Tendsto (traj .sbc sbc7_r sbc7_x0) atTop (𝓝 sbc7_lim) ∧
-    Tendsto (traj .sbi sbi7_r sbi7_x0) atTop (𝓝 sbi7_lim) ∧
-    Tendsto (traj .sbc sbc6_r sbc6_x0) atTop (𝓝 sbc6_lim) ∧
-    Tendsto (traj .sbi sbi7b_r sbi7b_x0) atTop (𝓝 sbi7b_lim) :=
-  tendsto_limits_internal
+theorem sbi7b_closed_form : z₇ t = Mode sbi7b_lim sbi_v μ := by tt
 
-theorem sbc7_digraph_not_eventually_constant (τ : ℕ) :
-    ∃ t, τ ≤ t ∧ proximityDigraph .sbc sbc7_r (traj .sbc sbc7_r sbc7_x0 t) ≠
-      proximityDigraph .sbc sbc7_r (traj .sbc sbc7_r sbc7_x0 τ) :=
-  sbc7_digraph_not_eventually_constant_internal τ
+theorem sbc5_closed_form : x₅ t = Mode sbc5_lim sbc5_v sbc5Rate ^ t := by tt
 
-theorem sbi7_digraph_not_eventually_constant (τ : ℕ) :
-    ∃ t, τ ≤ t ∧ proximityDigraph .sbi sbi7_r (traj .sbi sbi7_r sbi7_x0 t) ≠
-      proximityDigraph .sbi sbi7_r (traj .sbi sbi7_r sbi7_x0 τ) :=
-  sbi7_digraph_not_eventually_constant_internal τ
+theorem sbi6_closed_form : y₆ t = Mode sbi6_lim sbi6_v sbi6Rate ^ t := by tt
 
-theorem sbc6_digraph_constant (t : ℕ) :
-    proximityDigraph .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0 t) =
-      proximityDigraph .sbc sbc6_r sbc6_x0 :=
-  sbc6_digraph_constant_internal t
+theorem sbc9_closed_form : traj .sbc sbc9_r sbc9_x0 t =
+    ![0, 20 + 2 * κ, 40 - 3 * κ, 100 + 3 * κ,
+      120 - 2 * κ, 140, 210 + 12 / 11 * (κ - (1 / 5) ^ t), 280, 300] := by tt
 
-theorem sbi7b_digraph_constant (t : ℕ) :
-    proximityDigraph .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0 t) =
-      proximityDigraph .sbi sbi7b_r sbi7b_x0 :=
-  sbi7b_digraph_constant_internal t
+theorem sbi8_closed_form : traj .sbi sbi8_r sbi8_x0 t =
+    ![0, 60 + Real.goldenRatio⁻¹ * ((1 / 4) ^ t - μ), 70 + μ,
+      100 - Real.goldenRatio * μ, 110, 120 + Real.goldenRatio * μ,
+      150 - μ, 220] := by tt
 
-theorem not_fixedFrom (τ : ℕ) :
-    ¬ FixedFrom (traj .sbc sbc7_r sbc7_x0) τ ∧ ¬ FixedFrom (traj .sbi sbi7_r sbi7_x0) τ ∧
-    ¬ FixedFrom (traj .sbc sbc6_r sbc6_x0) τ ∧ ¬ FixedFrom (traj .sbi sbi7b_r sbi7b_x0) τ :=
-  not_fixedFrom_internal τ
+-- From here on `tt` replaces a trajectory by its closed form.
+attribute [simp ↓] sbc7_closed_form sbi7_closed_form sbc6_closed_form sbi7b_closed_form
+  sbc5_closed_form sbi6_closed_form sbc9_closed_form sbi8_closed_form Function.iterate_succ_apply'
 
-theorem not_pseudoStableAfter (xinf : Fin 7 → ℝ) (yinf : Fin 6 → ℝ) (τ : ℕ) :
-    ¬ PseudoStableAfter (traj .sbc sbc7_r sbc7_x0) xinf τ ∧
-    ¬ PseudoStableAfter (traj .sbi sbi7_r sbi7_x0) xinf τ ∧
-    ¬ PseudoStableAfter (traj .sbc sbc6_r sbc6_x0) yinf τ ∧
-    ¬ PseudoStableAfter (traj .sbi sbi7b_r sbi7b_x0) xinf τ :=
-  not_pseudoStableAfter_internal xinf yinf τ
+theorem sbc7_neighbors : neighbors .sbc sbc7_r (x₇ t) =
+    ![{0}, 0…2, 1…4, if Even t then {3} else 2…4, 2…5, 4…6, {6}] := by tt
 
-theorem not_conjecture22_sbc : ¬ Conjecture22For .sbc :=
-  not_conjecture22_sbc_internal
+theorem sbi7_neighbors : neighbors .sbi sbi7_r (y₇ t) =
+    T₇ if Even t then 1…5 else 2…4 := by tt
 
-theorem not_conjecture22_sbi : ¬ Conjecture22For .sbi :=
-  not_conjecture22_sbi_internal
+theorem sbc6_neighbors : neighbors .sbc sbc6_r (x₆ t) =
+    ![{0}, 0…2, 0…3, 2…5, 3…5, {5}] := by tt
 
-theorem not_conjecture22 : ¬ Conjecture22 :=
-  not_conjecture22_internal
+theorem sbi7b_neighbors : neighbors .sbi sbi7b_r (z₇ t) =
+    T₇ 2…4 := by tt
 
-theorem not_conjecture23_sbc : ¬ Conjecture23For .sbc :=
-  not_conjecture23_sbc_internal
+theorem sbc5_neighbors : neighbors .sbc sbc5_r (x₅ t) =
+    T₅ := by tt
 
-theorem not_conjecture23_sbi : ¬ Conjecture23For .sbi :=
-  not_conjecture23_sbi_internal
+theorem sbi6_neighbors : neighbors .sbi sbi6_r (y₆ t) =
+    ![{0}, 0…3, 0…4, {0, 2, 3, 4, 5}, 2…5, {5}] := by tt
 
-theorem not_conjecture23 : ¬ Conjecture23 :=
-  not_conjecture23_internal
+-- For each system: the limit, `fvct`, the per-step factor, no fixed state and no pseudo-stability.
+def sbc7 := sys (-1 / 6) sbc7_closed_form sbc7_lim
+def sbi7 := sys sbiRate sbi7_closed_form sbi7_lim
+def sbc6 := sys (-1 / 6) sbc6_closed_form sbc6_lim
+def sbi7b := sys sbiRate sbi7b_closed_form sbi7b_lim
+def sbc5 := sys sbc5Rate sbc5_closed_form sbc5_lim
+def sbi6 := sys sbi6Rate sbi6_closed_form sbi6_lim
 
-theorem not_theorem64iv_sbc : ¬ Theorem64ivFor .sbc :=
-  not_theorem64iv_sbc_internal
+/-! ### The four systems of Hegarty–Ognissanti–Wedin; Conjecture 2.2 -/
 
-theorem not_theorem64iv_sbi : ¬ Theorem64ivFor .sbi :=
-  not_theorem64iv_sbi_internal
+theorem tendsto_limits : x₇ ⟿ sbc7_lim ∧ y₇ ⟿ sbi7_lim ∧ x₆ ⟿ sbc6_lim ∧ z₇ ⟿ sbi7b_lim :=
+  ⟨sbc7.1, sbi7.1, sbc6.1, sbi7b.1⟩
 
-theorem not_theorem64iv : ¬ Theorem64iv :=
-  not_theorem64iv_internal
+attribute [simp ↓] sbc7_neighbors sbi7_neighbors
 
-theorem not_theorem64iv_literal_sbc : ¬ Theorem64ivLiteralFor .sbc :=
-  not_theorem64iv_literal_sbc_internal
+theorem sbc7_digraph_not_eventually_constant : ∃ s, t ≤ s ∧
+    proximityDigraph .sbc sbc7_r (x₇ s) ≠ proximityDigraph .sbc sbc7_r (x₇ t) := by
+  use t + 1
+  tt
 
-theorem not_theorem64iv_literal_sbi : ¬ Theorem64ivLiteralFor .sbi :=
-  not_theorem64iv_literal_sbi_internal
+theorem sbi7_digraph_not_eventually_constant : ∃ s, t ≤ s ∧
+    proximityDigraph .sbi sbi7_r (y₇ s) ≠ proximityDigraph .sbi sbi7_r (y₇ t) := by
+  use t + 1
+  tt
 
-theorem not_theorem64iv_literal : ¬ Theorem64ivLiteral :=
-  not_theorem64iv_literal_internal
+theorem sbc6_digraph_constant : Same .sbc sbc6_r sbc6_x0 t sbc6_x0 := dc sbc6_neighbors
 
-theorem sbc5_closed_form (t : ℕ) :
-    traj .sbc sbc5_r sbc5_x0 t = fun i => sbc5_lim i + sbc5Rate ^ t * sbc5_v i :=
-  sbc5_closed_form_internal t
+theorem sbi7b_digraph_constant : Same .sbi sbi7b_r sbi7b_x0 t sbi7b_x0 := dc sbi7b_neighbors
 
-theorem sbc5_neighbors (t : ℕ) :
-    neighbors .sbc sbc5_r (traj .sbc sbc5_r sbc5_x0 t) =
-      ![{0}, {0, 1, 2}, {1, 2, 3}, {2, 3, 4}, {4}] :=
-  sbc5_neighbors_internal t
+theorem not_fixedFrom : ¬FixedFrom x₇ t ∧ ¬FixedFrom y₇ t ∧ ¬FixedFrom x₆ t ∧ ¬FixedFrom z₇ t :=
+  ⟨sbc7.2.2.2.1, sbi7.2.2.2.1, sbc6.2.2.2.1, sbi7b.2.2.2.1⟩
 
-theorem sbi6_closed_form (t : ℕ) :
-    traj .sbi sbi6_r sbi6_x0 t = fun i => sbi6_lim i + sbi6Rate ^ t * sbi6_v i :=
-  sbi6_closed_form_internal t
+theorem not_pseudoStableAfter xinf yinf t :
+    ¬PseudoStableAfter x₇ xinf t ∧ ¬PseudoStableAfter y₇ xinf t ∧
+    ¬PseudoStableAfter x₆ yinf t ∧ ¬PseudoStableAfter z₇ xinf t :=
+  ⟨sbc7.2.2.2.2, sbi7.2.2.2.2, sbc6.2.2.2.2, sbi7b.2.2.2.2⟩
 
-theorem sbi6_neighbors (t : ℕ) :
-    neighbors .sbi sbi6_r (traj .sbi sbi6_r sbi6_x0 t) =
-      ![{0}, {0, 1, 2, 3}, {0, 1, 2, 3, 4}, {0, 2, 3, 4, 5}, {2, 3, 4, 5}, {5}] :=
-  sbi6_neighbors_internal t
+theorem not_conjecture22_sbc_seven : ¬Conjecture22ForAgents .sbc 7 := by
+  refine mt (· sbc7_r sbc7_x0 ?_) ?_
+  tt
+  simpa using sbc7_digraph_not_eventually_constant
 
-theorem small_tendsto :
-    Tendsto (traj .sbc sbc5_r sbc5_x0) atTop (𝓝 sbc5_lim) ∧
-    Tendsto (traj .sbi sbi6_r sbi6_x0) atTop (𝓝 sbi6_lim) :=
-  small_tendsto_internal
+theorem not_conjecture22_sbi_seven : ¬Conjecture22ForAgents .sbi 7 := by
+  refine mt (· sbi7_r sbi7_x0 ?_) ?_
+  tt
+  simpa using sbi7_digraph_not_eventually_constant
 
-theorem small_digraph_constant (t : ℕ) :
-    proximityDigraph .sbc sbc5_r (traj .sbc sbc5_r sbc5_x0 t) =
-      proximityDigraph .sbc sbc5_r sbc5_x0 ∧
-    proximityDigraph .sbi sbi6_r (traj .sbi sbi6_r sbi6_x0 t) =
-      proximityDigraph .sbi sbi6_r sbi6_x0 :=
-  small_digraph_constant_internal t
+theorem not_conjecture22_sbc : ¬Conjecture22For .sbc := mt (· 7) not_conjecture22_sbc_seven
 
-theorem small_not_fixedFrom (τ : ℕ) :
-    ¬ FixedFrom (traj .sbc sbc5_r sbc5_x0) τ ∧ ¬ FixedFrom (traj .sbi sbi6_r sbi6_x0) τ :=
-  small_not_fixedFrom_internal τ
+theorem not_conjecture22_sbi : ¬Conjecture22For .sbi := mt (· 7) not_conjecture22_sbi_seven
 
-theorem small_not_pseudoStableAfter (xinf : Fin 5 → ℝ) (yinf : Fin 6 → ℝ) (τ : ℕ) :
-    ¬ PseudoStableAfter (traj .sbc sbc5_r sbc5_x0) xinf τ ∧
-    ¬ PseudoStableAfter (traj .sbi sbi6_r sbi6_x0) yinf τ :=
-  small_not_pseudoStableAfter_internal xinf yinf τ
+theorem not_conjecture22 : ¬Conjecture22 := mt (· .sbc) not_conjecture22_sbc
 
-theorem not_conjecture22_sbc_seven : ¬ Conjecture22ForAgents .sbc 7 :=
-  not_conjecture22_sbc_seven_internal
+/-! ### The two smaller systems; Conjecture 2.3 and Theorem 6.4(iv) -/
 
-theorem not_conjecture22_sbi_seven : ¬ Conjecture22ForAgents .sbi 7 :=
-  not_conjecture22_sbi_seven_internal
+theorem small_tendsto : x₅ ⟿ sbc5_lim ∧ y₆ ⟿ sbi6_lim := ⟨sbc5.1, sbi6.1⟩
 
-theorem not_conjecture23_sbc_five : ¬ Conjecture23ForAgents .sbc 5 :=
-  not_conjecture23_sbc_five_internal
+theorem small_digraph_constant :
+    (Same .sbc sbc5_r sbc5_x0 t sbc5_x0) ∧ Same .sbi sbi6_r sbi6_x0 t sbi6_x0 :=
+  ⟨dc sbc5_neighbors, dc sbi6_neighbors⟩
 
-theorem not_conjecture23_sbi_six : ¬ Conjecture23ForAgents .sbi 6 :=
-  not_conjecture23_sbi_six_internal
+theorem small_not_fixedFrom : ¬FixedFrom x₅ t ∧ ¬FixedFrom y₆ t := ⟨sbc5.2.2.2.1, sbi6.2.2.2.1⟩
 
-theorem not_theorem64iv_sbc_five : ¬ Theorem64ivForAgents .sbc 5 :=
-  not_theorem64iv_sbc_five_internal
+theorem small_not_pseudoStableAfter zinf yinf t :
+    ¬PseudoStableAfter x₅ zinf t ∧ ¬PseudoStableAfter y₆ yinf t :=
+  ⟨sbc5.2.2.2.2, sbi6.2.2.2.2⟩
 
-theorem not_theorem64iv_sbi_six : ¬ Theorem64ivForAgents .sbi 6 :=
-  not_theorem64iv_sbi_six_internal
+-- The refutations given by the five-agent SBC and the six-agent SBI system.
+def R5 := refute sbc5_neighbors sbc5.2.2.2
+def R6 := refute sbi6_neighbors sbi6.2.2.2
 
-theorem sbc5_fvct (t : ℕ) : fvct .sbc sbc5_r (traj .sbc sbc5_r sbc5_x0 t) = sbc5_lim :=
-  sbc5_fvct_internal t
+theorem not_conjecture23_sbc_five : ¬Conjecture23ForAgents .sbc 5 := R5.1
 
-theorem sbc5_perStepFactor (t : ℕ) (i : Fin 5) (hi : i ∈ ({1, 2, 3} : Finset (Fin 5))) :
-    perStepFactor .sbc sbc5_r (traj .sbc sbc5_r sbc5_x0) i t = sbc5Rate :=
-  sbc5_perStepFactor_internal t i hi
+theorem not_conjecture23_sbi_six : ¬Conjecture23ForAgents .sbi 6 := R6.1
 
-theorem sbi6_fvct (t : ℕ) : fvct .sbi sbi6_r (traj .sbi sbi6_r sbi6_x0 t) = sbi6_lim :=
-  sbi6_fvct_internal t
+theorem not_theorem64iv_sbc_five : ¬Theorem64ivForAgents .sbc 5 := R5.2.1
 
-theorem sbi6_perStepFactor (t : ℕ) (i : Fin 6) (hi : i ∈ ({1, 2, 3, 4} : Finset (Fin 6))) :
-    perStepFactor .sbi sbi6_r (traj .sbi sbi6_r sbi6_x0) i t = sbi6Rate :=
-  sbi6_perStepFactor_internal t i hi
+theorem not_theorem64iv_sbi_six : ¬Theorem64ivForAgents .sbi 6 := R6.2.1
 
-theorem sbc9_closed_form (t : ℕ) :
-    traj .sbc sbc9_r sbc9_x0 t =
-      ![0, 20 + 2 * (-1 / 6 : ℝ) ^ t, 40 - 3 * (-1 / 6 : ℝ) ^ t, 100 + 3 * (-1 / 6 : ℝ) ^ t,
-        120 - 2 * (-1 / 6 : ℝ) ^ t, 140, 210 + 12 / 11 * ((-1 / 6 : ℝ) ^ t - (1 / 5 : ℝ) ^ t),
-        280, 300] :=
-  sbc9_closed_form_internal t
+theorem not_conjecture23_sbc : ¬Conjecture23For .sbc := mt (· 5) R5.1
 
-theorem sbc9_neighbors (t : ℕ) :
-    neighbors .sbc sbc9_r (traj .sbc sbc9_r sbc9_x0 t) =
-      ![{0}, {0, 1, 2}, {0, 1, 2, 3}, {2, 3, 4, 5}, {3, 4, 5}, {5}, {4, 5, 6, 7, 8}, {7}, {8}] :=
-  sbc9_neighbors_internal t
+theorem not_conjecture23_sbi : ¬Conjecture23For .sbi := mt (· 6) R6.1
 
-theorem sbc9_spectator_lt (t : ℕ) (ht : 1 ≤ t) : traj .sbc sbc9_r sbc9_x0 t 6 < 210 :=
-  sbc9_spectator_lt_internal t ht
+theorem not_conjecture23 : ¬Conjecture23 := mt (· .sbc) not_conjecture23_sbc
 
-theorem sbi8_closed_form (t : ℕ) :
-    traj .sbi sbi8_r sbi8_x0 t =
-      ![0, 60 + Real.goldenRatio⁻¹ * ((1 / 4 : ℝ) ^ t - sbiRate ^ t), 70 + sbiRate ^ t,
-        100 - Real.goldenRatio * sbiRate ^ t, 110, 120 + Real.goldenRatio * sbiRate ^ t,
-        150 - sbiRate ^ t, 220] :=
-  sbi8_closed_form_internal t
+theorem not_theorem64iv_sbc : ¬Theorem64ivFor .sbc := mt (· 5) R5.2.1
 
-theorem sbi8_neighbors (t : ℕ) :
-    neighbors .sbi sbi8_r (traj .sbi sbi8_r sbi8_x0 t) =
-      ![{0}, {0, 1, 2, 4}, {0, 2, 3, 4}, {2, 3, 4, 5}, {3, 4, 5}, {3, 4, 5, 6}, {4, 5, 6, 7}, {7}] :=
-  sbi8_neighbors_internal t
+theorem not_theorem64iv_sbi : ¬Theorem64ivFor .sbi := mt (· 6) R6.2.1
 
-theorem sbi8_spectator_gt (t : ℕ) (ht : 1 ≤ t) : 60 < traj .sbi sbi8_r sbi8_x0 t 1 :=
-  sbi8_spectator_gt_internal t ht
+theorem not_theorem64iv : ¬Theorem64iv := mt (· .sbc) not_theorem64iv_sbc
 
-theorem alternating_fvct (t : ℕ) :
-    fvct .sbc sbc7_r (traj .sbc sbc7_r sbc7_x0 t) = sbc7_lim ∧
-    fvct .sbi sbi7_r (traj .sbi sbi7_r sbi7_x0 t) = sbi7_lim :=
-  alternating_fvct_internal t
+theorem not_theorem64iv_literal_sbc : ¬Theorem64ivLiteralFor .sbc := mt (· 5) R5.2.2
 
-theorem sbc6_fvct (t : ℕ) : fvct .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0 t) = sbc6_lim :=
-  sbc6_fvct_internal t
+theorem not_theorem64iv_literal_sbi : ¬Theorem64ivLiteralFor .sbi := mt (· 6) R6.2.2
 
-theorem sbc6_perStepFactor (t : ℕ) (i : Fin 6) (hi : i ∈ ({1, 2, 3, 4} : Finset (Fin 6))) :
-    perStepFactor .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0) i t = -1 / 6 :=
-  sbc6_perStepFactor_internal t i hi
+theorem not_theorem64iv_literal : ¬Theorem64ivLiteral := mt (· .sbc) not_theorem64iv_literal_sbc
 
-theorem sbc6_perStepFactor_not_tendsto (i : Fin 6) (hi : i ∈ ({1, 2, 3, 4} : Finset (Fin 6)))
-    (ρ : ℝ) (hρ : 0 ≤ ρ) :
-    ¬ Tendsto (fun t => perStepFactor .sbc sbc6_r (traj .sbc sbc6_r sbc6_x0) i t) atTop (𝓝 ρ) :=
-  sbc6_perStepFactor_not_tendsto_internal i hi ρ hρ
+theorem sbc5_fvct : fvct .sbc sbc5_r (x₅ t) = sbc5_lim := sbc5.2.1
 
-theorem sbi7b_fvct (t : ℕ) : fvct .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0 t) = sbi7b_lim :=
-  sbi7b_fvct_internal t
+theorem sbi6_fvct : fvct .sbi sbi6_r (y₆ t) = sbi6_lim := sbi6.2.1
 
-theorem sbi7b_perStepFactor (t : ℕ) (i : Fin 7) (hi : i ∈ ({1, 2, 4, 5} : Finset (Fin 7))) :
-    perStepFactor .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0) i t = sbiRate :=
-  sbi7b_perStepFactor_internal t i hi
+/-! ### The spectator systems -/
 
-theorem sbi7b_perStepFactor_not_tendsto (i : Fin 7) (hi : i ∈ ({1, 2, 4, 5} : Finset (Fin 7)))
-    (ρ : ℝ) (hρ : 0 ≤ ρ) :
-    ¬ Tendsto (fun t => perStepFactor .sbi sbi7b_r (traj .sbi sbi7b_r sbi7b_x0) i t) atTop (𝓝 ρ) :=
-  sbi7b_perStepFactor_not_tendsto_internal i hi ρ hρ
+theorem sbc9_neighbors : neighbors .sbc sbc9_r (traj .sbc sbc9_r sbc9_x0 t) =
+    ![{0}, 0…2, 0…3, 2…5, 3…5, {5}, 4…8, {7}, {8}] := by tt
 
-theorem proximityDigraph_eq_of_equiTopologyNbhd (m : Model) {n : ℕ} (r z y : Fin n → ℝ)
-    (h : EquiTopologyNbhd r z y) : proximityDigraph m r y = proximityDigraph m r z :=
-  proximityDigraph_eq_of_equiTopologyNbhd_internal m r z y h
+theorem sbc9_spectator_lt (ht : 1 ≤ t) : traj .sbc sbc9_r sbc9_x0 t 6 < 210 := by
+  simp [mul_neg_iff, -one_div]
+  left
+  apply lt_of_abs_lt
+  rw [abs_pow]
+  gcongr
+  grind
 
-theorem eventually_constant_of_tendsto (m : Model) {n : ℕ} (r x₀ xinf : Fin n → ℝ)
-    (hconv : Tendsto (traj m r x₀) atTop (𝓝 xinf))
-    (hε : ∀ i, 0 < equiTopologyDistance r xinf i) :
-    ∃ T, ∀ t, T ≤ t → proximityDigraph m r (traj m r x₀ t) = proximityDigraph m r xinf :=
-  eventually_constant_of_tendsto_internal m r x₀ xinf hconv hε
+theorem sbi8_neighbors : neighbors .sbi sbi8_r (traj .sbi sbi8_r sbi8_x0 t) =
+    ![{0}, {0, 1, 2, 4}, {0, 2, 3, 4}, 2…5, 3…5, 3…6, 4…7, {7}] := by tt
 
-theorem fvct_eq_and_equilibrium_of_tendsto (m : Model) {n : ℕ} (r x₀ xinf : Fin n → ℝ)
-    (hconv : Tendsto (traj m r x₀) atTop (𝓝 xinf))
-    (hε : ∀ i, 0 < equiTopologyDistance r xinf i) :
-    (∃ T, ∀ t, T ≤ t → fvct m r (traj m r x₀ t) = xinf) ∧ step m r xinf = xinf :=
-  fvct_eq_and_equilibrium_of_tendsto_internal m r x₀ xinf hconv hε
+theorem sbi8_spectator_gt (ht : 1 ≤ t) : 60 < traj .sbi sbi8_r sbi8_x0 t 1 := by
+  simp [mul_pos_iff, -one_div]
+  left
+  constructor
+  positivity
+  apply lt_of_abs_lt
+  rw [abs_pow]
+  gcongr
+  tt
+
+/-! ### Final values and per-step factors -/
+
+theorem alternating_fvct : fvct .sbc sbc7_r (x₇ t) = sbc7_lim ∧ fvct .sbi sbi7_r (y₇ t) = sbi7_lim :=
+  ⟨sbc7.2.1, sbi7.2.1⟩
+
+theorem sbc6_fvct : fvct .sbc sbc6_r (x₆ t) = sbc6_lim := sbc6.2.1
+
+section
+variable (i : Fin 6) (hi : i ∈ 1…4)
+include hi
+
+theorem sbi6_perStepFactor :
+    perStepFactor .sbi sbi6_r y₆ i t = sbi6Rate := sbi6.2.2.1
+
+theorem sbc6_perStepFactor :
+    perStepFactor .sbc sbc6_r x₆ i t = -1 / 6 := sbc6.2.2.1
+
+theorem sbc6_perStepFactor_not_tendsto ρ (hρ : 0 ≤ ρ) :
+    ¬(fun t => perStepFactor .sbc sbc6_r x₆ i t) ⟿ ρ := by
+  simp only [sbc6_perStepFactor, hi]
+  tt
+end
+
+theorem sbi7b_fvct : fvct .sbi sbi7b_r (z₇ t) = sbi7b_lim := sbi7b.2.1
+
+section
+variable (i : Fin 7) (hi : i ∈ ({1, 2, 4, 5} : Finset _))
+include hi
+
+theorem sbi7b_perStepFactor :
+    perStepFactor .sbi sbi7b_r z₇ i t = sbiRate := sbi7b.2.2.1
+
+theorem sbi7b_perStepFactor_not_tendsto ρ (hρ : 0 ≤ ρ) :
+    ¬(fun t => perStepFactor .sbi sbi7b_r z₇ i t) ⟿ ρ := by
+  simp only [sbi7b_perStepFactor, hi]
+  tt
+end
+
+/-! ### Equi-topology distances of the limits -/
 
 theorem equiTopologyDistance_pos :
-    (∀ i, 0 < equiTopologyDistance sbc6_r sbc6_lim i) ∧
-    (∀ i, 0 < equiTopologyDistance sbi7b_r sbi7b_lim i) :=
-  equiTopologyDistance_pos_internal
+    AllPos (equiTopologyDistance sbc6_r sbc6_lim) ∧
+    AllPos (equiTopologyDistance sbi7b_r sbi7b_lim) := by
+  constructor
+  all_goals
+    intro i
+    apply mul_pos one_half_pos
+    apply one_pos.trans_le
+    refine le_csInf ⟨_, i + 1, by simp, .inl rfl⟩ ?_
+    revert i
+    tt
 
 theorem equiTopologyDistance_eq_zero :
-    (∀ i ∈ ({2, 3, 4} : Finset (Fin 7)), equiTopologyDistance sbc7_r sbc7_lim i = 0) ∧
-    (∀ i ∈ ({1, 3, 5} : Finset (Fin 7)), equiTopologyDistance sbi7_r sbi7_lim i = 0) :=
-  equiTopologyDistance_eq_zero_internal
+    (∀ i ∈ 2…4, equiTopologyDistance sbc7_r sbc7_lim i = 0) ∧
+    ∀ i ∈ ({1, 3, 5} : Finset _), equiTopologyDistance sbi7_r sbi7_lim i = 0 := by
+  constructor
+  all_goals
+    intro i hi
+    apply mul_eq_zero_of_right
+    apply IsLeast.csInf_eq
+    constructor
+    revert i
+    tt
+    grind [mem_lowerBounds]
+
+/-! ### Five SBI agents with complex modes -/
 
 theorem sbi5_root_exists : ∃ ρ : ℝ, 57 / 100 < ρ ∧ ρ < 29 / 50 ∧
-    60 * ρ ^ 3 - 47 * ρ ^ 2 + 9 * ρ - 1 = 0 :=
-  sbi5_root_exists_internal
+    cubic ρ = 0 := by
+  simp_rw [← and_assoc]
+  apply intermediate_value_Ioo <;> norm_num
+  fun_prop
 
-theorem sbi5_trajectory (ρ : ℝ) (hlo : 57 / 100 < ρ) (hhi : ρ < 29 / 50)
-    (t : ℕ) : traj .sbi sbi5_r (sbi5_x0 ρ) t = sbi5_lim + sbi5Lift (sbi5Offset ρ t) :=
-  sbi5_trajectory_internal ρ hlo hhi t
+section
+variable (hlo : 57 / 100 < ρ) (hhi : ρ < 29 / 50) (hp : cubic ρ = 0)
+  (t : ℕ) (i : Fin 5) (hi : i ∈ 1…3)
+local notation "y₅" => traj Model.sbi sbi5_r (sbi5_x0 ρ)
+/-- The offset of agent `i` at time `k`. -/
+local notation "Δ" k:max => y₅ k i - sbi5_lim i
 
-theorem sbi5_neighbors (ρ : ℝ) (hlo : 57 / 100 < ρ) (hhi : ρ < 29 / 50)
-    (t : ℕ) : neighbors .sbi sbi5_r (traj .sbi sbi5_r (sbi5_x0 ρ) t) =
-      ![{0}, {0, 1, 3}, {0, 1, 2, 3, 4}, {0, 2, 3, 4}, {4}] :=
-  sbi5_neighbors_internal ρ hlo hhi t
+include hi in
+theorem sbc5_perStepFactor : perStepFactor .sbc sbc5_r x₅ i t = sbc5Rate := sbc5.2.2.1
 
-theorem sbi5_tendsto (ρ : ℝ) (hlo : 57 / 100 < ρ) (hhi : ρ < 29 / 50) :
-    Tendsto (traj .sbi sbi5_r (sbi5_x0 ρ)) atTop (𝓝 sbi5_lim) :=
-  sbi5_tendsto_internal ρ hlo hhi
+include hlo hhi
 
-theorem sbi5_digraph_constant (ρ : ℝ) (hlo : 57 / 100 < ρ) (hhi : ρ < 29 / 50)
-    (t : ℕ) : proximityDigraph .sbi sbi5_r (traj .sbi sbi5_r (sbi5_x0 ρ) t) =
-      proximityDigraph .sbi sbi5_r (sbi5_x0 ρ) :=
-  sbi5_digraph_constant_internal ρ hlo hhi t
+/-- The offsets contract by `2/3` in each step. -/
+theorem off_bound : ∀ i, |sbi5Offset ρ t i| ≤ (2 / 3) ^ t / 3 := by
+  induction t <;> tt
 
-theorem sbi5_oscillates_every_five (ρ : ℝ)
-    (hlo : 57 / 100 < ρ) (hhi : ρ < 29 / 50)
-    (hp : 60 * ρ ^ 3 - 47 * ρ ^ 2 + 9 * ρ - 1 = 0) (t : ℕ) (i : Fin 5)
-    (hi : i ∈ ({1, 2, 3} : Finset (Fin 5))) :
-    (∃ k, t ≤ k ∧ k ≤ t + 4 ∧ traj .sbi sbi5_r (sbi5_x0 ρ) k i < sbi5_lim i) ∧
-    (∃ k, t ≤ k ∧ k ≤ t + 4 ∧ sbi5_lim i < traj .sbi sbi5_r (sbi5_x0 ρ) k i) :=
-  sbi5_oscillates_every_five_internal ρ hlo hhi hp t i hi
+theorem sbi5_trajectory : y₅ t = sbi5_lim + sbi5Lift (sbi5Offset ρ t) := by
+  have := off_bound hlo hhi
+  tt
 
-theorem sbi5_not_fixedFrom (ρ : ℝ) (hlo : 57 / 100 < ρ) (hhi : ρ < 29 / 50)
-    (hp : 60 * ρ ^ 3 - 47 * ρ ^ 2 + 9 * ρ - 1 = 0) (τ : ℕ) :
-    ¬ FixedFrom (traj .sbi sbi5_r (sbi5_x0 ρ)) τ :=
-  sbi5_not_fixedFrom_internal ρ hlo hhi hp τ
+theorem sbi5_neighbors : neighbors .sbi sbi5_r (y₅ t) =
+    ![{0}, {0, 1, 3}, 0…4, {0, 2, 3, 4}, {4}] := by
+  have := off_bound hlo hhi
+  rw [sbi5_trajectory hlo hhi]
+  tt
 
-theorem sbi5_not_pseudoStableAfter (ρ : ℝ)
-    (hlo : 57 / 100 < ρ) (hhi : ρ < 29 / 50)
-    (hp : 60 * ρ ^ 3 - 47 * ρ ^ 2 + 9 * ρ - 1 = 0) (xinf : Fin 5 → ℝ) (τ : ℕ) :
-    ¬ PseudoStableAfter (traj .sbi sbi5_r (sbi5_x0 ρ)) xinf τ :=
-  sbi5_not_pseudoStableAfter_internal ρ hlo hhi hp xinf τ
+theorem sbi5_tendsto : y₅ ⟿ sbi5_lim := by
+  apply tendsto_pi_nhds.2
+  intro i
+  apply tendsto_sub_nhds_zero_iff.1
+  apply squeeze_zero_norm _ (tendsto_pow_atTop_nhds_zero_of_abs_lt_one (r := 2 / 3) _)
+  have := off_bound hlo hhi
+  simp_rw [sbi5_trajectory hlo hhi]
+  revert i
+  tt
+  grind
 
-theorem not_conjecture23_sbi_five : ¬ Conjecture23ForAgents .sbi 5 :=
-  not_conjecture23_sbi_five_internal
+theorem sbi5_digraph_constant : Same .sbi sbi5_r (sbi5_x0 ρ) t sbi5_x0 ρ :=
+  dc (sbi5_neighbors hlo hhi)
 
-theorem not_theorem64iv_sbi_five : ¬ Theorem64ivForAgents .sbi 5 :=
-  not_theorem64iv_sbi_five_internal
+include hp
 
-theorem sbc5Family_closed_form (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1)
-    (t : ℕ) :
-    traj .sbc (sbc5Family_r δ) (sbc5Family_x0 δ) t =
-      fun i => sbc5_lim i + (sbc5Rate ^ t * δ) * sbc5_v i :=
-  sbc5Family_closed_form_internal δ hδ0 hδ1 t
+include hi in
+theorem sbi5_oscillates_every_five :
+    (∃ k, t ≤ k ∧ k ≤ t + 4 ∧ y₅ k i < sbi5_lim i) ∧
+    ∃ k, t ≤ k ∧ k ≤ t + 4 ∧ sbi5_lim i < y₅ k i := by
+  -- the backward recurrence of the complex modes, and two consecutive offsets never both vanish
+  have h t : Δ t = (9 - ρ⁻¹) * Δ (t + 1) - 60 * ρ * Δ (t + 2) ∧ (Δ t, Δ (t + 1)) ≠ 0 := by
+    simp_rw [sbi5_trajectory hlo hhi]
+    revert i
+    induction t <;> tt
+  constructor
+  all_goals
+    by_contra! h'
+    have s (k : Fin 5) := h' (t + k)
+    simp [Fin.forall_fin_succ] at s h
+    apply (h t).2 <;>
+      nlinarith [h t, h (t + 1), h (t + 2), inv_strictAnti₀ (by linarith) hhi]
 
-theorem sbc5Family_neighbors (δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1)
-    (t : ℕ) :
-    neighbors .sbc (sbc5Family_r δ)
-      (traj .sbc (sbc5Family_r δ) (sbc5Family_x0 δ) t) =
-      ![{0}, {0, 1, 2}, {1, 2, 3}, {2, 3, 4}, {4}] :=
-  sbc5Family_neighbors_internal δ hδ0 hδ1 t
+-- No fixed state and no pseudo-stability.
+def I5 := osc 1 (sbi5_tendsto hlo hhi) fun t => by
+  grind [sbi5_oscillates_every_five hlo hhi hp t 1 (by simp)]
 
-theorem sbc5_near_homogeneous (ε : ℝ) (hε : 0 < ε) :
-    ∃ r x₀ : Fin 5 → ℝ,
-      (∀ i, 0 < r i) ∧
+theorem sbi5_not_fixedFrom : ¬FixedFrom y₅ t := (I5 hlo hhi hp).1
+
+theorem sbi5_not_pseudoStableAfter xinf t : ¬PseudoStableAfter y₅ xinf t :=
+  (I5 hlo hhi hp).2
+end
+
+-- The refutation given by the five-agent SBI system.
+def RR5 := sbi5_root_exists.elim fun _ h => refute (sbi5_neighbors h.1 h.2.1)
+  (I5 h.1 h.2.1 h.2.2)
+
+theorem not_conjecture23_sbi_five : ¬Conjecture23ForAgents .sbi 5 := RR5.1
+
+theorem not_theorem64iv_sbi_five : ¬Theorem64ivForAgents .sbi 5 := RR5.2.1
+
+/-! ### The near-homogeneous family, with parameter `ρ` -/
+
+section
+variable (h0 : 0 < ρ) (h1 : ρ ≤ 1)
+include h0 h1
+
+theorem sbc5Family_closed_form (t) : traj .sbc (sbc5Family_r ρ) (sbc5Family_x0 ρ) t =
+    Mode sbc5_lim sbc5_v sbc5Rate ^ t * ρ := by tt
+
+theorem sbc5Family_neighbors (t) : neighbors .sbc (sbc5Family_r ρ)
+    (traj .sbc (sbc5Family_r ρ) (sbc5Family_x0 ρ) t) =
+      T₅ := by
+  rw [sbc5Family_closed_form h0 h1]
+  tt
+end
+
+theorem sbc5_near_homogeneous ε (hε : 0 < ε) :
+    ∃ r x₀,
+      AllPos r ∧
       (∀ i j, r i < (1 + ε) * r j) ∧
       r 0 < r 1 ∧
-      (∀ t, proximityDigraph .sbc r (traj .sbc r x₀ t) =
-        proximityDigraph .sbc r x₀) ∧
-      Tendsto (traj .sbc r x₀) atTop (𝓝 sbc5_lim) ∧
-      (∀ τ, ¬ FixedFrom (traj .sbc r x₀) τ) ∧
-      (∀ xinf τ, ¬ PseudoStableAfter (traj .sbc r x₀) xinf τ) :=
-  sbc5_near_homogeneous_internal ε hε
+      (∀ t, Same .sbc r x₀ t x₀) ∧
+      traj .sbc r x₀ ⟿ sbc5_lim ∧
+      O traj .sbc r x₀ :=
+  have ⟨δ, h, h'⟩ := exists_pos_mul_lt hε (3 + ε)
+  have h1 := by nlinarith
+  have := mul_pos hε h
+  have f := sys sbc5Rate (sbc5Family_closed_form h h1) sbc5_lim
+  ⟨_, _, by tt, by tt, by tt, fun _ => dc (sbc5Family_neighbors h h1), f.1, f.2.2.2⟩
+
+/-! ### Equi-topology neighbourhoods and convergent trajectories (Lemmas 4.2 and 4.8) -/
+
+variable (m : Model) {n} (r x₀ xinf : V n) (hconv : traj m r x₀ ⟿ xinf)
+  (hε : AllPos (equiTopologyDistance r xinf))
+
+theorem proximityDigraph_eq_of_equiTopologyNbhd (h : EquiTopologyNbhd r x₀ xinf) :
+    proximityDigraph m r xinf = proximityDigraph m r x₀ := by
+  simp [proximityDigraph, nb_eq h]
+
+include hε
+
+/-- Near a vector of positive equi-topology distances the neighbourhoods are constant. -/
+theorem ev : ∀ᶠ y in nhds xinf, neighbors m r y = neighbors m r xinf := by
+  filter_upwards [set_pi_mem_nhds Set.finite_univ fun i _ => Metric.ball_mem_nhds _ (hε i)]
+  grind [nb_eq, EquiTopologyNbhd, Real.ball_eq_Ioo]
+
+include hconv
+
+theorem eventually_constant_of_tendsto :
+    ∃ T, ∀ t, T ≤ t → Same m r x₀ t xinf := by
+  apply Filter.eventually_atTop.1
+  filter_upwards [hconv.eventually (ev m r xinf hε)]
+  simp_all [proximityDigraph]
+
+theorem fvct_eq_and_equilibrium_of_tendsto :
+    (∃ T, ∀ t, T ≤ t → fvct m r (traj m r x₀ t) = xinf) ∧ step m r xinf = xinf := by
+  have E := ev m r xinf hε
+  have ⟨T, hT⟩ := Filter.eventually_atTop.1 (hconv.eventually E)
+  constructor
+  use T
+  intro t ht
+  apply fv _ hconv
+  simp_all [traj, step, adjMatrix, ht.trans]
+  apply isFixedPt_of_tendsto_iterate hconv
+  apply (continuousAt_congr (E.mono fun y hy => by rw [step, adjMatrix, hy])).2
+  fun_prop
 
 end HK
